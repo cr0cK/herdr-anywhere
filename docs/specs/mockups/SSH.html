@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH — mockup</title>
+<style id="product" media="not all">
+  :root[data-theme="dark"] {
+    --bg: #0b1118;
+    --surface: #131d29;
+    --surface-2: #1a2636;
+    --fg: #e6edf3;
+    --muted: #8b9bab;
+    --border: #263547;
+    --accent: #14b8a6;
+    --accent-fg: #042f2e;
+    --ok: #22c55e;
+    --ok-bg: #22c55e1f;
+    --warn: #f59e0b;
+    --warn-bg: #f59e0b1f;
+    --danger: #f05252;
+    --danger-bg: #f052521f;
+    --neutral-bg: #64748b24;
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --fg: #14202b;
+    --muted: #526273;
+    --border: #d4dde7;
+    --accent: #0d9488;
+    --accent-fg: #ffffff;
+    --ok: #15803d;
+    --ok-bg: #16a34a1a;
+    --warn: #b45309;
+    --warn-bg: #d977061a;
+    --danger: #c81e1e;
+    --danger-bg: #dc26261a;
+    --neutral-bg: #64748b1a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 20px 12px;
+  }
+  .phone {
+    width: 390px;
+    max-width: 100%;
+    min-height: 760px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 20px 50px #00000040;
+  }
+  .appbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .appbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .appbar h1 { margin: 0; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar-sub { font-size: 11px; color: var(--muted); }
+  .content {
+    flex: 1;
+    padding: 14px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-muted { background: var(--surface-2); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .title { font-weight: 650; font-size: 15px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  .pill.danger { color: var(--danger); background: var(--danger-bg); }
+  .pill.neutral { color: var(--muted); background: var(--neutral-bg); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  button, .btn {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-height: 42px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); }
+  .btn-secondary { background: var(--surface-2); color: var(--fg); border-color: var(--border); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger-outline { background: transparent; color: var(--danger); border-color: var(--danger); }
+  .btn-sm { min-height: 34px; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .icon-btn {
+    min-height: 36px; min-width: 36px; padding: 6px 10px;
+    background: var(--surface-2); color: var(--fg); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .banner {
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 12.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid;
+  }
+  .banner.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--fg); }
+  .banner.warn { background: var(--warn-bg); border-color: var(--warn); color: var(--fg); }
+  .banner.danger { background: var(--danger-bg); border-color: var(--danger); color: var(--fg); }
+  .banner b { font-size: 13px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field input {
+    width: 100%;
+    background: var(--surface-2);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+  }
+  .field input.invalid { border-color: var(--danger); }
+  .field-err { color: var(--danger); font-size: 11.5px; font-weight: 500; }
+  .readonly-badge {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 0;
+  }
+  .switch-pill {
+    width: 44px; height: 24px; border-radius: 999px; background: var(--accent); position: relative; flex-shrink: 0;
+  }
+  .switch-pill::after {
+    content: ""; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  }
+  .empty {
+    margin: auto 0;
+    text-align: center;
+    padding: 28px 18px;
+    gap: 12px;
+    align-items: center;
+  }
+  .kv { display: grid; grid-template-columns: 118px 1fr; gap: 6px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-weight: 550; word-break: break-word; }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: #00000080;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+  }
+  .modal {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 18px 40px #00000060;
+  }
+  .fp-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    word-break: break-all;
+  }
+  .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .divider { height: 1px; background: var(--border); margin: 2px 0; }
+  ul.hints { margin: 0; padding-left: 18px; font-size: 12px; display: grid; gap: 4px; color: var(--muted); }
+</style>
+<style id="chrome">
+  * { box-sizing: border-box; }
+  :root { --c-bg:#0b1118; --c-panel:#111a24; --c-fg:#dbe4ec; --c-muted:#7d8d9c; --c-border:#223040; --c-accent:#14b8a6; }
+  html, body { height: 100%; margin: 0; }
+  body.viewer { display: flex; background: var(--c-bg); color: var(--c-fg); font: 13px/1.4 system-ui, sans-serif; }
+  aside { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--c-border); background: var(--c-panel); }
+  aside .head { padding: 14px 16px; border-bottom: 1px solid var(--c-border); }
+  aside .head h1 { font-size: 14px; margin: 0 0 4px; }
+  aside .head p { margin: 0; color: var(--c-muted); font-size: 11px; }
+  nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+  nav h2 { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); margin: 12px 16px 4px; font-weight: 600; }
+  nav .item { display: flex; align-items: center; }
+  nav .state { flex: 1; min-width: 0; text-align: left; background: none; border: 1px solid transparent; color: var(--c-fg); padding: 6px 14px; cursor: pointer; }
+  nav .state:hover { background: #ffffff0d; }
+  nav .state[aria-current="true"] { border-color: var(--c-accent); background: #14b8a614; }
+  nav .state[aria-current="true"] .id { color: var(--c-accent); }
+  nav .id { display: block; font: 11px/1.4 ui-monospace, monospace; }
+  nav .sum { display: block; color: var(--c-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav .copy { opacity: 0; background: none; border: 0; color: var(--c-muted); cursor: pointer; padding: 4px 8px; }
+  nav .item:hover .copy, nav .copy:focus-visible { opacity: 1; }
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--c-border); background: var(--c-panel); }
+  header button { background: none; color: var(--c-fg); border: 1px solid var(--c-border); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  header button:disabled { opacity: .4; cursor: default; }
+  header button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+  header .count { color: var(--c-muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+  header .title { flex: 1; min-width: 0; }
+  header .title b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .title span { display: block; color: var(--c-muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .kind { font-size: 10px; text-transform: uppercase; border: 1px solid var(--c-border); border-radius: 10px; padding: 2px 8px; color: var(--c-muted); }
+  header .kind.error { color: #f05252; border-color: #f0525266; }
+  header .kind.edge { color: #e3a008; border-color: #e3a00866; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Screen 1: Machines -->
+<template data-state id="MACHINES-EMPTY" data-screen="Machines" data-summary="No machines yet" data-label="Machines — empty state" data-route="/machines" data-rules="7.1 Machines Screen, 1. Scope" data-kind="edge">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <div>
+          <h1>Machines</h1>
+          <div class="appbar-sub">Tailscale SSH • Protocol 22</div>
+        </div>
+      </div>
+      <button class="icon-btn" data-goto="FORM-NEW" title="Add machine">+</button>
+    </div>
+    <div class="content">
+      <div class="card empty">
+        <div class="pill neutral">No saved hosts</div>
+        <div class="title">Connect to your Herdr machines</div>
+        <p class="muted" style="margin:0">
+          Add a machine on your Tailscale network with Tailscale SSH enabled (<span class="mono">tailscale up --ssh</span>). No extra host daemon or SSH keys required.
+        </p>
+        <button class="btn-primary" style="width:100%" data-goto="FORM-NEW">Add Machine</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="MACHINES-LIST" data-screen="Machines" data-summary="Multi-machine status list" data-label="Machines — multi-machine list" data-route="/machines" data-rules="7.1 Machines Screen, 3.4 Lifecycle & Backoff" data-kind="happy">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <div>
+          <h1>Machines</h1>
+          <div class="appbar-sub">3 hosts • 1 connected</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-secondary btn-sm" data-goto="MACHINES-ERROR">Reconnect All</button>
+        <button class="icon-btn" data-goto="FORM-NEW">+</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">MacBook Pro M3</div>
+            <div class="mono muted">alexis@mbp-m3.tail91a.ts.net:22</div>
+          </div>
+          <span class="pill ok"><span class="dot"></span>Connected</span>
+        </div>
+        <div class="row muted">
+          <span>herdr 0.9.0 • p22 • 14 ms</span>
+          <span>default sock</span>
+        </div>
+        <div class="actions-grid">
+          <button class="btn-primary btn-sm" data-goto="DIAG-CONNECTED">Diagnostics</button>
+          <button class="btn-secondary btn-sm" data-goto="FORM-EDIT">Edit</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">Workstation Linux</div>
+            <div class="mono muted">alexis@devbox.tail91a.ts.net:22</div>
+          </div>
+          <span class="pill warn"><span class="dot"></span>Action Required</span>
+        </div>
+        <div class="muted">Tailscale check mode or host key approval pending</div>
+        <div class="actions-grid">
+          <button class="btn-primary btn-sm" data-goto="TOFU-FIRST-USE">Verify Host Key</button>
+          <button class="btn-secondary btn-sm" data-goto="AUTH-CHECK">Tailscale Check</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">Build Rig</div>
+            <div class="mono muted">alexis@100.88.14.9:22 • session: ci</div>
+          </div>
+          <span class="pill danger"><span class="dot"></span>Error</span>
+        </div>
+        <div class="muted">Host key mismatch detected on reconnect</div>
+        <div class="actions-grid">
+          <button class="btn-danger btn-sm" data-goto="TOFU-MISMATCH">Inspect Mismatch</button>
+          <button class="btn-secondary btn-sm" data-goto="DIAG-ERROR">Diagnostics</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="MACHINES-ERROR" data-screen="Machines" data-summary="Storage / network banner" data-label="Machines — storage / global error banner" data-route="/machines" data-rules="6. Storage, 7.1 Machines Screen" data-kind="error">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <div>
+          <h1>Machines</h1>
+          <div class="appbar-sub">1 host • storage warning</div>
+        </div>
+      </div>
+      <button class="icon-btn" data-goto="FORM-NEW">+</button>
+    </div>
+    <div class="content">
+      <div class="banner danger">
+        <b>Secure storage read failed</b>
+        <span>Saved machine profile cache could not be decoded cleanly. Existing valid hosts are kept below; re-save or reset corrupted entries if needed.</span>
+        <div style="display:flex;gap:8px;margin-top:2px">
+          <button class="btn-secondary btn-sm" data-goto="MACHINES-LIST">Dismiss</button>
+          <button class="btn-danger-outline btn-sm" data-goto="MACHINES-EMPTY">Reset Corrupted Store</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">MacBook Pro M3</div>
+            <div class="mono muted">alexis@mbp-m3.tail91a.ts.net:22</div>
+          </div>
+          <span class="pill warn"><span class="dot"></span>Reconnecting (2/6)</span>
+        </div>
+        <div class="muted">Transient TCP timeout • retrying in 4 s</div>
+        <div class="actions-grid">
+          <button class="btn-secondary btn-sm" data-goto="DIAG-ERROR">Diagnostics</button>
+          <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Retry Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Screen 2: Add / Edit Machine -->
+<template data-state id="FORM-NEW" data-screen="Add / Edit Machine" data-summary="New machine profile" data-label="Add Machine — clean form" data-route="/machines/new" data-rules="6. Profiles, 7.2 Form" data-kind="happy">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="MACHINES-LIST">‹</button>
+        <h1>Add Machine</h1>
+      </div>
+      <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Save</button>
+    </div>
+    <div class="content">
+      <div class="field">
+        <label>Display Name</label>
+        <input value="Mac Studio">
+      </div>
+      <div class="field">
+        <label>Tailscale Host (MagicDNS or 100.x.y.z)</label>
+        <input value="mac-studio.tail91a.ts.net">
+      </div>
+      <div class="row">
+        <div class="field" style="flex:2">
+          <label>SSH Username</label>
+          <input value="alexis">
+        </div>
+        <div class="field" style="flex:1">
+          <label>Port</label>
+          <input value="22">
+        </div>
+      </div>
+      <div class="field">
+        <label>Authentication Mode</label>
+        <div class="readonly-badge">
+          <span>Tailscale SSH (Keyless)</span>
+          <span class="pill neutral">V1</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Herdr Session Name (optional)</label>
+        <input placeholder="default (~/.config/herdr/herdr.sock)">
+      </div>
+      <div class="field">
+        <label>Custom Socket Path (optional override)</label>
+        <input placeholder="/run/user/1000/herdr.sock">
+      </div>
+      <div class="switch-row">
+        <div class="col">
+          <span style="font-weight:600">Auto-connect on launch</span>
+          <span class="muted">Connect automatically when app opens or resumes</span>
+        </div>
+        <div class="switch-pill"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn-secondary" style="flex:1" data-goto="FORM-TEST-OK">Test Connection</button>
+        <button class="btn-secondary" data-goto="FORM-VALIDATION">Check Errors</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FORM-VALIDATION" data-screen="Add / Edit Machine" data-summary="Inline field errors" data-label="Add Machine — validation errors" data-route="/machines/new" data-rules="6. Profiles, 7.2 Form Validation" data-kind="error">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="MACHINES-LIST">‹</button>
+        <h1>Add Machine</h1>
+      </div>
+      <button class="btn-primary btn-sm" data-goto="FORM-NEW">Save</button>
+    </div>
+    <div class="content">
+      <div class="field">
+        <label>Display Name</label>
+        <input class="invalid" value="">
+        <span class="field-err">Name is required (1–64 characters).</span>
+      </div>
+      <div class="field">
+        <label>Tailscale Host</label>
+        <input class="invalid" value="bad host name">
+        <span class="field-err">Host must not contain spaces or control characters.</span>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:2">
+          <label>SSH Username</label>
+          <input value="alexis">
+        </div>
+        <div class="field" style="flex:1">
+          <label>Port</label>
+          <input class="invalid" value="99999">
+          <span class="field-err">1–65535</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Herdr Session Name (optional)</label>
+        <input class="invalid" value="../escape">
+        <span class="field-err">Allowed characters: A-Z, a-z, 0-9, ., _, - (max 64).</span>
+      </div>
+      <div class="field">
+        <label>Custom Socket Path (optional)</label>
+        <input class="invalid" value="relative/herdr.sock">
+        <span class="field-err">Custom path must start with / or ~/.</span>
+      </div>
+      <button class="btn-secondary" data-goto="FORM-TEST-ERROR">Test Connection</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FORM-TEST-OK" data-screen="Add / Edit Machine" data-summary="Probe succeeded" data-label="Add Machine — test connection succeeded" data-route="/machines/new" data-rules="2.2 Handshake, 7.2 Test Connection" data-kind="happy">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="FORM-NEW">‹</button>
+        <h1>Add Machine</h1>
+      </div>
+      <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Save</button>
+    </div>
+    <div class="content">
+      <div class="banner ok">
+        <b>Connection verified</b>
+        <div class="kv">
+          <span class="k">Herdr</span><span class="v">0.9.0 (Protocol 22)</span>
+          <span class="k">Host key</span><span class="v mono">SHA256:k8vQ9r...3mPx (pinned)</span>
+          <span class="k">Bridge</span><span class="v mono">socat -> ~/.config/herdr/herdr.sock</span>
+          <span class="k">Latency</span><span class="v">12 ms</span>
+        </div>
+      </div>
+      <div class="card card-muted">
+        <div class="title">Mac Studio</div>
+        <div class="mono muted">alexis@mac-studio.tail91a.ts.net:22</div>
+        <div class="muted">Not saved yet — tap Save to persist profile.</div>
+      </div>
+      <button class="btn-primary" data-goto="MACHINES-LIST">Save Machine</button>
+      <button class="btn-secondary" data-goto="TOFU-FIRST-USE">Preview TOFU Prompt</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FORM-TEST-ERROR" data-screen="Add / Edit Machine" data-summary="Probe failed" data-label="Add Machine — test connection failed" data-route="/machines/new" data-rules="4. Socket Bridge, 7.2 Test Connection" data-kind="error">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="FORM-NEW">‹</button>
+        <h1>Add Machine</h1>
+      </div>
+      <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Save</button>
+    </div>
+    <div class="content">
+      <div class="banner danger">
+        <b>Socket not found on remote host (socketNotFound)</b>
+        <span>Probed <span class="mono">~/.config/herdr/herdr.sock</span> and <span class="mono">~/Library/Application Support/herdr/herdr.sock</span>.</span>
+        <ul class="hints">
+          <li>Ensure Herdr is running on the host (<span class="mono">herdr status server</span>).</li>
+          <li>If using a named session, fill in Herdr Session Name.</li>
+        </ul>
+      </div>
+      <div class="card card-muted">
+        <div class="title">Mac Studio</div>
+        <div class="mono muted">alexis@mac-studio.tail91a.ts.net:22</div>
+      </div>
+      <div class="actions-grid">
+        <button class="btn-secondary" data-goto="FORM-NEW">Edit Fields</button>
+        <button class="btn-primary" data-goto="FORM-TEST-OK">Retry Test</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FORM-EDIT" data-screen="Add / Edit Machine" data-summary="Edit or delete profile" data-label="Edit Machine — profile & host key actions" data-route="/machines/:id/edit" data-rules="5. TOFU, 6. Profiles, 7.2 Form" data-kind="happy">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="MACHINES-LIST">‹</button>
+        <h1>Edit Machine</h1>
+      </div>
+      <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Save</button>
+    </div>
+    <div class="content">
+      <div class="field">
+        <label>Display Name</label>
+        <input value="MacBook Pro M3">
+      </div>
+      <div class="field">
+        <label>Tailscale Host</label>
+        <input value="mbp-m3.tail91a.ts.net">
+      </div>
+      <div class="row">
+        <div class="field" style="flex:2">
+          <label>SSH Username</label>
+          <input value="alexis">
+        </div>
+        <div class="field" style="flex:1">
+          <label>Port</label>
+          <input value="22">
+        </div>
+      </div>
+      <div class="card card-muted">
+        <div class="row">
+          <span style="font-weight:600">Pinned Host Key</span>
+          <span class="pill ok">Trusted</span>
+        </div>
+        <div class="mono muted">ssh-ed25519 • SHA256:k8vQ9rT2pL7nX4vB9mQ1zR6cW5yH8dJ0fA3mPx</div>
+        <button class="btn-secondary btn-sm" data-goto="TOFU-FIRST-USE">Forget Host Key</button>
+      </div>
+      <div class="divider"></div>
+      <button class="btn-danger-outline" data-goto="DELETE-CONFIRM">Delete Machine</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="DELETE-CONFIRM" data-screen="Add / Edit Machine" data-summary="Confirm deletion modal" data-label="Delete Machine — confirmation modal" data-route="/machines/:id/edit" data-rules="5. TOFU Cleanup, 7.2 Delete" data-kind="edge">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="FORM-EDIT">‹</button>
+        <h1>Edit Machine</h1>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card"><div class="title">MacBook Pro M3</div><div class="mono muted">alexis@mbp-m3.tail91a.ts.net:22</div></div>
+    </div>
+    <div class="scrim">
+      <div class="modal">
+        <div class="title">Delete "MacBook Pro M3"?</div>
+        <p class="muted" style="margin:0">
+          This disconnects any active session and removes the saved profile. Its pinned TOFU host key will also be removed because no other machine uses <span class="mono">mbp-m3.tail91a.ts.net:22</span>.
+        </p>
+        <div class="actions-grid">
+          <button class="btn-secondary" data-goto="FORM-EDIT">Cancel</button>
+          <button class="btn-danger" data-goto="MACHINES-EMPTY">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Screen 3: Security & Auth -->
+<template data-state id="TOFU-FIRST-USE" data-screen="Security & Auth" data-summary="First-use host key modal" data-label="TOFU — first-use host key verification" data-route="/machines/tofu" data-rules="5. TOFU, 7.3 Security Modals" data-kind="edge">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left"><h1>Machines</h1></div>
+    </div>
+    <div class="content">
+      <div class="card"><div class="title">Workstation Linux</div><span class="pill warn"><span class="dot"></span>Awaiting Host Key</span></div>
+    </div>
+    <div class="scrim">
+      <div class="modal">
+        <span class="pill warn" style="align-self:flex-start">New SSH Host Key</span>
+        <div class="title">Trust "Workstation Linux"?</div>
+        <p class="muted" style="margin:0">
+          First connection to <span class="mono">devbox.tail91a.ts.net:22</span>. Verify that this fingerprint matches the host before trusting it.
+        </p>
+        <div class="kv">
+          <span class="k">Key type</span><span class="v mono">ssh-ed25519</span>
+        </div>
+        <div class="fp-box">SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0</div>
+        <div class="actions-grid">
+          <button class="btn-secondary" data-goto="MACHINES-LIST">Cancel</button>
+          <button class="btn-primary" data-goto="DIAG-CONNECTED">Trust &amp; Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="TOFU-MISMATCH" data-screen="Security & Auth" data-summary="Host key changed warning" data-label="TOFU — host key mismatch alert" data-route="/machines/tofu-mismatch" data-rules="5. TOFU Mismatch, 7.3 Security Modals" data-kind="error">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left"><h1>Machines</h1></div>
+    </div>
+    <div class="content">
+      <div class="card"><div class="title">Build Rig</div><span class="pill danger"><span class="dot"></span>Host Key Mismatch</span></div>
+    </div>
+    <div class="scrim">
+      <div class="modal">
+        <span class="pill danger" style="align-self:flex-start">Security Warning • Key Changed</span>
+        <div class="title">Remote Host Key Changed!</div>
+        <p class="muted" style="margin:0">
+          The SSH host key presented by <span class="mono">100.88.14.9:22</span> does not match the pinned key. Connection aborted to protect against tampering.
+        </p>
+        <div class="col">
+          <span class="muted">Previously trusted (2026-11-18)</span>
+          <div class="fp-box">ssh-ed25519 • SHA256:oldK7vP2mX9qR4tL1wB5nC8yF3zH6jD0sE2aU9gQ4vT1</div>
+        </div>
+        <div class="col">
+          <span class="muted">Presented now</span>
+          <div class="fp-box" style="border-color:var(--danger)">ssh-ed25519 • SHA256:newZ3kM8pQ1rT6vX9bN2cW5yH7dJ0fA4sE8uL1gR3mP9</div>
+        </div>
+        <button class="btn-primary" data-goto="DIAG-ERROR">Cancel (Keep Existing Pin)</button>
+        <button class="btn-danger-outline" data-goto="DIAG-CONNECTED">Replace &amp; Trust New Key</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUTH-CHECK" data-screen="Security & Auth" data-summary="Tailscale check-mode browser prompt" data-label="Tailscale SSH — interactive check mode" data-route="/machines/auth-check" data-rules="3.2 Tailscale Check Mode, 7.3 Security Modals" data-kind="edge">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left"><h1>Machines</h1></div>
+    </div>
+    <div class="content">
+      <div class="card"><div class="title">Workstation Linux</div><span class="pill warn"><span class="dot"></span>Check Mode Pending</span></div>
+    </div>
+    <div class="scrim">
+      <div class="modal">
+        <span class="pill warn" style="align-self:flex-start">Tailscale SSH Check Mode</span>
+        <div class="title">Tailnet Re-authentication Required</div>
+        <p class="muted" style="margin:0">
+          Your Tailscale ACL requires interactive verification before opening SSH to <span class="mono">devbox.tail91a.ts.net</span>.
+        </p>
+        <div class="fp-box">https://login.tailscale.com/a/0123456789abcdef</div>
+        <button class="btn-primary" data-goto="DIAG-CONNECTED">Open in Browser</button>
+        <div class="actions-grid">
+          <button class="btn-secondary" data-goto="DIAG-CONNECTED">I've Authenticated</button>
+          <button class="btn-secondary" data-goto="MACHINES-LIST">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Screen 4: Diagnostics -->
+<template data-state id="DIAG-CONNECTED" data-screen="Diagnostics" data-summary="Healthy multiplexed session" data-label="Diagnostics — connected host" data-route="/machines/:id/diagnostics" data-rules="2.2 Handshake, 3.3 Channels, 7.4 Diagnostics" data-kind="happy">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="MACHINES-LIST">‹</button>
+        <div>
+          <h1>MacBook Pro M3</h1>
+          <div class="appbar-sub">Diagnostics</div>
+        </div>
+      </div>
+      <span class="pill ok"><span class="dot"></span>Connected</span>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="row"><span class="title">Protocol &amp; Server</span><span class="pill ok">Protocol 22</span></div>
+        <div class="kv">
+          <span class="k">Herdr Version</span><span class="v">0.9.0</span>
+          <span class="k">Capabilities</span><span class="v mono">live_handoff, surface_interest, health_check</span>
+          <span class="k">Auth Mode</span><span class="v">Tailscale SSH (none)</span>
+          <span class="k">Last Ping RTT</span><span class="v">14 ms</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row"><span class="title">Multiplexed Channels</span><span class="muted">1 SSH TCP</span></div>
+        <div class="kv">
+          <span class="k">Channel 1 (RPC)</span><span class="v">Open • 0 in-flight</span>
+          <span class="k">Channel 2 (Events)</span><span class="v">Subscribed • 24 event kinds</span>
+          <span class="k">Keepalive</span><span class="v">15 s interval (3 misses max)</span>
+          <span class="k">Socket Bridge</span><span class="v mono">socat -> ~/.config/herdr/herdr.sock</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row"><span class="title">Host Key Pin (TOFU)</span><span class="pill ok">Verified</span></div>
+        <div class="mono muted">ssh-ed25519 • SHA256:k8vQ9rT2pL7nX4vB9mQ1zR6cW5yH8dJ0fA3mPx</div>
+        <button class="btn-secondary btn-sm" data-goto="TOFU-FIRST-USE">Forget Host Key</button>
+      </div>
+
+      <div class="actions-grid">
+        <button class="btn-primary" data-goto="DIAG-CONNECTED">Ping Now</button>
+        <button class="btn-secondary" data-goto="FORM-EDIT">Edit Profile</button>
+      </div>
+      <button class="btn-danger-outline" data-goto="MACHINES-LIST">Disconnect</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="DIAG-ERROR" data-screen="Diagnostics" data-summary="Failure details & hints" data-label="Diagnostics — fatal error & hints" data-route="/machines/:id/diagnostics" data-rules="3.4 Errors, 4. Bridge Errors, 7.4 Diagnostics" data-kind="error">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="MACHINES-LIST">‹</button>
+        <div>
+          <h1>Build Rig</h1>
+          <div class="appbar-sub">Diagnostics</div>
+        </div>
+      </div>
+      <span class="pill danger"><span class="dot"></span>Error</span>
+    </div>
+    <div class="content">
+      <div class="banner danger">
+        <b>Fatal: Host key mismatch (hostKeyMismatch)</b>
+        <span>Automatic reconnect paused. Inspect key change before retrying.</span>
+      </div>
+
+      <div class="card">
+        <div class="title">Failure Details</div>
+        <div class="kv">
+          <span class="k">Target</span><span class="v mono">alexis@100.88.14.9:22</span>
+          <span class="k">Session</span><span class="v mono">ci</span>
+          <span class="k">Error Code</span><span class="v mono">hostKeyMismatch</span>
+          <span class="k">Auto-retry</span><span class="v">Disabled (fatal error)</span>
+        </div>
+      </div>
+
+      <div class="card card-muted">
+        <div class="title">Troubleshooting</div>
+        <ul class="hints">
+          <li>Confirm if the machine was reprovisioned on Tailscale.</li>
+          <li>Verify the new SHA-256 fingerprint via <span class="mono">ssh-keygen -lf /etc/ssh/...</span> or Tailscale admin console.</li>
+          <li>Only replace the pinned key if you trust the change.</li>
+        </ul>
+      </div>
+
+      <div class="actions-grid">
+        <button class="btn-danger" data-goto="TOFU-MISMATCH">Review Key Change</button>
+        <button class="btn-secondary" data-goto="FORM-EDIT">Edit Profile</button>
+      </div>
+      <button class="btn-primary" data-goto="DIAG-CONNECTED">Retry Connection</button>
+    </div>
+  </div>
+</template>
+
+<!-- Viewer: no need to edit below. -->
+<script>
+(() => {
+  const states = [...document.querySelectorAll('template[data-state]')];
+  const screens = [...new Set(states.map((s) => s.dataset.screen))];
+  const ordered = screens.flatMap((sc) => states.filter((s) => s.dataset.screen === sc));
+  const productCss = document.getElementById('product').textContent;
+  const code = document.title.split(' — ')[0];
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let theme = 'dark', flow = false;
+  const hashIndex = () => {
+    let id = location.hash.slice(3);
+    try { id = decodeURIComponent(id); } catch {}
+    return ordered.findIndex((s) => location.hash.startsWith('#/@') && s.id === id);
+  };
+  let index = Math.max(0, hashIndex());
+
+  document.body.className = 'viewer';
+  document.body.insertAdjacentHTML('beforeend', `
+    <aside><div class="head"><h1>${esc(code)} mockup</h1>
+      <p>${ordered.length} states · ← → to browse · click a highlighted element in Flow to follow it</p></div>
+      <nav></nav></aside>
+    <main><header>
+      <button data-act="prev">‹ Previous</button><button data-act="next">Next ›</button>
+      <span class="count"></span>
+      <div class="title"><b></b><span></span></div>
+      <span class="kind"></span>
+      <button data-act="flow" aria-pressed="false">Flow</button>
+      <button data-act="dark" aria-pressed="true">Dark</button><button data-act="light" aria-pressed="false">Light</button>
+    </header><iframe title="state"></iframe></main>`);
+  const nav = document.querySelector('nav'), frame = document.querySelector('iframe');
+
+  for (const sc of screens) {
+    nav.insertAdjacentHTML('beforeend', `<h2>${esc(sc)}</h2>`);
+    for (const s of ordered.filter((x) => x.dataset.screen === sc)) {
+      const i = ordered.indexOf(s);
+      nav.insertAdjacentHTML('beforeend', `<div class="item">
+        <button class="state" data-i="${i}"><span class="id">${esc(s.id)}</span><span class="sum">${esc(s.dataset.summary)}</span></button>
+        <button class="copy" title="Copy state id" data-copy="${esc(s.id)}">⧉</button></div>`);
+    }
+  }
+
+  function render() {
+    const s = ordered[index];
+    history.replaceState(null, '', '#/@' + encodeURIComponent(s.id));
+    nav.querySelectorAll('.state').forEach((b) => b.setAttribute('aria-current', String(+b.dataset.i === index)));
+    nav.querySelector(`[data-i="${index}"]`).scrollIntoView({ block: 'nearest' });
+    document.querySelector('.count').textContent = `${index + 1} / ${ordered.length}`;
+    document.querySelector('.title b').textContent = s.dataset.label || s.id;
+    document.querySelector('.title span').textContent =
+      [s.dataset.screen, s.dataset.route, s.dataset.rules && 'rules: ' + s.dataset.rules].filter(Boolean).join(' · ');
+    const kind = document.querySelector('.kind');
+    kind.textContent = s.dataset.kind || ''; kind.className = 'kind ' + (s.dataset.kind || '');
+    document.querySelector('[data-act=prev]').disabled = index === 0;
+    document.querySelector('[data-act=next]').disabled = index === ordered.length - 1;
+    for (const t of ['dark', 'light']) document.querySelector(`[data-act=${t}]`).setAttribute('aria-pressed', String(theme === t));
+    document.querySelector('[data-act=flow]').setAttribute('aria-pressed', String(flow));
+    frame.srcdoc = `<!DOCTYPE html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${productCss}
+      ${flow ? '[data-goto]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto]{cursor:pointer}</style></head>
+      <body>${s.innerHTML}<script>document.addEventListener('click',(e)=>{const t=e.target.closest('[data-goto]');
+      if(t){e.preventDefault();parent.postMessage({mockupGoto:t.dataset.goto},'*');}});
+      document.addEventListener('keydown',(e)=>{if(/^Arrow/.test(e.key)&&!e.target.closest('input,textarea,select,[contenteditable]')){
+      e.preventDefault();parent.postMessage({mockupKey:e.key},'*');}});<\/script></body></html>`;
+  }
+  const go = (i) => { index = Math.min(ordered.length - 1, Math.max(0, i)); render(); };
+
+  nav.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) return navigator.clipboard?.writeText(c.dataset.copy);
+    const b = e.target.closest('.state'); if (b) go(+b.dataset.i);
+  });
+  document.querySelector('header').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]')?.dataset.act;
+    if (a === 'prev') go(index - 1); else if (a === 'next') go(index + 1);
+    else if (a === 'flow') { flow = !flow; render(); }
+    else if (a === 'dark' || a === 'light') { theme = a; render(); }
+  });
+  const step = (key) => {
+    if (key === 'ArrowRight' || key === 'ArrowDown') go(index + 1);
+    if (key === 'ArrowLeft' || key === 'ArrowUp') go(index - 1);
+  };
+  addEventListener('keydown', (e) => { if (/^Arrow/.test(e.key)) { e.preventDefault(); step(e.key); } });
+  addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.mockupKey) return step(e.data.mockupKey);
+    const id = e.data.mockupGoto; if (!id) return;
+    const i = ordered.findIndex((s) => s.id === id);
+    if (i < 0) console.warn('mockup: no state', id); else go(i);
+  });
+  addEventListener('hashchange', () => {
+    const i = hashIndex(); if (i >= 0 && i !== index) go(i);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

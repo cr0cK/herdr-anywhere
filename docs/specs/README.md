@@ -1,0 +1,31 @@
+# Specs
+
+The specs of this repository, one file per spec code, follow the **spec delivery process** of the
+`sdp` plugin: `sdp:spec` designs a spec and its plans, `sdp:approve` gates them and arbitrates the
+outbox, and `sdp:exec` implements the approved plans as stacked PRs. Each spec's delivery is
+recorded as stamps in its tracking issue.
+
+## Project settings
+
+- **Owner**: `@cr0cK` (GitHub repository maintainer).
+- **Releases**: One minor release series per spec (`v0.1`, `v0.2`, `v0.3`, ...); each spec's
+  `version` field names the series it targets. Releases are cut manually once a spec is `done`.
+- **Commits and PR titles**: Conventional Commits per `CONTRIBUTING.md`; a spec PR is `docs:`, a
+  plan PR is `feat:` (or `chore:` / `ci:` when infrastructure-only), and a fix PR is `fix:`. PRs are
+  squash-merged.
+- **Checks**: `cd app && flutter analyze` and `cd app && flutter test`. GitHub Actions CI
+  (`.github/workflows/flutter-ci.yml`, added in `SSH-P1`) runs these checks on every
+  `pull_request` to any base branch. Visible UI changes require widget tests covering happy, edge,
+  and error states in both light and dark themes; spec mockups live in `docs/specs/mockups/<CODE>.html`.
+- **Live stack**: `cd app && flutter run` (iOS Simulator, Android Emulator, or desktop target with
+  Flutter hot reload; no backend login required, machine profiles stored locally on-device; stop
+  via `q` / process stop).
+- **Reviewers**:
+  1. Codex read-only (`codex exec --sandbox read-only "<brief>" < /dev/null`)
+  2. Claude Code read-only (`claude -p --permission-mode plan "<brief>" < /dev/null`)
+  3. Fresh-context `sdp-reviewer` subagent fallback
+
+## Specs
+
+- `SSH` (`2026-11-22`): Multi-machine Tailscale SSH transport, Protocol 22 NDJSON client, TOFU
+  verification, and machine management UI.
