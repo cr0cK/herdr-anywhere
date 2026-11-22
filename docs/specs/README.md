@@ -28,4 +28,4 @@ recorded as stamps in its tracking issue.
 ## Specs
 
 - `SSH` (`2026-11-22`): Multi-machine Tailscale SSH transport, Protocol 22 NDJSON client, TOFU
-  verification, and machine management UI.
+  verification, and machine management UI ([#3](https://github.com/cr0cK/herdr-anywhere/issues/3)).

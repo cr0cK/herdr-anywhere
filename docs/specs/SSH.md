@@ -3,6 +3,7 @@ code: SSH
 status: draft
 version: v0.1
 created: 2026-11-22
+tracking: "#3"
 owner: cr0cK
 ---
 
