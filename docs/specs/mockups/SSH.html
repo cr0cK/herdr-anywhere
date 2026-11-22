@@ -159,6 +159,7 @@
     padding: 10px 12px;
     font: inherit;
   }
+  .field input[readonly] { opacity: 0.72; }
   .field input.invalid { border-color: var(--danger); }
   .field-err { color: var(--danger); font-size: 11.5px; font-weight: 500; }
   .readonly-badge {
@@ -166,9 +167,22 @@
     padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
     font-size: 13px;
   }
+  details.advanced {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  details.advanced summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  details.advanced .field { margin-top: 10px; }
   .switch-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 8px 0;
+    padding: 6px 0;
   }
   .switch-pill {
     width: 44px; height: 24px; border-radius: 999px; background: var(--accent); position: relative; flex-shrink: 0;
@@ -272,7 +286,7 @@
         <div class="pill neutral">No saved hosts</div>
         <div class="title">Connect to your Herdr machines</div>
         <p class="muted" style="margin:0">
-          Add a machine on your Tailscale network with Tailscale SSH enabled (<span class="mono">tailscale up --ssh</span>). No extra host daemon or SSH keys required.
+          Add a machine on your active Tailscale network with Tailscale SSH enabled (<span class="mono">tailscale up --ssh</span>). No extra host daemon or SSH keys required.
         </p>
         <button class="btn-primary" style="width:100%" data-goto="FORM-NEW">Add Machine</button>
       </div>
@@ -290,7 +304,7 @@
         </div>
       </div>
       <div style="display:flex;gap:6px">
-        <button class="btn-secondary btn-sm" data-goto="MACHINES-ERROR">Reconnect All</button>
+        <button class="btn-secondary btn-sm" data-goto="MACHINES-LIST">Reconnect All</button>
         <button class="icon-btn" data-goto="FORM-NEW">+</button>
       </div>
     </div>
@@ -346,7 +360,7 @@
   </div>
 </template>
 
-<template data-state id="MACHINES-ERROR" data-screen="Machines" data-summary="Storage / network banner" data-label="Machines — storage / global error banner" data-route="/machines" data-rules="6. Storage, 7.1 Machines Screen" data-kind="error">
+<template data-state id="MACHINES-ERROR" data-screen="Machines" data-summary="Storage warning & retry" data-label="Machines — storage warning & transient reconnect" data-route="/machines" data-rules="6. Storage, 7.1 Machines Screen" data-kind="error">
   <div class="phone">
     <div class="appbar">
       <div class="appbar-left">
@@ -359,11 +373,11 @@
     </div>
     <div class="content">
       <div class="banner danger">
-        <b>Secure storage read failed</b>
-        <span>Saved machine profile cache could not be decoded cleanly. Existing valid hosts are kept below; re-save or reset corrupted entries if needed.</span>
+        <b>1 invalid machine record skipped</b>
+        <span>1 valid machine profile was loaded below. If secure storage is corrupted or locked, retry reading first before resetting unreadable entries.</span>
         <div style="display:flex;gap:8px;margin-top:2px">
-          <button class="btn-secondary btn-sm" data-goto="MACHINES-LIST">Dismiss</button>
-          <button class="btn-danger-outline btn-sm" data-goto="MACHINES-EMPTY">Reset Corrupted Store</button>
+          <button class="btn-secondary btn-sm" data-goto="MACHINES-LIST">Retry Read</button>
+          <button class="btn-danger-outline btn-sm" data-goto="MACHINES-EMPTY">Confirm Reset</button>
         </div>
       </div>
       <div class="card">
@@ -372,9 +386,9 @@
             <div class="title">MacBook Pro M3</div>
             <div class="mono muted">alexis@mbp-m3.tail91a.ts.net:22</div>
           </div>
-          <span class="pill warn"><span class="dot"></span>Reconnecting (2/6)</span>
+          <span class="pill warn"><span class="dot"></span>Reconnecting (#2)</span>
         </div>
-        <div class="muted">Transient TCP timeout • retrying in 4 s</div>
+        <div class="muted">Transient TCP timeout • retrying in 4 s (max 30 s)</div>
         <div class="actions-grid">
           <button class="btn-secondary btn-sm" data-goto="DIAG-ERROR">Diagnostics</button>
           <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Retry Now</button>
@@ -409,8 +423,8 @@
           <input value="alexis">
         </div>
         <div class="field" style="flex:1">
-          <label>Port</label>
-          <input value="22">
+          <label>Port (locked)</label>
+          <input value="22" readonly>
         </div>
       </div>
       <div class="field">
@@ -424,10 +438,13 @@
         <label>Herdr Session Name (optional)</label>
         <input placeholder="default (~/.config/herdr/herdr.sock)">
       </div>
-      <div class="field">
-        <label>Custom Socket Path (optional override)</label>
-        <input placeholder="/run/user/1000/herdr.sock">
-      </div>
+      <details class="advanced">
+        <summary>Advanced (Custom Socket Path)</summary>
+        <div class="field">
+          <label>Custom Socket Path (optional override)</label>
+          <input placeholder="/run/user/1000/herdr.sock">
+        </div>
+      </details>
       <div class="switch-row">
         <div class="col">
           <span style="font-weight:600">Auto-connect on launch</span>
@@ -469,27 +486,29 @@
           <input value="alexis">
         </div>
         <div class="field" style="flex:1">
-          <label>Port</label>
-          <input class="invalid" value="99999">
-          <span class="field-err">1–65535</span>
+          <label>Port (locked)</label>
+          <input value="22" readonly>
         </div>
       </div>
       <div class="field">
         <label>Herdr Session Name (optional)</label>
-        <input class="invalid" value="../escape">
-        <span class="field-err">Allowed characters: A-Z, a-z, 0-9, ., _, - (max 64).</span>
+        <input class="invalid" value="..">
+        <span class="field-err">Cannot be "." or ".."; allowed: A-Z, a-z, 0-9, ., _, -.</span>
       </div>
-      <div class="field">
-        <label>Custom Socket Path (optional)</label>
-        <input class="invalid" value="relative/herdr.sock">
-        <span class="field-err">Custom path must start with / or ~/.</span>
-      </div>
+      <details class="advanced" open>
+        <summary>Advanced (Custom Socket Path)</summary>
+        <div class="field">
+          <label>Custom Socket Path (optional)</label>
+          <input class="invalid" value="relative/herdr.sock">
+          <span class="field-err">Custom path must start with / or ~/.</span>
+        </div>
+      </details>
       <button class="btn-secondary" data-goto="FORM-TEST-ERROR">Test Connection</button>
     </div>
   </div>
 </template>
 
-<template data-state id="FORM-TEST-OK" data-screen="Add / Edit Machine" data-summary="Probe succeeded" data-label="Add Machine — test connection succeeded" data-route="/machines/new" data-rules="2.2 Handshake, 7.2 Test Connection" data-kind="happy">
+<template data-state id="FORM-TEST-OK" data-screen="Add / Edit Machine" data-summary="Probe succeeded" data-label="Add Machine — test connection succeeded" data-route="/machines/new" data-rules="2.2 Handshake, 3.3 Channel 2, 7.2 Test Connection" data-kind="happy">
   <div class="phone">
     <div class="appbar">
       <div class="appbar-left">
@@ -500,10 +519,11 @@
     </div>
     <div class="content">
       <div class="banner ok">
-        <b>Connection verified</b>
+        <b>Connection verified (RPC + Events)</b>
         <div class="kv">
           <span class="k">Herdr</span><span class="v">0.9.0 (Protocol 22)</span>
-          <span class="k">Host key</span><span class="v mono">SHA256:k8vQ9r...3mPx (pinned)</span>
+          <span class="k">Events</span><span class="v">subscription_started (24 kinds)</span>
+          <span class="k">Host key</span><span class="v mono">SHA256:k8vQ9r...3mPx (staged until Save)</span>
           <span class="k">Bridge</span><span class="v mono">socat -> ~/.config/herdr/herdr.sock</span>
           <span class="k">Latency</span><span class="v">12 ms</span>
         </div>
@@ -511,7 +531,7 @@
       <div class="card card-muted">
         <div class="title">Mac Studio</div>
         <div class="mono muted">alexis@mac-studio.tail91a.ts.net:22</div>
-        <div class="muted">Not saved yet — tap Save to persist profile.</div>
+        <div class="muted">Profile &amp; host key trust are persisted only when you tap Save.</div>
       </div>
       <button class="btn-primary" data-goto="MACHINES-LIST">Save Machine</button>
       <button class="btn-secondary" data-goto="TOFU-FIRST-USE">Preview TOFU Prompt</button>
@@ -549,7 +569,7 @@
   </div>
 </template>
 
-<template data-state id="FORM-EDIT" data-screen="Add / Edit Machine" data-summary="Edit or delete profile" data-label="Edit Machine — profile & host key actions" data-route="/machines/:id/edit" data-rules="5. TOFU, 6. Profiles, 7.2 Form" data-kind="happy">
+<template data-state id="FORM-EDIT" data-screen="Add / Edit Machine" data-summary="Edit or delete profile" data-label="Edit Machine — shared fields & host key actions" data-route="/machines/:id/edit" data-rules="5. TOFU, 6. Profiles, 7.2 Form" data-kind="happy">
   <div class="phone">
     <div class="appbar">
       <div class="appbar-left">
@@ -573,9 +593,34 @@
           <input value="alexis">
         </div>
         <div class="field" style="flex:1">
-          <label>Port</label>
-          <input value="22">
+          <label>Port (locked)</label>
+          <input value="22" readonly>
         </div>
+      </div>
+      <div class="field">
+        <label>Authentication Mode</label>
+        <div class="readonly-badge">
+          <span>Tailscale SSH (Keyless)</span>
+          <span class="pill neutral">V1</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Herdr Session Name (optional)</label>
+        <input value="default">
+      </div>
+      <details class="advanced">
+        <summary>Advanced (Custom Socket Path)</summary>
+        <div class="field">
+          <label>Custom Socket Path (optional override)</label>
+          <input placeholder="/run/user/1000/herdr.sock">
+        </div>
+      </details>
+      <div class="switch-row">
+        <div class="col">
+          <span style="font-weight:600">Auto-connect on launch</span>
+          <span class="muted">Connect automatically when app opens or resumes</span>
+        </div>
+        <div class="switch-pill"></div>
       </div>
       <div class="card card-muted">
         <div class="row">
@@ -585,7 +630,7 @@
         <div class="mono muted">ssh-ed25519 • SHA256:k8vQ9rT2pL7nX4vB9mQ1zR6cW5yH8dJ0fA3mPx</div>
         <button class="btn-secondary btn-sm" data-goto="TOFU-FIRST-USE">Forget Host Key</button>
       </div>
-      <div class="divider"></div>
+      <button class="btn-secondary" data-goto="FORM-TEST-OK">Test Connection</button>
       <button class="btn-danger-outline" data-goto="DELETE-CONFIRM">Delete Machine</button>
     </div>
   </div>
@@ -669,6 +714,7 @@
           <span class="muted">Presented now</span>
           <div class="fp-box" style="border-color:var(--danger)">ssh-ed25519 • SHA256:newZ3kM8pQ1rT6vX9bN2cW5yH7dJ0fA4sE8uL1gR3mP9</div>
         </div>
+        <div class="muted">Also affects saved profile: <span class="mono">Build Rig (session: default)</span></div>
         <button class="btn-primary" data-goto="DIAG-ERROR">Cancel (Keep Existing Pin)</button>
         <button class="btn-danger-outline" data-goto="DIAG-CONNECTED">Replace &amp; Trust New Key</button>
       </div>
@@ -689,12 +735,15 @@
         <span class="pill warn" style="align-self:flex-start">Tailscale SSH Check Mode</span>
         <div class="title">Tailnet Re-authentication Required</div>
         <p class="muted" style="margin:0">
-          Your Tailscale ACL requires interactive verification before opening SSH to <span class="mono">devbox.tail91a.ts.net</span>.
+          Your Tailscale ACL requires interactive verification before opening SSH to <span class="mono">devbox.tail91a.ts.net</span>. The pending SSH handshake stays open while you approve in the browser.
         </p>
         <div class="fp-box">https://login.tailscale.com/a/0123456789abcdef</div>
-        <button class="btn-primary" data-goto="DIAG-CONNECTED">Open in Browser</button>
         <div class="actions-grid">
-          <button class="btn-secondary" data-goto="DIAG-CONNECTED">I've Authenticated</button>
+          <button class="btn-primary" data-goto="AUTH-CHECK">Open in Browser</button>
+          <button class="btn-secondary" data-goto="AUTH-CHECK">Copy URL</button>
+        </div>
+        <div class="actions-grid">
+          <button class="btn-primary" data-goto="DIAG-CONNECTED">I've Authenticated</button>
           <button class="btn-secondary" data-goto="MACHINES-LIST">Cancel</button>
         </div>
       </div>
@@ -729,8 +778,8 @@
       <div class="card">
         <div class="row"><span class="title">Multiplexed Channels</span><span class="muted">1 SSH TCP</span></div>
         <div class="kv">
-          <span class="k">Channel 1 (RPC)</span><span class="v">Open • 0 in-flight</span>
-          <span class="k">Channel 2 (Events)</span><span class="v">Subscribed • 24 event kinds</span>
+          <span class="k">RPC Exec Pool</span><span class="v">Idle • 0/6 in-flight</span>
+          <span class="k">Channel 2 (Events)</span><span class="v">Subscribed • 24 global kinds</span>
           <span class="k">Keepalive</span><span class="v">15 s interval (3 misses max)</span>
           <span class="k">Socket Bridge</span><span class="v mono">socat -> ~/.config/herdr/herdr.sock</span>
         </div>
@@ -782,8 +831,8 @@
       <div class="card card-muted">
         <div class="title">Troubleshooting</div>
         <ul class="hints">
-          <li>Confirm if the machine was reprovisioned on Tailscale.</li>
-          <li>Verify the new SHA-256 fingerprint via <span class="mono">ssh-keygen -lf /etc/ssh/...</span> or Tailscale admin console.</li>
+          <li>Confirm whether the host was reprovisioned or Tailscale node state was reset.</li>
+          <li>Verify the Tailscale SSH host key fingerprint on the host (<span class="mono">tailscale status</span> / Tailscale admin console — Tailscale SSH manages its own key separately from <span class="mono">/etc/ssh</span>).</li>
           <li>Only replace the pinned key if you trust the change.</li>
         </ul>
       </div>
