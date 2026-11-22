@@ -1,0 +1,91 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+Thumbs.db
+
+# IntelliJ / Android Studio
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code
+.vscode/
+
+# Dart / Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+doc/api/
+*.g.dart.tmp
+
+# Flutter generated files
+**/generated_plugin_registrant.dart
+app/android/local.properties
+app/android/key.properties
+app/android/*.jks
+app/android/*.keystore
+
+# Android / Gradle
+app/android/.gradle/
+app/android/captures/
+app/android/gradlew
+app/android/gradlew.bat
+app/android/app/debug/
+app/android/app/profile/
+app/android/app/release/
+
+# iOS / Xcode / CocoaPods
+app/ios/**/*.mode1v3
+app/ios/**/*.mode2v3
+app/ios/**/*.moved-aside
+app/ios/**/*.pbxuser
+app/ios/**/*.perspectivev3
+app/ios/**/*sync/
+app/ios/**/.sconsign.dblite
+app/ios/**/.tags*
+app/ios/**/.vagrant/
+app/ios/**/DerivedData/
+app/ios/**/Icon?
+app/ios/**/Pods/
+app/ios/**/.symlinks/
+app/ios/**/profile
+app/ios/**/xcuserdata
+app/ios/**/.generated/
+app/ios/Flutter/.last_build_id
+app/ios/Flutter/App.framework
+app/ios/Flutter/Flutter.framework
+app/ios/Flutter/Flutter.podspec
+app/ios/Flutter/Generated.xcconfig
+app/ios/Flutter/ephemeral/
+app/ios/Flutter/app.flx
+app/ios/Flutter/app.zip
+app/ios/Flutter/flutter_assets/
+app/ios/Flutter/flutter_export_environment.sh
+app/ios/ServiceDefinitions.json
+app/ios/Runner/GeneratedPluginRegistrant.*
+
+# macOS / Linux desktop build artifacts (if ever enabled)
+app/macos/Flutter/ephemeral/
+app/linux/flutter/ephemeral/
+app/windows/flutter/ephemeral/
+
+# Local secrets & environment
+.env
+.env.*
+!.env.example
