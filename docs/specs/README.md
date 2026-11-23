@@ -17,8 +17,9 @@ recorded as stamps in its tracking issue.
   (`.github/workflows/flutter-ci.yml`, added in `SSH-P1`) runs these checks on every
   `pull_request` to any base branch. Visible UI changes require widget tests covering happy, edge,
   and error states in both light and dark themes; UI code outside `app/lib/src/design_system/`
-  must use `HerdrThemeTokens` / design-system primitives (enforced by the anti-drift test added in
-  `SSH-P4`), and spec mockups in `docs/specs/mockups/<CODE>.html` reuse the token palette from
+  must use `HerdrThemeTokens` / design-system primitives (enforced by the AST/type-based
+  anti-drift test added in `SSH-P4` — no raw color constructors/palette literals or local
+  `ThemeData`), and spec mockups in `docs/specs/mockups/<CODE>.html` reuse the token palette from
   `SSH.md` §7.0.
 - **Live stack**: `cd app && flutter run` (iOS Simulator, Android Emulator, or desktop target with
   Flutter hot reload; no backend login required, machine profiles stored locally on-device; stop

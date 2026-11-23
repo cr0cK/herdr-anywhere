@@ -19,6 +19,7 @@
     --warn: #f59e0b;
     --warn-bg: #f59e0b1f;
     --danger: #f05252;
+    --danger-fg: #140505;
     --danger-bg: #f052521f;
     --neutral-bg: #64748b24;
   }
@@ -29,13 +30,14 @@
     --fg: #14202b;
     --muted: #526273;
     --border: #d4dde7;
-    --accent: #0d9488;
+    --accent: #0f766e;
     --accent-fg: #ffffff;
     --ok: #15803d;
     --ok-bg: #16a34a1a;
     --warn: #b45309;
     --warn-bg: #d977061a;
     --danger: #c81e1e;
+    --danger-fg: #ffffff;
     --danger-bg: #dc26261a;
     --neutral-bg: #64748b1a;
   }
@@ -94,15 +96,15 @@
   }
   .card-muted { background: var(--surface-2); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .title { font-weight: 650; font-size: 15px; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
   .muted { color: var(--muted); font-size: 12px; }
   .pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
+    gap: 6px;
+    padding: 4px 10px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 650;
@@ -118,7 +120,7 @@
     cursor: pointer;
     border-radius: 10px;
     padding: 10px 14px;
-    min-height: 42px;
+    min-height: 48px;
     font-weight: 600;
     border: 1px solid transparent;
     display: inline-flex;
@@ -128,16 +130,16 @@
   }
   .btn-primary { background: var(--accent); color: var(--accent-fg); }
   .btn-secondary { background: var(--surface-2); color: var(--fg); border-color: var(--border); }
-  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger { background: var(--danger); color: var(--danger-fg); }
   .btn-danger-outline { background: transparent; color: var(--danger); border-color: var(--danger); }
-  .btn-sm { min-height: 34px; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-sm { min-height: 48px; padding: 8px 12px; font-size: 12px; border-radius: 8px; }
   .icon-btn {
-    min-height: 36px; min-width: 36px; padding: 6px 10px;
+    min-height: 48px; min-width: 48px; padding: 8px 12px;
     background: var(--surface-2); color: var(--fg); border: 1px solid var(--border); border-radius: 10px;
   }
   .banner {
     border-radius: 12px;
-    padding: 11px 12px;
+    padding: 12px;
     font-size: 12.5px;
     display: flex;
     flex-direction: column;
@@ -148,7 +150,7 @@
   .banner.warn { background: var(--warn-bg); border-color: var(--warn); color: var(--fg); }
   .banner.danger { background: var(--danger-bg); border-color: var(--danger); color: var(--fg); }
   .banner b { font-size: 13px; }
-  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
   .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
   .field input {
     width: 100%;
@@ -171,29 +173,31 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 12px;
   }
   details.advanced summary {
     cursor: pointer;
     font-weight: 600;
     font-size: 12.5px;
     color: var(--muted);
+    min-height: 24px;
   }
   details.advanced .field { margin-top: 10px; }
   .switch-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 6px 0;
+    min-height: 48px;
   }
   .switch-pill {
-    width: 44px; height: 24px; border-radius: 999px; background: var(--accent); position: relative; flex-shrink: 0;
+    width: 48px; height: 28px; border-radius: 999px; background: var(--accent); position: relative; flex-shrink: 0;
   }
   .switch-pill::after {
-    content: ""; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    content: ""; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-fg);
   }
   .empty {
     margin: auto 0;
     text-align: center;
-    padding: 28px 18px;
+    padding: 20px 16px;
     gap: 12px;
     align-items: center;
   }
@@ -213,7 +217,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 18px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -225,7 +229,7 @@
     border-radius: 10px;
     padding: 10px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11.5px;
+    font-size: 12px;
     word-break: break-all;
   }
   .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -360,24 +364,24 @@
   </div>
 </template>
 
-<template data-state id="MACHINES-ERROR" data-screen="Machines" data-summary="Storage warning & retry" data-label="Machines — storage warning & transient reconnect" data-route="/machines" data-rules="6. Storage, 7.1 Machines Screen" data-kind="error">
+<template data-state id="MACHINES-ERROR" data-screen="Machines" data-summary="Per-record quarantine warning" data-label="Machines — invalid record skipped (valid hosts kept)" data-route="/machines" data-rules="6. Storage, 7.1 Machines Screen" data-kind="error">
   <div class="phone">
     <div class="appbar">
       <div class="appbar-left">
         <div>
           <h1>Machines</h1>
-          <div class="appbar-sub">1 host • storage warning</div>
+          <div class="appbar-sub">1 host • partial load warning</div>
         </div>
       </div>
       <button class="icon-btn" data-goto="FORM-NEW">+</button>
     </div>
     <div class="content">
-      <div class="banner danger">
+      <div class="banner warn">
         <b>1 invalid machine record skipped</b>
-        <span>1 valid machine profile was loaded below. If secure storage is corrupted or locked, retry reading first before resetting unreadable entries.</span>
-        <div style="display:flex;gap:8px;margin-top:2px">
-          <button class="btn-secondary btn-sm" data-goto="MACHINES-LIST">Retry Read</button>
-          <button class="btn-danger-outline btn-sm" data-goto="MACHINES-EMPTY">Confirm Reset</button>
+        <span>1 valid machine profile was loaded below. Unparseable fields in the skipped entry were quarantined without wiping saved machines.</span>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn-secondary btn-sm" data-goto="MACHINES-LIST">Dismiss</button>
+          <button class="btn-secondary btn-sm" data-goto="MACHINES-CORRUPT">Corrupt Blob View</button>
         </div>
       </div>
       <div class="card">
@@ -392,6 +396,64 @@
         <div class="actions-grid">
           <button class="btn-secondary btn-sm" data-goto="DIAG-ERROR">Diagnostics</button>
           <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Retry Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="MACHINES-CORRUPT" data-screen="Machines" data-summary="Whole-blob JSON corruption" data-label="Machines — corrupt storage with confirmed reset" data-route="/machines" data-rules="6. Storage, 7.1 Storage Error Banners" data-kind="error">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <div>
+          <h1>Machines</h1>
+          <div class="appbar-sub">Secure storage unreadable</div>
+        </div>
+      </div>
+      <button class="icon-btn" data-goto="FORM-NEW">+</button>
+    </div>
+    <div class="content">
+      <div class="banner danger">
+        <b>Saved machine store is corrupted</b>
+        <span>0 profiles could be decoded from secure storage. Resetting will permanently erase unreadable machine entries.</span>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn-secondary btn-sm" data-goto="MACHINES-LOCKED">Locked State</button>
+        </div>
+      </div>
+    </div>
+    <div class="scrim">
+      <div class="modal">
+        <div class="title">Reset Corrupted Store?</div>
+        <p class="muted" style="margin:0">
+          This permanently wipes the unreadable <span class="mono">herdr_anywhere.v1.machines</span> blob so you can add machines again. Pinned host keys are unaffected unless cleared separately.
+        </p>
+        <div class="actions-grid">
+          <button class="btn-secondary" data-goto="MACHINES-LIST">Cancel</button>
+          <button class="btn-danger" data-goto="MACHINES-EMPTY">Reset Store</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="MACHINES-LOCKED" data-screen="Machines" data-summary="Storage temporarily locked" data-label="Machines — secure storage unavailable (retry)" data-route="/machines" data-rules="6. Storage, 7.1 Storage Error Banners" data-kind="error">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <div>
+          <h1>Machines</h1>
+          <div class="appbar-sub">Storage locked</div>
+        </div>
+      </div>
+      <button class="icon-btn" data-goto="FORM-NEW">+</button>
+    </div>
+    <div class="content">
+      <div class="banner warn">
+        <b>Secure storage temporarily unavailable</b>
+        <span>iOS Keychain / Android Keystore could not be unlocked right now. Your saved profiles are intact; unlock your device and retry.</span>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn-primary btn-sm" data-goto="MACHINES-LIST">Retry Read</button>
         </div>
       </div>
     </div>
@@ -743,7 +805,36 @@
           <button class="btn-secondary" data-goto="AUTH-CHECK">Copy URL</button>
         </div>
         <div class="actions-grid">
-          <button class="btn-primary" data-goto="DIAG-CONNECTED">I've Authenticated</button>
+          <button class="btn-primary" data-goto="AUTH-CHECK-VERIFYING">I've Authenticated</button>
+          <button class="btn-secondary" data-goto="MACHINES-LIST">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUTH-CHECK-VERIFYING" data-screen="Security & Auth" data-summary="Verifying auth, ping & events" data-label="Tailscale SSH — verifying check completion" data-route="/machines/auth-check" data-rules="3.2 Tailscale Check Mode, 7.3 Security Modals" data-kind="edge">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left"><h1>Machines</h1></div>
+    </div>
+    <div class="content">
+      <div class="card"><div class="title">Workstation Linux</div><span class="pill warn"><span class="dot"></span>Verifying</span></div>
+    </div>
+    <div class="scrim">
+      <div class="modal">
+        <span class="pill warn" style="align-self:flex-start">Verifying Connection</span>
+        <div class="title">Completing Tailscale SSH Check…</div>
+        <p class="muted" style="margin:0">
+          Waiting for Tailscale approval, Protocol 22 <span class="mono">ping</span>, and Channel 2 <span class="mono">subscription_started</span> before marking host connected.
+        </p>
+        <div class="kv">
+          <span class="k">SSH Handshake</span><span class="v">Resumed</span>
+          <span class="k">Protocol 22</span><span class="v">Checking…</span>
+          <span class="k">Event Stream</span><span class="v">Pending…</span>
+        </div>
+        <div class="actions-grid">
+          <button class="btn-primary" data-goto="DIAG-CONNECTED">Verified (Simulate)</button>
           <button class="btn-secondary" data-goto="MACHINES-LIST">Cancel</button>
         </div>
       </div>

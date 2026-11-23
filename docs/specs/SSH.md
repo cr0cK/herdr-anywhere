@@ -170,54 +170,56 @@ owner: cr0cK
 
 ## 7. UI Design System & Screens
 
-All UI follows Flutter Material 3 (`ThemeMode.system` supporting both Light and Dark themes) and mobile-first ergonomics (`>= 48dp` interactive touch targets).
+All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system` supporting both Light and Dark themes) and mobile-first ergonomics (`>= 48x48dp` interactive hit targets).
 
 ### 7.0 Design System Foundation
 - **Single source of truth (`app/lib/src/design_system/`)**:
-  - Theme tokens live in a typed `ThemeExtension<HerdrThemeTokens>` (`HerdrTheme.dark()`, `HerdrTheme.light()`, accessed via `context.herdrTheme`) registered on Material 3 `ThemeData(useMaterial3: true, ...)`.
-  - **Color tokens** (canonical Dark / Light values synchronized 1:1 with `docs/specs/mockups/SSH.html`; Dart `Color(0xAARRGGBB)` ↔ CSS `#RRGGBBAA`):
+  - Theme tokens live in a typed `ThemeExtension<HerdrThemeTokens>` (`HerdrTheme.dark()`, `HerdrTheme.light()`, accessed via `Theme.of(context).extension<HerdrThemeTokens>()` / `context.herdrTheme`) built exclusively with `package:material_ui/material_ui.dart`.
+  - `HerdrTheme.dark()` and `HerdrTheme.light()` map `ColorScheme` and all Material component/state colors centrally to the Herdr token palette below.
+  - **Color tokens** (canonical Dark / Light values synchronized 1:1 with `docs/specs/mockups/SSH.html`; all filled button pairs meet WCAG AA `>= 4.5:1` contrast; Dart `Color(0xAARRGGBB)` ↔ CSS `#RRGGBBAA`):
     - `bg`: Dark `0xFF0B1118` (`#0b1118`) · Light `0xFFF3F6FA` (`#f3f6fa`)
     - `surface`: Dark `0xFF131D29` (`#131d29`) · Light `0xFFFFFFFF` (`#ffffff`)
     - `surfaceElevated`: Dark `0xFF1A2636` (`#1a2636`) · Light `0xFFF8FAFC` (`#f8fafc`)
     - `fg`: Dark `0xFFE6EDF3` (`#e6edf3`) · Light `0xFF14202B` (`#14202b`)
     - `muted`: Dark `0xFF8B9BAB` (`#8b9bab`) · Light `0xFF526273` (`#526273`)
     - `border`: Dark `0xFF263547` (`#263547`) · Light `0xFFD4DDE7` (`#d4dde7`)
-    - `accent`: Dark `0xFF14B8A6` (`#14b8a6`) · Light `0xFF0D9488` (`#0d9488`)
-    - `accentFg`: Dark `0xFF042F2E` (`#042f2e`) · Light `0xFFFFFFFF` (`#ffffff`)
+    - `accent`: Dark `0xFF14B8A6` (`#14b8a6`) · Light `0xFF0F766E` (`#0f766e`)
+    - `accentFg`: Dark `0xFF042F2E` (`#042f2e`, `5.81:1`) · Light `0xFFFFFFFF` (`#ffffff`, `5.47:1`)
     - `ok`: Dark `0xFF22C55E` (`#22c55e`) · Light `0xFF15803D` (`#15803d`)
     - `okBg`: Dark `0x1F22C55E` (`#22c55e1f`) · Light `0x1A16A34A` (`#16a34a1a`)
     - `warn`: Dark `0xFFF59E0B` (`#f59e0b`) · Light `0xFFB45309` (`#b45309`)
     - `warnBg`: Dark `0x1FF59E0B` (`#f59e0b1f`) · Light `0x1AD97706` (`#d977061a`)
     - `danger`: Dark `0xFFF05252` (`#f05252`) · Light `0xFFC81E1E` (`#c81e1e`)
+    - `dangerFg`: Dark `0xFF140505` (`#140505`, `5.73:1`) · Light `0xFFFFFFFF` (`#ffffff`, `5.74:1`)
     - `dangerBg`: Dark `0x1FF05252` (`#f052521f`) · Light `0x1ADC2626` (`#dc26261a`)
     - `neutralBg`: Dark `0x2464748B` (`#64748b24`) · Light `0x1A64748B` (`#64748b1a`)
   - **Shape, spacing & typography tokens**:
-    - Radii: `radiusCard = 14`, `radiusControl = 10`, `radiusModal = 18`, `radiusPill = 999`.
-    - Spacing scale: `4 / 8 / 12 / 14 / 16 / 20` logical px.
-    - Monospace style (`HerdrThemeTokens.monoStyle`): platform monospace fallback (`ui.FontFeature` / `monospace`, `12sp`–`12.5sp`) for hostnames, sockets, and SHA-256 fingerprints.
-    - Touch targets: every interactive control (`HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton`, `HerdrDangerOutlineButton`, `HerdrIconButton`, compact card buttons) guarantees a `>= 48x48dp` interactive hit box (`MaterialTapTargetSize.padded` / `ConstrainedBox(minHeight: 48)` when visually styled compactly).
+    - Radii: `radiusCard = 14`, `radiusBanner = 12`, `radiusControl = 10`, `radiusControlCompact = 8`, `radiusModal = 18`, `radiusPill = 999`.
+    - Spacing scale: `4 / 6 / 8 / 10 / 12 / 14 / 16 / 20` logical px.
+    - Monospace styles: `monoBody` (`12sp`) and `monoBox` (`12sp`), both with `fontFamily: 'monospace'` and `fontFamilyFallback: ['SF Mono', 'Menlo', 'Roboto Mono', 'Courier New']`.
+    - Touch targets: every interactive control (`HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton`, `HerdrDangerOutlineButton`, `HerdrIconButton`, `HerdrSwitch`, `HerdrCollapsibleSection` header, tappable cards) MUST guarantee a `>= 48x48dp` interactive hit box on the actual tappable/hit-tested widget (`minimumSize: Size(48, 48)` / `ConstrainedBox(minWidth: 48, minHeight: 48)` on the interactive element, never relying on outer padding alone).
 - **Reusable UI kit primitives (`app/lib/src/design_system/`)**:
-  - `HerdrCard` (standard `surface` and `muted` `surfaceElevated` variants, `1px` `border`, `14dp` radius)
-  - `HerdrStatusPill` (`HerdrTone`: `ok | warn | danger | neutral`, optional leading dot — shared foundation for Spec 2 agent statuses)
-  - `HerdrBanner` (`ok | warn | danger`, bold title, body text, optional action bar)
-  - `HerdrMonoBox` (bordered `bg`-tinted monospace container for TOFU fingerprints and Tailscale auth URLs)
-  - `HerdrKeyValueList` (aligned label/value diagnostic & test-result rows)
-  - `HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton`, `HerdrDangerOutlineButton`, `HerdrIconButton`
-  - `HerdrModalDialog` (shared dialog/sheet surface for `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, and `DELETE-CONFIRM`)
-  - `HerdrTextField` (label, error state, read-only styling), `HerdrReadOnlyBadge`, `HerdrCollapsibleSection` (for Advanced `Custom Socket Path`)
+  - Shell & layout: `HerdrScaffold`, `HerdrAppBar`, `HerdrCard` (standard `surface` and `muted` `surfaceElevated` variants, `1px` `border`, `radiusCard`), `HerdrCollapsibleSection` (for Advanced Custom Socket Path).
+  - Status & feedback: `HerdrStatusPill` (`HerdrTone`: `ok | warn | danger | neutral`, optional leading dot — shared foundation for Spec 2 agent statuses), `HerdrBanner` (`ok | warn | danger`, `radiusBanner`, bold title, body text, optional action bar).
+  - Data & code: `HerdrMonoBox` (bordered `bg`-tinted container rendering selectable `SelectableText` with `monoBox` style for TOFU fingerprints and Tailscale URLs), `HerdrKeyValueList` (aligned label/value diagnostic & test-result rows).
+  - Controls & dialogs: `HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton` (using `danger` / `dangerFg`), `HerdrDangerOutlineButton`, `HerdrIconButton`, `HerdrTextField` (label, error state, read-only styling), `HerdrReadOnlyBadge`, `HerdrSwitch`, `HerdrModalDialog` (shared dialog/sheet surface with `radiusModal` for `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, and `DELETE-CONFIRM`).
+  - Allowed stock Flutter widgets in feature screens: structural layout and standard content primitives (`Column`, `Row`, `ListView`, `SingleChildScrollView`, `Padding`, `SizedBox`, `Spacer`, `Expanded`, `Flexible`, `SafeArea`, `Icon`, `Text`, `Center`, `Align`, `CircularProgressIndicator`) — all styled via `context.herdrTheme` / `Theme.of(context)`. Feature screens MUST NOT instantiate `ThemeData(...)` directly.
 - **Anti-drift guard**:
-  - Feature screens and widgets outside `app/lib/src/design_system/` MUST NOT hardcode raw `Color(0x...)`, `Color.fromARGB(...)`, `Color.fromRGBO(...)`, or `Colors.*` literals (except `Colors.transparent`). They must consume `context.herdrTheme` or `Theme.of(context).colorScheme`.
-  - Enforced automatically by a Dart unit test in `app/test/` scanning all `.dart` files under `app/lib/` outside `app/lib/src/design_system/` (also preventing `app/lib/main.dart` template drift).
+  - Feature screens, `app/lib/main.dart`, and non-design-system files under `app/lib/` MUST NOT construct raw colors (`Color(...)`, `Color.from(...)`, `Color.fromARGB(...)`, `Color.fromRGBO(...)`, dot-shorthand `.new(...)`/`.from(...)` typed as `Color`, `Colors.*` except `Colors.transparent`, `HSVColor`, `HSLColor`) or instantiate `ThemeData(...)`.
+  - Enforced by an automated Dart AST/type-resolution static guard test (`package:analyzer`) in `app/test/` scanning all `.dart` code ASTs under `app/lib/` outside `app/lib/src/design_system/` (ignoring comments and string literals, proving absence of raw color constructors/palette constants and local `ThemeData` instantiation).
   - Subsequent specs' HTML mockups (`docs/specs/mockups/*.html`) reuse this exact `:root[data-theme="dark"|"light"]` CSS token set.
 
 ### 7.1 Machines Screen (`/machines`)
 - **Empty state (`MACHINES-EMPTY`)**: Shown when 0 machines are configured; explains Tailscale SSH requirement briefly and offers primary **Add Machine** CTA (`-> FORM-NEW`).
 - **List state (`MACHINES-LIST`)**:
-  - Displays each saved machine card with: machine `name`, `username@host:22`, optional session/socket subtitle, connection status pill (`Connected` green, `Connecting` / `Reconnecting` amber, `Action Required` amber for TOFU/auth check, `Disconnected` neutral, `Error` red), and latency / Herdr version badge when connected.
+  - Displays each saved machine card with: machine `name`, `username@host:22`, optional session/socket subtitle, connection status pill (`Connected` ok, `Connecting` / `Reconnecting` warn, `Action Required` warn for TOFU/auth check, `Disconnected` neutral, `Error` danger), and latency / Herdr version badge when connected.
   - Tapping a connected or errored machine opens Machine Diagnostics (`-> DIAG-CONNECTED` / `-> DIAG-ERROR`).
   - Quick per-card action: **Connect** / **Disconnect** / **Retry** / **Resolve** (for `awaitingHostKey` or `awaitingAuthCheck`), plus **Edit** (`-> FORM-EDIT`).
   - Top bar includes **Add Machine** (`+`, `-> FORM-NEW`) and **Reconnect All** (restarts `disconnected`, `reconnecting`, and non-TOFU transient errors, while preserving pending `awaitingHostKey` / `awaitingAuthCheck` prompts and fatal `hostKeyMismatch` states).
-- **Storage / global banner (`MACHINES-ERROR`)**: Shows recoverable per-record warning, storage lock retry, or confirmed corrupt-store reset banner above the machine list.
+- **Storage error banners (3 distinct non-overlapping states)**:
+  - *Per-record warning (`MACHINES-ERROR`)*: Valid machines remain usable below a dismissible warning banner; exposes **Dismiss** only (never offers destructive reset).
+  - *Whole-blob JSON corruption (`MACHINES-CORRUPT`)*: Shown when 0 profiles can be parsed; exposes **Reset Corrupted Store**, which requires a confirmation modal before wiping unreadable storage.
+  - *Transient storage locked / unavailable (`MACHINES-LOCKED`)*: Exposes **Retry Read** without any destructive wipe option.
 
 ### 7.2 Add / Edit Machine Screen (`/machines/new`, `/machines/:id/edit`)
 - **Shared field contract (`FORM-NEW`, `FORM-EDIT`)**:
@@ -233,7 +235,9 @@ All UI follows Flutter Material 3 (`ThemeMode.system` supporting both Light and 
 ### 7.3 Security & Auth Modals
 - **TOFU First Use (`TOFU-FIRST-USE`)**: Modal sheet/dialog showing `host:port`, `keyType`, selectable monospace `SHA256:...` fingerprint, **Trust & Connect** (primary), and **Cancel** (secondary).
 - **TOFU Key Mismatch (`TOFU-MISMATCH`)**: High-severity modal comparing `Previous fingerprint` (with trust date) vs. `Presented fingerprint`, listing any other saved profiles sharing `host:port`, safe primary **Cancel** button, and explicit destructive secondary **Replace & Trust New Key** button.
-- **Tailscale SSH Check Mode (`AUTH-CHECK`)**: Modal showing the validated `https://login.tailscale.com/...` verification URL with **Open in Browser** (`url_launcher`), **Copy URL** (copies to clipboard with confirmation feedback), **I've Authenticated** (checks/resumes pending handshake while staying in verifying state until `ping` + `events.subscribe` succeed), and **Cancel**.
+- **Tailscale SSH Check Mode (`AUTH-CHECK`, `AUTH-CHECK-VERIFYING`)**:
+  - `AUTH-CHECK`: Modal showing the validated `https://login.tailscale.com/...` verification URL (`HerdrMonoBox`) with **Open in Browser** (`url_launcher`), **Copy URL** (copies to clipboard with confirmation feedback), **I've Authenticated** (`-> AUTH-CHECK-VERIFYING`), and **Cancel**.
+  - `AUTH-CHECK-VERIFYING`: Non-dismissible verifying state showing progress indicator while awaiting completion of the held SSH handshake, Protocol 22 `ping`, and Channel 2 `subscription_started` (with **Cancel** fallback). Transitions to connected state only after all three succeed.
 
 ### 7.4 Machine Diagnostics Screen (`/machines/:id/diagnostics`)
 - **Connected (`DIAG-CONNECTED`)**: Shows protocol & server health (`0.9.0`, `Protocol 22`, capabilities, Tailscale SSH `none` auth, last ping RTT), transport channels (1 persistent SSH TCP session, bounded per-RPC exec pool stats, Channel 2 Events `Subscribed • 24 global kinds`, SSH keepalive `15s`, resolved bridge tool & socket path from `HERDR_BRIDGE_OK`), pinned TOFU host key fingerprint, plus actions: **Ping Now** (live RTT check), **Disconnect**, **Forget Host Key**, and **Edit Profile**.
@@ -300,35 +304,39 @@ All UI follows Flutter Material 3 (`ThemeMode.system` supporting both Light and 
 
 ### SSH-P4: Design System Foundation (Theme Tokens, UI Kit & Anti-Drift Guard)
 - **Scope**:
-  - Implement `HerdrThemeTokens` (`ThemeExtension<HerdrThemeTokens>` with `copyWith` and `lerp`), `HerdrTheme.dark()`, `HerdrTheme.light()`, `BuildContext.herdrTheme`, and `HerdrTone` in `app/lib/src/design_system/` matching the exact Dark/Light tokens in §7.0.
-  - Implement all reusable UI kit primitives in `app/lib/src/design_system/`: `HerdrCard`, `HerdrStatusPill`, `HerdrBanner`, `HerdrMonoBox`, `HerdrKeyValueList`, `HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton`, `HerdrDangerOutlineButton`, `HerdrIconButton`, `HerdrModalDialog`, `HerdrTextField`, `HerdrReadOnlyBadge`, and `HerdrCollapsibleSection`.
-  - Update `app/lib/main.dart` to apply `HerdrTheme.light()` / `HerdrTheme.dark()` (`ThemeMode.system`) so no template `Colors.*` literal remains in `app/lib/`.
-  - Add an automated Dart anti-drift test in `app/test/` scanning all `.dart` files under `app/lib/` outside `app/lib/src/design_system/` to fail if raw `Color(0x...)`, `Color.fromARGB(...)`, `Color.fromRGBO(...)`, or `Colors.*` (other than `Colors.transparent`) appear.
+  - Implement `HerdrThemeTokens` (`ThemeExtension<HerdrThemeTokens>` with `copyWith` and `lerp`), `HerdrTheme.dark()`, `HerdrTheme.light()`, `BuildContext.herdrTheme`, and `HerdrTone` in `app/lib/src/design_system/` using `package:material_ui/material_ui.dart` and matching every token (including `dangerFg` and contrast-verified Light `accent`/`accentFg`) in §7.0.
+  - Implement all reusable UI kit primitives in `app/lib/src/design_system/`: `HerdrScaffold`, `HerdrAppBar`, `HerdrCard`, `HerdrStatusPill`, `HerdrBanner`, `HerdrMonoBox` (with selectable fingerprint text), `HerdrKeyValueList`, `HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton`, `HerdrDangerOutlineButton`, `HerdrIconButton`, `HerdrModalDialog`, `HerdrTextField`, `HerdrReadOnlyBadge`, `HerdrSwitch`, and `HerdrCollapsibleSection`.
+  - Update `app/lib/main.dart` to apply `HerdrTheme.light()` / `HerdrTheme.dark()` (`ThemeMode.system`) via `package:material_ui/material_ui.dart` (no template `Colors.deepPurple` remaining), and replace the starter counter test in `app/test/widget_test.dart` with a root `MyApp` brightness-switching smoke test verifying `HerdrThemeTokens` registration in Dark and Light modes.
+  - Add an automated Dart AST/type-resolution anti-drift test (`package:analyzer`) in `app/test/` scanning all `.dart` files under `app/lib/` outside `app/lib/src/design_system/` (ignoring comments and string literals) to fail if any forbidden color expression (`Color(...)`, `Color.from*`, dot-shorthand `.new`/`.from` typed as `Color`, `Colors.*` except `Colors.transparent`, `HSVColor`, `HSLColor`) or local `ThemeData(...)` instantiation appears.
 - **Temporary restrictions**:
   - Feature screens (`Machines`, `Add/Edit Machine`, `TOFU`/`Auth Check` modals, `Diagnostics`) are wired in `SSH-P5`; `app/lib/main.dart` keeps a minimal themed placeholder shell until `SSH-P5`.
 - **Acceptance**:
-  - Widget tests verify every `app/lib/src/design_system/` primitive in both Dark and Light themes (golden/color-token assertions, `HerdrThemeTokens.lerp`/`copyWith`, and `>= 48dp` interactive hit target sizing).
-  - Anti-drift static guard test passes on `app/lib/` and includes a self-test proving that synthetic raw `Color(...)` / `Colors.red` outside `design_system/` is detected.
+  - Widget tests verify every `app/lib/src/design_system/` primitive in both Dark and Light themes (token colors, WCAG `>= 4.5:1` rendered button pair assertions, `HerdrThemeTokens.lerp`/`copyWith`, `HerdrMonoBox` selectability, and `>= 48x48dp` interactive hit box sizing on all controls including compact buttons, switch, and collapsible header).
+  - Anti-drift AST guard test passes on `app/lib/`, passes on harmless comment/string/`Colors.transparent` fixtures, and fails on synthetic fixtures for every banned color form and local `ThemeData(...)`.
   - `cd app && flutter analyze && flutter test` passes cleanly.
 - **Technical notes**:
   - Keep `design_system/` free of SSH/transport/storage dependencies so future specs (Spec 2, Spec 3, Spec 4) can import it cleanly.
   - Keep `HerdrStatusPill` generic (`HerdrTone` + label + optional dot) so Spec 2 reuses it directly for agent lifecycle badges (`working`, `blocked`, `done`, `idle`).
+  - Use `package:material_ui/material_ui.dart` consistently across `design_system/`, `main.dart`, and widget tests so `ThemeExtension` lookup never splits across library boundaries.
 
 ### SSH-P5: Machines, Host Form, TOFU & Diagnostics UI
 - **Scope**:
-  - Replace the placeholder home in `app/lib/main.dart` with the Machine Management navigation shell using exclusively `app/lib/src/design_system/` primitives and `context.herdrTheme`:
-    - Machines list (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`) with live status pills, per-card actions, `Reconnect All` respecting TOFU/auth-check/mismatch states, and `AppLifecycleState` integration.
+  - Replace the placeholder home in `app/lib/main.dart` with the Machine Management navigation shell using exclusively `app/lib/src/design_system/` primitives, `context.herdrTheme`, and allowed structural widgets (`§7.0`):
+    - Machines list (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `MACHINES-LOCKED`) with live status pills, per-card actions, `Reconnect All` respecting TOFU/auth-check/mismatch states, and `AppLifecycleState` integration.
     - Add / Edit Machine form (`FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`) sharing the full field set (collapsible Advanced `Custom Socket Path`, read-only port `22` / `Tailscale SSH`, `Test Connection` testing both `ping` and Channel 2 `events.subscribe`, staged TOFU trust until Save).
-    - TOFU First-Use (`TOFU-FIRST-USE`), TOFU Key Mismatch (`TOFU-MISMATCH` listing affected shared profiles), and Tailscale SSH Check Mode (`AUTH-CHECK` with `Open in Browser`, `Copy URL`, and verifying state) modals using `url_launcher` and `HerdrModalDialog`.
+    - TOFU First-Use (`TOFU-FIRST-USE`), TOFU Key Mismatch (`TOFU-MISMATCH` listing affected shared profiles), and Tailscale SSH Check Mode (`AUTH-CHECK`, `AUTH-CHECK-VERIFYING` with `Open in Browser`, `Copy URL`, and verifying state) modals using `url_launcher` and `HerdrModalDialog`.
     - Machine Diagnostics screen (`DIAG-CONNECTED`, `DIAG-ERROR`) with `Ping Now`, `Forget Host Key`, channel/bridge telemetry, and error-specific troubleshooting hints.
   - Expose a clean navigation callback hook for connected machines so Spec 2 plugs in seamlessly.
 - **Temporary restrictions**:
   - Selecting a connected machine opens Diagnostics (workspace/tab/pane session tree is added in Spec 2).
 - **Acceptance**:
-  - Widget tests verify all 14 UI states (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`, `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, `DIAG-CONNECTED`, `DIAG-ERROR`) in both Light and Dark themes, including editing/probing session & socket path changes and cancelling an unsaved TOFU test without leaving orphan pins.
-  - Anti-drift static guard test passes with zero raw color literals in any screen or feature widget.
+  - Widget tests verify all 17 UI states (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `MACHINES-LOCKED`, `FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`, `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`, `DIAG-CONNECTED`, `DIAG-ERROR`) in both Light and Dark themes, including:
+    - Edge-tap hit-box tests (`>= 48x48dp`) on compact buttons, switch, Advanced disclosure, and tappable cards inside screen layouts;
+    - Separating all 3 storage modes (only `MACHINES-CORRUPT` exposes reset, gated by confirmation);
+    - Holding `AUTH-CHECK-VERIFYING` until both `ping` and `subscription_started` succeed;
+    - Editing/probing session & socket path changes and cancelling an unsaved TOFU test without leaving orphan pins.
+  - Anti-drift AST static guard test passes with zero forbidden color literals or local `ThemeData(...)` in screens or `main.dart`.
   - `cd app && flutter analyze && flutter test` passes cleanly.
-  - Release build smoke verification on Android (confirming merged `INTERNET` permission + live Tailscale SSH `ping` & `events.subscribe` handshake, plus `checkPeriod: "always"` test if available) and/or iOS simulator documented with Light & Dark screenshots.
-- **Technical notes**:
-  - Inject fake `TransportPoolController` and in-memory repositories for deterministic widget tests.
-  - Ensure `SingleChildScrollView` + `SafeArea` + `>= 48dp` minimum tap targets across all screens.
+  - **Real-device release verification (non-substitutable)**:
+    1. Android release APK merged manifest contains `android.permission.INTERNET`, saved profile & TOFU pin survive full app kill + cold restart readback on Android (and iOS when available), and live Tailscale SSH `ping` (`protocol == 22`) + Channel 2 `subscription_started` succeed (plus `checkPeriod: "always"` test if enabled on tailnet).
+    2. Light & Dark UI screenshots captured and inspected separately from the live handshake check.
