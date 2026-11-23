@@ -79,7 +79,7 @@ final class KnownHostPin {
       keyType: keyType,
       fingerprintSha256: fingerprintSha256,
       version: version,
-      trustedAt: DateTime.parse(trustedAtRaw).toUtc(),
+      trustedAt: parseStrictIso8601Utc(trustedAtRaw, field: 'trustedAt'),
     );
   }
 

@@ -320,15 +320,16 @@ void main() {
       );
 
       final r1 = HerdrProtocolCodec.decodeResponseLine(
-        '{"id":"req-1","result":{"type":"plugin_list","plugins":[{"id":"p1"}]}}',
+        '{"id":"req-1","result":{"type":"plugin_list","plugins":[{"id":"p1","name":"one"}]}}',
         expectedId: 'req-1',
       ) as HerdrSuccessResponse;
       final r2 = HerdrProtocolCodec.decodeResponseLine(
-        '{"id":"req-1","result":{"type":"plugin_list","plugins":[{"id":"p1"}]}}',
+        '{"id":"req-1","result":{"plugins":[{"name":"one","id":"p1"}],"type":"plugin_list"}}',
         expectedId: 'req-1',
       ) as HerdrSuccessResponse;
       expect(r1, r2);
       expect(r1.hashCode, r2.hashCode);
+      expect({r1}.contains(r2), isTrue);
       expect(
         () => (r1.result['plugins'] as List).add('x'),
         throwsUnsupportedError,

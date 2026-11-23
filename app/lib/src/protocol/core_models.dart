@@ -110,7 +110,7 @@ final class ServerCapabilities {
         'detached_server_daemon',
         context: 'ServerCapabilities',
       ),
-      endpointProtocolGeneration: optionalUint(
+      endpointProtocolGeneration: optionalUint32(
         json,
         'endpoint_protocol_generation',
         context: 'ServerCapabilities',
@@ -184,7 +184,7 @@ final class PingResult {
     );
     return PingResult(
       version: requireString(json, 'version', context: 'PingResult'),
-      protocol: requireUint(json, 'protocol', context: 'PingResult'),
+      protocol: requireUint32(json, 'protocol', context: 'PingResult'),
       capabilities: capabilitiesJson == null
           ? null
           : ServerCapabilities.fromJson(capabilitiesJson),
@@ -1239,7 +1239,7 @@ final class SessionSnapshot {
   factory SessionSnapshot.fromJson(Map<String, dynamic> json) {
     return SessionSnapshot(
       version: requireString(json, 'version', context: 'SessionSnapshot'),
-      protocol: requireUint(json, 'protocol', context: 'SessionSnapshot'),
+      protocol: requireUint32(json, 'protocol', context: 'SessionSnapshot'),
       workspaces: requireModelList(
         json,
         'workspaces',

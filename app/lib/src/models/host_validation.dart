@@ -39,6 +39,9 @@ final RegExp _controlCharsRegex = RegExp(r'[\x00-\x1F\x7F]');
 final RegExp _sessionNameRegex = RegExp(r'^[A-Za-z0-9._-]{1,64}$');
 final RegExp _sessionNameRequiredCharRegex = RegExp(r'[A-Za-z0-9_-]');
 final RegExp _sha256FingerprintRegex = RegExp(r'^SHA256:[A-Za-z0-9+/]{43}$');
+final RegExp _iso8601WithZoneRegex = RegExp(
+  r'^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-]\d{2}:?\d{2})$',
+);
 
 enum HostKind {
   hostname,
@@ -362,4 +365,36 @@ String validateFingerprintSha256(String rawFingerprint) {
     );
   }
   return trimmed;
+}
+
+/// Parses an ISO-8601 timestamp requiring an explicit UTC/offset zone and
+/// rejecting invalid rolled-over calendar dates (e.g. `2026-02-30`).
+DateTime parseStrictIso8601Utc(String raw, {required String field}) {
+  final match = _iso8601WithZoneRegex.firstMatch(raw);
+  if (match == null) {
+    throw ModelValidationException(
+      field,
+      'Expected ISO-8601 timestamp with explicit timezone offset or Z.',
+    );
+  }
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  final hour = int.parse(match.group(4)!);
+  final minute = int.parse(match.group(5)!);
+  final second = int.parse(match.group(6)!);
+
+  final calendarCheck = DateTime.utc(year, month, day, hour, minute, second);
+  if (calendarCheck.year != year ||
+      calendarCheck.month != month ||
+      calendarCheck.day != day ||
+      calendarCheck.hour != hour ||
+      calendarCheck.minute != minute ||
+      calendarCheck.second != second) {
+    throw ModelValidationException(
+      field,
+      'Invalid calendar date or time in "$raw".',
+    );
+  }
+  return DateTime.parse(raw).toUtc();
 }

@@ -82,7 +82,7 @@ final class MachineProfile {
     DateTime? createdAt,
     DateTime? lastConnectedAt,
   }) {
-    final resolvedId = (id ?? generateUuidV4()).trim();
+    final resolvedId = id ?? generateUuidV4();
     if (!_uuidV4Regex.hasMatch(resolvedId)) {
       throw const ModelValidationException(
         'id',
@@ -121,7 +121,9 @@ final class MachineProfile {
     final authModeRaw = json['authMode'];
     final sessionName = json['sessionName'];
     final customSocketPath = json['customSocketPath'];
-    final autoConnect = json['autoConnect'];
+    final autoConnect = json.containsKey('autoConnect')
+        ? json['autoConnect']
+        : true;
     final createdAtRaw = json['createdAt'];
     final lastConnectedAtRaw = json['lastConnectedAt'];
 
@@ -161,10 +163,13 @@ final class MachineProfile {
       sessionName: sessionName as String?,
       customSocketPath: customSocketPath as String?,
       autoConnect: autoConnect,
-      createdAt: DateTime.parse(createdAtRaw).toUtc(),
+      createdAt: parseStrictIso8601Utc(createdAtRaw, field: 'createdAt'),
       lastConnectedAt: lastConnectedAtRaw == null
           ? null
-          : DateTime.parse(lastConnectedAtRaw as String).toUtc(),
+          : parseStrictIso8601Utc(
+              lastConnectedAtRaw as String,
+              field: 'lastConnectedAt',
+            ),
     );
   }
 

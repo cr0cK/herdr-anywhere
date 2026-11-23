@@ -162,6 +162,23 @@ void main() {
         }),
         throwsFormatException,
       );
+
+      // uint32 bounds on protocol and endpoint_protocol_generation.
+      expect(
+        () => PingResult.fromJson({
+          'type': 'pong',
+          'version': '0.9.0',
+          'protocol': 4294967296,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => ServerCapabilities.fromJson({
+          'live_handoff': true,
+          'endpoint_protocol_generation': 4294967296,
+        }),
+        throwsFormatException,
+      );
     });
 
     test('enforces uint16 bounds on PaneLayoutRect and token key/count limits', () {

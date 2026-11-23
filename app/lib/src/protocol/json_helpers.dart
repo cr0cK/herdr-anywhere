@@ -141,6 +141,20 @@ int requireUint16(
   );
 }
 
+int requireUint32(
+  Map<String, dynamic> json,
+  String key, {
+  String context = 'object',
+}) {
+  final value = json[key];
+  if (value is int && value >= 0 && value <= _maxUint32) {
+    return value;
+  }
+  throw FormatException(
+    'Expected uint32 (0..$_maxUint32) for "$key" in $context.',
+  );
+}
+
 int? optionalUint32(
   Map<String, dynamic> json,
   String key, {
@@ -149,13 +163,7 @@ int? optionalUint32(
   if (!json.containsKey(key) || json[key] == null) {
     return null;
   }
-  final value = json[key];
-  if (value is int && value >= 0 && value <= _maxUint32) {
-    return value;
-  }
-  throw FormatException(
-    'Expected uint32 (0..$_maxUint32) for "$key" in $context.',
-  );
+  return requireUint32(json, key, context: context);
 }
 
 int? optionalUint(

@@ -112,7 +112,7 @@ void main() {
       );
     });
 
-    test('rejects invalid id, port != 22 in copyWith, and port != 22 when authMode == tailscaleSsh', () {
+    test('rejects invalid id, whitespace-padded id, invalid dates, port != 22 in copyWith, and defaults autoConnect', () {
       expect(
         () => MachineProfile.validated(
           id: 'not-a-uuid',
@@ -126,19 +126,62 @@ void main() {
       );
       expect(
         () => MachineProfile.fromJson({
-          'id': 'garbage',
+          'id': ' 550e8400-e29b-41d4-a716-446655440000 ',
           'name': 'Test',
           'host': 'macbook.ts.net',
           'port': 22,
           'username': 'dev',
           'authMode': 'tailscaleSsh',
-          'autoConnect': true,
           'createdAt': '2026-11-22T12:00:00Z',
         }),
         throwsA(
           isA<ModelValidationException>().having((e) => e.field, 'field', 'id'),
         ),
       );
+
+      // Omitted autoConnect defaults to true; explicit null is rejected; invalid dates rejected.
+      final omittedAuto = MachineProfile.fromJson({
+        'id': '550e8400-e29b-41d4-a716-446655440000',
+        'name': 'Test',
+        'host': 'macbook.ts.net',
+        'port': 22,
+        'username': 'dev',
+        'authMode': 'tailscaleSsh',
+        'createdAt': '2026-11-22T12:00:00Z',
+      });
+      expect(omittedAuto.autoConnect, isTrue);
+
+      expect(
+        () => MachineProfile.fromJson({
+          'id': '550e8400-e29b-41d4-a716-446655440000',
+          'name': 'Test',
+          'host': 'macbook.ts.net',
+          'port': 22,
+          'username': 'dev',
+          'authMode': 'tailscaleSsh',
+          'autoConnect': null,
+          'createdAt': '2026-11-22T12:00:00Z',
+        }),
+        throwsFormatException,
+      );
+      for (final badDate in [
+        '2026-02-30T00:00:00Z',
+        '2026-11-22T12:00:00',
+      ]) {
+        expect(
+          () => MachineProfile.fromJson({
+            'id': '550e8400-e29b-41d4-a716-446655440000',
+            'name': 'Test',
+            'host': 'macbook.ts.net',
+            'port': 22,
+            'username': 'dev',
+            'authMode': 'tailscaleSsh',
+            'createdAt': badDate,
+          }),
+          throwsA(isA<ModelValidationException>()),
+          reason: 'Date "$badDate" should be rejected',
+        );
+      }
 
       expect(
         () => MachineProfile.validated(

@@ -149,28 +149,52 @@ bool _deepMapEquals(Map<String, dynamic> a, Map<String, dynamic> b) =>
     _deepValueEquals(a, b);
 
 int _deepHash(Object? root) {
-  // Iterative depth-first hash combining scalars and container lengths so
-  // arbitrarily deep JSON never overflows the Dart call stack.
-  var acc = 0;
-  final stack = <Object?>[root];
+  if (root is! Map && root is! List) {
+    return root.hashCode;
+  }
+  final rootObj = root as Object;
+  final nodes = <Object>[];
+  final stack = <Object>[rootObj];
   while (stack.isNotEmpty) {
     final current = stack.removeLast();
+    nodes.add(current);
     if (current is Map) {
-      acc = Object.hash(acc, current.length);
-      for (final entry in current.entries) {
-        acc = Object.hash(acc, entry.key);
-        stack.add(entry.value);
+      for (final v in current.values) {
+        if (v is Map || v is List) {
+          stack.add(v);
+        }
       }
     } else if (current is List) {
-      acc = Object.hash(acc, current.length);
-      for (var i = current.length - 1; i >= 0; i--) {
-        stack.add(current[i]);
+      for (final v in current) {
+        if (v is Map || v is List) {
+          stack.add(v);
+        }
       }
-    } else {
-      acc = Object.hash(acc, current);
     }
   }
-  return acc;
+
+  final hashes = Map<Object, int>.identity();
+  int hashOf(Object? v) {
+    if (v is Map || v is List) {
+      return hashes[v]!;
+    }
+    return v.hashCode;
+  }
+
+  for (var i = nodes.length - 1; i >= 0; i--) {
+    final node = nodes[i];
+    if (node is Map) {
+      // Order-independent entry XOR so reordered JSON object members hash equal.
+      var h = node.length;
+      for (final entry in node.entries) {
+        h ^= Object.hash(entry.key, hashOf(entry.value));
+      }
+      hashes[node] = h;
+    } else if (node is List) {
+      hashes[node] = Object.hashAll(node.map(hashOf));
+    }
+  }
+  return hashes[root]!;
 }
 
 Map<String, dynamic> _freezeJsonMap(Map<String, dynamic> root) {
