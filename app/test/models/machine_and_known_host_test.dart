@@ -1,0 +1,307 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+
+void main() {
+  group('MachineProfile validation & serialization', () {
+    test('generates valid UUID v4 identifiers', () {
+      final id = MachineProfile.generateUuidV4();
+      expect(
+        RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+        ).hasMatch(id),
+        isTrue,
+      );
+    });
+
+    test('accepts valid MagicDNS hostname, IPv4, and bracketed/bare IPv6', () {
+      final dns = MachineProfile.validated(
+        name: '  MacBook Pro  ',
+        host: '  macbook.tail1234.ts.net ',
+        username: ' alice ',
+      );
+      expect(dns.name, 'MacBook Pro');
+      expect(dns.host, 'macbook.tail1234.ts.net');
+      expect(dns.username, 'alice');
+      expect(dns.port, 22);
+      expect(dns.authMode, AuthMode.tailscaleSsh);
+      expect(dns.autoConnect, isTrue);
+      expect(dns.hostWarningHint, isNull);
+      expect(dns.hostPortKey, 'macbook.tail1234.ts.net:22');
+
+      final ipv6Bracketed = MachineProfile.validated(
+        name: 'Linux Box',
+        host: '[FD7A:115C:A1E0:0000:0000:0000:0000:0001]',
+        username: 'dev',
+      );
+      expect(ipv6Bracketed.host, 'FD7A:115C:A1E0:0000:0000:0000:0000:0001');
+      expect(ipv6Bracketed.hostPortKey, '[fd7a:115c:a1e0::1]:22');
+      expect(ipv6Bracketed.hostWarningHint, isNull);
+    });
+
+    test('computes Tailscale IP range non-blocking warning hints accurately', () {
+      expect(
+        parseAndValidateHost('100.64.0.0').warningHint,
+        isNull,
+      );
+      expect(
+        parseAndValidateHost('100.127.255.255').warningHint,
+        isNull,
+      );
+      expect(
+        parseAndValidateHost('100.63.255.255').warningHint,
+        tailscaleHostWarningHint,
+      );
+      expect(
+        parseAndValidateHost('100.128.0.0').warningHint,
+        tailscaleHostWarningHint,
+      );
+      expect(
+        parseAndValidateHost('192.168.1.10').warningHint,
+        tailscaleHostWarningHint,
+      );
+      expect(
+        parseAndValidateHost('fd7a:115c:a1e0::42').warningHint,
+        isNull,
+      );
+      expect(
+        parseAndValidateHost('fd7a:115c:a1e1::42').warningHint,
+        tailscaleHostWarningHint,
+      );
+      expect(
+        parseAndValidateHost('::1').warningHint,
+        tailscaleHostWarningHint,
+      );
+    });
+
+    test('rejects invalid hosts (schemes, /, @, :port, malformed IPv4, whitespace, >253)', () {
+      const invalidHosts = <String>[
+        '',
+        '   ',
+        'ssh://macbook.ts.net',
+        'https://macbook.ts.net',
+        'macbook/path',
+        'user@macbook.ts.net',
+        'macbook.ts.net:22',
+        '100.64.0.1:22',
+        '[fd7a:115c:a1e0::1]:22',
+        '[not-an-ipv6]',
+        'mac book',
+        'mac\nbook',
+        '999.999.999.999',
+        '100.64.1',
+        '-bad.host',
+        'bad..host',
+      ];
+      for (final h in invalidHosts) {
+        expect(
+          () => MachineProfile.validated(name: 'Test', host: h, username: 'dev'),
+          throwsA(
+            isA<ModelValidationException>().having((e) => e.field, 'field', 'host'),
+          ),
+          reason: 'Host "$h" should be rejected',
+        );
+      }
+
+      expect(
+        () => MachineProfile.validated(
+          name: 'Test',
+          host: 'a' * 254,
+          username: 'dev',
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
+    });
+
+    test('rejects port != 22 when authMode == tailscaleSsh', () {
+      expect(
+        () => MachineProfile.validated(
+          name: 'Test',
+          host: 'macbook.ts.net',
+          port: 2222,
+          username: 'dev',
+          authMode: AuthMode.tailscaleSsh,
+        ),
+        throwsA(
+          isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
+        ),
+      );
+    });
+
+    test('validates sessionName including . and .. rejection', () {
+      expect(validateSessionName(null), isNull);
+      expect(validateSessionName(''), isNull);
+      expect(validateSessionName('work-1.2_a'), 'work-1.2_a');
+
+      for (final bad in ['.', '..', '...', 'bad/name', 'bad name', 'a' * 65]) {
+        expect(
+          () => validateSessionName(bad),
+          throwsA(
+            isA<ModelValidationException>().having(
+              (e) => e.field,
+              'field',
+              'sessionName',
+            ),
+          ),
+          reason: 'sessionName "$bad" should be rejected',
+        );
+      }
+    });
+
+    test('validates customSocketPath prefix and control characters', () {
+      expect(validateCustomSocketPath(null), isNull);
+      expect(validateCustomSocketPath(''), isNull);
+      expect(validateCustomSocketPath('/tmp/herdr.sock'), '/tmp/herdr.sock');
+      expect(validateCustomSocketPath('~/.config/herdr.sock'), '~/.config/herdr.sock');
+
+      for (final bad in ['relative/herdr.sock', '~user/herdr.sock', '/tmp/a\nb', '/tmp/a\rb', '/tmp/a\x00b']) {
+        expect(
+          () => validateCustomSocketPath(bad),
+          throwsA(
+            isA<ModelValidationException>().having(
+              (e) => e.field,
+              'field',
+              'customSocketPath',
+            ),
+          ),
+          reason: 'customSocketPath "$bad" should be rejected',
+        );
+      }
+    });
+
+    test('validates name and username bounds & characters', () {
+      expect(
+        () => MachineProfile.validated(name: '   ', host: 'box', username: 'dev'),
+        throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'name')),
+      );
+      expect(
+        () => MachineProfile.validated(name: 'a' * 65, host: 'box', username: 'dev'),
+        throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'name')),
+      );
+      expect(
+        () => MachineProfile.validated(name: 'Box', host: 'box', username: 'bad user'),
+        throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'username')),
+      );
+    });
+
+    test('round-trips MachineProfile JSON with UTC timestamps', () {
+      final profile = MachineProfile.validated(
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        name: 'Workstation',
+        host: 'workstation.tailnet.ts.net',
+        username: 'alexis',
+        sessionName: 'main',
+        customSocketPath: '~/.config/herdr/herdr.sock',
+        autoConnect: false,
+        createdAt: DateTime.utc(2026, 11, 22, 12, 30),
+        lastConnectedAt: DateTime.utc(2026, 11, 22, 13, 0),
+      );
+      final json = profile.toJson();
+      expect(json['authMode'], 'tailscaleSsh');
+      expect(json['port'], 22);
+      expect(MachineProfile.fromJson(json), profile);
+    });
+  });
+
+  group('KnownHostPin & canonical hostPortKey formatting', () {
+    test('formats canonical lowercase hostPortKey for DNS, IPv4, and RFC 5952 IPv6', () {
+      expect(
+        KnownHostPin.formatKey('MacBook.Tail1234.TS.Net', 22),
+        'macbook.tail1234.ts.net:22',
+      );
+      expect(KnownHostPin.formatKey('100.64.0.1', 22), '100.64.0.1:22');
+      expect(
+        KnownHostPin.formatKey('FD7A:115C:A1E0:0000:0000:0000:0000:0001', 22),
+        '[fd7a:115c:a1e0::1]:22',
+      );
+      expect(
+        KnownHostPin.formatKey('[0:0:0:0:0:0:0:1]', 22),
+        '[::1]:22',
+      );
+      // RFC 5952: longest run compressed (leftmost on tie), single zero NOT compressed.
+      expect(
+        KnownHostPin.formatKey('2001:db8:0:0:1:0:0:1', 22),
+        '[2001:db8::1:0:0:1]:22',
+      );
+      expect(
+        KnownHostPin.formatKey('2001:db8:0:1:1:1:1:1', 22),
+        '[2001:db8:0:1:1:1:1:1]:22',
+      );
+    });
+
+    test('validates KnownHostPin JSON, matches(), and tryExtractHostPortKey()', () {
+      final pin = KnownHostPin.validated(
+        hostPortKey: '[FD7A:115C:A1E0:0:0:0:0:1]:22',
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+        version: 3,
+        trustedAt: DateTime.utc(2026, 11, 22, 10, 0),
+      );
+      expect(pin.hostPortKey, '[fd7a:115c:a1e0::1]:22');
+      expect(
+        pin.matches(
+          'ssh-ed25519',
+          'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+        ),
+        isTrue,
+      );
+      expect(pin.matches('ssh-rsa', pin.fingerprintSha256), isFalse);
+      expect(KnownHostPin.fromJson(pin.toJson()), pin);
+
+      // Padded SHA256 fingerprint or version < 1 or unbracketed IPv6 rejected.
+      expect(
+        () => KnownHostPin.validated(
+          hostPortKey: 'host.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: 'SHA256:abc=',
+          version: 1,
+          trustedAt: DateTime.utc(2026),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
+      expect(
+        () => KnownHostPin.validated(
+          hostPortKey: 'fd7a:115c:a1e0::1:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: 'SHA256:abc',
+          version: 1,
+          trustedAt: DateTime.utc(2026),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
+
+      expect(
+        KnownHostPin.tryExtractHostPortKey({
+          'hostPortKey': 'MacBook.TS.Net:22',
+          'version': 'bad',
+        }),
+        'macbook.ts.net:22',
+      );
+      expect(
+        KnownHostPin.tryExtractHostPortKey({'hostPortKey': 'not valid'}),
+        isNull,
+      );
+    });
+  });
+
+  group('Connection state models', () {
+    test('HostKeyMismatchDetails equality and fields', () {
+      const a = HostKeyMismatchDetails(
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: 'SHA256:newKey',
+        expectedPinVersion: 4,
+        hostPortKey: 'macbook.ts.net:22',
+      );
+      const b = HostKeyMismatchDetails(
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: 'SHA256:newKey',
+        expectedPinVersion: 4,
+        hostPortKey: 'macbook.ts.net:22',
+      );
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(ConnectionIntent.values.length, 3);
+      expect(ConnectionPhase.values.length, 7);
+      expect(ConnectionSubStage.values.length, 3);
+    });
+  });
+}

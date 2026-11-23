@@ -1,0 +1,540 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+
+void main() {
+  group('HerdrRequestIdGenerator & HerdrRequest', () {
+    test('generates monotonic string IDs starting at req-1', () {
+      final gen = HerdrRequestIdGenerator();
+      expect(gen.next(), 'req-1');
+      expect(gen.next(), 'req-2');
+      expect(gen.next(), 'req-3');
+    });
+
+    test('encodes NDJSON request with string id and trailing LF', () {
+      final req = HerdrRequest.ping(id: 'req-1');
+      final line = HerdrProtocolCodec.encodeRequestLine(req);
+      expect(line.endsWith('\n'), isTrue);
+      expect(line.endsWith('\r\n'), isFalse);
+      final decoded = jsonDecode(line.trimRight()) as Map<String, dynamic>;
+      expect(decoded, {'id': 'req-1', 'method': 'ping', 'params': {}});
+      expect(decoded['id'], isA<String>());
+    });
+
+    test('rejects empty id or method', () {
+      expect(
+        () => HerdrRequest(id: '', method: 'ping'),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidConfig,
+          ),
+        ),
+      );
+      expect(
+        () => HerdrRequest(id: 'req-1', method: ''),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidConfig,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('Outbound 1 MiB UTF-8 guard', () {
+    test('allows exact 1,048,576 UTF-8 byte JSON line and rejects 1,048,577', () {
+      const overheadPrefix = '{"id":"req-1","method":"pane.send_text","params":{"text":"';
+      const overheadSuffix = '"}}';
+      final overheadBytes = utf8.encode(overheadPrefix + overheadSuffix).length;
+      final remaining = maxOutboundLineBytes - overheadBytes;
+
+      final exactReq = HerdrRequest(
+        id: 'req-1',
+        method: 'pane.send_text',
+        params: {'text': 'a' * remaining},
+      );
+      final bytes = HerdrProtocolCodec.encodeRequestBytes(exactReq);
+      // Framed bytes = 1 MiB JSON line + 1 byte '\n'.
+      expect(bytes.length, maxOutboundLineBytes + 1);
+
+      final tooLargeReq = HerdrRequest(
+        id: 'req-1',
+        method: 'pane.send_text',
+        params: {'text': 'a' * (remaining + 1)},
+      );
+      expect(
+        () => HerdrProtocolCodec.encodeRequestBytes(tooLargeReq),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.requestTooLarge)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isFalse),
+        ),
+      );
+    });
+
+    test('counts multi-byte UTF-8 bytes rather than UTF-16 code units', () {
+      // 'é' is 1 UTF-16 code unit but 2 UTF-8 bytes.
+      const baseOverhead = 59; // '{"id":"req-1","method":"pane.send_text","params":{"text":""}}'
+      final maxAscii = maxOutboundLineBytes - baseOverhead;
+      // Half as many 'é' characters + 2 bytes would exceed 1 MiB if > maxAscii.
+      final charCount = (maxAscii ~/ 2) + 1;
+      final req = HerdrRequest(
+        id: 'req-1',
+        method: 'pane.send_text',
+        params: {'text': 'é' * charCount},
+      );
+      expect(
+        () => HerdrProtocolCodec.encodeRequestBytes(req),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.requestTooLarge,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('NdjsonLineSplitter & inbound 16 MiB guard', () {
+    test('splits LF and CRLF frames and handles chunked multi-byte UTF-8', () async {
+      final utf8Bytes = utf8.encode('{"msg":"héllo 🚀"}\r\n{"msg":"ok"}\n');
+      final chunks = <List<int>>[];
+      // Split right through the middle of multi-byte sequences.
+      for (var i = 0; i < utf8Bytes.length; i += 3) {
+        chunks.add(
+          utf8Bytes.sublist(
+            i,
+            i + 3 > utf8Bytes.length ? utf8Bytes.length : i + 3,
+          ),
+        );
+      }
+
+      final lines = await Stream<List<int>>.fromIterable(
+        chunks,
+      ).transform(const NdjsonLineSplitter()).toList();
+      expect(lines, ['{"msg":"héllo 🚀"}', '{"msg":"ok"}']);
+    });
+
+    test('allows exact 16 MiB line and rejects 16 MiB + 1 byte before LF', () async {
+      final exact = Uint8List(maxInboundLineBytes + 1)
+        ..fillRange(0, maxInboundLineBytes, 0x61)
+        ..[maxInboundLineBytes] = 0x0A;
+
+      final exactLines = await Stream<List<int>>.fromIterable([
+        exact,
+      ]).transform(const NdjsonLineSplitter()).toList();
+      expect(exactLines.single.length, maxInboundLineBytes);
+
+      final exactCrlf = Uint8List(maxInboundLineBytes + 2)
+        ..fillRange(0, maxInboundLineBytes, 0x61)
+        ..[maxInboundLineBytes] = 0x0D
+        ..[maxInboundLineBytes + 1] = 0x0A;
+      final crlfLines = await Stream<List<int>>.fromIterable([
+        exactCrlf,
+      ]).transform(const NdjsonLineSplitter()).toList();
+      expect(crlfLines.single.length, maxInboundLineBytes);
+
+      // Even without a trailing newline, 16 MiB + 1 byte triggers frameTooLarge.
+      final oversizedNoNewline = Uint8List(maxInboundLineBytes + 1)
+        ..fillRange(0, maxInboundLineBytes + 1, 0x61);
+      await expectLater(
+        Stream<List<int>>.fromIterable([
+          oversizedNoNewline,
+        ]).transform(const NdjsonLineSplitter()).toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse),
+        ),
+      );
+    });
+
+    test('emits unexpectedEof when stream closes mid-frame without LF', () async {
+      await expectLater(
+        Stream<List<int>>.fromIterable([
+          utf8.encode('{"id":"req-1"'),
+        ]).transform(const NdjsonLineSplitter()).toList(),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.unexpectedEof,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('RPC response correlation & PingResult', () {
+    test('correlates success_response and error_response by string id', () {
+      final ok = HerdrProtocolCodec.decodeResponseLine(
+        '{"id":"req-1","result":{"type":"pong","version":"0.9.0","protocol":22}}\r\n',
+        expectedId: 'req-1',
+      );
+      expect(ok, isA<HerdrSuccessResponse>());
+      final ping = PingResult.fromJson((ok as HerdrSuccessResponse).result);
+      expect(ping.version, '0.9.0');
+      expect(ping.protocol, 22);
+      ping.assertSupportedProtocol();
+
+      final err = HerdrProtocolCodec.decodeResponseLine(
+        '{"id":"req-2","error":{"code":"not_found","message":"Pane missing"}}',
+        expectedId: 'req-2',
+        isMutating: true,
+      );
+      expect(
+        err,
+        const HerdrErrorResponse(
+          id: 'req-2',
+          error: HerdrRpcError(code: 'not_found', message: 'Pane missing'),
+        ),
+      );
+    });
+
+    test('rejects mismatched, numeric, or malformed response frames', () {
+      expect(
+        () => HerdrProtocolCodec.decodeResponseLine(
+          '{"id":"req-99","result":{"type":"ok"}}',
+          expectedId: 'req-1',
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
+          ),
+        ),
+      );
+      expect(
+        () => HerdrProtocolCodec.decodeResponseLine(
+          '{"id":1,"result":{"type":"ok"}}',
+          expectedId: 'req-1',
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
+          ),
+        ),
+      );
+      expect(
+        () => HerdrProtocolCodec.decodeResponseLine(
+          'not-json',
+          expectedId: 'req-1',
+          isMutating: true,
+        ),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isTrue),
+        ),
+      );
+    });
+
+    test('PingResult rejects protocol != 22 with fatal protocolMismatch', () {
+      final wrong = PingResult.fromJson({
+        'type': 'pong',
+        'version': '0.8.0',
+        'protocol': 21,
+      });
+      expect(wrong.isSupportedProtocol, isFalse);
+      expect(
+        wrong.assertSupportedProtocol,
+        throwsA(
+          isA<HerdrTransportError>()
+              .having(
+                (e) => e.kind,
+                'kind',
+                HerdrTransportErrorKind.protocolMismatch,
+              )
+              .having((e) => e.isRetryable, 'isRetryable', isFalse)
+              .having((e) => e.message, 'message', contains('Expected 22, got 21')),
+        ),
+      );
+    });
+  });
+
+  group('Subscriptions & Two-phase EventStreamDecoder', () {
+    test('HerdrSubscription.allGlobal contains all 24 exact global selectors', () {
+      expect(HerdrSubscription.allGlobal.length, 24);
+      final encoded = HerdrRequest.subscribe(
+        id: 'req-2',
+        subscriptions: HerdrSubscription.allGlobal,
+      );
+      final raw = jsonDecode(
+        HerdrProtocolCodec.encodeRequestLine(encoded),
+      ) as Map<String, dynamic>;
+      final subs = (raw['params'] as Map<String, dynamic>)['subscriptions'] as List;
+      expect(subs.length, 24);
+      final types = subs.map((e) => (e as Map)['type']).toSet();
+      expect(types, {
+        'workspace.created',
+        'workspace.updated',
+        'workspace.metadata_updated',
+        'workspace.renamed',
+        'workspace.moved',
+        'workspace.reordered',
+        'workspace.closed',
+        'workspace.focused',
+        'worktree.created',
+        'worktree.opened',
+        'worktree.removed',
+        'tab.created',
+        'tab.closed',
+        'tab.focused',
+        'tab.renamed',
+        'tab.moved',
+        'pane.created',
+        'pane.closed',
+        'pane.updated',
+        'pane.focused',
+        'pane.moved',
+        'pane.exited',
+        'pane.agent_detected',
+        'layout.updated',
+      });
+    });
+
+    test('validates targeted pane selectors and rejects invalid selectors before send', () {
+      final validReq = HerdrRequest.subscribe(
+        id: 'req-3',
+        subscriptions: const [
+          PaneOutputMatchedSubscription(
+            paneId: 'pane-1',
+            source: ReadSource.recentUnwrapped,
+            match: SubstringOutputMatch('READY'),
+            lines: 50,
+            stripAnsi: true,
+          ),
+          PaneAgentStatusChangedSubscription(
+            paneId: 'pane-1',
+            agentStatus: AgentStatus.blocked,
+          ),
+          PaneScrollChangedSubscription(paneId: 'pane-1'),
+        ],
+      );
+      expect(HerdrProtocolCodec.encodeRequestLine(validReq), contains('pane.output_matched'));
+
+      final invalidReq = HerdrRequest(
+        id: 'req-4',
+        method: 'events.subscribe',
+        params: {
+          'subscriptions': [
+            {'type': 'pane.output_changed', 'pane_id': 'pane-1'},
+          ],
+        },
+      );
+      expect(
+        () => HerdrProtocolCodec.encodeRequestBytes(invalidReq),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidConfig,
+          ),
+        ),
+      );
+    });
+
+    test('handles two-phase global stream ack, events, and unknown event skip', () {
+      final skipped = <String>[];
+      final decoder = EventStreamDecoder(
+        expectedRequestId: 'req-2',
+        onUnknownEvent: skipped.add,
+      );
+
+      expect(decoder.isAcknowledged, isFalse);
+      final ack = decoder.decodeLine(
+        '{"id":"req-2","result":{"type":"subscription_started"}}',
+      );
+      expect(ack, isA<EventStreamStartedFrame>());
+      expect(decoder.isAcknowledged, isTrue);
+
+      final unknown = decoder.decodeLine(
+        '{"event":"future_event_v23","data":{"type":"future_event_v23","x":1}}',
+      );
+      expect(unknown, isNull);
+      expect(skipped, ['future_event_v23']);
+
+      final known = decoder.decodeLine(
+        '{"event":"workspace_focused","data":{"type":"workspace_focused","workspace_id":"ws-1"}}',
+      );
+      expect(known, isA<EventStreamGlobalFrame>());
+      expect(
+        (known as EventStreamGlobalFrame).envelope.data,
+        const WorkspaceFocusedEvent(workspaceId: 'ws-1'),
+      );
+    });
+
+    test('rejects pre-ack error_response and malformed streaming frames', () {
+      final errDecoder = EventStreamDecoder(expectedRequestId: 'req-2');
+      expect(
+        () => errDecoder.decodeLine(
+          '{"id":"req-2","error":{"code":"invalid_subscription","message":"bad"}}',
+        ),
+        throwsA(isA<HerdrRpcError>()),
+      );
+
+      final mismatchAckDecoder = EventStreamDecoder(expectedRequestId: 'req-2');
+      expect(
+        () => mismatchAckDecoder.decodeLine(
+          '{"id":"req-9","result":{"type":"subscription_started"}}',
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
+          ),
+        ),
+      );
+
+      final badEventDecoder = EventStreamDecoder(expectedRequestId: 'req-2')
+        ..decodeLine('{"id":"req-2","result":{"type":"subscription_started"}}');
+      expect(
+        () => badEventDecoder.decodeLine('{"event":"workspace_focused"}'),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('Canonical read-only vs mutating allowlist (102 methods)', () {
+    const expectedReadOnly = <String>[
+      'ping',
+      'session.snapshot',
+      'server.agent_manifests',
+      'events.subscribe',
+      'events.wait',
+      'workspace.list',
+      'workspace.get',
+      'worktree.list',
+      'tab.list',
+      'tab.get',
+      'agent.list',
+      'agent.get',
+      'agent.read',
+      'agent.explain',
+      'agent.wait',
+      'pane.layout',
+      'pane.process_info',
+      'pane.neighbor',
+      'pane.edges',
+      'pane.selection.read',
+      'pane.list',
+      'pane.current',
+      'pane.get',
+      'pane.read',
+      'pane.graphics.info',
+      'pane.wait_for_output',
+      'layout.export',
+      'integration.list',
+      'plugin.list',
+      'plugin.action.list',
+      'plugin.log.list',
+    ];
+
+    const expectedMutating = <String>[
+      'server.stop',
+      'server.live_handoff',
+      'server.reload_config',
+      'server.reload_agent_manifests',
+      'notification.show',
+      'product_announcement.dismiss',
+      'release_notes.dismiss',
+      'command.invoke',
+      'client.window_title.set',
+      'client.window_title.clear',
+      'client_shell.surface.set',
+      'workspace.create',
+      'workspace.focus',
+      'workspace.rename',
+      'workspace.move',
+      'workspace.move_block',
+      'workspace.report_metadata',
+      'workspace.close',
+      'worktree.create',
+      'worktree.open',
+      'worktree.remove',
+      'tab.create',
+      'tab.focus',
+      'tab.rename',
+      'tab.move',
+      'tab.close',
+      'agent.send_keys',
+      'agent.rename',
+      'agent.view.set',
+      'agent.view.clear',
+      'agent.focus',
+      'agent.start',
+      'agent.prompt',
+      'pane.split',
+      'pane.swap',
+      'pane.move',
+      'pane.zoom',
+      'layout.apply',
+      'layout.set_split_ratio',
+      'pane.focus_direction',
+      'pane.resize',
+      'pane.scroll',
+      'pane.edit_scrollback',
+      'pane.copy_motion',
+      'pane.copy_search',
+      'pane.focus',
+      'pane.input.set',
+      'pane.link.activate',
+      'pane.rename',
+      'pane.send_text',
+      'pane.send_keys',
+      'pane.send_input',
+      'pane.graphics.set',
+      'pane.graphics.clear',
+      'pane.report_agent',
+      'pane.report_agent_session',
+      'pane.report_metadata',
+      'pane.clear_agent_authority',
+      'pane.release_agent',
+      'pane.close',
+      'popup.close',
+      'integration.install',
+      'integration.uninstall',
+      'plugin.link',
+      'plugin.unlink',
+      'plugin.enable',
+      'plugin.disable',
+      'plugin.action.invoke',
+      'plugin.pane.open',
+      'plugin.pane.focus',
+      'plugin.pane.close',
+    ];
+
+    test('classifies all 102 schema methods and defaults unknown to mutating', () {
+      expect(expectedReadOnly.length + expectedMutating.length, 102);
+      expect(HerdrMethods.knownMethods.length, 102);
+
+      for (final m in expectedReadOnly) {
+        expect(HerdrMethods.isMutating(m), isFalse, reason: '$m should be read-only');
+        expect(HerdrMethods.isReadOnly(m), isTrue);
+      }
+      for (final m in expectedMutating) {
+        expect(HerdrMethods.isMutating(m), isTrue, reason: '$m should be mutating');
+        expect(HerdrMethods.isReadOnly(m), isFalse);
+      }
+      expect(HerdrMethods.isMutating('future.unknown_rpc'), isTrue);
+    });
+  });
+}

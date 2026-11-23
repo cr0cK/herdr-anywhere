@@ -1,0 +1,527 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+
+void main() {
+  final sampleWorkspaceJson = <String, dynamic>{
+    'workspace_id': 'ws-1',
+    'number': 1,
+    'label': 'herdr-anywhere',
+    'focused': true,
+    'pane_count': 2,
+    'tab_count': 1,
+    'active_tab_id': 'tab-1',
+    'agent_status': 'working',
+    'tokens': {'pr_state': 'open', 'ci': 'passing'},
+    'worktree': {
+      'repo_key': 'repo-1',
+      'repo_name': 'herdr-anywhere',
+      'repo_root': '/home/dev/herdr-anywhere',
+      'checkout_path': '/home/dev/herdr-anywhere/.worktrees/ssh',
+      'is_linked_worktree': true,
+    },
+    'future_unknown_prop': 'ignored',
+  };
+
+  final sampleWorktreeJson = <String, dynamic>{
+    'path': '/home/dev/herdr-anywhere/.worktrees/ssh',
+    'is_bare': false,
+    'is_detached': false,
+    'is_prunable': false,
+    'is_linked_worktree': true,
+    'label': 'ssh',
+    'branch': 'feat/ssh',
+    'open_workspace_id': 'ws-1',
+  };
+
+  final sampleTabJson = <String, dynamic>{
+    'tab_id': 'tab-1',
+    'workspace_id': 'ws-1',
+    'number': 1,
+    'label': 'Main',
+    'focused': true,
+    'pane_count': 2,
+    'agent_status': 'working',
+  };
+
+  final samplePaneJson = <String, dynamic>{
+    'pane_id': 'pane-1',
+    'terminal_id': 'term-1',
+    'workspace_id': 'ws-1',
+    'tab_id': 'tab-1',
+    'focused': true,
+    'agent_status': 'blocked',
+    'revision': 42,
+    'agent': 'claude',
+    'display_agent': 'Claude Code',
+    'agent_session': {
+      'source': 'claude',
+      'agent': 'claude',
+      'kind': 'id',
+      'value': 'sess-123',
+    },
+    'cwd': '/home/dev/herdr-anywhere',
+    'foreground_cwd': '/home/dev/herdr-anywhere/app',
+    'label': 'Agent',
+    'title': 'Claude',
+    'terminal_title': '\x1b]0;Claude\x07',
+    'terminal_title_stripped': 'Claude',
+    'scroll': {
+      'offset_from_bottom': 0,
+      'max_offset_from_bottom': 120,
+      'viewport_rows': 40,
+    },
+    'state_labels': {'phase': 'approval'},
+    'tokens': {'quota': '78%'},
+    'unknown_future_field': 123,
+  };
+
+  final sampleLayoutJson = <String, dynamic>{
+    'workspace_id': 'ws-1',
+    'tab_id': 'tab-1',
+    'zoomed': false,
+    'area': {'x': 0, 'y': 0, 'width': 160, 'height': 48},
+    'focused_pane_id': 'pane-1',
+    'panes': [
+      {
+        'pane_id': 'pane-1',
+        'focused': true,
+        'rect': {'x': 0, 'y': 0, 'width': 80, 'height': 48},
+      },
+      {
+        'pane_id': 'pane-2',
+        'focused': false,
+        'rect': {'x': 81, 'y': 0, 'width': 79, 'height': 48},
+      },
+    ],
+    'splits': [
+      {
+        'id': 'split-1',
+        'direction': 'right',
+        'ratio': 0.5,
+        'rect': {'x': 80, 'y': 0, 'width': 1, 'height': 48},
+      },
+    ],
+  };
+
+  final sampleAgentJson = <String, dynamic>{
+    'terminal_id': 'term-1',
+    'agent_status': 'blocked',
+    'workspace_id': 'ws-1',
+    'tab_id': 'tab-1',
+    'pane_id': 'pane-1',
+    'focused': true,
+    'revision': 42,
+    'agent': 'claude',
+    'display_agent': 'Claude Code',
+    'interactive_ready': true,
+    'launch_pending': false,
+    'screen_detection_skipped': false,
+    'state_change_seq': 7,
+    'name': 'Claude',
+    'state_labels': {'wait': 'input'},
+    'tokens': {'model': 'sonnet'},
+  };
+
+  group('Core Protocol 22 models', () {
+    test('parses PingResult with capabilities and defaults', () {
+      final full = PingResult.fromJson({
+        'type': 'pong',
+        'version': '0.9.0',
+        'protocol': 22,
+        'capabilities': {
+          'live_handoff': true,
+          'detached_server_daemon': true,
+          'endpoint_protocol_generation': 3,
+          'surface_interest': true,
+          'health_check': true,
+          'extra_cap': 'ignored',
+        },
+      });
+      expect(full.capabilities?.liveHandoff, isTrue);
+      expect(full.capabilities?.endpointProtocolGeneration, 3);
+      expect(PingResult.fromJson(full.toJson()), full);
+
+      final minimal = PingResult.fromJson({
+        'type': 'pong',
+        'version': '0.9.0',
+        'protocol': 22,
+        'capabilities': {'live_handoff': false},
+      });
+      expect(minimal.capabilities?.detachedServerDaemon, isFalse);
+      expect(minimal.capabilities?.surfaceInterest, isFalse);
+      expect(minimal.capabilities?.healthCheck, isFalse);
+    });
+
+    test('parses SessionSnapshot preserving tokens, nullable worktree, and unknown props', () {
+      final wsWithoutWorktree = Map<String, dynamic>.from(sampleWorkspaceJson)
+        ..remove('worktree')
+        ..remove('tokens');
+      final snapshotJson = {
+        'type': 'session_snapshot',
+        'snapshot': {
+          'version': '0.9.0',
+          'protocol': 22,
+          'workspaces': [sampleWorkspaceJson, wsWithoutWorktree],
+          'tabs': [sampleTabJson],
+          'panes': [samplePaneJson],
+          'layouts': [sampleLayoutJson],
+          'agents': [sampleAgentJson],
+          'focused_workspace_id': 'ws-1',
+          'focused_tab_id': 'tab-1',
+          'focused_pane_id': 'pane-1',
+          'extra_snapshot_field': true,
+        },
+      };
+
+      final snapshot = SessionSnapshot.fromResponseResult(snapshotJson);
+      expect(snapshot.protocol, 22);
+      expect(snapshot.workspaces.length, 2);
+      expect(snapshot.workspaces[0].tokens, {'pr_state': 'open', 'ci': 'passing'});
+      expect(snapshot.workspaces[0].worktree?.isLinkedWorktree, isTrue);
+      expect(snapshot.workspaces[1].tokens, isEmpty);
+      expect(snapshot.workspaces[1].worktree, isNull);
+      expect(snapshot.panes.single.scroll?.viewportRows, 40);
+      expect(snapshot.panes.single.agentSession?.kind, AgentSessionRefKind.id);
+      expect(snapshot.layouts.single.splits.single.direction, SplitDirection.right);
+      expect(snapshot.agents.single.stateChangeSeq, 7);
+
+      expect(SessionSnapshot.fromJson(snapshot.toJson()), snapshot);
+    });
+
+    test('parses PaneReadResult across ReadSource and ReadFormat', () {
+      final result = PaneReadResult.fromResponseResult({
+        'type': 'pane_read',
+        'read': {
+          'pane_id': 'pane-1',
+          'workspace_id': 'ws-1',
+          'tab_id': 'tab-1',
+          'source': 'recent_unwrapped',
+          'format': 'ansi',
+          'text': 'hello\nworld',
+          'revision': 99,
+          'truncated': true,
+        },
+      });
+      expect(result.source, ReadSource.recentUnwrapped);
+      expect(result.format, ReadFormat.ansi);
+      expect(result.truncated, isTrue);
+      expect(PaneReadResult.fromJson(result.toJson()), result);
+    });
+
+    test('parses InstalledPluginInfo and PluginActionInfo', () {
+      final plugin = InstalledPluginInfo.fromJson({
+        'plugin_id': 'herdr-greenlight',
+        'name': 'Greenlight',
+        'version': '0.4.0',
+        'manifest_path': '/plugins/greenlight/plugin.toml',
+        'plugin_root': '/plugins/greenlight',
+        'enabled': true,
+        'source': {
+          'kind': 'github',
+          'owner': 'cr0cK',
+          'repo': 'herdr-greenlight',
+        },
+        'platforms': ['linux', 'macos'],
+        'actions': [
+          {
+            'id': 'refresh',
+            'title': 'Refresh PRs',
+            'command': ['greenlight', 'refresh'],
+            'contexts': ['global', 'workspace'],
+          },
+        ],
+        'panes': [
+          {
+            'id': 'dashboard',
+            'title': 'Greenlight',
+            'command': ['greenlight', 'ui'],
+            'placement': 'popup',
+            'width': '80%',
+            'height': 30,
+          },
+        ],
+      });
+      expect(plugin.source.kind, PluginSourceKind.github);
+      expect(plugin.panes.single.width, const PopupSizePercent('80%'));
+      expect(plugin.panes.single.height, const PopupSizeCells(30));
+      expect(InstalledPluginInfo.fromJson(plugin.toJson()), plugin);
+
+      final action = PluginActionInfo.fromJson({
+        'plugin_id': 'herdr-greenlight',
+        'action_id': 'refresh',
+        'title': 'Refresh PRs',
+        'command': ['greenlight', 'refresh'],
+        'contexts': ['workspace'],
+        'platforms': ['linux'],
+      });
+      expect(PluginActionInfo.fromJson(action.toJson()), action);
+    });
+  });
+
+  group('All 26 EventKind & 3 SubscriptionEventKind variants', () {
+    test('round-trips every single EventKind variant from schema', () {
+      final fixtures = <Map<String, dynamic>>[
+        {
+          'event': 'workspace_created',
+          'data': {'type': 'workspace_created', 'workspace': sampleWorkspaceJson},
+        },
+        {
+          'event': 'workspace_updated',
+          'data': {'type': 'workspace_updated', 'workspace': sampleWorkspaceJson},
+        },
+        {
+          'event': 'workspace_metadata_updated',
+          'data': {
+            'type': 'workspace_metadata_updated',
+            'workspace': sampleWorkspaceJson,
+          },
+        },
+        {
+          'event': 'workspace_closed',
+          'data': {
+            'type': 'workspace_closed',
+            'workspace_id': 'ws-1',
+            'workspace': null,
+          },
+        },
+        {
+          'event': 'workspace_renamed',
+          'data': {
+            'type': 'workspace_renamed',
+            'workspace_id': 'ws-1',
+            'label': 'renamed',
+          },
+        },
+        {
+          'event': 'workspace_moved',
+          'data': {
+            'type': 'workspace_moved',
+            'workspace_id': 'ws-1',
+            'insert_index': 0,
+            'workspaces': [sampleWorkspaceJson],
+          },
+        },
+        {
+          'event': 'workspace_reordered',
+          'data': {
+            'type': 'workspace_reordered',
+            'workspace_ids': ['ws-1'],
+            'workspaces': [sampleWorkspaceJson],
+            'before_workspace_id': null,
+          },
+        },
+        {
+          'event': 'workspace_focused',
+          'data': {'type': 'workspace_focused', 'workspace_id': 'ws-1'},
+        },
+        {
+          'event': 'worktree_created',
+          'data': {
+            'type': 'worktree_created',
+            'workspace': sampleWorkspaceJson,
+            'worktree': sampleWorktreeJson,
+          },
+        },
+        {
+          'event': 'worktree_opened',
+          'data': {
+            'type': 'worktree_opened',
+            'workspace': sampleWorkspaceJson,
+            'worktree': sampleWorktreeJson,
+            'already_open': true,
+          },
+        },
+        {
+          'event': 'worktree_removed',
+          'data': {
+            'type': 'worktree_removed',
+            'workspace_id': 'ws-1',
+            'worktree': sampleWorktreeJson,
+            'forced': false,
+          },
+        },
+        {
+          'event': 'tab_created',
+          'data': {'type': 'tab_created', 'tab': sampleTabJson},
+        },
+        {
+          'event': 'tab_closed',
+          'data': {
+            'type': 'tab_closed',
+            'tab_id': 'tab-1',
+            'workspace_id': 'ws-1',
+          },
+        },
+        {
+          'event': 'tab_renamed',
+          'data': {
+            'type': 'tab_renamed',
+            'tab_id': 'tab-1',
+            'workspace_id': 'ws-1',
+            'label': 'Tests',
+          },
+        },
+        {
+          'event': 'tab_moved',
+          'data': {
+            'type': 'tab_moved',
+            'tab_id': 'tab-1',
+            'workspace_id': 'ws-1',
+            'insert_index': 1,
+            'tabs': [sampleTabJson],
+          },
+        },
+        {
+          'event': 'tab_focused',
+          'data': {
+            'type': 'tab_focused',
+            'tab_id': 'tab-1',
+            'workspace_id': 'ws-1',
+          },
+        },
+        {
+          'event': 'pane_created',
+          'data': {'type': 'pane_created', 'pane': samplePaneJson},
+        },
+        {
+          'event': 'pane_closed',
+          'data': {
+            'type': 'pane_closed',
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+          },
+        },
+        {
+          'event': 'pane_updated',
+          'data': {'type': 'pane_updated', 'pane': samplePaneJson},
+        },
+        {
+          'event': 'pane_focused',
+          'data': {
+            'type': 'pane_focused',
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+          },
+        },
+        {
+          'event': 'pane_moved',
+          'data': {
+            'type': 'pane_moved',
+            'previous_pane_id': 'pane-0',
+            'previous_workspace_id': 'ws-0',
+            'previous_tab_id': 'tab-0',
+            'pane': samplePaneJson,
+            'closed_tab_id': 'tab-0',
+            'created_workspace': sampleWorkspaceJson,
+          },
+        },
+        {
+          'event': 'pane_output_changed',
+          'data': {
+            'type': 'pane_output_changed',
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+            'revision': 43,
+          },
+        },
+        {
+          'event': 'pane_exited',
+          'data': {
+            'type': 'pane_exited',
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+          },
+        },
+        {
+          'event': 'pane_agent_detected',
+          'data': {
+            'type': 'pane_agent_detected',
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+            'agent': 'claude',
+            'final_status': 'done',
+            'released': false,
+          },
+        },
+        {
+          'event': 'pane_agent_status_changed',
+          'data': {
+            'type': 'pane_agent_status_changed',
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+            'agent_status': 'blocked',
+            'agent': 'claude',
+            'display_agent': 'Claude Code',
+            'title': 'Approval needed',
+            'state_labels': {'kind': 'tool'},
+          },
+        },
+        {
+          'event': 'layout_updated',
+          'data': {'type': 'layout_updated', 'layout': sampleLayoutJson},
+        },
+      ];
+
+      expect(fixtures.length, EventKind.values.length);
+      final parsedKinds = <EventKind>{};
+      for (final raw in fixtures) {
+        final env = EventEnvelope.fromJson(raw);
+        parsedKinds.add(env.event);
+        expect(EventEnvelope.fromJson(env.toJson()), env);
+      }
+      expect(parsedKinds, EventKind.values.toSet());
+    });
+
+    test('round-trips all 3 SubscriptionEventKind variants', () {
+      final subFixtures = <Map<String, dynamic>>[
+        {
+          'event': 'pane.output_matched',
+          'data': {
+            'pane_id': 'pane-1',
+            'matched_line': 'PASS',
+            'read': {
+              'pane_id': 'pane-1',
+              'workspace_id': 'ws-1',
+              'tab_id': 'tab-1',
+              'source': 'recent_unwrapped',
+              'format': 'text',
+              'text': 'PASS\n',
+              'revision': 50,
+              'truncated': false,
+            },
+          },
+        },
+        {
+          'event': 'pane.agent_status_changed',
+          'data': {
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+            'agent_status': 'done',
+            'agent': 'codex',
+            'state_labels': {'exit': '0'},
+          },
+        },
+        {
+          'event': 'pane.scroll_changed',
+          'data': {
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+            'scroll': {
+              'offset_from_bottom': 12,
+              'max_offset_from_bottom': 120,
+              'viewport_rows': 40,
+            },
+          },
+        },
+      ];
+
+      final kinds = <SubscriptionEventKind>{};
+      for (final raw in subFixtures) {
+        final env = SubscriptionEventEnvelope.fromJson(raw);
+        kinds.add(env.event);
+        expect(SubscriptionEventEnvelope.fromJson(env.toJson()), env);
+      }
+      expect(kinds, SubscriptionEventKind.values.toSet());
+    });
+  });
+}
