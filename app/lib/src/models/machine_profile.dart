@@ -15,19 +15,49 @@ final class MachineProfile {
   static const int schemaVersion = 1;
   static final Random _secureRandom = Random.secure();
 
-  const MachineProfile({
+  /// Creates and validates a [MachineProfile].
+  factory MachineProfile({
+    required String id,
+    required String name,
+    required String host,
+    int port = 22,
+    required String username,
+    AuthMode authMode = AuthMode.tailscaleSsh,
+    String? sessionName,
+    String? customSocketPath,
+    bool autoConnect = true,
+    required DateTime createdAt,
+    DateTime? lastConnectedAt,
+  }) {
+    return MachineProfile._validated(
+      id: id,
+      name: name,
+      host: host,
+      port: port,
+      username: username,
+      authMode: authMode,
+      sessionName: sessionName,
+      customSocketPath: customSocketPath,
+      autoConnect: autoConnect,
+      createdAt: createdAt,
+      lastConnectedAt: lastConnectedAt,
+      preserveIdCase: true,
+    );
+  }
+
+  const MachineProfile._({
     required this.id,
     required this.name,
     required this.host,
-    this.port = 22,
+    required this.port,
     required this.username,
-    this.authMode = AuthMode.tailscaleSsh,
-    this.sessionName,
-    this.customSocketPath,
-    this.autoConnect = true,
+    required this.authMode,
+    required this.sessionName,
+    required this.customSocketPath,
+    required this.autoConnect,
     required this.createdAt,
-    this.lastConnectedAt,
-  }) : assert(authMode != AuthMode.tailscaleSsh || port == 22);
+    required this.lastConnectedAt,
+  });
 
   /// Generates a random RFC 4122 UUID v4 string.
   static String generateUuidV4() {
@@ -54,8 +84,37 @@ final class MachineProfile {
     bool autoConnect = true,
     DateTime? createdAt,
     DateTime? lastConnectedAt,
+  }) => MachineProfile._validated(
+    id: id,
+    name: name,
+    host: host,
+    port: port,
+    username: username,
+    authMode: authMode,
+    sessionName: sessionName,
+    customSocketPath: customSocketPath,
+    autoConnect: autoConnect,
+    createdAt: createdAt,
+    lastConnectedAt: lastConnectedAt,
+    preserveIdCase: false,
+  );
+
+  factory MachineProfile._validated({
+    String? id,
+    required String name,
+    required String host,
+    int port = 22,
+    required String username,
+    AuthMode authMode = AuthMode.tailscaleSsh,
+    String? sessionName,
+    String? customSocketPath,
+    bool autoConnect = true,
+    DateTime? createdAt,
+    DateTime? lastConnectedAt,
+    required bool preserveIdCase,
   }) {
-    final resolvedId = (id ?? generateUuidV4()).trim().toLowerCase();
+    final trimmedId = (id ?? generateUuidV4()).trim();
+    final resolvedId = preserveIdCase ? trimmedId : trimmedId.toLowerCase();
     if (!_uuidV4Regex.hasMatch(resolvedId)) {
       throw const ModelValidationException(
         'id',
@@ -69,7 +128,7 @@ final class MachineProfile {
     final validSessionName = validateSessionName(sessionName);
     final validSocketPath = validateCustomSocketPath(customSocketPath);
 
-    return MachineProfile(
+    return MachineProfile._(
       id: resolvedId,
       name: normalizedName,
       host: normalizedHost,
@@ -186,7 +245,7 @@ final class MachineProfile {
     DateTime? createdAt,
     DateTime? Function()? lastConnectedAt,
   }) {
-    return MachineProfile.validated(
+    return MachineProfile._validated(
       id: id,
       name: name ?? this.name,
       host: host ?? this.host,
@@ -202,6 +261,7 @@ final class MachineProfile {
       lastConnectedAt: lastConnectedAt != null
           ? lastConnectedAt()
           : this.lastConnectedAt,
+      preserveIdCase: true,
     );
   }
 

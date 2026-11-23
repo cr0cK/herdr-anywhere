@@ -7,7 +7,21 @@ import 'host_validation.dart';
 final class KnownHostPin {
   static const int schemaVersion = 1;
 
-  const KnownHostPin({
+  factory KnownHostPin({
+    required String hostPortKey,
+    required String keyType,
+    required String fingerprintSha256,
+    required int version,
+    required DateTime trustedAt,
+  }) => KnownHostPin.validated(
+    hostPortKey: hostPortKey,
+    keyType: keyType,
+    fingerprintSha256: fingerprintSha256,
+    version: version,
+    trustedAt: trustedAt,
+  );
+
+  const KnownHostPin._({
     required this.hostPortKey,
     required this.keyType,
     required this.fingerprintSha256,
@@ -35,7 +49,7 @@ final class KnownHostPin {
         'Pin version must be >= 1.',
       );
     }
-    return KnownHostPin(
+    return KnownHostPin._(
       hostPortKey: canonicalKey,
       keyType: trimmedKeyType,
       fingerprintSha256: validFingerprint,

@@ -89,6 +89,17 @@ bool requireBool(
   throw FormatException('Expected boolean for "$key" in $context.');
 }
 
+bool? optionalStrictBool(
+  Map<String, dynamic> json,
+  String key, {
+  String context = 'object',
+}) {
+  if (!json.containsKey(key)) {
+    return null;
+  }
+  return requireBool(json, key, context: context);
+}
+
 bool defaultedBool(
   Map<String, dynamic> json,
   String key, {

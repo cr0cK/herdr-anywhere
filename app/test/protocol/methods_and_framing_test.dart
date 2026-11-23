@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -201,16 +202,26 @@ void main() {
         ),
       );
 
-      await expectLater(
-        Stream<List<int>>.fromIterable([
-          [0xFF, 0xFE, 0x0A],
-        ]).transform(const NdjsonLineSplitter()).toList(),
-        throwsA(
-          isA<HerdrTransportError>().having(
-            (e) => e.kind,
-            'kind',
-            HerdrTransportErrorKind.invalidFrame,
-          ),
+      final errors = <Object>[];
+      final doneCompleter = Completer<void>();
+      Stream<List<int>>.fromIterable([
+        [0xFF, 0xFE, 0x0A],
+        utf8.encode('{"id":"req-1"}\n'),
+      ]).transform(const NdjsonLineSplitter()).listen(
+        (_) => fail('Should not emit data after malformed UTF-8'),
+        onError: errors.add,
+        onDone: doneCompleter.complete,
+        cancelOnError: false,
+      );
+      await doneCompleter.future;
+      expect(doneCompleter.isCompleted, isTrue);
+      expect(errors.length, 1);
+      expect(
+        errors.single,
+        isA<HerdrTransportError>().having(
+          (e) => e.kind,
+          'kind',
+          HerdrTransportErrorKind.invalidFrame,
         ),
       );
     });
@@ -264,6 +275,18 @@ void main() {
 
       expect(
         () => HerdrProtocolCodec.decodeResponseLine(
+          '{"id":"req-1","result":{"type":"ok"}}\n{"id":"req-2","result":{"type":"ok"}}',
+          expectedId: 'req-1',
+          isMutating: true,
+        ),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isTrue),
+        ),
+      );
+      expect(
+        () => HerdrProtocolCodec.decodeResponseLine(
           '{"id":"req-1","result":{}}',
           expectedId: 'req-1',
         ),
@@ -274,6 +297,21 @@ void main() {
             HerdrTransportErrorKind.invalidFrame,
           ),
         ),
+      );
+
+      final r1 = HerdrProtocolCodec.decodeResponseLine(
+        '{"id":"req-1","result":{"type":"plugin_list","plugins":[{"id":"p1"}]}}',
+        expectedId: 'req-1',
+      ) as HerdrSuccessResponse;
+      final r2 = HerdrProtocolCodec.decodeResponseLine(
+        '{"id":"req-1","result":{"type":"plugin_list","plugins":[{"id":"p1"}]}}',
+        expectedId: 'req-1',
+      ) as HerdrSuccessResponse;
+      expect(r1, r2);
+      expect(r1.hashCode, r2.hashCode);
+      expect(
+        () => (r1.result['plugins'] as List).add('x'),
+        throwsUnsupportedError,
       );
       expect(
         () => HerdrProtocolCodec.decodeResponseLine(

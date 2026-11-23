@@ -154,12 +154,50 @@ void main() {
       );
 
       final valid = MachineProfile.validated(
+        id: '550E8400-E29B-41D4-A716-446655440000',
         name: 'Test',
         host: 'macbook.ts.net',
         username: 'dev',
       );
       expect(
         () => valid.copyWith(port: 2222),
+        throwsA(
+          isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
+        ),
+      );
+
+      final upperIdProfile = MachineProfile(
+        id: '550E8400-E29B-41D4-A716-446655440000',
+        name: 'Test',
+        host: 'macbook.ts.net',
+        username: 'dev',
+        createdAt: DateTime.utc(2026, 11, 22),
+      );
+      expect(
+        upperIdProfile.copyWith(name: 'Renamed').id,
+        '550E8400-E29B-41D4-A716-446655440000',
+      );
+      expect(
+        () => MachineProfile(
+          id: 'bad-id',
+          name: 'Test',
+          host: 'macbook.ts.net',
+          username: 'dev',
+          createdAt: DateTime.utc(2026, 11, 22),
+        ),
+        throwsA(
+          isA<ModelValidationException>().having((e) => e.field, 'field', 'id'),
+        ),
+      );
+      expect(
+        () => MachineProfile(
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          name: 'Test',
+          host: 'macbook.ts.net',
+          port: 2222,
+          username: 'dev',
+          createdAt: DateTime.utc(2026, 11, 22),
+        ),
         throwsA(
           isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
         ),

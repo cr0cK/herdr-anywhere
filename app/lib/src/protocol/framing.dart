@@ -85,7 +85,7 @@ sealed class HerdrResponse {
 
 final class HerdrSuccessResponse extends HerdrResponse {
   HerdrSuccessResponse({required this.id, required Map<String, dynamic> result})
-    : result = Map<String, dynamic>.unmodifiable(result);
+    : result = _freezeJsonMap(result);
 
   @override
   final String id;
@@ -100,7 +100,7 @@ final class HerdrSuccessResponse extends HerdrResponse {
           _deepMapEquals(result, other.result);
 
   @override
-  int get hashCode => Object.hash(id, result.length);
+  int get hashCode => Object.hash(id, _deepHash(result));
 }
 
 final class HerdrErrorResponse extends HerdrResponse {
@@ -122,19 +122,61 @@ final class HerdrErrorResponse extends HerdrResponse {
   int get hashCode => Object.hash(id, error);
 }
 
+bool _deepValueEquals(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (a is Map<String, dynamic> && b is Map<String, dynamic>) {
+    return _deepMapEquals(a, b);
+  }
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_deepValueEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return a == b;
+}
+
 bool _deepMapEquals(Map<String, dynamic> a, Map<String, dynamic> b) {
   if (a.length != b.length) return false;
   for (final entry in a.entries) {
     if (!b.containsKey(entry.key)) return false;
-    final va = entry.value;
-    final vb = b[entry.key];
-    if (va is Map<String, dynamic> && vb is Map<String, dynamic>) {
-      if (!_deepMapEquals(va, vb)) return false;
-    } else if (va != vb) {
-      return false;
-    }
+    if (!_deepValueEquals(entry.value, b[entry.key])) return false;
   }
   return true;
+}
+
+int _deepHash(Object? value) {
+  if (value is Map) {
+    var hash = 0;
+    for (final entry in value.entries) {
+      hash ^= Object.hash(entry.key, _deepHash(entry.value));
+    }
+    return hash;
+  }
+  if (value is List) {
+    return Object.hashAll(value.map(_deepHash));
+  }
+  return value.hashCode;
+}
+
+Map<String, dynamic> _freezeJsonMap(Map<String, dynamic> map) {
+  return Map<String, dynamic>.unmodifiable({
+    for (final entry in map.entries) entry.key: _freezeJsonValue(entry.value),
+  });
+}
+
+Object? _freezeJsonValue(Object? value) {
+  if (value is Map<String, dynamic>) {
+    return _freezeJsonMap(value);
+  }
+  if (value is Map) {
+    return _freezeJsonMap(value.cast<String, dynamic>());
+  }
+  if (value is List) {
+    return List<Object?>.unmodifiable(value.map(_freezeJsonValue));
+  }
+  return value;
 }
 
 /// Incremental UTF-8 NDJSON line splitter enforcing [maxInboundLineBytes] before
@@ -317,7 +359,10 @@ abstract final class HerdrProtocolCodec {
     bool isMutating = false,
     int maxBytes = maxInboundLineBytes,
   }) {
-    final normalized = _stripTrailingLineEnding(line);
+    final normalized = _stripTrailingLineEnding(
+      line,
+      isOutcomeUnknown: isMutating,
+    );
     if (utf8.encode(normalized).length > maxBytes) {
       throw HerdrTransportError(
         kind: HerdrTransportErrorKind.frameTooLarge,
@@ -409,14 +454,22 @@ abstract final class HerdrProtocolCodec {
   }
 }
 
-String _stripTrailingLineEnding(String line) {
-  if (line.endsWith('\r\n')) {
-    return line.substring(0, line.length - 2);
+String _stripTrailingLineEnding(String line, {bool isOutcomeUnknown = false}) {
+  var stripped = line;
+  if (stripped.endsWith('\r\n')) {
+    stripped = stripped.substring(0, stripped.length - 2);
+  } else if (stripped.endsWith('\n') || stripped.endsWith('\r')) {
+    stripped = stripped.substring(0, stripped.length - 1);
   }
-  if (line.endsWith('\n') || line.endsWith('\r')) {
-    return line.substring(0, line.length - 1);
+  if (stripped.contains('\n') || stripped.contains('\r')) {
+    throw HerdrTransportError(
+      kind: HerdrTransportErrorKind.invalidFrame,
+      message: 'NDJSON frame must be a single line without embedded CR or LF.',
+      isRetryable: false,
+      isOutcomeUnknown: isOutcomeUnknown,
+    );
   }
-  return line;
+  return stripped;
 }
 
 Map<String, dynamic> _decodeJsonObject(

@@ -174,6 +174,10 @@ void main() {
         }),
         throwsFormatException,
       );
+      expect(
+        () => PaneLayoutRect(x: 0, y: 0, width: 65536, height: 24),
+        throwsFormatException,
+      );
 
       final tooManyTokens = <String, String>{
         for (var i = 0; i < 33; i++) 'k$i': 'v',
@@ -226,8 +230,27 @@ void main() {
       expect(snapshot.panes.single.agentSession?.kind, AgentSessionRefKind.id);
       expect(snapshot.layouts.single.splits.single.direction, SplitDirection.right);
       expect(snapshot.agents.single.stateChangeSeq, 7);
+      expect(snapshot.agents.single.interactiveReady, isTrue);
 
-      expect(SessionSnapshot.fromJson(snapshot.toJson()), snapshot);
+      final rawJson = snapshot.toJson();
+      expect(rawJson['focused_workspace_id'], 'ws-1');
+      expect((rawJson['workspaces'] as List).first['workspace_id'], 'ws-1');
+      expect(SessionSnapshot.fromJson(rawJson), snapshot);
+
+      // Absent optional AgentInfo booleans remain null rather than false.
+      final minimalAgent = AgentInfo.fromJson({
+        'terminal_id': 'term-2',
+        'agent_status': 'idle',
+        'workspace_id': 'ws-1',
+        'tab_id': 'tab-1',
+        'pane_id': 'pane-2',
+        'focused': false,
+        'revision': 1,
+      });
+      expect(minimalAgent.interactiveReady, isNull);
+      expect(minimalAgent.launchPending, isNull);
+      expect(minimalAgent.screenDetectionSkipped, isNull);
+      expect(minimalAgent.toJson().containsKey('interactive_ready'), isFalse);
     });
 
     test('parses PaneReadResult across ReadSource and ReadFormat', () {

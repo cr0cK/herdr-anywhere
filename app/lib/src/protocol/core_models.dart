@@ -789,9 +789,9 @@ final class AgentInfo {
     this.agentSession,
     this.cwd,
     this.foregroundCwd,
-    this.interactiveReady = false,
-    this.launchPending = false,
-    this.screenDetectionSkipped = false,
+    this.interactiveReady,
+    this.launchPending,
+    this.screenDetectionSkipped,
     this.stateChangeSeq = 0,
     this.name,
     this.title,
@@ -829,17 +829,17 @@ final class AgentInfo {
         'foreground_cwd',
         context: 'AgentInfo',
       ),
-      interactiveReady: defaultedBool(
+      interactiveReady: optionalStrictBool(
         json,
         'interactive_ready',
         context: 'AgentInfo',
       ),
-      launchPending: defaultedBool(
+      launchPending: optionalStrictBool(
         json,
         'launch_pending',
         context: 'AgentInfo',
       ),
-      screenDetectionSkipped: defaultedBool(
+      screenDetectionSkipped: optionalStrictBool(
         json,
         'screen_detection_skipped',
         context: 'AgentInfo',
@@ -882,9 +882,9 @@ final class AgentInfo {
   final AgentSessionInfo? agentSession;
   final String? cwd;
   final String? foregroundCwd;
-  final bool interactiveReady;
-  final bool launchPending;
-  final bool screenDetectionSkipped;
+  final bool? interactiveReady;
+  final bool? launchPending;
+  final bool? screenDetectionSkipped;
   final int stateChangeSeq;
   final String? name;
   final String? title;
@@ -906,9 +906,10 @@ final class AgentInfo {
     if (agentSession != null) 'agent_session': agentSession!.toJson(),
     if (cwd != null) 'cwd': cwd,
     if (foregroundCwd != null) 'foreground_cwd': foregroundCwd,
-    'interactive_ready': interactiveReady,
-    'launch_pending': launchPending,
-    'screen_detection_skipped': screenDetectionSkipped,
+    if (interactiveReady != null) 'interactive_ready': interactiveReady,
+    if (launchPending != null) 'launch_pending': launchPending,
+    if (screenDetectionSkipped != null)
+      'screen_detection_skipped': screenDetectionSkipped,
     'state_change_seq': stateChangeSeq,
     if (name != null) 'name': name,
     if (title != null) 'title': title,
@@ -993,15 +994,16 @@ enum SplitDirection {
 
 /// Terminal-cell rectangle in a pane layout snapshot.
 final class PaneLayoutRect {
-  const PaneLayoutRect({
+  PaneLayoutRect({
     required this.x,
     required this.y,
     required this.width,
     required this.height,
-  }) : assert(x >= 0 && x <= 65535),
-       assert(y >= 0 && y <= 65535),
-       assert(width >= 0 && width <= 65535),
-       assert(height >= 0 && height <= 65535);
+  }) {
+    if (x < 0 || x > 65535 || y < 0 || y > 65535 || width < 0 || width > 65535 || height < 0 || height > 65535) {
+      throw const FormatException('PaneLayoutRect coordinates must be uint16 (0..65535).');
+    }
+  }
 
   factory PaneLayoutRect.fromJson(Map<String, dynamic> json) {
     return PaneLayoutRect(
