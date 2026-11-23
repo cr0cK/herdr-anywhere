@@ -36,13 +36,17 @@ owner: cr0cK
   - Receiving `EOF` immediately after a complete matching response frame on an ordinary RPC channel is treated as normal completion. Receiving `EOF` before a complete response frame is treated as a channel failure (`unexpectedEof`).
 - **Response correlation & settlement**:
   - Incoming RPC frames must match `#/schemas/success_response` (`{"id":"...","result":{...}}`) or `#/schemas/error_response` (`{"id":"...","error":{"code":"...","message":"..."}}`) with `id` equal to the request's string `id`.
+  - **Mutating vs. read-only RPC allowlist** (derived from `docs/protocol/herdr-protocol-22.json`):
+    - Canonical read-only methods (`isMutating = false`): `ping`, `session.snapshot`, `server.agent_manifests`, `events.subscribe`, `events.wait`, `workspace.list`, `workspace.get`, `worktree.list`, `tab.list`, `tab.get`, `agent.list`, `agent.get`, `agent.read`, `agent.explain`, `agent.wait`, `pane.layout`, `pane.process_info`, `pane.neighbor`, `pane.edges`, `pane.selection.read`, `pane.list`, `pane.current`, `pane.get`, `pane.read`, `pane.graphics.info`, `pane.wait_for_output`, `layout.export`, `integration.list`, `plugin.list`, `plugin.action.list`, `plugin.log.list`.
+    - All other or unknown methods default fail-safe to `isMutating = true`.
+  - Calling `SendRpc` while `phase != connected` fails immediately with `HerdrTransportError(kind: notConnected, isRetryable: false, isOutcomeUnknown: false)`.
   - Every pending RPC caller settles **exactly once**:
-    - On `timeout` (default `10s`, configurable per call): settles with `HerdrTransportError(kind: timeout, isOutcomeUnknown: isMutating)` and discards any late reply or post-disconnect completion.
-    - On disconnect, suspension, or profile edit while in flight: if the request bytes had already been flushed to the SSH channel, mutating RPCs (`pane.send_*`, `agent.*`, `workspace.*`, `worktree.*`, `tab.*`, `plugin.action.invoke`, etc.) settle with `HerdrTransportError(kind: disconnectedInFlight, isOutcomeUnknown: true)` and are **never** automatically replayed; read-only RPCs settle with `isOutcomeUnknown: false`.
+    - Let `bytesFlushed` be `true` once the request line bytes have been written to the SSH channel (still `false` while waiting in the 6-slot FIFO queue).
+    - On `timeout` (default `10s`, configurable per call) or on disconnect/suspension/profile edit while pending: removes any queued un-flushed call from the FIFO so it never dispatches late, settles with `HerdrTransportError(kind: timeout | disconnectedInFlight, isRetryable: !isMutating, isOutcomeUnknown: isMutating && bytesFlushed)`, discards any late reply, and **never** automatically replays any call with `isOutcomeUnknown == true`.
     - On `error_response`: settles with `HerdrRpcError(code, message)` (confirmed server rejection; `isOutcomeUnknown: false`).
 - **Size guards**:
-  - Outbound request line length is capped at `1 MiB` (`1,048,576` UTF-8 bytes) before transmission; exceeding this fails locally with `HerdrTransportError(kind: requestTooLarge, isRetryable: false)` without opening a channel.
-  - Inbound line length is capped at `16 MiB` (`16,777,216` bytes) before JSON decoding; exceeding this closes the channel with `frameTooLarge`.
+  - Outbound request line length is capped at `1 MiB` (`1,048,576` UTF-8 bytes) before transmission; exceeding this fails locally with `HerdrTransportError(kind: requestTooLarge, isRetryable: false, isOutcomeUnknown: false)` without opening a channel.
+  - Inbound line length is capped at `16 MiB` (`16,777,216` bytes) before JSON decoding; exceeding this closes the channel with `frameTooLarge`. On a one-shot RPC channel, `frameTooLarge` fails only that RPC (`isRetryable: false, isOutcomeUnknown: isMutating`) without dropping the SSH session; on Channel 2, `frameTooLarge` is fatal (`isRetryable: false`) and triggers teardown without auto-retry.
 - **Two-phase framing on Event Subscription channels**:
   - *Pre-acknowledgement phase*: accepts either `success_response` matching the `events.subscribe` request `id` with `result.type == "subscription_started"`, or `error_response` matching `id` (which fails the stream with `HerdrRpcError`). Any frame with mismatched `id` or malformed JSON fails the channel and triggers teardown.
   - *Streaming phase*: after `subscription_started`, parses `#/schemas/event` (`EventEnvelope`: `{"event": "...", "data": {...}}`) and `#/schemas/subscription_event` (`SubscriptionEventEnvelope`: `{"event": "...", "data": {...}}`). Malformed JSON or frames missing `event`/`data` fail the stream and trigger reconnect.
@@ -65,39 +69,47 @@ owner: cr0cK
 ## 3. Multiplexed Tailscale SSH Transport & Dart Isolate
 
 ### 3.1 Background Isolate Boundary
-- All SSH TCP sockets, cryptographic key exchange, host-key fingerprint verification, remote socket bridge stdio framing, reconnect timers, and NDJSON parsing run inside a dedicated background Dart Isolate (`TransportIsolate`).
-- The Flutter UI Isolate communicates with `TransportIsolate` solely through typed command messages (`ConnectMachine`, `DisconnectMachine`, `RetryMachine`, `RespondHostKey`, `CancelAuthCheck`, `ResumeAuthCheck`, `SendRpc`, `OpenPaneSubscription`, `ClosePaneSubscription`, `TestConnection`, `SetAppLifecycle`) and receives immutable state/event messages (`ConnectionStateChanged`, `HostKeyChallenge`, `AuthCheckRequired`, `EventReceived`, `PaneSubscriptionEvent`, `RpcResponse`, `SessionSyncBoundary`).
+- All SSH TCP sockets, cryptographic key exchange, remote socket bridge stdio framing, reconnect timers, and NDJSON parsing run inside a dedicated background Dart Isolate (`TransportIsolate`).
+- **`KnownHostStore` ownership**: Because `flutter_secure_storage` uses Flutter platform channels unavailable inside `Isolate.spawn`, `KnownHostStore` (and its store-level async mutex + `expectedPinVersion` optimistic concurrency) lives strictly on the UI Isolate inside `TransportPoolController`. `TransportIsolate` pauses `onVerifyHostKey`, sends `HostKeyPresented(correlationId, hostPortKey, keyType, fingerprintSha256)` over `SendPort`, and awaits `VerifyHostKeyReply` (`allow` vs `challenge`).
+- The Flutter UI Isolate communicates with `TransportIsolate` solely through typed command messages (`ConnectMachine`, `DisconnectMachine`, `RetryMachine`, `VerifyHostKeyReply`, `RespondHostKey`, `InvalidateHostKey`, `CancelAuthCheck`, `ResumeAuthCheck`, `SendRpc`, `CompleteSessionSync`, `ResetSessionSyncBuffer`, `OpenPaneSubscription`, `ClosePaneSubscription`, `TestConnection`, `CancelTestConnection`, `SetAppLifecycle`) and receives immutable state/event messages (`ConnectionStateChanged`, `HostKeyPresented`, `HostKeyChallenge`, `AuthCheckRequired`, `EventReceived`, `PaneSubscriptionEvent`, `RpcResponse`, `SessionSyncBoundary`).
+- Challenge/response messages (`HostKeyPresented`, `HostKeyChallenge`, `RespondHostKey`, `AuthCheckRequired`, `CancelAuthCheck`, `ResumeAuthCheck`) carry a `correlationId` (`machineId` or probe `probeId`) so unsaved `TestConnection` probes operate identically without mutating saved machine state.
 - Heavy `SessionSnapshot` or `PaneReadResult` JSON decoding completes inside `TransportIsolate` before crossing the Isolate boundary so the UI frame budget stays unblocked.
 
 ### 3.2 SSH Connection & Tailscale SSH Authentication
-- Each active machine maintains at most **one persistent SSH client session** over a single TCP connection to `host:22` (connect timeout `15s`).
-- SSH keepalive probes run every `15s`; `3` consecutive missed keepalives (`~45s`) mark the connection dead and trigger reconnect (disabled while paused in `awaitingAuthCheck` so Tailscale's held userauth wait does not time out prematurely).
+- Each active machine maintains at most **one persistent SSH client session** over a single TCP connection to `host:22`. A `15s` connect timeout bounds TCP connect + SSH KEX + non-interactive userauth, and is **paused** whenever entering `awaitingHostKey` or `awaitingAuthCheck`.
+- SSH keepalive probes run every `15s` using explicit timed probes (`3` consecutive missed keepalives `~45s` mark the connection dead and trigger reconnect; disabled while paused in `awaitingAuthCheck` so Tailscale's held userauth wait does not time out prematurely).
 - Authentication uses RFC 4252 method `"none"` with the profile's `username` (no password, no private key; client must ensure `"none"` is attempted directly rather than forced behind `keyboard-interactive` when no credentials exist).
 - **Tailscale SSH `check` mode (`checkPeriod: "once"` and `"always"`)**:
-  - When Tailscale SSH ACL policy requires interactive re-authentication, `tailscaled` holds the pending SSH userauth handshake open and sends a Tailscale login URL via `SSH_MSG_USERAUTH_BANNER` (or keyboard-interactive prompt).
+  - When Tailscale SSH ACL policy requires interactive re-authentication, `tailscaled` holds the pending SSH userauth handshake open and sends a Tailscale login URL via `SSH_MSG_USERAUTH_BANNER` (or `keyboard-interactive` prompt). Informational banners during a connection whose `"none"` auth succeeds are ignored; `SSH_MSG_USERAUTH_BANNER` is treated as a check challenge only when auth does not succeed or matches Tailscale's check prompt containing an `http(s)://` URL.
   - The transport validates that the extracted URL is `https` with host `login.tailscale.com` (or `*.tailscale.com`); non-matching URLs are rejected as `authDenied` and never launched in a browser. Full challenge URLs (containing session tokens) are redacted in diagnostic logs (`https://login.tailscale.com/a/[REDACTED]`).
   - While in `awaitingAuthCheck(authUrl)` (`AUTH-CHECK`), the transport **retains the pending SSH handshake connection** while the user switches to the external browser so `checkPeriod: "always"` can complete the held handshake seamlessly once approved in the browser.
-  - On `AppLifecycleState.paused`, if a machine is currently in `awaitingAuthCheck`, the transport does **not** proactively tear down that pending auth handshake (only normal active sessions are suspended on pause); if the OS reclaims the socket while backgrounded or the check expires (`5 min` wait cap), `AppLifecycleState.resumed` detects the closed socket and cleanly transitions to a fresh handshake or retryable error.
-  - Tapping **Cancel** in `AUTH-CHECK` aborts the held handshake and sets intent to `pausedByUser` (`disconnected`). Tapping **I've Authenticated** either awaits completion of the still-live held handshake (for `2s`) or initiates a fresh handshake if the held socket closed.
+  - If the held handshake completes with `SSH_MSG_USERAUTH_SUCCESS` at any time (including upon `AppLifecycleState.resumed`), the transport immediately advances through `ping` + Channel 2 → `connected` and auto-dismisses the check modal.
+  - On `AppLifecycleState.paused`, if a machine is currently in `awaitingAuthCheck`, the transport does **not** proactively tear down that pending auth handshake (only normal active sessions are suspended on pause); if the OS reclaims the socket while backgrounded, `AppLifecycleState.resumed` detects the drop and transitions to a fresh handshake. If the `5 min` check wait cap expires, close the socket and transition to fatal `error(authCheckExpired)` (no silent auto-reconnect loop).
+  - Tapping **Cancel** in `AUTH-CHECK` or `AUTH-CHECK-VERIFYING` aborts the held handshake and sets `intent = userDisconnected` (`phase = disconnected`). Tapping **I've Authenticated** (`ResumeAuthCheck`) emits `AUTH-CHECK-VERIFYING` and waits up to `2s` on the held socket (or initiates a fresh handshake if the held socket had closed); if `2s` elapse with the held socket still open and awaiting approval, keep the held socket open and return to `awaitingAuthCheck` with an inline hint (*"Still awaiting Tailscale approval in browser"*).
 - If RFC 4252 `"none"` authentication is rejected with `auth_failed` (or remote closes pre-auth without a valid Tailscale check URL), transition to fatal `error(authDenied)` with actionable diagnostics hinting that Tailscale SSH (`tailscale up --ssh`) and tailnet ACL permission are required.
 
 ### 3.3 Event Channels & Snapshot Synchronization Boundary
 - **Global Event Channel (Channel 2)**: A dedicated long-lived SSH `exec` channel running the remote socket bridge. Immediately after `ping` passes (`protocol == 22`), Channel 2 sends `events.subscribe` with all **24 exact global selector objects** per `#/schemas/request/$defs/Subscription`:
   `workspace.created`, `workspace.updated`, `workspace.metadata_updated`, `workspace.renamed`, `workspace.moved`, `workspace.reordered`, `workspace.closed`, `workspace.focused`, `worktree.created`, `worktree.opened`, `worktree.removed`, `tab.created`, `tab.closed`, `tab.focused`, `tab.renamed`, `tab.moved`, `pane.created`, `pane.closed`, `pane.updated`, `pane.focused`, `pane.moved`, `pane.exited`, `pane.agent_detected`, `layout.updated`.
 - Outgoing `events.subscribe` requests are validated against the exact allowed `Subscription` variants before sending.
-- Channel 2 must receive `subscription_started` within `10s`; otherwise Channel 2 fails and tears down the SSH session.
-- **Targeted Pane Subscription Channels**: Because `pane.agent_status_changed`, `pane.scroll_changed`, and `pane.output_matched` require `pane_id` and Herdr fixes selectors for the lifetime of an `events.subscribe` stream, Spec 2/3 pane-scoped subscriptions open as separate bounded `exec` channels (`max 2` concurrent pane streams per machine, identified by a monotonic `streamGeneration` token) without interrupting Channel 2. Switching panes closes the previous pane stream first; stale pushes from superseded `streamGeneration` tokens or closed panes are discarded, and pane-stream failures (`pane_not_found`, EOF) surface only to the pane stream caller while leaving the global Channel 2 healthy.
+- Channel 2 must receive `subscription_started` within `10s`; if `subscription_started` times out, tear down and reconnect; if the server replies with `error_response`, fail with fatal `subscriptionRejected`.
+- **Targeted Pane Subscription Channels**: Because `pane.agent_status_changed`, `pane.scroll_changed`, and `pane.output_matched` require `pane_id` and Herdr fixes selectors for the lifetime of an `events.subscribe` stream, Spec 2/3 pane-scoped subscriptions open as separate bounded `exec` channels (`max 2` concurrent pane streams per machine) without interrupting Channel 2:
+  - `TransportPoolController` allocates `streamGeneration` monotonically and passes an optional `replacesGeneration` to `OpenPaneSubscription` so pane switching atomically closes the prior stream before opening the new one.
+  - Opening a 3rd concurrent active stream with `replacesGeneration == null` is rejected immediately with `HerdrTransportError(kind: maxStreamsExceeded, isRetryable: false)`.
+  - Each stream enforces a `10s` pre-ack `subscription_started` timeout and emits a sealed `PaneSubscriptionEvent` union (`started | event | error | closed`). Stale pushes from superseded `streamGeneration` tokens are discarded; stream failures leave Channel 2 healthy; SSH disconnect permanently closes all pane streams (never auto-reopening potentially stale `pane_id`s on reconnect).
 - **Transport Readiness vs. Session Sync Boundary**:
   - `SSH` separates **transport readiness** (`connected`: SSH authenticated + `ping` `protocol == 22` + Channel 2 `subscription_started`) from **session snapshot readiness** (Spec 2).
-  - Once Channel 2 enters streaming phase on connect or reconnect, `TransportIsolate` buffers incoming global events per connection generation (bounded ring buffer of `256` events) and signals `SessionSyncBoundary(readyForSnapshot)` so Spec 2 can invoke `session.snapshot`, hydrate baseline state, and drain/replay buffered events in order before consuming live events. If the buffer overflows `256` events before snapshot completes, `TransportIsolate` flags `overflow: true` so Spec 2 triggers a fresh `session.snapshot`.
+  - Connections accept `bufferUntilSyncComplete: bool` (default `true` for Spec 2 consumers; `false` in Spec 1 standalone where no Spec 2 snapshot reducer drains events).
+  - When `bufferUntilSyncComplete == true`, `TransportIsolate` buffers incoming global events per `connectionGeneration` in a `256`-event ring buffer and emits `SessionSyncBoundary(connectionGeneration, readyForSnapshot: true, overflow: false)`. Spec 2 runs `session.snapshot`, then calls `CompleteSessionSync(machineId, connectionGeneration)` to flush buffered events in order and switch that generation to live `EventReceived` delivery (returning `overflow: true` if >256 events arrived, so Spec 2 calls `ResetSessionSyncBuffer(machineId, connectionGeneration)` and retries `session.snapshot`).
 - **Coupled global health**: If Channel 2 closes or errors unexpectedly while connected, the SSH session and all in-flight RPC/pane channels are torn down together (`reconnecting`) so event state never silently goes stale.
 
 ### 3.4 Connection Intent, Lifecycle & Backoff
 - **Connection intent vs. transport phase**: Each machine stores `ConnectionIntent` (`auto`, `manualActive`, `userDisconnected`) separately from `ConnectionPhase`:
   - `disconnected`, `connecting`, `awaitingHostKey`, `awaitingAuthCheck`, `connected`, `reconnecting`, `error`.
+  - `ConnectionStateChanged` carries an optional `ConnectionSubStage` (`sshHandshake | protocolPing | eventSubscription`) while connecting/verifying, and `error(hostKeyMismatch)` retains the last `HostKeyMismatchDetails` (`keyType`, `fingerprintSha256`, `expectedPinVersion`) until replaced, forgotten, or matched so `Inspect Mismatch` / `Review Key Change` can reopen `TOFU-MISMATCH` without a new handshake.
 - **Transient vs. fatal error classification**:
-  - *Transient (auto-reconnect)*: TCP timeout/refused/unreachable, DNS failure, SSH EOF/keepalive timeout, Channel 2 unexpected EOF, `HERDR_BRIDGE_ERROR:CONNECT_FAILED` (Herdr server temporarily stopped).
-  - *Fatal (no auto-retry)*: `hostKeyMismatch`, `hostKeyRejected`, `authDenied`, `protocolMismatch`, `socketNotFound`, `permissionDenied`, `noBridgeTool`, `invalidConfig`, `requestTooLarge`.
+  - *Transient (auto-reconnect)*: TCP timeout/refused/unreachable, DNS failure, SSH EOF/keepalive timeout, Channel 2 unexpected EOF, `HERDR_BRIDGE_ERROR:CONNECT_FAILED` (Herdr server temporarily stopped), `storageUnavailable` (`known_hosts` transiently locked).
+  - *Fatal (no auto-retry)*: `hostKeyMismatch`, `hostKeyRejected`, `authDenied`, `authCheckExpired`, `protocolMismatch`, `subscriptionRejected`, `socketNotFound`, `permissionDenied`, `noBridgeTool`, `invalidConfig`, `requestTooLarge`, `frameTooLarge` (on Channel 2), `knownHostStoreCorrupt`.
 - **Indefinite bounded exponential backoff**: Transient failures retry indefinitely at `1s, 2s, 4s, 8s, 16s, 30s, 30s, ...` with `±20%` jitter, **clamped so the final delay never exceeds `30s`**. Tapping **Retry** resets `attempt = 0` and connects immediately.
 - **App launch & lifecycle**:
   - On app launch, profiles with `autoConnect == true` initialize `intent = auto` and connect in parallel.
@@ -113,46 +125,48 @@ owner: cr0cK
   2. Else if `sessionName` is set and non-empty and not `"default"`: validate `^[A-Za-z0-9._-]{1,64}$` and reject `.` / `..` / any segment without `[A-Za-z0-9_-]`; probe `${XDG_CONFIG_HOME:-$HOME/.config}/herdr/sessions/$SESSION/herdr.sock`, then `$HOME/Library/Application Support/herdr/sessions/$SESSION/herdr.sock`.
   3. Else (default session): probe `${XDG_CONFIG_HOME:-$HOME/.config}/herdr/herdr.sock`, then `$HOME/Library/Application Support/herdr/herdr.sock`.
   4. If no existing Unix socket is found, write `HERDR_BRIDGE_ERROR:SOCKET_NOT_FOUND:<attempted_paths>` to stderr and exit with code `2`.
-- **Bridge tool selection & escaping**:
-  1. If `command -v python3 >/dev/null 2>&1` and `SOCK` contains `socat` address metacharacters (`,`, `:`, `!`), OR as fallback #2: run `python3 -u -c '...' "$SOCK"` (passing `$SOCK` directly to `socket.socket(AF_UNIX, SOCK_STREAM).connect(sys.argv[1])` with `selectors` bidirectional stdin↔socket↔stdout forwarding, clean half-close handling, and structured stderr reporting for `PermissionError` -> `PERMISSION_DENIED` vs `ConnectionRefusedError` -> `CONNECT_FAILED`).
-  2. Otherwise, when `command -v socat >/dev/null 2>&1` and `SOCK` contains no `,`, `:`, or `!`: run `socat - "UNIX-CONNECT:$SOCK"`.
-  3. Fallback #3: `nc -U "$SOCK"` (when `command -v nc >/dev/null 2>&1` and `nc -h 2>&1 | grep -q -- '-U'`).
+- **Bridge tool selection & half-close handling**:
+  1. **Priority #1 (`python3`)**: When `command -v python3 >/dev/null 2>&1`, run `python3 -u -c '...' "$SOCK"` passing `$SOCK` via `sys.argv[1]` directly to `socket.socket(AF_UNIX, SOCK_STREAM).connect(sys.argv[1])` (zero address-escaping edge cases, clean half-close via `selectors`, true post-`connect()` `HERDR_BRIDGE_OK:python3:$SOCK` emission, and exact `PermissionError` -> `PERMISSION_DENIED` / `ConnectionRefusedError` -> `CONNECT_FAILED` stderr markers).
+  2. **Fallback #2 (`socat`)**: When `command -v socat >/dev/null 2>&1` and `$SOCK` contains none of `[,:!\\"']`, emit `HERDR_BRIDGE_OK:socat:$SOCK` immediately before `exec socat - "UNIX-CONNECT:$SOCK"`.
+  3. **Fallback #3 (`nc -U`)**: When `command -v nc >/dev/null 2>&1` and `nc -h 2>&1 | grep -q -- '-U'`, emit `HERDR_BRIDGE_OK:nc:$SOCK` immediately before `exec nc -U "$SOCK"`.
   4. If none available, write `HERDR_BRIDGE_ERROR:NO_BRIDGE_TOOL` to stderr and exit with code `3`.
-- **Structured bridge stderr metadata**:
-  - Immediately upon connecting to `$SOCK` (before forwarding stdin/stdout), the bridge writes one bounded diagnostic line to stderr: `HERDR_BRIDGE_OK:<tool>:<resolved_socket_path>\n` (captured by `TransportIsolate` from channel stderr without polluting JSON stdout, surfaced in `FORM-TEST-OK` and `DIAG-CONNECTED`).
-  - Failures write `HERDR_BRIDGE_ERROR:<CODE>:<detail>` where `<CODE>` is one of:
-    - `SOCKET_NOT_FOUND` (fatal)
-    - `NO_BRIDGE_TOOL` (fatal)
-    - `PERMISSION_DENIED` (fatal — e.g. socket owned by another UID with mode `0600`)
-    - `CONNECT_FAILED` (transient — stale socket / `ECONNREFUSED`, Herdr server not running)
-  - When `socat` or `nc` exits non-zero before stdout framing without emitting a structured marker, the transport checks stderr for `Permission denied` (`PERMISSION_DENIED`) vs `Connection refused` (`CONNECT_FAILED`).
+- **One-shot RPC stdin lifetime & stderr errors**:
+  - On one-shot RPC channels, keep SSH channel stdin open until after reading the response line (or EOF) so `socat` (`-t 0.5`) and BSD/macOS `nc -U` do not terminate early before flushing the response.
+  - Failures write `HERDR_BRIDGE_ERROR:<CODE>:<detail>` (`SOCKET_NOT_FOUND`, `NO_BRIDGE_TOOL`, `PERMISSION_DENIED`, `CONNECT_FAILED`).
+  - For `socat`/`nc`, if the channel exits non-zero before emitting any stdout JSON frame, discard any pre-`exec` `HERDR_BRIDGE_OK` line and inspect stderr: `Permission denied` -> fatal `PERMISSION_DENIED`; `Connection refused` or any other pre-stdout connect exit -> transient `CONNECT_FAILED`.
 
 ## 5. TOFU Host Key Verification
 
-- Known-host pins are keyed by `<host_lowercase_trimmed>:<port>` (e.g., `macbook.tail1234.ts.net:22`).
-- Each pin records `{ hostPortKey, keyType, fingerprintSha256, version, trustedAt }`, where `version` is a monotonic integer incremented on every write and `fingerprintSha256` is canonical OpenSSH format `"SHA256:" + base64WithoutPadding(sha256)`.
-- **Verified `dartssh2` callback contract**: `dartssh2` `onVerifyHostKey(String type, Uint8List fingerprint)` supplies UTF-8/raw fingerprint bytes depending on version (see `SSH-P2` Prototype); the client must normalize/verify the exact OpenSSH `SHA256:<base64>` representation against a real Tailscale SSH host key rather than blind-hashing the callback parameter.
-- **Serialized pin & trust operations**: All reads, writes, trusts, replacements, and deletions on `KnownHostRepository` are serialized through an async mutex keyed by `hostPortKey`. Trust decisions (`RespondHostKey`) include the `expectedPinVersion` (or `null` for first-use) presented in the prompt so two concurrent prompts for the same `host:port` cannot silently overwrite each other.
+- Known-host pins are keyed by `hostPortKey`: `<lowercase_host>:<port>` for hostnames/IPv4, and `[<canonical_lowercase_ipv6>]:<port>` for IPv6 (e.g., `macbook.tail1234.ts.net:22`, `[fd7a:115c:a1e0::1]:22`).
+- Each pin records `{ hostPortKey, keyType, fingerprintSha256, version, trustedAt }`, where `version` starts at `1` and increments monotonically on every write, and `fingerprintSha256` is canonical OpenSSH `"SHA256:" + base64WithoutPadding(sha256)`.
+- **Verified `dartssh2` callback contract**: `dartssh2 ^4.1.0` `onVerifyHostKey(String type, Uint8List fingerprint)` supplies UTF-8 `'SHA256:<base64>'` fingerprint bytes (verified in `SSH-P2` Prototype); decode and normalize rather than re-hashing the callback parameter.
+- **Serialized pin & trust operations (store-level mutex)**:
+  - All reads, writes, trusts, replacements, and deletions on `SecureKnownHostRepository` are serialized through a **single store-level async mutex** (with a cross-store coordinator lock for profile delete + conditional pin cleanup).
+  - Trust decisions (`RespondHostKey`) carry `expectedPinVersion` (or `null` for first-use). On a `PinVersionConflictException(currentPin)`: if `currentPin` exists and matches the presented `(keyType, fingerprintSha256)`, treat trust as idempotently satisfied and resume handshake; otherwise abort the stale handshake and emit a fresh `HostKeyChallenge` carrying the updated `currentPin` and `expectedPinVersion`.
 - **First connection** (no pin for `host:port`):
   - Handshake pauses before authentication in `awaitingHostKey(isMismatch: false)` (`TOFU-FIRST-USE`), presenting machine name, `host:port`, `keyType`, and `fingerprintSha256`.
-  - **Trust & Connect**: persists the pin (for saved machines; for unsaved **Test Connection** probes, trust is staged in memory and persisted **only** when the user taps **Save** on the form so cancelling an unsaved form leaves zero orphan pins) and resumes connection.
+  - If the pre-auth TCP socket drops while latched in `awaitingHostKey` (e.g., `LoginGraceTime` or `AppLifecycleState.paused`), keep `awaitingHostKey` latched; on **Trust & Connect**, persist the pin and automatically initiate a fresh SSH handshake if the original socket closed.
+  - **Trust & Connect**: persists the pin (for saved machines; for unsaved **Test Connection** probes, trust is staged in memory and persisted **only** when the user taps **Save** after `FORM-TEST-OK`) and resumes connection.
   - **Cancel**: aborts handshake without saving a pin, sets `intent = userDisconnected`, and transitions to `disconnected` (`hostKeyRejected` recorded in diagnostics).
 - **Subsequent connection matching pin** (exact `keyType` and `fingerprintSha256` match): proceeds silently.
 - **Key mismatch** (stored pin differs in `keyType` or `fingerprintSha256`):
-  - Handshake aborts immediately in `awaitingHostKey(isMismatch: true)` (`TOFU-MISMATCH`), displaying both the previously trusted fingerprint (`trustedAt`) and the new presented fingerprint with an explicit security warning.
+  - Handshake aborts immediately in `awaitingHostKey(isMismatch: true)` (`TOFU-MISMATCH`), retaining `HostKeyMismatchDetails` and displaying both the previously trusted fingerprint (`trustedAt`) and the new presented fingerprint with an explicit security warning.
   - Default/primary safe action is **Cancel** (retains existing pin, transitions to fatal `error(hostKeyMismatch)`).
-  - Explicit destructive action **Replace & Trust New Key** overwrites the stored pin (recording `version + 1`), reconnects the target machine, and forces any other live sessions sharing `host:port` to re-verify on reconnect (or closes them if their presented key mismatches the new pin). When replacing a pin shared by multiple saved profiles, the modal explicitly lists the affected profile names.
+  - Explicit destructive action **Replace & Trust New Key**:
+    - For saved machines: overwrites the stored pin (`version + 1`), reconnects the target machine, sends `InvalidateHostKey(hostPortKey, newPin)` to immediately disconnect any other live/connecting sessions sharing `host:port` whose verified key mismatches `newPin` (preserving their `ConnectionIntent` so active siblings auto-reconnect), and retries any sibling in `awaitingHostKey` / `error(hostKeyMismatch)` for that `host:port`.
+    - During `Test Connection` probes: stages the replacement in memory (`expectedPinVersion` carried until **Save**) so cancelling the form never mutates live sibling sessions; on **Save**, persists replacement and triggers `InvalidateHostKey` (if `PinVersionConflictException` with a different key occurs on Save, saves profile without overwriting the pin so next connect runs normal TOFU).
+    - Whenever other saved profiles share `host:port`, `TOFU-MISMATCH` explicitly lists the affected profile names.
 - **Forgetting / deleting pins**:
-  - Users can tap **Forget Host Key** from Diagnostics (`DIAG-CONNECTED` / `DIAG-ERROR`) or Edit Machine (`FORM-EDIT`). If the machine is currently connected, forgetting its pin immediately disconnects it so the next connection re-verifies TOFU.
-  - Deleting a machine profile deletes the pin for its `host:port` **only** if no other saved profile references that same `host:port`.
+  - Users can tap **Forget Host Key** from Diagnostics (`DIAG-CONNECTED` / `DIAG-ERROR`) or Edit Machine (`FORM-EDIT`). Opens a confirmation `HerdrModalDialog` (listing any other saved profiles sharing `host:port`). On confirm: deletes the pin, disconnects **all** live/connecting/reconnecting sessions sharing `host:port`, sets their `intent = userDisconnected`, and does **not** auto-reconnect.
+  - Deleting a machine profile (or changing its `host` in `FORM-EDIT`) deletes the pin for the previous `host:port` **only** if no other saved profile references that same `host:port`.
 
 ## 6. Machine Profiles & Secure Local Storage
 
 - **MachineProfile schema (`schemaVersion: 1`)**:
   - `id`: UUID v4 string (immutable primary key).
   - `name`: display label, trimmed, `1..64` characters.
-  - `host`: Tailscale MagicDNS hostname, short tailnet name, or Tailscale IPv4 (`100.64.0.0/10`) / IPv6 (`fd7a:115c:a1e0::/48`), trimmed, non-empty, max `253` chars, no whitespace or control characters. Non-tailnet public/LAN IPs are allowed only with an inline warning hint ("Tailscale SSH requires a Tailscale host reachable over your tailnet").
-  - `port`: integer `1..65535`, fixed to `22` (read-only) while `authMode == tailscaleSsh`.
+  - `host`: RFC 1123 hostname / short tailnet label, IPv4, or bare IPv6 (strip optional `[...]` brackets on input; reject URL schemes, `/`, `@`, `:port`, whitespace, and control chars), trimmed, non-empty, max `253` chars. IPv4 outside `100.64.0.0/10` or IPv6 outside `fd7a:115c:a1e0::/48` triggers a non-blocking inline warning hint (*"Tailscale SSH requires a Tailscale host reachable over your tailnet"*).
+  - `port`: integer `1..65535`, must equal `22` whenever `authMode == tailscaleSsh` (rejected in model validation otherwise).
   - `username`: SSH user, trimmed, `1..64` chars, no whitespace or control characters.
   - `authMode`: enum (`"tailscaleSsh"`).
   - `sessionName`: optional string; when non-empty, must match `^[A-Za-z0-9._-]{1,64}$`, must not equal `.` or `..`, and must contain at least one `[A-Za-z0-9_-]`.
@@ -160,13 +174,22 @@ owner: cr0cK
   - `autoConnect`: boolean, default `true`.
   - `createdAt`: ISO-8601 UTC timestamp.
   - `lastConnectedAt`: nullable ISO-8601 UTC timestamp, updated when transport reaches `connected`.
-- **Persistence**:
-  - Stored via `flutter_secure_storage` (`^10.0.0`, using platform-native Keychain `KeychainAccessibility.first_unlock` on iOS and Android Keystore-backed AES cipher defaults in v10—avoiding deprecated v9 `encryptedSharedPreferences`).
-  - Profiles and known-host pins are stored under versioned JSON keys (`herdr_anywhere.v1.machines`, `herdr_anywhere.v1.known_hosts`).
-  - **Three distinct storage error paths** (never crashing app launch):
-    1. *Per-record invalid entries*: valid records are loaded and displayed; invalid records are quarantined and surfaced via a non-destructive warning banner (`MACHINES-ERROR`).
-    2. *Whole-blob JSON corruption*: 0 records parseable; surfaces `MACHINES-ERROR` explaining that saved data cannot be parsed, requiring explicit confirmation before **Reset Corrupted Store** wipes the unreadable blob.
-    3. *Transient secure-storage unavailable / locked*: surfaces retryable read error banner with **Retry Read** and **never** offers destructive wipe as the primary action.
+- **Persistence & envelopes**:
+  - Stored via `flutter_secure_storage` (`^10.0.0`, iOS Keychain `KeychainAccessibility.first_unlock`, Android v10 default AES Keystore cipher with `AndroidOptions(resetOnError: false)` and `android:allowBackup="false"` in `AndroidManifest.xml` so encrypted prefs are never backed up without their hardware key).
+  - Top-level JSON envelopes under versioned keys (`herdr_anywhere.v1.machines`, `herdr_anywhere.v1.known_hosts`):
+    - Machines: `{"schemaVersion": 1, "machines": [...], "quarantined": [...]}`.
+    - Known hosts: `{"schemaVersion": 1, "pins": [...]}`.
+  - All read-modify-write operations on `herdr_anywhere.v1.machines` are serialized through a **store-level async mutex**; raw `quarantined` entries are preserved untouched across normal `save()` / `lastConnectedAt` writes.
+  - **Three distinct storage error paths & fail-closed `known_hosts` policy** (never crashing app launch):
+    1. *Per-record invalid entries*:
+       - On `machines` (`MACHINES-ERROR`): valid records load and display normally; invalid entries are quarantined under `"quarantined"` and surfaced via a dismissible warning banner (no destructive reset).
+       - On `known_hosts`: if an invalid pin has a parseable `hostPortKey`, block only that `host:port` with fatal `knownHostStoreCorrupt` (letting other valid hosts connect); if `hostPortKey` is unparseable, classify `known_hosts` as whole-blob corrupt.
+    2. *Whole-blob JSON corruption / unsupported `schemaVersion` / `N > 0` records with `0` valid / permanent crypto `PlatformException` (`BadPaddingException`, `AEADBadTagException`, `KeyPermanentlyInvalidatedException`, `InvalidKeyException`)*:
+       - On `machines` (`MACHINES-CORRUPT`): blocks writes (`StorageCorruptException`) and disables `+` / `Reconnect All` until confirmed **Reset Corrupted Store** (`resetCorruptedStore()`).
+       - On `known_hosts`: **fails closed** (never downgrades to `TOFU-FIRST-USE`) with fatal `knownHostStoreCorrupt`, disabling connections and exposing confirmation-gated **Reset Known Hosts** (`resetCorruptedKnownHosts()`) on `/machines`.
+    3. *Transient secure-storage unavailable / locked (`errSecInteractionNotAllowed` / `-25308` / Keystore temporarily locked)*:
+       - On `machines` (`MACHINES-LOCKED`): blocks writes/adds and exposes **Retry Read** (never destructive wipe).
+       - On `known_hosts`: **fails closed** with retryable `storageUnavailable` and exposes **Retry Read** on `/machines` (never downgrades to `TOFU-FIRST-USE`).
 
 ## 7. UI Design System & Screens
 
@@ -213,35 +236,45 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
 - **Empty state (`MACHINES-EMPTY`)**: Shown when 0 machines are configured; explains Tailscale SSH requirement briefly and offers primary **Add Machine** CTA (`-> FORM-NEW`).
 - **List state (`MACHINES-LIST`)**:
   - Displays each saved machine card with: machine `name`, `username@host:22`, optional session/socket subtitle, connection status pill (`Connected` ok, `Connecting` / `Reconnecting` warn, `Action Required` warn for TOFU/auth check, `Disconnected` neutral, `Error` danger), and latency / Herdr version badge when connected.
-  - Tapping a connected or errored machine opens Machine Diagnostics (`-> DIAG-CONNECTED` / `-> DIAG-ERROR`).
-  - Quick per-card action: **Connect** / **Disconnect** / **Retry** / **Resolve** (for `awaitingHostKey` or `awaitingAuthCheck`), plus **Edit** (`-> FORM-EDIT`).
-  - Top bar includes **Add Machine** (`+`, `-> FORM-NEW`) and **Reconnect All** (restarts `disconnected`, `reconnecting`, and non-TOFU transient errors, while preserving pending `awaitingHostKey` / `awaitingAuthCheck` prompts and fatal `hostKeyMismatch` states).
-- **Storage error banners (3 distinct non-overlapping states)**:
+  - **Whole-card tap** (`>= 48x48dp` target): `connected` invokes `onOpenConnectedMachine(machine)` (defaulting to Diagnostics in `SSH-P5`, Workspace tree in Spec 2); `awaitingHostKey` / `awaitingAuthCheck` opens its pending modal; `error` / `reconnecting` / `disconnected` / `connecting` opens Diagnostics.
+  - **Uniform 2-button card footer (`[Primary Action | Edit]`)**: `connected` → **Diagnostics** | **Edit** (**Disconnect** lives in Diagnostics); `disconnected` → **Connect** | **Edit**; `connecting` → **Cancel** | **Edit**; `reconnecting` → **Retry Now** | **Edit**; `awaitingHostKey(isMismatch: false)` → **Verify Host Key** | **Edit**; `awaitingAuthCheck` → **Tailscale Check** | **Edit**; `error(hostKeyMismatch)` → **Inspect Mismatch** | **Edit**; other `error` → **Retry** | **Edit**.
+  - Top bar includes **Add Machine** (`+`, `-> FORM-NEW`) and **Reconnect All** (restarts all `reconnecting` machines resetting attempt to `0`, all `disconnected` machines except `hostKeyRejected`, and all non-`hostKeyMismatch` / non-`hostKeyRejected` `error` machines; leaves `connected`, `connecting`, `awaitingHostKey`, `awaitingAuthCheck`, `error(hostKeyMismatch)`, and `hostKeyRejected` untouched).
+- **Storage error banners**:
   - *Per-record warning (`MACHINES-ERROR`)*: Valid machines remain usable below a dismissible warning banner; exposes **Dismiss** only (never offers destructive reset).
-  - *Whole-blob JSON corruption (`MACHINES-CORRUPT`)*: Shown when 0 profiles can be parsed; exposes **Reset Corrupted Store**, which requires a confirmation modal before wiping unreadable storage.
-  - *Transient storage locked / unavailable (`MACHINES-LOCKED`)*: Exposes **Retry Read** without any destructive wipe option.
+  - *Whole-blob JSON corruption (`MACHINES-CORRUPT` -> `RESET-STORE-CONFIRM`)*: Disables `+` and **Reconnect All**; renders danger banner with **Reset Corrupted Store**, which opens `RESET-STORE-CONFIRM` (`HerdrModalDialog`) requiring explicit confirmation before wiping `machines` to `MACHINES-EMPTY` (**Cancel** returns to banner).
+  - *Transient storage locked / unavailable (`MACHINES-LOCKED`)*: Disables `+` and **Reconnect All**; exposes **Retry Read** without any destructive wipe option.
+  - *`known_hosts` store failures*: Uses the same 3-mode banner pattern on `/machines` (per-record warning with **Dismiss**; locked with **Retry Read**; whole-blob corrupt with confirmation-gated **Reset Known Hosts** disabling connections until resolved so TOFU never falls back silently).
 
 ### 7.2 Add / Edit Machine Screen (`/machines/new`, `/machines/:id/edit`)
 - **Shared field contract (`FORM-NEW`, `FORM-EDIT`)**:
   - Both Add and Edit render the exact same field set: `Display Name` (required), `Tailscale Host` (required), `SSH Username` (required), `Port` (`22` read-only in V1 Tailscale SSH mode), `Authentication Mode` (read-only badge `Tailscale SSH (Keyless)`), `Herdr Session Name` (optional), collapsible **Advanced** section containing `Custom Socket Path` (optional), `Auto-connect on launch` switch (default ON), and **Test Connection** button.
 - **Inline validation (`FORM-VALIDATION`)**: Validates all fields per Section 6 rules on **Test Connection** or **Save**; displays field-level error messages without clearing valid fields.
 - **Test Connection (`FORM-TEST-OK`, `FORM-TEST-ERROR`)**:
-  - Runs an isolated end-to-end probe (SSH connect -> TOFU check if needed -> socket bridge -> `ping` `protocol == 22` -> Channel 2 `events.subscribe` `subscription_started` verification -> close) using the current form values **without** persisting the profile or orphan TOFU pins until the user taps **Save**.
-  - On success (`FORM-TEST-OK`): displays verified host key status (noting "Pending save" for staged first-use pins), Herdr version, protocol `22`, Channel 2 subscription verified, bridge tool + resolved socket path, and ping RTT.
+  - Runs an isolated end-to-end probe (SSH connect -> TOFU check if needed -> `AUTH-CHECK` if needed -> socket bridge -> `ping` `protocol == 22` -> Channel 2 `events.subscribe` `subscription_started` verification -> close) using the current form values **without** persisting the profile or orphan TOFU pins until the user taps **Save**.
+  - Renders `FORM-TEST-OK` / `FORM-TEST-ERROR` as an **inline status banner at the top of the form** with editable fields remaining visible below. While a probe is in flight, disable **Save** and **Test Connection**, show **Cancel Test**, and abort the probe (including any held `AUTH-CHECK` handshake) on Back navigation.
+  - Staged TOFU trust (first-use or mismatch replacement) persists **only** on **Save** after `FORM-TEST-OK`; changing `host` or ending the probe in `FORM-TEST-ERROR` immediately discards staged trust.
+  - On success (`FORM-TEST-OK`): displays verified host key status ("staged until Save" for staged pins), Herdr version, protocol `22`, Channel 2 subscription verified, bridge tool + resolved socket path, and ping RTT.
   - On failure (`FORM-TEST-ERROR`): displays structured error kind, human-readable message, and concrete fix hint (e.g., *"Run `tailscale up --ssh` on host"* or *"Start `herdr` on host"*).
-- **Edit & Delete (`FORM-EDIT`, `DELETE-CONFIRM`)**:
-  - Editing a saved machine also displays the pinned TOFU host key card with **Forget Host Key** (when a pin exists for `host:port`) and **Delete Machine** opening `DELETE-CONFIRM`. Saving changes to `host`, `username`, `sessionName`, or `customSocketPath` automatically disconnects and reconnects the machine if it was active.
+- **Save, Edit & Delete (`FORM-EDIT`, `DELETE-CONFIRM`)**:
+  - On `FORM-NEW` **Save**: persists profile (and any staged TOFU pin before connecting), then immediately connects if `autoConnect == true` (otherwise stays `disconnected`).
+  - Editing a saved machine also displays the pinned TOFU host key card with **Forget Host Key** (when a pin exists for `host:port`) and **Delete Machine** opening `DELETE-CONFIRM`.
+  - On `FORM-EDIT` **Save**: when `host`, `username`, `sessionName`, or `customSocketPath` changes, disconnect and reconnect if `phase` is anything other than `disconnected` with `intent == userDisconnected` (and if `host` changed, delete the old `host:port` pin when no other saved profile shares it).
 
 ### 7.3 Security & Auth Modals
-- **TOFU First Use (`TOFU-FIRST-USE`)**: Modal sheet/dialog showing `host:port`, `keyType`, selectable monospace `SHA256:...` fingerprint, **Trust & Connect** (primary), and **Cancel** (secondary).
+- **Focus & dismissal policy**:
+  - Parallel/background connects (`autoConnect`, `Reconnect All`) never steal focus—they surface `Action Required` / `Error` on the card until tapped. Explicit single-machine interactive actions (`Connect`, `Retry`, `Test Connection`) auto-open the modal for that machine.
+  - All 4 security/auth modals (`TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`) are **non-dismissible** via barrier/scrim tap or system Back (`barrierDismissible: false`, `PopScope(canPop: false)`), and completing/cancelling always returns to the caller screen without forcing navigation to Diagnostics.
+- **TOFU First Use (`TOFU-FIRST-USE`)**: Modal dialog showing `host:port`, `keyType`, selectable monospace `SHA256:...` fingerprint, **Trust & Connect** (primary), and **Cancel** (secondary).
 - **TOFU Key Mismatch (`TOFU-MISMATCH`)**: High-severity modal comparing `Previous fingerprint` (with trust date) vs. `Presented fingerprint`, listing any other saved profiles sharing `host:port`, safe primary **Cancel** button, and explicit destructive secondary **Replace & Trust New Key** button.
 - **Tailscale SSH Check Mode (`AUTH-CHECK`, `AUTH-CHECK-VERIFYING`)**:
-  - `AUTH-CHECK`: Modal showing the validated `https://login.tailscale.com/...` verification URL (`HerdrMonoBox`) with **Open in Browser** (`url_launcher`), **Copy URL** (copies to clipboard with confirmation feedback), **I've Authenticated** (`-> AUTH-CHECK-VERIFYING`), and **Cancel**.
-  - `AUTH-CHECK-VERIFYING`: Non-dismissible verifying state showing progress indicator while awaiting completion of the held SSH handshake, Protocol 22 `ping`, and Channel 2 `subscription_started` (with **Cancel** fallback). Transitions to connected state only after all three succeed.
+  - `AUTH-CHECK`: Modal showing the validated `https://login.tailscale.com/...` verification URL (`HerdrMonoBox`) with **Open in Browser** (`url_launcher` with `LaunchMode.externalApplication`; shows inline error directing user to **Copy URL** if launch fails), **Copy URL** (copies to clipboard with confirmation feedback), **I've Authenticated** (`-> AUTH-CHECK-VERIFYING`), and **Cancel**.
+  - `AUTH-CHECK-VERIFYING`: Non-dismissible verifying state driven by `ConnectionSubStage` (`sshHandshake`, `protocolPing`, `eventSubscription`) while awaiting completion of the held SSH handshake, Protocol 22 `ping`, and Channel 2 `subscription_started` (with **Cancel** fallback). Auto-advances on `AppLifecycleState.resumed` if auth finished in the background, returns to `AUTH-CHECK` with an updated URL/hint if check approval is still pending after `2s` or a fresh `AuthCheckRequired` arrives, and dismisses to the caller view only after `connected` or terminal error.
 
 ### 7.4 Machine Diagnostics Screen (`/machines/:id/diagnostics`)
-- **Connected (`DIAG-CONNECTED`)**: Shows protocol & server health (`0.9.0`, `Protocol 22`, capabilities, Tailscale SSH `none` auth, last ping RTT), transport channels (1 persistent SSH TCP session, bounded per-RPC exec pool stats, Channel 2 Events `Subscribed • 24 global kinds`, SSH keepalive `15s`, resolved bridge tool & socket path from `HERDR_BRIDGE_OK`), pinned TOFU host key fingerprint, plus actions: **Ping Now** (live RTT check), **Disconnect**, **Forget Host Key**, and **Edit Profile**.
-- **Error / Reconnecting (`DIAG-ERROR`)**: Shows structured failure category, attempt number & next retry countdown (if transient), sanitized diagnostic details (redacting any auth check URL tokens), error-specific troubleshooting hints (referencing `tailscale status` / Tailscale admin console for `hostKeyMismatch` since Tailscale SSH manages its own host key rather than `/etc/ssh`), and **Retry Now** / **Edit Profile** / **Forget Host Key** actions.
+- **Reactive across all 7 `ConnectionPhase` states**:
+  - **Connected (`DIAG-CONNECTED`)**: Shows protocol & server health (`0.9.0`, `Protocol 22`, capabilities, Tailscale SSH `none` auth, last ping RTT), transport channels (1 persistent SSH TCP session, bounded per-RPC exec pool stats, Channel 2 Events `Subscribed • 24 global kinds`, SSH keepalive `15s`, resolved bridge tool & socket path from `HERDR_BRIDGE_OK`), pinned TOFU host key fingerprint, plus actions: **Ping Now** (live RTT check; failure displays an inline error next to `Last Ping RTT` without tearing down Channel 2/SSH), **Disconnect** (stays on Diagnostics in `disconnected` state), **Forget Host Key** (opens confirmation modal, stays in place once cleared), and **Edit Profile**.
+  - **Error / Reconnecting (`DIAG-ERROR`)**: Shows structured failure category, attempt number & next retry countdown (if transient), sanitized diagnostic details (redacting any auth check URL tokens), error-specific troubleshooting hints (referencing `tailscale status` / Tailscale admin console for `hostKeyMismatch` since Tailscale SSH manages its own host key rather than `/etc/ssh`), and **Retry Now** / **Review Key Change** (for `hostKeyMismatch`) / **Edit Profile** / **Forget Host Key** (shown whenever a stored pin exists for `host:port`).
+  - **Disconnected / Connecting / Pending**: Shows current neutral/warn status pill, target & pin summary, and **Connect** / **Cancel** / **Verify Host Key** / **Tailscale Check** / **Edit Profile** in place.
 
 ---
 
@@ -250,17 +283,17 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
 ### SSH-P1: CI, Android Manifest, Protocol 22 Codec & Core Domain Models
 - **Scope**:
   - Add GitHub Actions workflow `.github/workflows/flutter-ci.yml` running `flutter analyze` and `flutter test` in `app/` on `pull_request` (any base branch) and `push` to `main`.
-  - Add `<uses-permission android:name="android.permission.INTERNET"/>` to `app/android/app/src/main/AndroidManifest.xml` so Android release builds can open SSH sockets.
-  - Implement all Protocol 22 NDJSON framing (including `1 MiB` outbound and `16 MiB` inbound UTF-8 byte guards, two-phase `events.subscribe` pre-ack/post-ack framing, exact 24 global `Subscription` objects + schema validation), `HerdrRpcError`, `HerdrTransportError` (`isOutcomeUnknown`), `ServerCapabilities`, `PingResult`, `SessionSnapshot`, `WorkspaceInfo`, `WorktreeInfo`, `WorkspaceWorktreeInfo`, `TabInfo`, `PaneInfo`, `AgentInfo`, `PaneLayoutSnapshot`, `PaneReadResult`, `InstalledPluginInfo`, `PluginActionInfo`, `EventEnvelope` (all 26 `EventKind` variants), `SubscriptionEventEnvelope`, `MachineProfile` / `KnownHostPin` / `ConnectionPhase` / `ConnectionIntent` domain models in `app/lib/src/protocol/` and `app/lib/src/models/`.
-  - Add golden/schema-backed unit tests verifying serialization/deserialization against fixtures from `docs/protocol/herdr-protocol-22.json`, including `tokens`, `worktree`, unknown fields, unknown `EventKind`, multibyte `1 MiB` outbound limit, `16 MiB` inbound limit, and `MachineProfile` validation (including `.` / `..` rejection).
+  - Add `<uses-permission android:name="android.permission.INTERNET"/>` and `android:allowBackup="false"` to `app/android/app/src/main/AndroidManifest.xml` so Android release builds can open SSH sockets and never back up Keystore-encrypted prefs without hardware keys.
+  - Implement all Protocol 22 NDJSON framing (including `1 MiB` outbound and `16 MiB` inbound UTF-8 byte guards, two-phase `events.subscribe` pre-ack/post-ack framing, exact 24 global `Subscription` objects + schema validation, canonical read-only method allowlist + fail-safe `isMutating`), `HerdrRpcError`, `HerdrTransportError` (`isRetryable`, `isOutcomeUnknown`), `ServerCapabilities`, `PingResult`, `SessionSnapshot`, `WorkspaceInfo`, `WorktreeInfo`, `WorkspaceWorktreeInfo`, `TabInfo`, `PaneInfo`, `AgentInfo`, `PaneLayoutSnapshot`, `PaneReadResult`, `InstalledPluginInfo`, `PluginActionInfo`, `EventEnvelope` (all 26 `EventKind` variants), `SubscriptionEventEnvelope`, and `MachineProfile` / `KnownHostPin` / `ConnectionPhase` / `ConnectionSubStage` / `ConnectionIntent` / `HostKeyMismatchDetails` domain models in `app/lib/src/protocol/` and `app/lib/src/models/`.
+  - Add golden/schema-backed unit tests verifying serialization/deserialization against fixtures from `docs/protocol/herdr-protocol-22.json`, including `tokens`, `worktree`, unknown fields, unknown `EventKind`, `1 MiB` / `16 MiB` UTF-8 boundary guards, canonical read-only vs mutating classification across all 102 Protocol 22 methods, and `MachineProfile` / `KnownHostPin.hostPortKey` validation (including `port != 22` rejection for `tailscaleSsh`, `.`/`..` rejection, RFC 1123/IPv4/IPv6 bracket handling, and canonical IPv6 key formatting).
 - **Temporary restrictions**:
   - No live SSH socket I/O or Isolate transport yet (delivered in `SSH-P2`).
   - No persistent secure storage yet (delivered in `SSH-P3`).
   - No design system kit or UI screens yet (delivered in `SSH-P4` and `SSH-P5`).
 - **Acceptance**:
   - `cd app && flutter analyze` exits `0` with zero warnings/infos.
-  - `cd app && flutter test` passes all unit tests covering request/response correlation, `ping`/`pong` protocol 22 validation, two-phase subscription ack + rejection + streaming, all 26 `EventKind` variants, all 24 global `Subscription` payloads, `1 MiB` / `16 MiB` UTF-8 boundary guards, and `MachineProfile` validation.
-  - Merged Android release manifest contains `android.permission.INTERNET`.
+  - `cd app && flutter test` passes all unit tests covering request/response correlation, `ping`/`pong` protocol 22 validation, two-phase subscription ack + rejection + streaming, all 26 `EventKind` variants, all 24 global `Subscription` payloads, `1 MiB` / `16 MiB` UTF-8 boundary guards, read-only vs mutating allowlist, and `MachineProfile` / `KnownHostPin` validation.
+  - Merged Android release manifest contains `android.permission.INTERNET` and `android:allowBackup="false"`.
   - GitHub Actions CI workflow passes on the PR.
 - **Technical notes**:
   - Keep `app/lib/src/protocol/` pure Dart (`dart:convert` only, no Flutter `ui` imports) so it runs identically inside `TransportIsolate` and unit tests.
@@ -268,39 +301,39 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
 
 ### SSH-P2: Tailscale SSH Transport, Socket Bridge & Dart Isolate Pool
 - **Scope**:
-  - Implement the stdio↔Unix socket remote bridge command builder (safe single-quoted POSIX `sh -c '...' _ "$arg"`, socket discovery across XDG/macOS/custom paths, `.`/`..` rejection, `socat` metacharacter fallback to `python3`, `HERDR_BRIDGE_OK` & `HERDR_BRIDGE_ERROR` stderr parsing).
-  - Implement the multiplexed SSH client wrapper (RFC 4252 `"none"` auth, Tailscale `check` URL validation & held-handshake wait, verified TOFU host-key fingerprint callback, keepalive `15s` / 3 misses paused during `awaitingAuthCheck`, bounded per-RPC `exec` channel pool handling `herdr 0.9.0` single-request EOF, long-lived Channel 2 global `events.subscribe` + bounded `256`-event snapshot sync boundary, separate bounded pane-subscription streams, coupled global teardown, non-replayable in-flight mutations).
-  - Implement `TransportIsolate` and `TransportPoolController` managing independent per-machine connections, indefinite backoff (`1s..30s`, clamped max `30s`), fatal vs transient error classification, isolated `TestConnection` probes (testing both `ping` and Channel 2 `events.subscribe` with staged TOFU trust), and `AppLifecycleState` suspend/resume handling honoring `ConnectionIntent`.
+  - Implement the stdio↔Unix socket remote bridge command builder (safe single-quoted POSIX `sh -c '...' _ "$arg"`, socket discovery across XDG/macOS/custom paths, `.`/`..` rejection, `python3` priority #1 -> `socat` (checking `[,:!\\"']`) -> `nc -U`, one-shot stdin open until response, `HERDR_BRIDGE_OK` & `HERDR_BRIDGE_ERROR` stderr parsing).
+  - Implement the multiplexed SSH client wrapper (RFC 4252 `"none"` auth, Tailscale `check` URL validation & held-handshake wait with 5-min expiry and `ConnectionSubStage`, `HostKeyPresented` UI-Isolate delegation, custom timed keepalive `15s` / 3 misses paused during `awaitingAuthCheck`, bounded 6-slot per-RPC `exec` channel pool handling `herdr 0.9.0` single-request EOF, long-lived Channel 2 global `events.subscribe` + `CompleteSessionSync`/`ResetSessionSyncBuffer` 256-event sync boundary, separate bounded `max 2` pane-subscription streams, coupled global teardown, non-replayable in-flight mutations, `bytesFlushed`-accurate settlement).
+  - Implement `TransportIsolate` and `TransportPoolController` (owning UI-side `KnownHostStore` with store-level mutex + `InvalidateHostKey`, indefinite backoff clamped to `30s`, fatal vs transient error classification, `correlationId`-keyed `TestConnection` probes verifying `ping` + `events.subscribe` with staged TOFU + `AUTH-CHECK`, and `AppLifecycleState` suspend/resume handling honoring `ConnectionIntent`).
 - **Prototype**:
-  - **Before** writing the full `TransportIsolate` actor, run a focused spike/prototype verifying `dartssh2` (pinned version) against both a mock/local SSH server and a real `herdr 0.9.0` socket (and real Tailscale SSH node if available):
-    1. Does `SSHClient` perform RFC 4252 `"none"` userauth directly (without `onUserInfoRequest` shadowing `"none"` with `keyboard-interactive`), and expose `onUserauthBanner` for Tailscale `check` URLs?
-    2. What exact byte/string format does `dartssh2`'s `onVerifyHostKey(type, fingerprint)` pass, and does decoding/formatting it match the real SSH server's `SHA256:<base64>` host key?
-    3. Can one `SSHClient` open multiple sequential/concurrent `execute(...)` RPC channels (`ping` + concurrent calls treating post-response EOF as normal) alongside a long-lived Channel 2 `events.subscribe` stream against `herdr 0.9.0`?
-    4. Does keeping the pending `SSHClient` handshake alive across browser handoff work for Tailscale `checkPeriod: "always"`?
-  - **Pass criteria**: Automated integration test passes checks 1–3 against a local/mock SSH server + real `herdr 0.9.0` socket (and check 4 is verified against Tailscale SSH or documented with exact `dartssh2` behavior). **Fail fallback**: If upstream `dartssh2` cannot perform `"none"` auth cleanly or blocks `onUserauthBanner` during held check, apply a minimal MIT-compatible patch in `app/packages/dartssh2` (preserving upstream `LICENSE`) or park with a `blocked` stamp if an insoluble platform block is found.
+  - **Before** writing the full `TransportIsolate` actor, run a focused spike/prototype verifying `dartssh2: ^4.1.0` against an in-process mock SSH server + mock Unix-socket `herdr 0.9.0` simulator (and opt-in `HERDR_LIVE_SOCKET_PATH` check against real `herdr 0.9.0`):
+    1. Confirm `SSHClient` performs RFC 4252 `"none"` userauth directly (noting `dartssh2 4.1.0` puts `keyboard-interactive` ahead of `none` whenever `onUserInfoRequest != null`, and `onUserauthBanner` captures Tailscale `check` URLs).
+    2. Confirm `dartssh2 4.1.0` `onVerifyHostKey(type, fingerprint)` passes UTF-8 `'SHA256:<base64>'` bytes and matches the server's OpenSSH SHA-256 fingerprint.
+    3. Confirm 1 `SSHClient` opens bounded concurrent `execute(...)` RPC channels (normal EOF after 1 response) alongside a long-lived Channel 2 `events.subscribe` stream against `herdr 0.9.0`.
+    4. Confirm held-userauth banner + delayed `SSH_MSG_USERAUTH_SUCCESS` (simulating `checkPeriod: "always"`) works cleanly across browser handoff, and disable built-in `SSHKeepAlive` in favor of custom timed keepalive probes.
+  - **Pass criteria**: Default `flutter test` / CI passes checks 1–4 against the in-process mock SSH server + mock `herdr 0.9.0` socket simulator; opt-in `HERDR_LIVE_SOCKET_PATH` integration test passes locally against real `herdr 0.9.0` (results recorded in PR notes). **Fail fallback**: If upstream `dartssh2` cannot handle `"none"` + optional `keyboard-interactive` check prompts cleanly, apply a minimal MIT-compatible patch in `app/packages/dartssh2` (preserving upstream `LICENSE`) or park with a `blocked` stamp if an insoluble platform block is found.
 - **Temporary restrictions**:
   - Uses injected in-memory `KnownHostStore` and `MachineProfile` inputs; encrypted on-device persistence is wired in `SSH-P3`.
   - No UI kit or screens yet (delivered in `SSH-P4` and `SSH-P5`).
 - **Acceptance**:
-  - Automated unit & integration tests pass for: per-RPC `exec` channel pool (normal EOF after 1 response, concurrent RPCs, `ping` != 22 fatal), Channel 2 `subscription_started` gate + snapshot sync ring buffer + overflow flag, separate pane-subscription stream lifecycle & stale token discard, non-replay of in-flight mutations on disconnect/timeout, TOFU first-use/match/mismatch + serialized mutex, Tailscale `check` URL origin validation & log redaction, bridge script escaping (`[,:!]`) & `HERDR_BRIDGE_OK`/`ERROR` parsing (`SOCKET_NOT_FOUND`, `PERMISSION_DENIED`, `CONNECT_FAILED`, `NO_BRIDGE_TOOL`), clamped `30s` backoff, and `AppLifecycleState` pause/resume preserving `userDisconnected` & `awaitingAuthCheck`.
+  - Automated unit & integration tests pass for: per-RPC `exec` channel pool (normal EOF after 1 response, concurrent RPCs, `ping` != 22 fatal), Channel 2 `subscription_started` gate + `CompleteSessionSync`/`ResetSessionSyncBuffer` 256-event ring buffer & overflow flag + `bufferUntilSyncComplete: false` standalone mode, pane-subscription `maxStreamsExceeded` / `replacesGeneration` / `10s` pre-ack timeout / stale token discard / disconnect close, `bytesFlushed` settlement & non-replay of in-flight mutations, `notConnected` rejection, `HostKeyPresented`/`InvalidateHostKey`/latched `awaitingHostKey` reconnect, Tailscale `check` URL origin validation & log redaction & held-socket `AUTH-CHECK`, `python3` priority #1 -> `socat` -> `nc -U` bridge + `HERDR_BRIDGE_OK`/`ERROR` parsing, clamped `30s` backoff, and `AppLifecycleState` pause/resume preserving `userDisconnected` & `awaitingAuthCheck`.
   - `cd app && flutter analyze && flutter test` passes with zero issues.
 - **Technical notes**:
   - Never mutate `session.snapshot` automatically inside `SSH-P2`: emit `SessionSyncBoundary` + buffered events so Spec 2 owns the state reducer cleanly.
-  - Pass only `SendPort`-compatible primitives/immutable DTOs across `Isolate.spawn`.
+  - Pass only `SendPort`-compatible primitives/immutable DTOs across `Isolate.spawn`; keep `KnownHostStore` strictly on the UI Isolate.
 
 ### SSH-P3: Secure Local Storage for Machine Profiles & TOFU Known Hosts
 - **Scope**:
-  - Implement `SecureMachineRepository` and `SecureKnownHostRepository` backed by `flutter_secure_storage` (`^10.0.0`, iOS Keychain `KeychainAccessibility.first_unlock`, Android v10 default AES Keystore cipher) with an injectable `SecureKeyValueStore` interface for unit testing.
-  - Implement mutex-serialized atomic read/write, `schemaVersion: 1`, three-way load failure classification (per-record quarantine, whole-blob corruption, transient storage unavailable), pin `version` optimistic concurrency, and conditional host-key cleanup on machine delete (only delete pin when no remaining profile uses the same `host:port`).
-  - Wire `TransportPoolController` to `SecureKnownHostRepository` (with live-session disconnect/re-verify on pin replace/forget) and `SecureMachineRepository` (`lastConnectedAt` updates, staged TOFU persistence on form Save).
+  - Implement `SecureMachineRepository` and `SecureKnownHostRepository` backed by `flutter_secure_storage` (`^10.0.0`, iOS Keychain `KeychainAccessibility.first_unlock`, Android v10 default AES Keystore cipher with `AndroidOptions(resetOnError: false)`) with an injectable `SecureKeyValueStore` interface for unit testing.
+  - Implement store-level async mutexes (`herdr_anywhere.v1.machines`, `herdr_anywhere.v1.known_hosts`) + cross-store coordinator lock, top-level JSON `schemaVersion: 1` envelopes (`quarantined` array preserved across `save`/`lastConnectedAt`), three-way load failure classification (including `PlatformException` crypto vs lock mapping and fail-closed `known_hosts` with `resetCorruptedKnownHosts()`), pin `version` optimistic concurrency (`PinVersionConflictException` idempotent match vs fresh challenge), and conditional host-key cleanup on machine delete / host rename.
+  - Wire `TransportPoolController` to `SecureKnownHostRepository` (with `InvalidateHostKey` live-session disconnect/re-verify on pin replace/forget) and `SecureMachineRepository` (`lastConnectedAt` updates, staged TOFU persistence on form Save).
 - **Temporary restrictions**:
   - No UI screens yet (delivered in `SSH-P5`).
 - **Acceptance**:
-  - `flutter test` passes covering CRUD round-trips, concurrent TOFU trust/replace race conditions, conditional known-host deletion when two profiles share `host:port`, live-session invalidation on pin forget/replace, and all 3 storage error modes (per-record quarantine, corrupt blob, transient unavailable).
+  - `flutter test` passes covering CRUD round-trips, `quarantined` preservation across `lastConnectedAt` writes, write guards while `corrupt`/`locked`, concurrent TOFU trust/replace races (`PinVersionConflictException`), conditional known-host deletion on delete & host edit when two profiles share `host:port`, live-session invalidation on pin forget/replace, and all 3 storage error modes (`PlatformException` crypto -> `corrupt`, lock `-25308` -> `locked`, per-record quarantine) on both `machines` and fail-closed `known_hosts`.
   - `flutter analyze` passes cleanly.
-  - Android/iOS cold-start persistence verified on real device/emulator (or documented release smoke step in `SSH-P5` when hardware/emulator is gated).
 - **Technical notes**:
-  - Check `app/android/app/build.gradle(.kts)` `minSdk` compatibility with `flutter_secure_storage: ^10.0.0`.
+  - Verified baseline: `app/android/app/build.gradle.kts` (`minSdk = flutter.minSdkVersion` = 24) and `app/ios/Runner.xcodeproj/project.pbxproj` (`IPHONEOS_DEPLOYMENT_TARGET = 15.0`) support `flutter_secure_storage: ^10.0.0`.
+  - Real-device cold-start persistence readback is gated in `SSH-P5`'s owner device gate.
 
 ### SSH-P4: Design System Foundation (Theme Tokens, UI Kit & Anti-Drift Guard)
 - **Scope**:
@@ -321,22 +354,22 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
 
 ### SSH-P5: Machines, Host Form, TOFU & Diagnostics UI
 - **Scope**:
+  - Add `url_launcher` to `app/pubspec.yaml` and `<intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>` inside `<queries>` in `app/android/app/src/main/AndroidManifest.xml`.
   - Replace the placeholder home in `app/lib/main.dart` with the Machine Management navigation shell using exclusively `app/lib/src/design_system/` primitives, `context.herdrTheme`, and allowed structural widgets (`§7.0`):
-    - Machines list (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `MACHINES-LOCKED`) with live status pills, per-card actions, `Reconnect All` respecting TOFU/auth-check/mismatch states, and `AppLifecycleState` integration.
-    - Add / Edit Machine form (`FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`) sharing the full field set (collapsible Advanced `Custom Socket Path`, read-only port `22` / `Tailscale SSH`, `Test Connection` testing both `ping` and Channel 2 `events.subscribe`, staged TOFU trust until Save).
-    - TOFU First-Use (`TOFU-FIRST-USE`), TOFU Key Mismatch (`TOFU-MISMATCH` listing affected shared profiles), and Tailscale SSH Check Mode (`AUTH-CHECK`, `AUTH-CHECK-VERIFYING` with `Open in Browser`, `Copy URL`, and verifying state) modals using `url_launcher` and `HerdrModalDialog`.
-    - Machine Diagnostics screen (`DIAG-CONNECTED`, `DIAG-ERROR`) with `Ping Now`, `Forget Host Key`, channel/bridge telemetry, and error-specific troubleshooting hints.
-  - Expose a clean navigation callback hook for connected machines so Spec 2 plugs in seamlessly.
+    - Machines list (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `RESET-STORE-CONFIRM`, `MACHINES-LOCKED`, plus `known_hosts` fail-closed banners) with whole-card tap (`>= 48x48dp`), uniform `[Primary Action | Edit]` footer, `Reconnect All` filter, disabled `+` during corrupt/locked storage, and `AppLifecycleState` integration.
+    - Add / Edit Machine form (`FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`) sharing the full field set, inline top-of-form Test Connection banner + in-flight probe lock/cancel, staged TOFU trust/mismatch replacement until Save, conditional pin cleanup on host edit, and auto-reconnect rules on Save.
+    - Non-dismissible TOFU First-Use (`TOFU-FIRST-USE`), TOFU Key Mismatch (`TOFU-MISMATCH` listing affected shared profiles), and Tailscale SSH Check Mode (`AUTH-CHECK`, `AUTH-CHECK-VERIFYING` driven by `ConnectionSubStage`) modals returning cleanly to the caller view.
+    - Reactive Machine Diagnostics screen (`DIAG-CONNECTED`, `DIAG-ERROR`, and `disconnected`/`connecting`/`awaiting*` states) with inline `Ping Now` error handling, `Disconnect` staying in place, and confirmation-gated `Forget Host Key` across shared profiles.
+  - Expose `onOpenConnectedMachine` navigation callback hook for connected machines so Spec 2 plugs in seamlessly.
 - **Temporary restrictions**:
   - Selecting a connected machine opens Diagnostics (workspace/tab/pane session tree is added in Spec 2).
 - **Acceptance**:
-  - Widget tests verify all 17 UI states (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `MACHINES-LOCKED`, `FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`, `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`, `DIAG-CONNECTED`, `DIAG-ERROR`) in both Light and Dark themes, including:
-    - Edge-tap hit-box tests (`>= 48x48dp`) on compact buttons, switch, Advanced disclosure, and tappable cards inside screen layouts;
-    - Separating all 3 storage modes (only `MACHINES-CORRUPT` exposes reset, gated by confirmation);
-    - Holding `AUTH-CHECK-VERIFYING` until both `ping` and `subscription_started` succeed;
-    - Editing/probing session & socket path changes and cancelling an unsaved TOFU test without leaving orphan pins.
-  - Anti-drift AST static guard test passes with zero forbidden color literals or local `ThemeData(...)` in screens or `main.dart`.
-  - `cd app && flutter analyze && flutter test` passes cleanly.
-  - **Real-device release verification (non-substitutable)**:
-    1. Android release APK merged manifest contains `android.permission.INTERNET`, saved profile & TOFU pin survive full app kill + cold restart readback on Android (and iOS when available), and live Tailscale SSH `ping` (`protocol == 22`) + Channel 2 `subscription_started` succeed (plus `checkPeriod: "always"` test if enabled on tailnet).
-    2. Light & Dark UI screenshots captured and inspected separately from the live handshake check.
+  - **Automated PR gate** (required before squash-merge):
+    - Widget tests verify all 18 UI states (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `RESET-STORE-CONFIRM`, `MACHINES-LOCKED`, `FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`, `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`, `DIAG-CONNECTED`, `DIAG-ERROR`) plus `known_hosts` fail-closed banners in both Light and Dark themes, including edge-tap hit-box tests (`>= 48x48dp`), non-dismissible modal barriers, holding `AUTH-CHECK-VERIFYING` until `ping` + `subscription_started`, staged TOFU cancellation/host-change discard, `Reconnect All` filtering, and reactive Diagnostics states.
+    - Anti-drift AST static guard test passes with zero forbidden color literals or local `ThemeData(...)` in screens or `main.dart`.
+    - `cd app && flutter analyze && flutter test` and `cd app && flutter build apk --release` pass, verifying `android.permission.INTERNET` and `android:allowBackup="false"` in the merged Android release manifest.
+  - **Owner manual device gate** (required before closing `SSH` as `done` / cutting `v0.1`):
+    - Full app kill + cold-start readback of a saved profile & TOFU pin on real Android (and iOS if available), live Tailscale SSH `ping` (`protocol == 22`) + Channel 2 `subscription_started` (+ `checkPeriod: "always"` if enabled), and Light & Dark screenshots of the 4 core flows (`MACHINES-LIST`, `FORM-NEW`/`FORM-TEST-OK`, `TOFU-FIRST-USE`/`AUTH-CHECK`, `DIAG-CONNECTED`/`DIAG-ERROR`) attached to the PR or tracking issue `#3`.
+- **Technical notes**:
+  - Inject fake `TransportPoolController` and in-memory repositories for deterministic widget tests.
+  - Ensure `SingleChildScrollView` + `SafeArea` + `>= 48x48dp` minimum tap targets across all screens.
