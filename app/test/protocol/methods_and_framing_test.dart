@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +50,8 @@ void main() {
 
   group('Outbound 1 MiB UTF-8 guard', () {
     test('allows exact 1,048,576 UTF-8 byte JSON line and rejects 1,048,577', () {
-      const overheadPrefix = '{"id":"req-1","method":"pane.send_text","params":{"text":"';
+      const overheadPrefix =
+          '{"id":"req-1","method":"pane.send_text","params":{"pane_id":"pane-1","text":"';
       const overheadSuffix = '"}}';
       final overheadBytes = utf8.encode(overheadPrefix + overheadSuffix).length;
       final remaining = maxOutboundLineBytes - overheadBytes;
@@ -57,7 +59,7 @@ void main() {
       final exactReq = HerdrRequest(
         id: 'req-1',
         method: 'pane.send_text',
-        params: {'text': 'a' * remaining},
+        params: {'pane_id': 'pane-1', 'text': 'a' * remaining},
       );
       final bytes = HerdrProtocolCodec.encodeRequestBytes(exactReq);
       // Framed bytes = 1 MiB JSON line + 1 byte '\n'.
@@ -66,7 +68,7 @@ void main() {
       final tooLargeReq = HerdrRequest(
         id: 'req-1',
         method: 'pane.send_text',
-        params: {'text': 'a' * (remaining + 1)},
+        params: {'pane_id': 'pane-1', 'text': 'a' * (remaining + 1)},
       );
       expect(
         () => HerdrProtocolCodec.encodeRequestBytes(tooLargeReq),
@@ -81,14 +83,18 @@ void main() {
 
     test('counts multi-byte UTF-8 bytes rather than UTF-16 code units', () {
       // 'é' is 1 UTF-16 code unit but 2 UTF-8 bytes.
-      const baseOverhead = 59; // '{"id":"req-1","method":"pane.send_text","params":{"text":""}}'
+      final baseOverhead = utf8
+          .encode(
+            '{"id":"req-1","method":"pane.send_text","params":{"pane_id":"pane-1","text":""}}',
+          )
+          .length;
       final maxAscii = maxOutboundLineBytes - baseOverhead;
       // Half as many 'é' characters + 2 bytes would exceed 1 MiB if > maxAscii.
       final charCount = (maxAscii ~/ 2) + 1;
       final req = HerdrRequest(
         id: 'req-1',
         method: 'pane.send_text',
-        params: {'text': 'é' * charCount},
+        params: {'pane_id': 'pane-1', 'text': 'é' * charCount},
       );
       expect(
         () => HerdrProtocolCodec.encodeRequestBytes(req),
@@ -171,6 +177,43 @@ void main() {
         ),
       );
     });
+
+    test('propagates isOutcomeUnknown for mutating RPC frameTooLarge/unexpectedEof and rejects malformed UTF-8', () async {
+      await expectLater(
+        Stream<List<int>>.fromIterable([
+          Uint8List(100)..fillRange(0, 100, 0x61),
+        ]).transform(const NdjsonLineSplitter(maxLineBytes: 50, isOutcomeUnknown: true)).toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isTrue),
+        ),
+      );
+
+      await expectLater(
+        Stream<List<int>>.fromIterable([
+          utf8.encode('{"id":"req-1"'),
+        ]).transform(const NdjsonLineSplitter(isOutcomeUnknown: true)).toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.unexpectedEof)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isTrue),
+        ),
+      );
+
+      await expectLater(
+        Stream<List<int>>.fromIterable([
+          [0xFF, 0xFE, 0x0A],
+        ]).transform(const NdjsonLineSplitter()).toList(),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
+          ),
+        ),
+      );
+    });
   });
 
   group('RPC response correlation & PingResult', () {
@@ -199,7 +242,39 @@ void main() {
       );
     });
 
-    test('rejects mismatched, numeric, or malformed response frames', () {
+    test('rejects mismatched, numeric, empty result, or malformed response frames and strips LF/CRLF at limit', () {
+      const okBody = '{"id":"req-1","result":{"type":"ok"}}';
+      final bodyBytes = utf8.encode(okBody).length;
+      expect(
+        HerdrProtocolCodec.decodeResponseLine(
+          '$okBody\n',
+          expectedId: 'req-1',
+          maxBytes: bodyBytes,
+        ),
+        isA<HerdrSuccessResponse>(),
+      );
+      expect(
+        HerdrProtocolCodec.decodeResponseLine(
+          '$okBody\r\n',
+          expectedId: 'req-1',
+          maxBytes: bodyBytes,
+        ),
+        isA<HerdrSuccessResponse>(),
+      );
+
+      expect(
+        () => HerdrProtocolCodec.decodeResponseLine(
+          '{"id":"req-1","result":{}}',
+          expectedId: 'req-1',
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
+          ),
+        ),
+      );
       expect(
         () => HerdrProtocolCodec.decodeResponseLine(
           '{"id":"req-99","result":{"type":"ok"}}',
@@ -340,6 +415,61 @@ void main() {
             (e) => e.kind,
             'kind',
             HerdrTransportErrorKind.invalidConfig,
+          ),
+        ),
+      );
+
+      final nullStripAnsiReq = HerdrRequest(
+        id: 'req-5',
+        method: 'events.subscribe',
+        params: {
+          'subscriptions': [
+            {
+              'type': 'pane.output_matched',
+              'pane_id': 'pane-1',
+              'source': 'visible',
+              'match': {'type': 'substring', 'value': 'DONE'},
+              'strip_ansi': null,
+            },
+          ],
+        },
+      );
+      expect(
+        () => HerdrProtocolCodec.encodeRequestBytes(nullStripAnsiReq),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidConfig,
+          ),
+        ),
+      );
+    });
+
+    test('handles two-phase targeted pane stream ack and events', () {
+      final decoder = EventStreamDecoder(
+        expectedRequestId: 'req-7',
+        isTargetedPaneStream: true,
+      );
+      expect(
+        decoder.decodeLine('{"id":"req-7","result":{"type":"subscription_started"}}'),
+        isA<EventStreamStartedFrame>(),
+      );
+      final frame = decoder.decodeLine(
+        '{"event":"pane.scroll_changed","data":{"pane_id":"pane-1","workspace_id":"ws-1","scroll":{"offset_from_bottom":0,"max_offset_from_bottom":50,"viewport_rows":24}}}',
+      );
+      expect(frame, isA<EventStreamPaneFrame>());
+      expect(
+        (frame as EventStreamPaneFrame).envelope.event,
+        SubscriptionEventKind.paneScrollChanged,
+      );
+      expect(
+        () => decoder.decodeLine('{"event":"unknown_targeted","data":{}}'),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
           ),
         ),
       );
@@ -522,9 +652,23 @@ void main() {
       'plugin.pane.close',
     ];
 
-    test('classifies all 102 schema methods and defaults unknown to mutating', () {
-      expect(expectedReadOnly.length + expectedMutating.length, 102);
-      expect(HerdrMethods.knownMethods.length, 102);
+    test('classifies all 102 schema methods directly against captured schema and defaults unknown to mutating', () {
+      final schemaDoc = jsonDecode(
+        File('../docs/protocol/herdr-protocol-22.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final requestVariants =
+          ((schemaDoc['schemas'] as Map<String, dynamic>)['request']
+              as Map<String, dynamic>)['oneOf'] as List;
+      final schemaMethods = requestVariants
+          .map(
+            (v) =>
+                ((v as Map)['properties'] as Map)['method']['const'] as String,
+          )
+          .toSet();
+
+      expect(HerdrMethods.knownMethods, schemaMethods);
+      expect(expectedReadOnly.toSet().union(expectedMutating.toSet()), schemaMethods);
+      expect(HerdrMethods.readOnlyMethods, expectedReadOnly.toSet());
 
       for (final m in expectedReadOnly) {
         expect(HerdrMethods.isMutating(m), isFalse, reason: '$m should be read-only');

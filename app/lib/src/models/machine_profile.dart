@@ -6,6 +6,10 @@ import 'dart:math';
 import 'connection_state.dart';
 import 'host_validation.dart';
 
+final RegExp _uuidV4Regex = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+);
+
 /// Immutable configuration for a remote Herdr host accessed over Tailscale SSH.
 final class MachineProfile {
   static const int schemaVersion = 1;
@@ -23,7 +27,7 @@ final class MachineProfile {
     this.autoConnect = true,
     required this.createdAt,
     this.lastConnectedAt,
-  });
+  }) : assert(authMode != AuthMode.tailscaleSsh || port == 22);
 
   /// Generates a random RFC 4122 UUID v4 string.
   static String generateUuidV4() {
@@ -36,8 +40,8 @@ final class MachineProfile {
         '${b.substring(12, 16)}-${b.substring(16, 20)}-${b.substring(20, 32)}';
   }
 
-  /// Creates and validates a [MachineProfile], normalizing `name`, `host`, and
-  /// `username` and converting empty optional strings to `null`.
+  /// Creates and validates a [MachineProfile], normalizing `id`, `name`, `host`,
+  /// and `username` and converting empty optional strings to `null`.
   factory MachineProfile.validated({
     String? id,
     required String name,
@@ -51,9 +55,12 @@ final class MachineProfile {
     DateTime? createdAt,
     DateTime? lastConnectedAt,
   }) {
-    final resolvedId = (id ?? generateUuidV4()).trim();
-    if (resolvedId.isEmpty) {
-      throw const ModelValidationException('id', 'Machine id is required.');
+    final resolvedId = (id ?? generateUuidV4()).trim().toLowerCase();
+    if (!_uuidV4Regex.hasMatch(resolvedId)) {
+      throw const ModelValidationException(
+        'id',
+        'Machine id must be a valid UUID v4.',
+      );
     }
     final normalizedName = validateName(name);
     final normalizedHost = parseAndValidateHost(host).host;
@@ -179,7 +186,7 @@ final class MachineProfile {
     DateTime? createdAt,
     DateTime? Function()? lastConnectedAt,
   }) {
-    return MachineProfile(
+    return MachineProfile.validated(
       id: id,
       name: name ?? this.name,
       host: host ?? this.host,

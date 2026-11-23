@@ -152,12 +152,14 @@ List<PluginPlatform>? _optionalPlatforms(
   );
 }
 
-List<PluginActionContext> _optionalContexts(
+List<PluginActionContext> _defaultedContexts(
   Map<String, dynamic> json,
   String context,
 ) {
+  if (!json.containsKey('contexts')) {
+    return const <PluginActionContext>[];
+  }
   final raw = json['contexts'];
-  if (raw == null) return const <PluginActionContext>[];
   if (raw is! List) {
     throw FormatException('Expected array for "contexts" in $context.');
   }
@@ -183,11 +185,14 @@ final class PluginSourceInfo {
   });
 
   factory PluginSourceInfo.fromJson(Map<String, dynamic> json) {
-    final kindRaw = optionalString(json, 'kind', context: 'PluginSourceInfo');
+    final kindRaw = defaultedString(
+      json,
+      'kind',
+      defaultValue: PluginSourceKind.local.wireValue,
+      context: 'PluginSourceInfo',
+    );
     return PluginSourceInfo(
-      kind: kindRaw == null
-          ? PluginSourceKind.local
-          : PluginSourceKind.fromJson(kindRaw),
+      kind: PluginSourceKind.fromJson(kindRaw),
       installedUnixMs: optionalUint(
         json,
         'installed_unix_ms',
@@ -284,7 +289,7 @@ final class PluginManifestAction {
         'command',
         context: 'PluginManifestAction',
       ),
-      contexts: _optionalContexts(json, 'PluginManifestAction'),
+      contexts: _defaultedContexts(json, 'PluginManifestAction'),
       description: optionalString(
         json,
         'description',
@@ -510,9 +515,10 @@ final class PluginManifestPane {
            : List<PluginPlatform>.unmodifiable(platforms);
 
   factory PluginManifestPane.fromJson(Map<String, dynamic> json) {
-    final placementRaw = optionalString(
+    final placementRaw = defaultedString(
       json,
       'placement',
+      defaultValue: PluginPanePlacement.overlay.wireValue,
       context: 'PluginManifestPane',
     );
     return PluginManifestPane(
@@ -528,9 +534,7 @@ final class PluginManifestPane {
         'description',
         context: 'PluginManifestPane',
       ),
-      placement: placementRaw == null
-          ? PluginPanePlacement.overlay
-          : PluginPanePlacement.fromJson(placementRaw),
+      placement: PluginPanePlacement.fromJson(placementRaw),
       width: json['width'] == null ? null : PopupSize.fromJson(json['width']),
       height: json['height'] == null
           ? null
@@ -663,7 +667,7 @@ final class InstalledPluginInfo {
        warnings = List<String>.unmodifiable(warnings);
 
   factory InstalledPluginInfo.fromJson(Map<String, dynamic> json) {
-    final sourceJson = optionalMap(
+    final sourceJson = defaultedMap(
       json,
       'source',
       context: 'InstalledPluginInfo',
@@ -692,54 +696,53 @@ final class InstalledPluginInfo {
         'description',
         context: 'InstalledPluginInfo',
       ),
-      minHerdrVersion:
-          optionalString(
-            json,
-            'min_herdr_version',
-            context: 'InstalledPluginInfo',
-          ) ??
-          '',
+      minHerdrVersion: defaultedString(
+        json,
+        'min_herdr_version',
+        defaultValue: '',
+        context: 'InstalledPluginInfo',
+      ),
       source: sourceJson == null
           ? const PluginSourceInfo()
           : PluginSourceInfo.fromJson(sourceJson),
       platforms: _optionalPlatforms(json, 'InstalledPluginInfo'),
-      actions: optionalModelList(
+      actions: defaultedModelList(
         json,
         'actions',
         PluginManifestAction.fromJson,
         context: 'InstalledPluginInfo',
       ),
-      build: optionalModelList(
+      build: defaultedModelList(
         json,
         'build',
         PluginManifestBuild.fromJson,
         context: 'InstalledPluginInfo',
       ),
-      events: optionalModelList(
+      events: defaultedModelList(
         json,
         'events',
         PluginManifestEventHook.fromJson,
         context: 'InstalledPluginInfo',
       ),
-      linkHandlers: optionalModelList(
+      linkHandlers: defaultedModelList(
         json,
         'link_handlers',
         PluginManifestLinkHandler.fromJson,
         context: 'InstalledPluginInfo',
       ),
-      panes: optionalModelList(
+      panes: defaultedModelList(
         json,
         'panes',
         PluginManifestPane.fromJson,
         context: 'InstalledPluginInfo',
       ),
-      startup: optionalModelList(
+      startup: defaultedModelList(
         json,
         'startup',
         PluginManifestStartup.fromJson,
         context: 'InstalledPluginInfo',
       ),
-      warnings: optionalStringList(
+      warnings: defaultedStringList(
         json,
         'warnings',
         context: 'InstalledPluginInfo',
@@ -853,7 +856,7 @@ final class PluginActionInfo {
       actionId: requireString(json, 'action_id', context: 'PluginActionInfo'),
       title: requireString(json, 'title', context: 'PluginActionInfo'),
       command: requireStringList(json, 'command', context: 'PluginActionInfo'),
-      contexts: _optionalContexts(json, 'PluginActionInfo'),
+      contexts: _defaultedContexts(json, 'PluginActionInfo'),
       description: optionalString(
         json,
         'description',

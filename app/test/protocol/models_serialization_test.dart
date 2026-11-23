@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 
@@ -150,6 +153,45 @@ void main() {
       expect(minimal.capabilities?.detachedServerDaemon, isFalse);
       expect(minimal.capabilities?.surfaceInterest, isFalse);
       expect(minimal.capabilities?.healthCheck, isFalse);
+
+      // Explicit null on non-nullable defaulted boolean must be rejected.
+      expect(
+        () => ServerCapabilities.fromJson({
+          'live_handoff': true,
+          'health_check': null,
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('enforces uint16 bounds on PaneLayoutRect and token key/count limits', () {
+      expect(
+        () => PaneLayoutRect.fromJson({
+          'x': 65536,
+          'y': 0,
+          'width': 80,
+          'height': 24,
+        }),
+        throwsFormatException,
+      );
+
+      final tooManyTokens = <String, String>{
+        for (var i = 0; i < 33; i++) 'k$i': 'v',
+      };
+      expect(
+        () => WorkspaceInfo.fromJson({
+          ...sampleWorkspaceJson,
+          'tokens': tooManyTokens,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkspaceInfo.fromJson({
+          ...sampleWorkspaceJson,
+          'tokens': {'bad.key': '1'},
+        }),
+        throwsFormatException,
+      );
     });
 
     test('parses SessionSnapshot preserving tokens, nullable worktree, and unknown props', () {
@@ -522,6 +564,42 @@ void main() {
         expect(SubscriptionEventEnvelope.fromJson(env.toJson()), env);
       }
       expect(kinds, SubscriptionEventKind.values.toSet());
+    });
+
+    test('matches EventKind, SubscriptionEventKind, and Subscription types against captured schema', () {
+      final schemaDoc = jsonDecode(
+        File('../docs/protocol/herdr-protocol-22.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final schemas = schemaDoc['schemas'] as Map<String, dynamic>;
+
+      final eventKindEnum = List<String>.from(
+        (((schemas['event'] as Map)['\$defs'] as Map)['EventKind']
+            as Map)['enum'] as List,
+      ).toSet();
+      expect(EventKind.values.map((e) => e.wireValue).toSet(), eventKindEnum);
+
+      final subEventKindEnum = List<String>.from(
+        (((schemas['subscription_event'] as Map)['\$defs']
+            as Map)['SubscriptionEventKind'] as Map)['enum'] as List,
+      ).toSet();
+      expect(
+        SubscriptionEventKind.values.map((e) => e.wireValue).toSet(),
+        subEventKindEnum,
+      );
+
+      final subscriptionVariants =
+          (((schemas['request'] as Map)['\$defs'] as Map)['Subscription']
+              as Map)['oneOf'] as List;
+      final schemaSubTypes = subscriptionVariants
+          .map((v) => ((v as Map)['properties'] as Map)['type']['const'] as String)
+          .toSet();
+      final modelSubTypes = {
+        ...GlobalSubscriptionType.values.map((e) => e.wireValue),
+        'pane.output_matched',
+        'pane.agent_status_changed',
+        'pane.scroll_changed',
+      };
+      expect(modelSubTypes, schemaSubTypes);
     });
   });
 }

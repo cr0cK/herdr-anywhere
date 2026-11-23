@@ -391,7 +391,7 @@ EventData _parseEventData(EventKind kind, Map<String, dynamic> json) {
         finalStatus: finalStatusRaw == null
             ? null
             : AgentStatus.fromJson(finalStatusRaw),
-        released: optionalBool(
+        released: defaultedBool(
           json,
           'released',
           context: 'PaneAgentDetectedEvent',
@@ -431,7 +431,7 @@ EventData _parseEventData(EventKind kind, Map<String, dynamic> json) {
           'title',
           context: 'PaneAgentStatusChangedEventData',
         ),
-        stateLabels: optionalStringMap(
+        stateLabels: defaultedStringMap(
           json,
           'state_labels',
           context: 'PaneAgentStatusChangedEventData',
@@ -1476,7 +1476,7 @@ final class PaneAgentStatusChangedSubscriptionEvent
         'title',
         context: 'PaneAgentStatusChangedSubscriptionEvent',
       ),
-      stateLabels: optionalStringMap(
+      stateLabels: defaultedStringMap(
         json,
         'state_labels',
         context: 'PaneAgentStatusChangedSubscriptionEvent',

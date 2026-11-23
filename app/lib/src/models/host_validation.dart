@@ -1,6 +1,8 @@
 /// Validation and canonical formatting helpers for hosts, ports, and paths.
 library;
 
+import 'dart:convert';
+
 import 'connection_state.dart';
 
 /// Non-blocking inline warning hint shown when a valid IPv4/IPv6 host lies
@@ -36,7 +38,7 @@ final RegExp _whitespaceOrControlRegex = RegExp(r'[\s\x00-\x1F\x7F]');
 final RegExp _controlCharsRegex = RegExp(r'[\x00-\x1F\x7F]');
 final RegExp _sessionNameRegex = RegExp(r'^[A-Za-z0-9._-]{1,64}$');
 final RegExp _sessionNameRequiredCharRegex = RegExp(r'[A-Za-z0-9_-]');
-final RegExp _sha256FingerprintRegex = RegExp(r'^SHA256:[A-Za-z0-9+/]+$');
+final RegExp _sha256FingerprintRegex = RegExp(r'^SHA256:[A-Za-z0-9+/]{43}$');
 
 enum HostKind {
   hostname,
@@ -343,7 +345,20 @@ String validateFingerprintSha256(String rawFingerprint) {
   if (!_sha256FingerprintRegex.hasMatch(trimmed)) {
     throw const ModelValidationException(
       'fingerprintSha256',
-      'Fingerprint must be canonical OpenSSH SHA256:<base64> without padding.',
+      'Fingerprint must be canonical OpenSSH SHA256:<base64> (32-byte digest, no padding).',
+    );
+  }
+  final payload = trimmed.substring('SHA256:'.length);
+  try {
+    final decoded = base64.decode('$payload=');
+    if (decoded.length != 32 ||
+        base64.encode(decoded).replaceAll('=', '') != payload) {
+      throw const FormatException('Non-canonical SHA-256 base64 digest.');
+    }
+  } on FormatException {
+    throw const ModelValidationException(
+      'fingerprintSha256',
+      'Fingerprint must be canonical OpenSSH SHA256:<base64> (32-byte digest, no padding).',
     );
   }
   return trimmed;

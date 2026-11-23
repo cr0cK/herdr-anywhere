@@ -145,25 +145,30 @@ bool _deepMapEquals(Map<String, dynamic> a, Map<String, dynamic> b) {
 /// and flags trailing incomplete bytes on [close] as
 /// [HerdrTransportErrorKind.unexpectedEof].
 final class NdjsonLineSplitter extends StreamTransformerBase<List<int>, String> {
-  const NdjsonLineSplitter({this.maxLineBytes = maxInboundLineBytes});
+  const NdjsonLineSplitter({
+    this.maxLineBytes = maxInboundLineBytes,
+    this.isOutcomeUnknown = false,
+  });
 
   final int maxLineBytes;
+  final bool isOutcomeUnknown;
 
   @override
   Stream<String> bind(Stream<List<int>> stream) {
     return Stream<String>.eventTransformed(
       stream,
-      (sink) => _NdjsonLineSink(sink, maxLineBytes),
+      (sink) => _NdjsonLineSink(sink, maxLineBytes, isOutcomeUnknown),
     );
   }
 }
 
 final class _NdjsonLineSink implements EventSink<List<int>> {
-  _NdjsonLineSink(this._output, this._maxLineBytes);
+  _NdjsonLineSink(this._output, this._maxLineBytes, this._isOutcomeUnknown);
 
   final EventSink<String> _output;
   final int _maxLineBytes;
-  final BytesBuilder _buffer = BytesBuilder(copy: false);
+  final bool _isOutcomeUnknown;
+  final BytesBuilder _buffer = BytesBuilder();
   bool _failed = false;
 
   @override
@@ -189,6 +194,7 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
               message:
                   'Inbound NDJSON line exceeded $_maxLineBytes bytes ($lineLength bytes).',
               isRetryable: false,
+              isOutcomeUnknown: _isOutcomeUnknown,
             ),
           );
           return;
@@ -204,6 +210,7 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
               kind: HerdrTransportErrorKind.invalidFrame,
               message: 'Invalid UTF-8 in inbound NDJSON line: ${e.message}',
               isRetryable: false,
+              isOutcomeUnknown: _isOutcomeUnknown,
             ),
           );
           return;
@@ -222,6 +229,7 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
               kind: HerdrTransportErrorKind.frameTooLarge,
               message: 'Inbound NDJSON line exceeded $_maxLineBytes bytes.',
               isRetryable: false,
+              isOutcomeUnknown: _isOutcomeUnknown,
             ),
           );
           return;
@@ -244,10 +252,11 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
     if (!_failed && _buffer.isNotEmpty) {
       _buffer.clear();
       _output.addError(
-        const HerdrTransportError(
+        HerdrTransportError(
           kind: HerdrTransportErrorKind.unexpectedEof,
           message: 'Stream closed before trailing newline.',
-          isRetryable: true,
+          isRetryable: !_isOutcomeUnknown,
+          isOutcomeUnknown: _isOutcomeUnknown,
         ),
       );
     }
@@ -308,7 +317,7 @@ abstract final class HerdrProtocolCodec {
     bool isMutating = false,
     int maxBytes = maxInboundLineBytes,
   }) {
-    final normalized = _stripTrailingCr(line);
+    final normalized = _stripTrailingLineEnding(line);
     if (utf8.encode(normalized).length > maxBytes) {
       throw HerdrTransportError(
         kind: HerdrTransportErrorKind.frameTooLarge,
@@ -353,14 +362,20 @@ abstract final class HerdrProtocolCodec {
     final hasError = map.containsKey('error');
     if (hasResult && !hasError) {
       final result = map['result'];
-      if (result is Map<String, dynamic>) {
-        return HerdrSuccessResponse(id: id, result: result);
-      }
-      if (result is Map) {
-        return HerdrSuccessResponse(
-          id: id,
-          result: result.cast<String, dynamic>(),
-        );
+      final resultMap = result is Map<String, dynamic>
+          ? result
+          : (result is Map ? result.cast<String, dynamic>() : null);
+      if (resultMap != null) {
+        final type = resultMap['type'];
+        if (type is! String || type.isEmpty) {
+          throw HerdrTransportError(
+            kind: HerdrTransportErrorKind.invalidFrame,
+            message: 'Success response "result" missing non-empty string "type".',
+            isRetryable: false,
+            isOutcomeUnknown: isMutating,
+          );
+        }
+        return HerdrSuccessResponse(id: id, result: resultMap);
       }
     } else if (hasError && !hasResult) {
       final error = map['error'];
@@ -394,8 +409,11 @@ abstract final class HerdrProtocolCodec {
   }
 }
 
-String _stripTrailingCr(String line) {
-  if (line.endsWith('\r')) {
+String _stripTrailingLineEnding(String line) {
+  if (line.endsWith('\r\n')) {
+    return line.substring(0, line.length - 2);
+  }
+  if (line.endsWith('\n') || line.endsWith('\r')) {
     return line.substring(0, line.length - 1);
   }
   return line;
@@ -486,7 +504,7 @@ final class EventStreamDecoder {
   /// - [HerdrTransportError] (`frameTooLarge` or `invalidFrame`) on oversized,
   ///   mismatched, or malformed frames.
   EventStreamFrame? decodeLine(String line) {
-    final normalized = _stripTrailingCr(line);
+    final normalized = _stripTrailingLineEnding(line);
     if (utf8.encode(normalized).length > maxLineBytes) {
       throw HerdrTransportError(
         kind: HerdrTransportErrorKind.frameTooLarge,

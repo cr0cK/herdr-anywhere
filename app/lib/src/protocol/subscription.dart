@@ -152,7 +152,7 @@ sealed class HerdrSubscription {
             'lines',
             context: 'PaneOutputMatchedSubscription',
           ),
-          stripAnsi: optionalBool(
+          stripAnsi: defaultedBool(
             json,
             'strip_ansi',
             defaultValue: true,

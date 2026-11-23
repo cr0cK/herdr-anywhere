@@ -105,7 +105,7 @@ final class ServerCapabilities {
         'live_handoff',
         context: 'ServerCapabilities',
       ),
-      detachedServerDaemon: optionalBool(
+      detachedServerDaemon: defaultedBool(
         json,
         'detached_server_daemon',
         context: 'ServerCapabilities',
@@ -115,12 +115,12 @@ final class ServerCapabilities {
         'endpoint_protocol_generation',
         context: 'ServerCapabilities',
       ),
-      surfaceInterest: optionalBool(
+      surfaceInterest: defaultedBool(
         json,
         'surface_interest',
         context: 'ServerCapabilities',
       ),
-      healthCheck: optionalBool(
+      healthCheck: defaultedBool(
         json,
         'health_check',
         context: 'ServerCapabilities',
@@ -316,7 +316,7 @@ final class WorkspaceInfo {
     required this.agentStatus,
     Map<String, String> tokens = const {},
     this.worktree,
-  }) : tokens = Map<String, String>.unmodifiable(tokens);
+  }) : tokens = validateTokenMap(tokens, context: 'WorkspaceInfo');
 
   factory WorkspaceInfo.fromJson(Map<String, dynamic> json) {
     final worktreeJson = optionalMap(
@@ -343,7 +343,7 @@ final class WorkspaceInfo {
       agentStatus: AgentStatus.fromJson(
         requireString(json, 'agent_status', context: 'WorkspaceInfo'),
       ),
-      tokens: optionalStringMap(json, 'tokens', context: 'WorkspaceInfo'),
+      tokens: defaultedTokenMap(json, 'tokens', context: 'WorkspaceInfo'),
       worktree: worktreeJson == null
           ? null
           : WorkspaceWorktreeInfo.fromJson(worktreeJson),
@@ -630,7 +630,7 @@ final class PaneInfo {
     Map<String, String> stateLabels = const {},
     Map<String, String> tokens = const {},
   }) : stateLabels = Map<String, String>.unmodifiable(stateLabels),
-       tokens = Map<String, String>.unmodifiable(tokens);
+       tokens = validateTokenMap(tokens, context: 'PaneInfo');
 
   factory PaneInfo.fromJson(Map<String, dynamic> json) {
     final agentSessionJson = optionalMap(
@@ -673,8 +673,12 @@ final class PaneInfo {
         context: 'PaneInfo',
       ),
       scroll: scrollJson == null ? null : PaneScrollInfo.fromJson(scrollJson),
-      stateLabels: optionalStringMap(json, 'state_labels', context: 'PaneInfo'),
-      tokens: optionalStringMap(json, 'tokens', context: 'PaneInfo'),
+      stateLabels: defaultedStringMap(
+        json,
+        'state_labels',
+        context: 'PaneInfo',
+      ),
+      tokens: defaultedTokenMap(json, 'tokens', context: 'PaneInfo'),
     );
   }
 
@@ -796,7 +800,7 @@ final class AgentInfo {
     Map<String, String> stateLabels = const {},
     Map<String, String> tokens = const {},
   }) : stateLabels = Map<String, String>.unmodifiable(stateLabels),
-       tokens = Map<String, String>.unmodifiable(tokens);
+       tokens = validateTokenMap(tokens, context: 'AgentInfo');
 
   factory AgentInfo.fromJson(Map<String, dynamic> json) {
     final agentSessionJson = optionalMap(
@@ -825,19 +829,26 @@ final class AgentInfo {
         'foreground_cwd',
         context: 'AgentInfo',
       ),
-      interactiveReady: optionalBool(
+      interactiveReady: defaultedBool(
         json,
         'interactive_ready',
         context: 'AgentInfo',
       ),
-      launchPending: optionalBool(json, 'launch_pending', context: 'AgentInfo'),
-      screenDetectionSkipped: optionalBool(
+      launchPending: defaultedBool(
+        json,
+        'launch_pending',
+        context: 'AgentInfo',
+      ),
+      screenDetectionSkipped: defaultedBool(
         json,
         'screen_detection_skipped',
         context: 'AgentInfo',
       ),
-      stateChangeSeq:
-          optionalUint(json, 'state_change_seq', context: 'AgentInfo') ?? 0,
+      stateChangeSeq: defaultedUint(
+        json,
+        'state_change_seq',
+        context: 'AgentInfo',
+      ),
       name: optionalString(json, 'name', context: 'AgentInfo'),
       title: optionalString(json, 'title', context: 'AgentInfo'),
       terminalTitle: optionalString(
@@ -850,12 +861,12 @@ final class AgentInfo {
         'terminal_title_stripped',
         context: 'AgentInfo',
       ),
-      stateLabels: optionalStringMap(
+      stateLabels: defaultedStringMap(
         json,
         'state_labels',
         context: 'AgentInfo',
       ),
-      tokens: optionalStringMap(json, 'tokens', context: 'AgentInfo'),
+      tokens: defaultedTokenMap(json, 'tokens', context: 'AgentInfo'),
     );
   }
 
@@ -987,14 +998,17 @@ final class PaneLayoutRect {
     required this.y,
     required this.width,
     required this.height,
-  });
+  }) : assert(x >= 0 && x <= 65535),
+       assert(y >= 0 && y <= 65535),
+       assert(width >= 0 && width <= 65535),
+       assert(height >= 0 && height <= 65535);
 
   factory PaneLayoutRect.fromJson(Map<String, dynamic> json) {
     return PaneLayoutRect(
-      x: requireUint(json, 'x', context: 'PaneLayoutRect'),
-      y: requireUint(json, 'y', context: 'PaneLayoutRect'),
-      width: requireUint(json, 'width', context: 'PaneLayoutRect'),
-      height: requireUint(json, 'height', context: 'PaneLayoutRect'),
+      x: requireUint16(json, 'x', context: 'PaneLayoutRect'),
+      y: requireUint16(json, 'y', context: 'PaneLayoutRect'),
+      width: requireUint16(json, 'width', context: 'PaneLayoutRect'),
+      height: requireUint16(json, 'height', context: 'PaneLayoutRect'),
     );
   }
 

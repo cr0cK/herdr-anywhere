@@ -1,6 +1,10 @@
 /// Internal JSON validation and value-equality helpers for pure Dart models.
 library;
 
+final RegExp _tokenKeyRegex = RegExp(r'^[A-Za-z0-9_-]{1,32}$');
+const int _maxTokenEntries = 32;
+const int _maxUint16 = 65535;
+
 Map<String, dynamic> requireMap(
   Map<String, dynamic> json,
   String key, {
@@ -22,6 +26,17 @@ Map<String, dynamic>? optionalMap(
   String context = 'object',
 }) {
   if (!json.containsKey(key) || json[key] == null) {
+    return null;
+  }
+  return requireMap(json, key, context: context);
+}
+
+Map<String, dynamic>? defaultedMap(
+  Map<String, dynamic> json,
+  String key, {
+  String context = 'object',
+}) {
+  if (!json.containsKey(key)) {
     return null;
   }
   return requireMap(json, key, context: context);
@@ -50,6 +65,18 @@ String? optionalString(
   return requireString(json, key, context: context);
 }
 
+String defaultedString(
+  Map<String, dynamic> json,
+  String key, {
+  required String defaultValue,
+  String context = 'object',
+}) {
+  if (!json.containsKey(key)) {
+    return defaultValue;
+  }
+  return requireString(json, key, context: context);
+}
+
 bool requireBool(
   Map<String, dynamic> json,
   String key, {
@@ -62,13 +89,13 @@ bool requireBool(
   throw FormatException('Expected boolean for "$key" in $context.');
 }
 
-bool optionalBool(
+bool defaultedBool(
   Map<String, dynamic> json,
   String key, {
   bool defaultValue = false,
   String context = 'object',
 }) {
-  if (!json.containsKey(key) || json[key] == null) {
+  if (!json.containsKey(key)) {
     return defaultValue;
   }
   return requireBool(json, key, context: context);
@@ -88,6 +115,20 @@ int requireUint(
   );
 }
 
+int requireUint16(
+  Map<String, dynamic> json,
+  String key, {
+  String context = 'object',
+}) {
+  final value = json[key];
+  if (value is int && value >= 0 && value <= _maxUint16) {
+    return value;
+  }
+  throw FormatException(
+    'Expected uint16 (0..$_maxUint16) for "$key" in $context.',
+  );
+}
+
 int? optionalUint(
   Map<String, dynamic> json,
   String key, {
@@ -95,6 +136,18 @@ int? optionalUint(
 }) {
   if (!json.containsKey(key) || json[key] == null) {
     return null;
+  }
+  return requireUint(json, key, context: context);
+}
+
+int defaultedUint(
+  Map<String, dynamic> json,
+  String key, {
+  int defaultValue = 0,
+  String context = 'object',
+}) {
+  if (!json.containsKey(key)) {
+    return defaultValue;
   }
   return requireUint(json, key, context: context);
 }
@@ -134,13 +187,13 @@ List<T> requireModelList<T>(
   );
 }
 
-List<T> optionalModelList<T>(
+List<T> defaultedModelList<T>(
   Map<String, dynamic> json,
   String key,
   T Function(Map<String, dynamic>) parser, {
   String context = 'object',
 }) {
-  if (!json.containsKey(key) || json[key] == null) {
+  if (!json.containsKey(key)) {
     return List<T>.unmodifiable(const []);
   }
   return requireModelList(json, key, parser, context: context);
@@ -165,23 +218,23 @@ List<String> requireStringList(
   );
 }
 
-List<String> optionalStringList(
+List<String> defaultedStringList(
   Map<String, dynamic> json,
   String key, {
   String context = 'object',
 }) {
-  if (!json.containsKey(key) || json[key] == null) {
+  if (!json.containsKey(key)) {
     return const <String>[];
   }
   return requireStringList(json, key, context: context);
 }
 
-Map<String, String> optionalStringMap(
+Map<String, String> defaultedStringMap(
   Map<String, dynamic> json,
   String key, {
   String context = 'object',
 }) {
-  if (!json.containsKey(key) || json[key] == null) {
+  if (!json.containsKey(key)) {
     return const <String, String>{};
   }
   final raw = requireMap(json, key, context: context);
@@ -196,6 +249,34 @@ Map<String, String> optionalStringMap(
     result[entry.key] = value;
   }
   return Map<String, String>.unmodifiable(result);
+}
+
+Map<String, String> defaultedTokenMap(
+  Map<String, dynamic> json,
+  String key, {
+  String context = 'object',
+}) {
+  final map = defaultedStringMap(json, key, context: context);
+  return validateTokenMap(map, context: context);
+}
+
+Map<String, String> validateTokenMap(
+  Map<String, String> tokens, {
+  String context = 'object',
+}) {
+  if (tokens.length > _maxTokenEntries) {
+    throw FormatException(
+      'Token map in $context exceeds $_maxTokenEntries entries (${tokens.length}).',
+    );
+  }
+  for (final key in tokens.keys) {
+    if (!_tokenKeyRegex.hasMatch(key)) {
+      throw FormatException(
+        'Invalid token key "$key" in $context: must match ^[A-Za-z0-9_-]{1,32}\$.',
+      );
+    }
+  }
+  return Map<String, String>.unmodifiable(tokens);
 }
 
 bool listEquals<T>(List<T>? a, List<T>? b) {

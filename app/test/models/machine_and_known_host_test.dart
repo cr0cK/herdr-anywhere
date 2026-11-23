@@ -112,7 +112,34 @@ void main() {
       );
     });
 
-    test('rejects port != 22 when authMode == tailscaleSsh', () {
+    test('rejects invalid id, port != 22 in copyWith, and port != 22 when authMode == tailscaleSsh', () {
+      expect(
+        () => MachineProfile.validated(
+          id: 'not-a-uuid',
+          name: 'Test',
+          host: 'macbook.ts.net',
+          username: 'dev',
+        ),
+        throwsA(
+          isA<ModelValidationException>().having((e) => e.field, 'field', 'id'),
+        ),
+      );
+      expect(
+        () => MachineProfile.fromJson({
+          'id': 'garbage',
+          'name': 'Test',
+          'host': 'macbook.ts.net',
+          'port': 22,
+          'username': 'dev',
+          'authMode': 'tailscaleSsh',
+          'autoConnect': true,
+          'createdAt': '2026-11-22T12:00:00Z',
+        }),
+        throwsA(
+          isA<ModelValidationException>().having((e) => e.field, 'field', 'id'),
+        ),
+      );
+
       expect(
         () => MachineProfile.validated(
           name: 'Test',
@@ -121,6 +148,18 @@ void main() {
           username: 'dev',
           authMode: AuthMode.tailscaleSsh,
         ),
+        throwsA(
+          isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
+        ),
+      );
+
+      final valid = MachineProfile.validated(
+        name: 'Test',
+        host: 'macbook.ts.net',
+        username: 'dev',
+      );
+      expect(
+        () => valid.copyWith(port: 2222),
         throwsA(
           isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
         ),
@@ -247,22 +286,29 @@ void main() {
       expect(pin.matches('ssh-rsa', pin.fingerprintSha256), isFalse);
       expect(KnownHostPin.fromJson(pin.toJson()), pin);
 
-      // Padded SHA256 fingerprint or version < 1 or unbracketed IPv6 rejected.
-      expect(
-        () => KnownHostPin.validated(
-          hostPortKey: 'host.ts.net:22',
-          keyType: 'ssh-ed25519',
-          fingerprintSha256: 'SHA256:abc=',
-          version: 1,
-          trustedAt: DateTime.utc(2026),
-        ),
-        throwsA(isA<ModelValidationException>()),
-      );
+      // Padded, short, non-canonical trailing bits, or unbracketed IPv6 rejected.
+      for (final badFp in [
+        'SHA256:a',
+        'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=',
+        'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFV', // last base64 char has non-zero trailing bits
+      ]) {
+        expect(
+          () => KnownHostPin.validated(
+            hostPortKey: 'host.ts.net:22',
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: badFp,
+            version: 1,
+            trustedAt: DateTime.utc(2026),
+          ),
+          throwsA(isA<ModelValidationException>()),
+          reason: 'Fingerprint "$badFp" should be rejected',
+        );
+      }
       expect(
         () => KnownHostPin.validated(
           hostPortKey: 'fd7a:115c:a1e0::1:22',
           keyType: 'ssh-ed25519',
-          fingerprintSha256: 'SHA256:abc',
+          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
           version: 1,
           trustedAt: DateTime.utc(2026),
         ),
@@ -287,13 +333,13 @@ void main() {
     test('HostKeyMismatchDetails equality and fields', () {
       const a = HostKeyMismatchDetails(
         keyType: 'ssh-ed25519',
-        fingerprintSha256: 'SHA256:newKey',
+        fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
         expectedPinVersion: 4,
         hostPortKey: 'macbook.ts.net:22',
       );
       const b = HostKeyMismatchDetails(
         keyType: 'ssh-ed25519',
-        fingerprintSha256: 'SHA256:newKey',
+        fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
         expectedPinVersion: 4,
         hostPortKey: 'macbook.ts.net:22',
       );
