@@ -629,7 +629,35 @@
           <input value="22" readonly>
         </div>
       </div>
-      <button class="btn-secondary" data-goto="TOFU-FIRST-USE">Preview Staged TOFU</button>
+      <div class="field">
+        <label>Authentication Mode</label>
+        <div class="readonly-badge">
+          <span>Tailscale SSH (Keyless)</span>
+          <span class="pill neutral">V1</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Herdr Session Name (optional)</label>
+        <input placeholder="default (~/.config/herdr/herdr.sock)">
+      </div>
+      <details class="advanced">
+        <summary>Advanced (Custom Socket Path)</summary>
+        <div class="field">
+          <label>Custom Socket Path (optional override)</label>
+          <input placeholder="/run/user/1000/herdr.sock">
+        </div>
+      </details>
+      <div class="switch-row">
+        <div class="col">
+          <span style="font-weight:600">Auto-connect on launch</span>
+          <span class="muted">Connect automatically when app opens or resumes</span>
+        </div>
+        <div class="switch-pill"></div>
+      </div>
+      <div class="actions-grid">
+        <button class="btn-secondary" data-goto="FORM-TEST-OK">Test Connection</button>
+        <button class="btn-secondary" data-goto="TOFU-FIRST-USE">Preview Staged TOFU</button>
+      </div>
     </div>
   </div>
 </template>
@@ -659,6 +687,41 @@
       <div class="field">
         <label>Tailscale Host (MagicDNS or 100.x.y.z)</label>
         <input value="mac-studio.tail91a.ts.net">
+      </div>
+      <div class="row">
+        <div class="field" style="flex:2">
+          <label>SSH Username</label>
+          <input value="alexis">
+        </div>
+        <div class="field" style="flex:1">
+          <label>Port (locked)</label>
+          <input value="22" readonly>
+        </div>
+      </div>
+      <div class="field">
+        <label>Authentication Mode</label>
+        <div class="readonly-badge">
+          <span>Tailscale SSH (Keyless)</span>
+          <span class="pill neutral">V1</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Herdr Session Name (optional)</label>
+        <input placeholder="default (~/.config/herdr/herdr.sock)">
+      </div>
+      <details class="advanced">
+        <summary>Advanced (Custom Socket Path)</summary>
+        <div class="field">
+          <label>Custom Socket Path (optional override)</label>
+          <input placeholder="/run/user/1000/herdr.sock">
+        </div>
+      </details>
+      <div class="switch-row">
+        <div class="col">
+          <span style="font-weight:600">Auto-connect on launch</span>
+          <span class="muted">Connect automatically when app opens or resumes</span>
+        </div>
+        <div class="switch-pill"></div>
       </div>
       <button class="btn-primary" data-goto="FORM-TEST-OK">Retry Test</button>
     </div>
@@ -724,7 +787,7 @@
           <span class="pill ok">Trusted</span>
         </div>
         <div class="mono muted">ssh-ed25519 • SHA256:k8vQ9rT2pL7nX4vB9mQ1zR6cW5yH8dJ0fA3mPx</div>
-        <button class="btn-secondary btn-sm" data-goto="FORM-EDIT">Forget Host Key</button>
+        <button class="btn-secondary btn-sm" data-goto="FORGET-KEY-CONFIRM">Forget Host Key</button>
       </div>
       <button class="btn-secondary" data-goto="FORM-TEST-OK">Test Connection</button>
       <button class="btn-danger-outline" data-goto="DELETE-CONFIRM">Delete Machine</button>
@@ -813,6 +876,30 @@
         <div class="muted">Also affects saved profile: <span class="mono">Build Rig (session: default)</span></div>
         <button class="btn-primary" data-goto="DIAG-ERROR">Cancel (Keep Existing Pin)</button>
         <button class="btn-danger-outline" data-goto="DIAG-CONNECTED">Replace &amp; Trust New Key</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FORGET-KEY-CONFIRM" data-screen="Security & Auth" data-summary="Confirm forgetting shared pin" data-label="TOFU — forget host key confirmation" data-route="/machines/forget-key" data-rules="5. Forgetting Pins, 7.4 Diagnostics" data-kind="edge">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left"><h1>Diagnostics</h1></div>
+    </div>
+    <div class="content">
+      <div class="card"><div class="title">MacBook Pro M3</div><span class="pill ok"><span class="dot"></span>Connected</span></div>
+    </div>
+    <div class="scrim">
+      <div class="modal">
+        <div class="title">Forget Host Key for "mbp-m3.tail91a.ts.net:22"?</div>
+        <p class="muted" style="margin:0">
+          This removes the pinned SHA-256 host key and immediately disconnects all active sessions on this host until you manually reconnect and re-verify TOFU.
+        </p>
+        <div class="muted">Affected saved profiles: <span class="mono">MacBook Pro M3 (default)</span>, <span class="mono">MacBook Pro M3 (ci)</span></div>
+        <div class="actions-grid">
+          <button class="btn-secondary" data-goto="DIAG-CONNECTED">Cancel</button>
+          <button class="btn-danger" data-goto="DIAG-DISCONNECTED">Forget &amp; Disconnect</button>
+        </div>
       </div>
     </div>
   </div>
@@ -913,14 +1000,44 @@
       <div class="card">
         <div class="row"><span class="title">Host Key Pin (TOFU)</span><span class="pill ok">Verified</span></div>
         <div class="mono muted">ssh-ed25519 • SHA256:k8vQ9rT2pL7nX4vB9mQ1zR6cW5yH8dJ0fA3mPx</div>
-        <button class="btn-secondary btn-sm" data-goto="DIAG-CONNECTED">Forget Host Key (Confirm)</button>
+        <button class="btn-secondary btn-sm" data-goto="FORGET-KEY-CONFIRM">Forget Host Key</button>
       </div>
 
       <div class="actions-grid">
         <button class="btn-primary" data-goto="DIAG-CONNECTED">Ping Now</button>
         <button class="btn-secondary" data-goto="FORM-EDIT">Edit Profile</button>
       </div>
-      <button class="btn-danger-outline" data-goto="DIAG-CONNECTED">Disconnect</button>
+      <button class="btn-danger-outline" data-goto="DIAG-DISCONNECTED">Disconnect</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="DIAG-DISCONNECTED" data-screen="Diagnostics" data-summary="Disconnected reactive view" data-label="Diagnostics — disconnected host (in-place)" data-route="/machines/:id/diagnostics" data-rules="5. Forgetting Pins, 7.4 Reactive Diagnostics" data-kind="edge">
+  <div class="phone">
+    <div class="appbar">
+      <div class="appbar-left">
+        <button class="icon-btn" data-goto="MACHINES-LIST">‹</button>
+        <div>
+          <h1>MacBook Pro M3</h1>
+          <div class="appbar-sub">Diagnostics</div>
+        </div>
+      </div>
+      <span class="pill neutral"><span class="dot"></span>Disconnected</span>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="title">Target Summary</div>
+        <div class="kv">
+          <span class="k">Target</span><span class="v mono">alexis@mbp-m3.tail91a.ts.net:22</span>
+          <span class="k">Auth Mode</span><span class="v">Tailscale SSH (none)</span>
+          <span class="k">Intent</span><span class="v">userDisconnected (manual connect required)</span>
+          <span class="k">Host Key Pin</span><span class="v">Not pinned (will prompt TOFU on connect)</span>
+        </div>
+      </div>
+      <div class="actions-grid">
+        <button class="btn-primary" data-goto="TOFU-FIRST-USE">Connect</button>
+        <button class="btn-secondary" data-goto="FORM-EDIT">Edit Profile</button>
+      </div>
     </div>
   </div>
 </template>
@@ -968,7 +1085,7 @@
       </div>
       <div class="actions-grid">
         <button class="btn-primary" data-goto="DIAG-CONNECTED">Retry Connection</button>
-        <button class="btn-secondary" data-goto="DIAG-ERROR">Forget Host Key</button>
+        <button class="btn-secondary" data-goto="FORGET-KEY-CONFIRM">Forget Host Key</button>
       </div>
     </div>
   </div>
