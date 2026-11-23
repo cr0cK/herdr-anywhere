@@ -1,6 +1,6 @@
 ---
 code: SSH
-status: draft
+status: active
 version: v0.1
 created: 2026-11-22
 tracking: "#3"
