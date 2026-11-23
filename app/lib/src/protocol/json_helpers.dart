@@ -4,6 +4,7 @@ library;
 final RegExp _tokenKeyRegex = RegExp(r'^[A-Za-z0-9_-]{1,32}$');
 const int _maxTokenEntries = 32;
 const int _maxUint16 = 65535;
+const int _maxUint32 = 4294967295;
 
 Map<String, dynamic> requireMap(
   Map<String, dynamic> json,
@@ -137,6 +138,23 @@ int requireUint16(
   }
   throw FormatException(
     'Expected uint16 (0..$_maxUint16) for "$key" in $context.',
+  );
+}
+
+int? optionalUint32(
+  Map<String, dynamic> json,
+  String key, {
+  String context = 'object',
+}) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return null;
+  }
+  final value = json[key];
+  if (value is int && value >= 0 && value <= _maxUint32) {
+    return value;
+  }
+  throw FormatException(
+    'Expected uint32 (0..$_maxUint32) for "$key" in $context.',
   );
 }
 

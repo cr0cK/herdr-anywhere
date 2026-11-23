@@ -173,6 +173,12 @@ void main() {
         username: 'dev',
         createdAt: DateTime.utc(2026, 11, 22),
       );
+      final loadedUpper = MachineProfile.fromJson(upperIdProfile.toJson());
+      expect(loadedUpper.id, '550E8400-E29B-41D4-A716-446655440000');
+      expect(
+        loadedUpper.validated().id,
+        '550E8400-E29B-41D4-A716-446655440000',
+      );
       expect(
         upperIdProfile.copyWith(name: 'Renamed').id,
         '550E8400-E29B-41D4-A716-446655440000',
@@ -340,6 +346,17 @@ void main() {
           ),
           throwsA(isA<ModelValidationException>()),
           reason: 'Fingerprint "$badFp" should be rejected',
+        );
+        expect(
+          () => KnownHostPin(
+            hostPortKey: 'host.ts.net:22',
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: badFp,
+            version: 1,
+            trustedAt: DateTime.utc(2026),
+          ),
+          throwsA(isA<ModelValidationException>()),
+          reason: 'Public KnownHostPin constructor should reject "$badFp"',
         );
       }
       expect(

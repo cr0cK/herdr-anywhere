@@ -251,6 +251,28 @@ void main() {
       expect(minimalAgent.launchPending, isNull);
       expect(minimalAgent.screenDetectionSkipped, isNull);
       expect(minimalAgent.toJson().containsKey('interactive_ready'), isFalse);
+
+      // Explicit null on optional non-nullable AgentInfo booleans is rejected.
+      for (final key in [
+        'interactive_ready',
+        'launch_pending',
+        'screen_detection_skipped',
+      ]) {
+        expect(
+          () => AgentInfo.fromJson({
+            'terminal_id': 'term-2',
+            'agent_status': 'idle',
+            'workspace_id': 'ws-1',
+            'tab_id': 'tab-1',
+            'pane_id': 'pane-2',
+            'focused': false,
+            'revision': 1,
+            key: null,
+          }),
+          throwsFormatException,
+          reason: '$key: null should be rejected',
+        );
+      }
     });
 
     test('parses PaneReadResult across ReadSource and ReadFormat', () {

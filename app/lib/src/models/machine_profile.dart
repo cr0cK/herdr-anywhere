@@ -28,22 +28,19 @@ final class MachineProfile {
     bool autoConnect = true,
     required DateTime createdAt,
     DateTime? lastConnectedAt,
-  }) {
-    return MachineProfile._validated(
-      id: id,
-      name: name,
-      host: host,
-      port: port,
-      username: username,
-      authMode: authMode,
-      sessionName: sessionName,
-      customSocketPath: customSocketPath,
-      autoConnect: autoConnect,
-      createdAt: createdAt,
-      lastConnectedAt: lastConnectedAt,
-      preserveIdCase: true,
-    );
-  }
+  }) => MachineProfile.validated(
+    id: id,
+    name: name,
+    host: host,
+    port: port,
+    username: username,
+    authMode: authMode,
+    sessionName: sessionName,
+    customSocketPath: customSocketPath,
+    autoConnect: autoConnect,
+    createdAt: createdAt,
+    lastConnectedAt: lastConnectedAt,
+  );
 
   const MachineProfile._({
     required this.id,
@@ -70,8 +67,8 @@ final class MachineProfile {
         '${b.substring(12, 16)}-${b.substring(16, 20)}-${b.substring(20, 32)}';
   }
 
-  /// Creates and validates a [MachineProfile], normalizing `id`, `name`, `host`,
-  /// and `username` and converting empty optional strings to `null`.
+  /// Creates and validates a [MachineProfile], normalizing `name`, `host`, and
+  /// `username` while preserving `id` as an immutable primary key.
   factory MachineProfile.validated({
     String? id,
     required String name,
@@ -84,37 +81,8 @@ final class MachineProfile {
     bool autoConnect = true,
     DateTime? createdAt,
     DateTime? lastConnectedAt,
-  }) => MachineProfile._validated(
-    id: id,
-    name: name,
-    host: host,
-    port: port,
-    username: username,
-    authMode: authMode,
-    sessionName: sessionName,
-    customSocketPath: customSocketPath,
-    autoConnect: autoConnect,
-    createdAt: createdAt,
-    lastConnectedAt: lastConnectedAt,
-    preserveIdCase: false,
-  );
-
-  factory MachineProfile._validated({
-    String? id,
-    required String name,
-    required String host,
-    int port = 22,
-    required String username,
-    AuthMode authMode = AuthMode.tailscaleSsh,
-    String? sessionName,
-    String? customSocketPath,
-    bool autoConnect = true,
-    DateTime? createdAt,
-    DateTime? lastConnectedAt,
-    required bool preserveIdCase,
   }) {
-    final trimmedId = (id ?? generateUuidV4()).trim();
-    final resolvedId = preserveIdCase ? trimmedId : trimmedId.toLowerCase();
+    final resolvedId = (id ?? generateUuidV4()).trim();
     if (!_uuidV4Regex.hasMatch(resolvedId)) {
       throw const ModelValidationException(
         'id',
@@ -245,7 +213,7 @@ final class MachineProfile {
     DateTime? createdAt,
     DateTime? Function()? lastConnectedAt,
   }) {
-    return MachineProfile._validated(
+    return MachineProfile.validated(
       id: id,
       name: name ?? this.name,
       host: host ?? this.host,
@@ -261,7 +229,6 @@ final class MachineProfile {
       lastConnectedAt: lastConnectedAt != null
           ? lastConnectedAt()
           : this.lastConnectedAt,
-      preserveIdCase: true,
     );
   }
 

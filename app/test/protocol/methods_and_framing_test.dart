@@ -202,17 +202,17 @@ void main() {
         ),
       );
 
+      final controller = StreamController<List<int>>();
       final errors = <Object>[];
       final doneCompleter = Completer<void>();
-      Stream<List<int>>.fromIterable([
-        [0xFF, 0xFE, 0x0A],
-        utf8.encode('{"id":"req-1"}\n'),
-      ]).transform(const NdjsonLineSplitter()).listen(
+      controller.stream.transform(const NdjsonLineSplitter()).listen(
         (_) => fail('Should not emit data after malformed UTF-8'),
         onError: errors.add,
         onDone: doneCompleter.complete,
         cancelOnError: false,
       );
+      controller.add([0xFF, 0xFE, 0x0A]);
+      // Output stream must close immediately while input controller stays open.
       await doneCompleter.future;
       expect(doneCompleter.isCompleted, isTrue);
       expect(errors.length, 1);
@@ -222,6 +222,26 @@ void main() {
           (e) => e.kind,
           'kind',
           HerdrTransportErrorKind.invalidFrame,
+        ),
+      );
+      await controller.close();
+    });
+
+    test('rejects \\r\\r\\n frame through splitter + decoder pipeline', () async {
+      final lines = await Stream<List<int>>.fromIterable([
+        utf8.encode('{"id":"req-1","result":{"type":"ok"}}\r\r\n'),
+      ]).transform(const NdjsonLineSplitter()).toList();
+      expect(
+        () => HerdrProtocolCodec.decodeResponseLine(
+          lines.single,
+          expectedId: 'req-1',
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidFrame,
+          ),
         ),
       );
     });
@@ -313,6 +333,27 @@ void main() {
         () => (r1.result['plugins'] as List).add('x'),
         throwsUnsupportedError,
       );
+      expect(
+        () => ((r1.result['plugins'] as List).single as Map)['id'] = 'p2',
+        throwsUnsupportedError,
+      );
+
+      // Deeply nested JSON does not overflow the stack during freeze/equality.
+      Map<String, dynamic> deep = {'type': 'ok'};
+      for (var i = 0; i < 4000; i++) {
+        deep = {'type': 'ok', 'nested': deep};
+      }
+      final deepLine = jsonEncode({'id': 'req-1', 'result': deep});
+      final d1 = HerdrProtocolCodec.decodeResponseLine(
+        deepLine,
+        expectedId: 'req-1',
+      ) as HerdrSuccessResponse;
+      final d2 = HerdrProtocolCodec.decodeResponseLine(
+        deepLine,
+        expectedId: 'req-1',
+      ) as HerdrSuccessResponse;
+      expect(d1, d2);
+      expect(d1.hashCode, d2.hashCode);
       expect(
         () => HerdrProtocolCodec.decodeResponseLine(
           '{"id":"req-99","result":{"type":"ok"}}',
@@ -420,22 +461,48 @@ void main() {
     test('validates targeted pane selectors and rejects invalid selectors before send', () {
       final validReq = HerdrRequest.subscribe(
         id: 'req-3',
-        subscriptions: const [
+        subscriptions: [
           PaneOutputMatchedSubscription(
             paneId: 'pane-1',
             source: ReadSource.recentUnwrapped,
-            match: SubstringOutputMatch('READY'),
+            match: const SubstringOutputMatch('READY'),
             lines: 50,
             stripAnsi: true,
           ),
-          PaneAgentStatusChangedSubscription(
+          const PaneAgentStatusChangedSubscription(
             paneId: 'pane-1',
             agentStatus: AgentStatus.blocked,
           ),
-          PaneScrollChangedSubscription(paneId: 'pane-1'),
+          const PaneScrollChangedSubscription(paneId: 'pane-1'),
         ],
       );
       expect(HerdrProtocolCodec.encodeRequestLine(validReq), contains('pane.output_matched'));
+
+      final outOfRangeLinesReq = HerdrRequest(
+        id: 'req-3b',
+        method: 'events.subscribe',
+        params: {
+          'subscriptions': [
+            {
+              'type': 'pane.output_matched',
+              'pane_id': 'pane-1',
+              'source': 'visible',
+              'match': {'type': 'substring', 'value': 'DONE'},
+              'lines': 4294967296,
+            },
+          ],
+        },
+      );
+      expect(
+        () => HerdrProtocolCodec.encodeRequestBytes(outOfRangeLinesReq),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.invalidConfig,
+          ),
+        ),
+      );
 
       final invalidReq = HerdrRequest(
         id: 'req-4',

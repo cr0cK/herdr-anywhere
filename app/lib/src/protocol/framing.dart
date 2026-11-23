@@ -123,60 +123,125 @@ final class HerdrErrorResponse extends HerdrResponse {
 }
 
 bool _deepValueEquals(Object? a, Object? b) {
-  if (identical(a, b)) return true;
-  if (a is Map<String, dynamic> && b is Map<String, dynamic>) {
-    return _deepMapEquals(a, b);
-  }
-  if (a is List && b is List) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (!_deepValueEquals(a[i], b[i])) return false;
+  final stack = <(Object?, Object?)>[(a, b)];
+  while (stack.isNotEmpty) {
+    final (va, vb) = stack.removeLast();
+    if (identical(va, vb)) continue;
+    if (va is Map && vb is Map) {
+      if (va.length != vb.length) return false;
+      for (final entry in va.entries) {
+        if (!vb.containsKey(entry.key)) return false;
+        stack.add((entry.value, vb[entry.key]));
+      }
+    } else if (va is List && vb is List) {
+      if (va.length != vb.length) return false;
+      for (var i = 0; i < va.length; i++) {
+        stack.add((va[i], vb[i]));
+      }
+    } else if (va != vb) {
+      return false;
     }
-    return true;
-  }
-  return a == b;
-}
-
-bool _deepMapEquals(Map<String, dynamic> a, Map<String, dynamic> b) {
-  if (a.length != b.length) return false;
-  for (final entry in a.entries) {
-    if (!b.containsKey(entry.key)) return false;
-    if (!_deepValueEquals(entry.value, b[entry.key])) return false;
   }
   return true;
 }
 
-int _deepHash(Object? value) {
-  if (value is Map) {
-    var hash = 0;
-    for (final entry in value.entries) {
-      hash ^= Object.hash(entry.key, _deepHash(entry.value));
+bool _deepMapEquals(Map<String, dynamic> a, Map<String, dynamic> b) =>
+    _deepValueEquals(a, b);
+
+int _deepHash(Object? root) {
+  // Iterative depth-first hash combining scalars and container lengths so
+  // arbitrarily deep JSON never overflows the Dart call stack.
+  var acc = 0;
+  final stack = <Object?>[root];
+  while (stack.isNotEmpty) {
+    final current = stack.removeLast();
+    if (current is Map) {
+      acc = Object.hash(acc, current.length);
+      for (final entry in current.entries) {
+        acc = Object.hash(acc, entry.key);
+        stack.add(entry.value);
+      }
+    } else if (current is List) {
+      acc = Object.hash(acc, current.length);
+      for (var i = current.length - 1; i >= 0; i--) {
+        stack.add(current[i]);
+      }
+    } else {
+      acc = Object.hash(acc, current);
     }
-    return hash;
   }
-  if (value is List) {
-    return Object.hashAll(value.map(_deepHash));
-  }
-  return value.hashCode;
+  return acc;
 }
 
-Map<String, dynamic> _freezeJsonMap(Map<String, dynamic> map) {
-  return Map<String, dynamic>.unmodifiable({
-    for (final entry in map.entries) entry.key: _freezeJsonValue(entry.value),
-  });
-}
+Map<String, dynamic> _freezeJsonMap(Map<String, dynamic> root) {
+  final rootCopy = <String, dynamic>{};
+  final containers = <Object>[rootCopy];
+  final stack = <(Object, Object)>[(root, rootCopy)];
 
-Object? _freezeJsonValue(Object? value) {
-  if (value is Map<String, dynamic>) {
-    return _freezeJsonMap(value);
+  while (stack.isNotEmpty) {
+    final (src, dst) = stack.removeLast();
+    if (src is Map && dst is Map<String, dynamic>) {
+      for (final entry in src.entries) {
+        final key = entry.key as String;
+        final v = entry.value;
+        if (v is Map) {
+          final child = <String, dynamic>{};
+          dst[key] = child;
+          containers.add(child);
+          stack.add((v, child));
+        } else if (v is List) {
+          final child = List<Object?>.filled(v.length, null);
+          dst[key] = child;
+          containers.add(child);
+          stack.add((v, child));
+        } else {
+          dst[key] = v;
+        }
+      }
+    } else if (src is List && dst is List<Object?>) {
+      for (var i = 0; i < src.length; i++) {
+        final v = src[i];
+        if (v is Map) {
+          final child = <String, dynamic>{};
+          dst[i] = child;
+          containers.add(child);
+          stack.add((v, child));
+        } else if (v is List) {
+          final child = List<Object?>.filled(v.length, null);
+          dst[i] = child;
+          containers.add(child);
+          stack.add((v, child));
+        } else {
+          dst[i] = v;
+        }
+      }
+    }
   }
-  if (value is Map) {
-    return _freezeJsonMap(value.cast<String, dynamic>());
+
+  for (var i = containers.length - 1; i >= 0; i--) {
+    final container = containers[i];
+    if (container is Map<String, dynamic>) {
+      for (final key in container.keys.toList()) {
+        final v = container[key];
+        if (v is Map<String, dynamic>) {
+          container[key] = Map<String, dynamic>.unmodifiable(v);
+        } else if (v is List<Object?>) {
+          container[key] = List<Object?>.unmodifiable(v);
+        }
+      }
+    } else if (container is List<Object?>) {
+      for (var j = 0; j < container.length; j++) {
+        final v = container[j];
+        if (v is Map<String, dynamic>) {
+          container[j] = Map<String, dynamic>.unmodifiable(v);
+        } else if (v is List<Object?>) {
+          container[j] = List<Object?>.unmodifiable(v);
+        }
+      }
+    }
   }
-  if (value is List) {
-    return List<Object?>.unmodifiable(value.map(_freezeJsonValue));
-  }
-  return value;
+
+  return Map<String, dynamic>.unmodifiable(rootCopy);
 }
 
 /// Incremental UTF-8 NDJSON line splitter enforcing [maxInboundLineBytes] before
@@ -458,7 +523,7 @@ String _stripTrailingLineEnding(String line, {bool isOutcomeUnknown = false}) {
   var stripped = line;
   if (stripped.endsWith('\r\n')) {
     stripped = stripped.substring(0, stripped.length - 2);
-  } else if (stripped.endsWith('\n') || stripped.endsWith('\r')) {
+  } else if (stripped.endsWith('\n')) {
     stripped = stripped.substring(0, stripped.length - 1);
   }
   if (stripped.contains('\n') || stripped.contains('\r')) {

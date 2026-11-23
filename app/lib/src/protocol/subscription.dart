@@ -147,7 +147,7 @@ sealed class HerdrSubscription {
               context: 'PaneOutputMatchedSubscription',
             ),
           ),
-          lines: optionalUint(
+          lines: optionalUint32(
             json,
             'lines',
             context: 'PaneOutputMatchedSubscription',
@@ -251,13 +251,20 @@ final class GlobalSubscription extends HerdrSubscription {
 }
 
 final class PaneOutputMatchedSubscription extends HerdrSubscription {
-  const PaneOutputMatchedSubscription({
+  PaneOutputMatchedSubscription({
     required this.paneId,
     required this.source,
     required this.match,
     this.lines,
     this.stripAnsi = true,
-  });
+  }) {
+    if (paneId.isEmpty) {
+      throw const FormatException('pane_id must be non-empty.');
+    }
+    if (lines != null && (lines! < 0 || lines! > 4294967295)) {
+      throw const FormatException('lines must be uint32 (0..4294967295).');
+    }
+  }
 
   final String paneId;
   final ReadSource source;
