@@ -464,7 +464,29 @@ void main() {
       );
       expect(pin.matches('ssh-rsa', pin.fingerprintSha256), isFalse);
       expect(pin.matches('ssh-ed25519 ', pin.fingerprintSha256), isFalse);
+      expect(pin.matches('ssh-ed25519', ' ${pin.fingerprintSha256}'), isFalse);
       expect(KnownHostPin.fromJson(pin.toJson()), pin);
+
+      expect(
+        () => KnownHostPin(
+          hostPortKey: 'host.ts.net:22',
+          keyType: 'ssh-ed25519 ',
+          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          version: 1,
+          trustedAt: DateTime.utc(2026),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
+      expect(
+        () => KnownHostPin(
+          hostPortKey: 'host.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: ' SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          version: 1,
+          trustedAt: DateTime.utc(2026),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
 
       // Padded, short, non-canonical trailing bits, or unbracketed IPv6 rejected.
       for (final badFp in [

@@ -356,14 +356,13 @@ String? validateCustomSocketPath(String? rawPath) {
 }
 
 String validateFingerprintSha256(String rawFingerprint) {
-  final trimmed = rawFingerprint.trim();
-  if (!_sha256FingerprintRegex.hasMatch(trimmed)) {
+  if (!_sha256FingerprintRegex.hasMatch(rawFingerprint)) {
     throw const ModelValidationException(
       'fingerprintSha256',
       'Fingerprint must be canonical OpenSSH SHA256:<base64> (32-byte digest, no padding).',
     );
   }
-  final payload = trimmed.substring('SHA256:'.length);
+  final payload = rawFingerprint.substring('SHA256:'.length);
   try {
     final decoded = base64.decode('$payload=');
     if (decoded.length != 32 ||
@@ -376,7 +375,7 @@ String validateFingerprintSha256(String rawFingerprint) {
       'Fingerprint must be canonical OpenSSH SHA256:<base64> (32-byte digest, no padding).',
     );
   }
-  return trimmed;
+  return rawFingerprint;
 }
 
 /// Converts [dt] to UTC and enforces 4-digit ISO-8601 UTC year (`0..9999`).

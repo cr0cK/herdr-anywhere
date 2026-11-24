@@ -286,30 +286,63 @@ final class NdjsonLineSplitter extends StreamTransformerBase<List<int>, String> 
 
   @override
   Stream<String> bind(Stream<List<int>> stream) {
-    return Stream<String>.eventTransformed(
-      stream,
-      (sink) => _NdjsonLineSink(
-        sink,
-        maxLineBytes,
-        isOutcomeUnknown,
-        null,
-      ),
+    late StreamController<String> controller;
+    StreamSubscription<List<int>>? subscription;
+    late _NdjsonLineSink lineSink;
+    controller = StreamController<String>(
+      sync: true,
+      onListen: () {
+        lineSink = _NdjsonLineSink(
+          controller,
+          maxLineBytes,
+          isOutcomeUnknown,
+          null,
+          () => _ignoreCancelError(subscription?.cancel()),
+        );
+        try {
+          subscription = stream.listen(
+            lineSink.add,
+            onError: lineSink.addError,
+            onDone: lineSink.close,
+            cancelOnError: false,
+          );
+          if (lineSink._failed) {
+            _ignoreCancelError(subscription?.cancel());
+          }
+        } catch (e, st) {
+          lineSink._failed = true;
+          controller.addError(e, st);
+          controller.close();
+        }
+      },
+      onPause: () => subscription?.pause(),
+      onResume: () => subscription?.resume(),
+      onCancel: () {
+        lineSink._failed = true;
+        return _ignoreCancelError(subscription?.cancel());
+      },
     );
+    return controller.stream;
   }
 }
+
+Future<void>? _ignoreCancelError(Future<void>? future) =>
+    future?.catchError((Object _) {});
 
 final class _NdjsonLineSink implements EventSink<List<int>> {
   _NdjsonLineSink(
     this._output,
     this._maxLineBytes,
     this._isOutcomeUnknown,
-    this._isInvalidFrameRetryable,
-  );
+    this._isInvalidFrameRetryable, [
+    this._onCancelUpstream,
+  ]);
 
   final EventSink<String> _output;
   final int _maxLineBytes;
   final bool _isOutcomeUnknown;
   final bool Function()? _isInvalidFrameRetryable;
+  final void Function()? _onCancelUpstream;
   final BytesBuilder _buffer = BytesBuilder();
   bool _failed = false;
 
@@ -421,6 +454,7 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
 
   void _fail(HerdrTransportError error) {
     _failed = true;
+    _onCancelUpstream?.call();
     _output.addError(error);
     _output.close();
   }
@@ -691,7 +725,7 @@ final class EventStreamDecoder {
         byteSink = _EventStreamByteSink(
           this,
           controller,
-          () => subscription?.cancel(),
+          () => _ignoreCancelError(subscription?.cancel()),
         );
         try {
           subscription = byteStream.listen(
@@ -701,7 +735,7 @@ final class EventStreamDecoder {
             cancelOnError: false,
           );
           if (byteSink._closed) {
-            unawaited(subscription?.cancel());
+            _ignoreCancelError(subscription?.cancel());
           }
         } catch (e, st) {
           byteSink._closed = true;
@@ -713,7 +747,7 @@ final class EventStreamDecoder {
       onResume: () => subscription?.resume(),
       onCancel: () {
         byteSink._closed = true;
-        return subscription?.cancel();
+        return _ignoreCancelError(subscription?.cancel());
       },
     );
     return controller.stream;
@@ -732,7 +766,7 @@ final class EventStreamDecoder {
   /// - [HerdrTransportError] (`frameTooLarge` or `invalidFrame`) on oversized,
   ///   mismatched, or malformed frames.
   EventStreamFrame? decodeLine(String line) {
-    final isRetryableGlobalStreamError = _acknowledged && !isTargetedPaneStream;
+    final isRetryableGlobalInvalid = !isTargetedPaneStream;
     final withoutDelimiter = _trimTrailingDelimiter(line);
     if (utf8.encode(withoutDelimiter).length > maxLineBytes) {
       throw HerdrTransportError(
@@ -743,15 +777,16 @@ final class EventStreamDecoder {
     }
     final normalized = _rejectEmbeddedLineBreaks(
       withoutDelimiter,
-      isRetryable: isRetryableGlobalStreamError,
+      isRetryable: isRetryableGlobalInvalid,
     );
 
     final map = _decodeJsonObject(
       normalized,
-      isRetryable: isRetryableGlobalStreamError,
+      isRetryable: isRetryableGlobalInvalid,
     );
 
     if (!_acknowledged) {
+    try {
       final response = HerdrProtocolCodec.parseResponseMap(
         map,
         expectedId: expectedRequestId,
@@ -766,12 +801,25 @@ final class EventStreamDecoder {
               kind: HerdrTransportErrorKind.invalidFrame,
               message:
                   'Expected "subscription_started" ack, got "${type ?? 'null'}".',
-              isRetryable: false,
+              isRetryable: !isTargetedPaneStream,
             );
           }
           _acknowledged = true;
           return const EventStreamStartedFrame();
       }
+    } on HerdrTransportError catch (e) {
+      if (e.kind == HerdrTransportErrorKind.invalidFrame &&
+          !isTargetedPaneStream) {
+        throw HerdrTransportError(
+          kind: e.kind,
+          message: e.message,
+          isRetryable: true,
+          isOutcomeUnknown: e.isOutcomeUnknown,
+          diagnostics: e.diagnostics,
+        );
+      }
+      rethrow;
+    }
     }
 
     try {
@@ -810,7 +858,7 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
       ),
       _decoder.maxLineBytes,
       false,
-      () => _decoder.isAcknowledged && !_decoder.isTargetedPaneStream,
+      () => !_decoder.isTargetedPaneStream,
     );
   }
 

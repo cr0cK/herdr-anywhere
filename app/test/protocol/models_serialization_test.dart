@@ -747,6 +747,181 @@ void main() {
         'pane.scroll_changed',
       };
       expect(modelSubTypes, schemaSubTypes);
+
+      // Validate serialized model outputs against JSON Schema required fields,
+      // property types, enums, and const discriminators in herdr-protocol-22.json.
+      final validator = _MiniJsonSchemaValidator(schemaDoc);
+      final ping = PingResult.fromJson({
+        'type': 'pong',
+        'version': '0.9.0',
+        'protocol': 22,
+        'capabilities': {'live_handoff': true},
+      });
+      validator.assertValid(
+        ping.toJson(),
+        {'\$ref': '#/schemas/success_response/\$defs/ResponseResult'},
+      );
+      validator.assertValid(
+        {'type': 'session_snapshot', 'snapshot': SessionSnapshot.fromJson({
+          'version': '0.9.0',
+          'protocol': 22,
+          'workspaces': [sampleWorkspaceJson],
+          'tabs': [sampleTabJson],
+          'panes': [samplePaneJson],
+          'layouts': [sampleLayoutJson],
+          'agents': [sampleAgentJson],
+        }).toJson()},
+        {'\$ref': '#/schemas/success_response/\$defs/ResponseResult'},
+      );
+      validator.assertValid(
+        {'type': 'pane_read', 'read': PaneReadResult.fromResponseResult({
+          'type': 'pane_read',
+          'read': {
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+            'tab_id': 'tab-1',
+            'source': 'visible',
+            'format': 'ansi',
+            'text': 'hi',
+            'revision': 1,
+            'truncated': false,
+          },
+        }).toJson()},
+        {'\$ref': '#/schemas/success_response/\$defs/ResponseResult'},
+      );
+      validator.assertValid(
+        InstalledPluginInfo.fromJson({
+          'plugin_id': 'herdr-greenlight',
+          'name': 'Greenlight',
+          'version': '0.4.0',
+          'manifest_path': '/p/plugin.toml',
+          'plugin_root': '/p',
+          'enabled': true,
+        }).toJson(),
+        {'\$ref': '#/schemas/success_response/\$defs/InstalledPluginInfo'},
+      );
+      validator.assertValid(
+        PluginActionInfo.fromJson({
+          'plugin_id': 'herdr-greenlight',
+          'action_id': 'refresh',
+          'title': 'Refresh',
+          'command': ['greenlight', 'refresh'],
+        }).toJson(),
+        {'\$ref': '#/schemas/success_response/\$defs/PluginActionInfo'},
+      );
+      validator.assertValid(
+        EventEnvelope.fromJson({
+          'event': 'workspace_created',
+          'data': {'type': 'workspace_created', 'workspace': sampleWorkspaceJson},
+        }).toJson(),
+        schemas['event'] as Map<String, dynamic>,
+      );
+      validator.assertValid(
+        SubscriptionEventEnvelope.fromJson({
+          'event': 'pane.scroll_changed',
+          'data': {
+            'pane_id': 'pane-1',
+            'workspace_id': 'ws-1',
+            'scroll': {
+              'offset_from_bottom': 0,
+              'max_offset_from_bottom': 10,
+              'viewport_rows': 24,
+            },
+          },
+        }).toJson(),
+        schemas['subscription_event'] as Map<String, dynamic>,
+      );
     });
   });
+}
+
+final class _MiniJsonSchemaValidator {
+  _MiniJsonSchemaValidator(this._root);
+
+  final Map<String, dynamic> _root;
+
+  Map<String, dynamic> _resolveRef(String ref) {
+    final parts = ref.substring(2).split('/');
+    dynamic cur = _root;
+    for (final p in parts) {
+      cur = (cur as Map<String, dynamic>)[p];
+    }
+    return cur as Map<String, dynamic>;
+  }
+
+  bool _matches(Object? value, Map<String, dynamic> schema) {
+    if (schema.containsKey(r'$ref')) {
+      return _matches(value, _resolveRef(schema[r'$ref'] as String));
+    }
+    if (schema.containsKey('oneOf')) {
+      final options = schema['oneOf'] as List;
+      return options.where((s) => _matches(value, s as Map<String, dynamic>)).length == 1;
+    }
+    if (schema.containsKey('anyOf')) {
+      final options = schema['anyOf'] as List;
+      return options.any((s) => _matches(value, s as Map<String, dynamic>));
+    }
+    if (schema.containsKey('const') && value != schema['const']) return false;
+    if (schema.containsKey('enum') && !(schema['enum'] as List).contains(value)) {
+      return false;
+    }
+    final type = schema['type'];
+    if (type is List) {
+      if (!type.any((t) => _matchesType(value, t as String))) return false;
+    } else if (type is String) {
+      if (!_matchesType(value, type)) return false;
+    }
+    if (value is num) {
+      final min = schema['minimum'] as num?;
+      final max = schema['maximum'] as num?;
+      if (min != null && value < min) return false;
+      if (max != null && value > max) return false;
+    }
+    if (value is Map<String, dynamic>) {
+      final req = schema['required'] as List?;
+      if (req != null) {
+        for (final r in req) {
+          if (!value.containsKey(r)) return false;
+        }
+      }
+      final props = schema['properties'] as Map<String, dynamic>?;
+      if (props != null) {
+        for (final entry in value.entries) {
+          final propSchema = props[entry.key];
+          if (propSchema is Map<String, dynamic> &&
+              !_matches(entry.value, propSchema)) {
+            return false;
+          }
+        }
+      }
+      final addProps = schema['additionalProperties'];
+      if (addProps is Map<String, dynamic>) {
+        for (final v in value.values) {
+          if (!_matches(v, addProps)) return false;
+        }
+      }
+    }
+    if (value is List && schema.containsKey('items')) {
+      final itemSchema = schema['items'] as Map<String, dynamic>;
+      for (final item in value) {
+        if (!_matches(item, itemSchema)) return false;
+      }
+    }
+    return true;
+  }
+
+  bool _matchesType(Object? value, String type) => switch (type) {
+    'null' => value == null,
+    'boolean' => value is bool,
+    'integer' => value is int,
+    'number' => value is num,
+    'string' => value is String,
+    'array' => value is List,
+    'object' => value is Map<String, dynamic>,
+    _ => true,
+  };
+
+  void assertValid(Object? value, Map<String, dynamic> schema) {
+    expect(_matches(value, schema), isTrue, reason: 'Failed schema: $schema');
+  }
 }

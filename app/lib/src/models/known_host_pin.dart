@@ -38,9 +38,11 @@ final class KnownHostPin {
     required DateTime trustedAt,
   }) {
     final canonicalKey = _canonicalizeHostPortKey(hostPortKey);
-    final trimmedKeyType = keyType.trim();
-    if (trimmedKeyType.isEmpty) {
-      throw const ModelValidationException('keyType', 'Key type is required.');
+    if (keyType.isEmpty || keyType != keyType.trim()) {
+      throw const ModelValidationException(
+        'keyType',
+        'Key type must be non-empty without leading or trailing whitespace.',
+      );
     }
     final validFingerprint = validateFingerprintSha256(fingerprintSha256);
     if (version < 1) {
@@ -51,7 +53,7 @@ final class KnownHostPin {
     }
     return KnownHostPin._(
       hostPortKey: canonicalKey,
-      keyType: trimmedKeyType,
+      keyType: keyType,
       fingerprintSha256: validFingerprint,
       version: version,
       trustedAt: validateUtcTimestamp(trustedAt, field: 'trustedAt'),
@@ -110,7 +112,7 @@ final class KnownHostPin {
   /// exactly match this pin.
   bool matches(String presentedKeyType, String presentedFingerprintSha256) =>
       keyType == presentedKeyType &&
-      fingerprintSha256 == presentedFingerprintSha256.trim();
+      fingerprintSha256 == presentedFingerprintSha256;
 
   Map<String, dynamic> toJson() => {
     'hostPortKey': hostPortKey,

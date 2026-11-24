@@ -674,11 +674,29 @@ void main() {
           '{"id":"req-9","result":{"type":"subscription_started"}}',
         ),
         throwsA(
-          isA<HerdrTransportError>().having(
-            (e) => e.kind,
-            'kind',
-            HerdrTransportErrorKind.invalidFrame,
-          ),
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isRetryable, 'isRetryable', isTrue),
+        ),
+      );
+      expect(
+        () => EventStreamDecoder(expectedRequestId: 'req-2')
+            .decodeLine('not-json'),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isRetryable, 'isRetryable', isTrue),
+        ),
+      );
+      expect(
+        () => EventStreamDecoder(
+          expectedRequestId: 'req-2',
+          isTargetedPaneStream: true,
+        ).decodeLine('not-json'),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse),
         ),
       );
 
@@ -831,7 +849,7 @@ void main() {
       expect(pauseErrors.single, isA<HerdrTransportError>());
       await pauseCtrl.close();
 
-      // Targeted pane partial EOF is non-retryable (consistent with empty EOF).
+      // Targeted pane partial EOF and empty EOF are both non-retryable.
       await expectLater(
         EventStreamDecoder(
           expectedRequestId: 'req-8',
@@ -845,6 +863,79 @@ void main() {
               .having((e) => e.isRetryable, 'isRetryable', isFalse),
         ),
       );
+      await expectLater(
+        EventStreamDecoder(
+          expectedRequestId: 'req-8',
+          isTargetedPaneStream: true,
+        ).bindByteStream(const Stream<List<int>>.empty()).toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.unexpectedEof)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse),
+        ),
+      );
+
+      // Paused downstream cancels upstream immediately on JSON decode error, and
+      // failing upstream cancel() futures never leak uncaught errors.
+      var jsonCancelCount = 0;
+      final jsonPauseCtrl = StreamController<List<int>>(
+        sync: true,
+        onCancel: () async {
+          jsonCancelCount += 1;
+          throw StateError('cleanup failed');
+        },
+      );
+      late StreamSubscription<EventStreamFrame> jsonPausedSub;
+      final jsonDone = Completer<void>();
+      final jsonErrors = <Object>[];
+      jsonPausedSub = EventStreamDecoder(expectedRequestId: 'req-2')
+          .bindByteStream(jsonPauseCtrl.stream)
+          .listen(
+            (_) => jsonPausedSub.pause(),
+            onError: jsonErrors.add,
+            onDone: jsonDone.complete,
+          );
+      jsonPauseCtrl.add(
+        utf8.encode(
+          '{"id":"req-2","result":{"type":"subscription_started"}}\n'
+          'not-json\n',
+        ),
+      );
+      expect(jsonCancelCount, 1);
+      jsonPausedSub.resume();
+      await jsonDone.future;
+      expect(jsonErrors.single, isA<HerdrTransportError>());
+      await jsonPauseCtrl.close();
+
+      // Standalone NdjsonLineSplitter cancels paused upstream immediately on oversize.
+      var splitterCancelled = false;
+      final splitterCtrl = StreamController<List<int>>(
+        sync: true,
+        onCancel: () => splitterCancelled = true,
+      );
+      late StreamSubscription<String> splitterSub;
+      final splitterDone = Completer<void>();
+      final splitterErrors = <Object>[];
+      splitterSub = splitterCtrl.stream
+          .transform(const NdjsonLineSplitter(maxLineBytes: 32))
+          .listen(
+            (_) => splitterSub.pause(),
+            onError: splitterErrors.add,
+            onDone: splitterDone.complete,
+          );
+      splitterCtrl.add(utf8.encode('{"ok":1}\n${'a' * 40}\n'));
+      expect(splitterCancelled, isTrue);
+      splitterSub.resume();
+      await splitterDone.future;
+      expect(
+        splitterErrors.single,
+        isA<HerdrTransportError>().having(
+          (e) => e.kind,
+          'kind',
+          HerdrTransportErrorKind.frameTooLarge,
+        ),
+      );
+      await splitterCtrl.close();
     });
   });
 
