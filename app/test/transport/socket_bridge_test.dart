@@ -346,6 +346,7 @@ void main() {
         // from select()) hits the exact 250ms half-close deadline with ~0 memory growth.
         final floodSock = '${tempDir.path}/flood_eof.sock';
         final halfClosed = Completer<void>();
+        final receivedAfterHalfClose = <int>[];
         final floodServer = await RawServerSocket.bind(
           InternetAddress(floodSock, type: InternetAddressType.unix),
           0,
@@ -360,7 +361,10 @@ void main() {
                 client.shutdown(SocketDirection.send);
                 halfClosed.complete();
               } else if (event == RawSocketEvent.read) {
-                client.read();
+                final chunk = client.read();
+                if (chunk != null) {
+                  receivedAfterHalfClose.addAll(chunk);
+                }
               }
             });
           });
@@ -455,16 +459,25 @@ finally:
           );
           expect(elapsedMs, greaterThanOrEqualTo(220));
           expect(elapsedMs, lessThanOrEqualTo(400));
+          expect(utf8.decode(receivedAfterHalfClose), contains('x'));
         } finally {
+          int? killExit;
           if (floodProc != null) {
             floodProc.kill(ProcessSignal.sigkill);
-            await floodProc.exitCode.timeout(
+            killExit = await floodProc.exitCode.timeout(
               const Duration(seconds: 2),
               onTimeout: () => -1,
             );
           }
           await acceptedClient?.close();
           await floodServer.close();
+          if (killExit != null) {
+            expect(
+              killExit,
+              isNot(-1),
+              reason: 'Timed out waiting for bridge child exit after SIGKILL.',
+            );
+          }
         }
       } finally {
         await tempDir.delete(recursive: true);
