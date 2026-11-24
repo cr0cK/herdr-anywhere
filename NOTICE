@@ -1,0 +1,20 @@
+herdr-anywhere
+Copyright (C) 2026 Alexis Mineaud
+
+This project is licensed under the GNU Affero General Public License v3.0
+(AGPL-3.0-only). See the LICENSE file for the full license text.
+
+`herdr-anywhere` is an independent clean-room project and is not affiliated
+with, endorsed by, or sponsored by Herdr or its authors.
+
+========================================================================
+Third-Party Notices and Attributions
+========================================================================
+
+Herdr Socket API Schema (`docs/protocol/herdr-protocol-22.json`)
+- Source: Herdr (https://herdr.dev)
+- Generated via: `herdr api schema --json` (herdr 0.9.0, protocol 22)
+- License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+This schema file is included verbatim from the upstream Herdr distribution as
+the wire-protocol reference for this clean-room client.

@@ -28,6 +28,15 @@ By submitting a pull request, patch, issue comment containing code, or other con
    - you are not knowingly introducing third-party code with incompatible licensing or clean-room violations.
 5. **No warranty.** Unless required by applicable law or agreed to in writing, you provide your Contribution on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
+## Dependency Licensing Policy
+
+Because official builds may be distributed via the Apple App Store, Google Play, or under alternative/commercial licenses, all third-party dependencies must be **permissively licensed**:
+
+- **Allowed inbound licenses:** MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC (and equivalent permissive licenses).
+- **Disallowed inbound licenses:** Copyleft dependencies (GPL, AGPL, LGPL, or other reciprocal licenses) are not allowed in `app/pubspec.yaml`, iOS native dependencies (CocoaPods / Swift Package Manager), or Android Gradle dependencies, as they can conflict with mobile app store distribution terms or dual-licensing.
+- **Vendored or locally patched dependencies:** If any permissive dependency is ever vendored or patched locally, keep its upstream `LICENSE` (and any `NOTICE`) file intact and record the attribution in the root [`NOTICE`](NOTICE) file.
+- **Before adding a package:** Verify the license of the package and its transitive dependencies.
+
 ## Development Setup & Checks
 
 Requires Flutter stable (`>= 3.47.0`, Dart `^3.14.0`) and [pre-commit](https://pre-commit.com).
