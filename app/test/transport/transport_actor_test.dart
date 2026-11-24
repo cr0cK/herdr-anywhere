@@ -3606,6 +3606,124 @@ void main() {
         expect(ctrl2.stateFor(p1.id).phase, ConnectionPhase.connected);
       },
     );
+
+    test(
+      'Round 9: opened RPC channels that hang without closing stdout on timeout still release slots',
+      () async {
+        final store = InMemoryKnownHostStore();
+        final p1 = _profile(autoConnect: false);
+        await store.trustFirstUse(
+          hostPortKey: p1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: testEd25519Key1Fingerprint,
+        );
+        var hangOpenedChannels = false;
+        final hungChannels = <FakeSshExecChannel>[];
+        final factory = FakeSshClientFactory(({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecuteAsync = (cmd) async {
+            final ch = FakeSshExecChannel(
+              command: cmd,
+              closeRemoteOnLocalClose: !hangOpenedChannels,
+            );
+            c.openedChannels.add(ch);
+            if (hangOpenedChannels) {
+              hungChannels.add(ch);
+            } else {
+              ch.onStdinLine = (line) {
+                final map = jsonDecode(line) as Map<String, dynamic>;
+                final method = map['method'] as String;
+                final id = map['id'] as String;
+                if (method == 'events.subscribe') {
+                  ch.emitStdout(
+                    '{"id":"$id","result":{"type":"subscription_started"}}\n',
+                  );
+                } else if (method == 'ping') {
+                  ch.emitStdout(
+                    '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+                  );
+                  ch.completeRemote();
+                } else if (method == 'workspace.list') {
+                  ch.emitStdout(
+                    '{"id":"$id","result":{"type":"workspaces","workspaces":[]}}\n',
+                  );
+                  ch.completeRemote();
+                }
+              };
+            }
+            return ch;
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey(
+                'ssh-ed25519',
+                testEd25519Key1Fingerprint,
+              )) {
+                c.completeAuth();
+              }
+            }),
+          );
+          return c;
+        });
+        addTearDown(() {
+          for (final ch in hungChannels) {
+            ch.completeRemote();
+          }
+        });
+        final ctrl = TransportPoolController(
+          knownHostStore: store,
+          gateway: InProcessTransportGateway(clientFactory: factory),
+        );
+        addTearDown(ctrl.dispose);
+
+        final connected = ctrl.stateChanges.firstWhere(
+          (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+        );
+        ctrl.connectMachine(p1, bufferUntilSyncComplete: false);
+        await connected;
+
+        // Open 6 channels that ignore local EOF and keep stdout open on timeout.
+        hangOpenedChannels = true;
+        for (var i = 0; i < 6; i++) {
+          await expectLater(
+            ctrl.sendRpc(
+              p1.id,
+              HerdrRequest(id: 'hung-$i', method: 'workspace.list'),
+              timeout: const Duration(milliseconds: 25),
+            ),
+            throwsA(
+              isA<HerdrTransportError>().having(
+                (e) => e.kind,
+                'kind',
+                HerdrTransportErrorKind.timeout,
+              ),
+            ),
+          );
+        }
+        expect(hungChannels.length, 6);
+        expect(ctrl.stateFor(p1.id).activeRpcCount, 0);
+
+        // Slots MUST have been released: a 7th RPC succeeds immediately.
+        hangOpenedChannels = false;
+        final ok = await ctrl.sendRpc(
+          p1.id,
+          HerdrRequest(id: 'after-hung', method: 'workspace.list'),
+          timeout: const Duration(seconds: 5),
+        );
+        expect(ok.result['type'], 'workspaces');
+        expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
+      },
+    );
   });
 }
 

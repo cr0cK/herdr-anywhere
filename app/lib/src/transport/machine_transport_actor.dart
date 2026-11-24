@@ -1948,8 +1948,10 @@ final class MachineTransportActor {
       // Keep slot reserved until client.execute returns so we never exceed
       // maxConcurrentRpcs, and fail fast on duplicate Ping Now attempts.
       _stalledPingOpenGeneration = gen;
-    } else if (!call.dispatched) {
-      // Never dispatched, no slot held.
+    } else if (call.dispatched && !stalledChannelOpen) {
+      // Channel opened and local EOF was sent, but remote stdout may stay open
+      // while herdr hangs; release the RPC slot immediately.
+      _releaseRpcSlot(call);
     }
   }
 
