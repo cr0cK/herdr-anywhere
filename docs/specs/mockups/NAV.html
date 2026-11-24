@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAV — mockup</title>
+<!--
+  Spec mockup: NAV (Live Session & Desktop-Faithful Mobile Navigation).
+  Palette & component tokens synchronized 1:1 with SSH.md §7.0 / SSH.html.
+-->
+<style id="product" media="not all">
+  :root[data-theme="dark"] {
+    --bg: #0b1118;
+    --surface: #131d29;
+    --surface-2: #1a2636;
+    --fg: #e6edf3;
+    --muted: #8b9bab;
+    --border: #263547;
+    --accent: #14b8a6;
+    --accent-fg: #042f2e;
+    --ok: #22c55e;
+    --ok-bg: #22c55e1f;
+    --warn: #f59e0b;
+    --warn-bg: #f59e0b1f;
+    --danger: #f05252;
+    --danger-fg: #140505;
+    --danger-bg: #f052521f;
+    --neutral-bg: #64748b24;
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --fg: #14202b;
+    --muted: #526273;
+    --border: #d4dde7;
+    --accent: #0f766e;
+    --accent-fg: #ffffff;
+    --ok: #15803d;
+    --ok-bg: #16a34a1a;
+    --warn: #b45309;
+    --warn-bg: #d977061a;
+    --danger: #c81e1e;
+    --danger-fg: #ffffff;
+    --danger-bg: #dc26261a;
+    --neutral-bg: #64748b1a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 20px 12px;
+  }
+  .phone {
+    width: 390px;
+    max-width: 100%;
+    height: 780px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 20px 50px #00000040;
+  }
+  .header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    min-height: 56px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .content {
+    flex: 1;
+    padding: 12px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-muted { background: var(--surface-2); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .title { font-weight: 650; font-size: 14.5px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  .pill.danger { color: var(--danger); background: var(--danger-bg); }
+  .pill.neutral { color: var(--muted); background: var(--neutral-bg); }
+  .pill.accent { color: var(--accent); border: 1px solid var(--accent); background: transparent; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .token-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .desktop-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 650;
+    background: var(--neutral-bg);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  button, .btn {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-height: 48px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--fg);
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); }
+  .btn-secondary { background: var(--surface-2); color: var(--fg); border-color: var(--border); }
+  .btn-danger { background: var(--danger); color: var(--danger-fg); }
+  .btn-sm { min-height: 48px; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .icon-btn {
+    min-height: 48px; min-width: 48px; padding: 6px;
+    background: var(--surface-2); color: var(--fg); border: 1px solid var(--border); border-radius: 10px;
+    font-size: 14px;
+  }
+  .switcher-pill {
+    min-height: 48px;
+    padding: 6px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--fg);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 650;
+    font-size: 13px;
+    min-width: 0;
+    max-width: 195px;
+  }
+  .switcher-pill span.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att-pill {
+    min-height: 48px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid transparent;
+  }
+  .att-pill.danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
+  .att-pill.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
+  .att-pill.neutral { color: var(--muted); background: var(--neutral-bg); border-color: var(--border); }
+
+  /* Horizontal workspace rail */
+  .rail-wrap {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px 10px;
+    flex-shrink: 0;
+  }
+  .rail-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .ws-card {
+    min-width: 176px;
+    max-width: 210px;
+    flex-shrink: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-align: left;
+    min-height: 48px;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  .ws-card.selected {
+    border: 2px solid var(--accent);
+    background: var(--surface);
+  }
+  .ws-chip {
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .ws-chip.selected {
+    border: 2px solid var(--accent);
+    background: var(--surface);
+  }
+  .tab-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .tab-pill {
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .tab-pill.selected {
+    border: 2px solid var(--accent);
+    background: var(--surface-2);
+  }
+  .banner {
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid;
+  }
+  .banner.ok { background: var(--ok-bg); border-color: var(--ok); }
+  .banner.warn { background: var(--warn-bg); border-color: var(--warn); }
+  .banner.danger { background: var(--danger-bg); border-color: var(--danger); }
+  .banner b { font-size: 12.5px; }
+  .mono-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+  .kv { display: grid; grid-template-columns: 96px 1fr; gap: 4px 8px; font-size: 12px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-weight: 550; word-break: break-word; }
+
+  /* Bottom sheet overlay */
+  .sheet-scrim {
+    position: absolute;
+    inset: 0;
+    background: #00000080;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .sheet {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 18px 18px 0 0;
+    padding: 10px 14px 18px;
+    max-height: 82%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 -16px 40px #00000060;
+  }
+  .sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border);
+    margin: 0 auto 2px;
+  }
+  .seg-row { display: flex; gap: 6px; overflow-x: auto; }
+  .seg-chip {
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .seg-chip.active {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .inline-drawer {
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+    box-shadow: 0 12px 24px #00000040;
+  }
+  .empty {
+    margin: auto 0;
+    text-align: center;
+    padding: 20px 14px;
+    gap: 10px;
+    align-items: center;
+  }
+</style>
+<style id="chrome">
+  * { box-sizing: border-box; }
+  :root { --c-bg:#0b1118; --c-panel:#111a24; --c-fg:#dbe4ec; --c-muted:#7d8d9c; --c-border:#223040; --c-accent:#14b8a6; }
+  html, body { height: 100%; margin: 0; }
+  body.viewer { display: flex; background: var(--c-bg); color: var(--c-fg); font: 13px/1.4 system-ui, sans-serif; }
+  aside { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--c-border); background: var(--c-panel); }
+  aside .head { padding: 14px 16px; border-bottom: 1px solid var(--c-border); }
+  aside .head h1 { font-size: 14px; margin: 0 0 4px; }
+  aside .head p { margin: 0; color: var(--c-muted); font-size: 11px; }
+  nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+  nav h2 { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); margin: 12px 16px 4px; font-weight: 600; }
+  nav .item { display: flex; align-items: center; }
+  nav .state { flex: 1; min-width: 0; text-align: left; background: none; border: 1px solid transparent; color: var(--c-fg); padding: 6px 14px; cursor: pointer; }
+  nav .state:hover { background: #ffffff0d; }
+  nav .state[aria-current="true"] { border-color: var(--c-accent); background: #14b8a614; }
+  nav .state[aria-current="true"] .id { color: var(--c-accent); }
+  nav .id { display: block; font: 11px/1.4 ui-monospace, monospace; }
+  nav .sum { display: block; color: var(--c-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav .copy { opacity: 0; background: none; border: 0; color: var(--c-muted); cursor: pointer; padding: 4px 8px; }
+  nav .item:hover .copy, nav .copy:focus-visible { opacity: 1; }
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--c-border); background: var(--c-panel); }
+  header button { background: none; color: var(--c-fg); border: 1px solid var(--c-border); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  header button:disabled { opacity: .4; cursor: default; }
+  header button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+  header .count { color: var(--c-muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+  header .title { flex: 1; min-width: 0; }
+  header .title b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .title span { display: block; color: var(--c-muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .kind { font-size: 10px; text-transform: uppercase; border: 1px solid var(--c-border); border-radius: 10px; padding: 2px 8px; color: var(--c-muted); }
+  header .kind.error { color: #f05252; border-color: #f0525266; }
+  header .kind.edge { color: #e3a008; border-color: #e3a00866; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Screen 1: Session Shell -->
+
+<template data-state id="NAV-HOME-EXPANDED" data-screen="Session Shell" data-summary="Expanded horizontal workspace rail" data-label="Session Shell — expanded horizontal rail" data-route="/session" data-rules="4.2 Session Shell, 3. Metadata & Naming, 2.5 Local Focus" data-kind="happy">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill danger" data-goto="NAV-ATTENTION-BLOCKED"><span class="dot"></span>2 blocked</button>
+        <button class="icon-btn" data-goto="NAV-HOME-COMPACT" title="Collapse workspace rail">▴</button>
+      </div>
+    </div>
+
+    <div class="rail-wrap">
+      <div class="rail-scroll">
+        <button class="ws-card selected" data-goto="NAV-HOME-EXPANDED">
+          <div class="row">
+            <span class="title">#1 api</span>
+            <span class="pill danger"><span class="dot"></span>Blocked</span>
+          </div>
+          <div class="muted">claude-1 · codex-review</div>
+          <div class="row-wrap">
+            <span class="token-pill">branch:feat/nav</span>
+            <span class="token-pill">pr:#42</span>
+            <span class="desktop-tag">Desktop</span>
+          </div>
+        </button>
+        <button class="ws-card" data-goto="NAV-HOME-COMPACT">
+          <div class="row">
+            <span class="title">#2 mobile</span>
+            <span class="pill warn"><span class="dot"></span>Working</span>
+          </div>
+          <div class="muted">claude-ui • worktree</div>
+          <div class="row-wrap">
+            <span class="token-pill">ci:running</span>
+          </div>
+        </button>
+        <button class="ws-card" data-goto="NAV-HOME-COMPACT">
+          <div class="row">
+            <span class="title">#3 infra</span>
+            <span class="pill ok"><span class="dot"></span>Done</span>
+          </div>
+          <div class="muted">1 pane • shell</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card card-muted" style="padding:10px 12px">
+        <div class="row">
+          <div class="col">
+            <div class="title">#1 api <span class="desktop-tag">Desktop focused</span></div>
+            <div class="muted">herdr-api • Linked worktree (feat-nav)</div>
+          </div>
+          <button class="btn-secondary btn-sm" data-goto="NAV-HOME-EXPANDED">Focus Desktop</button>
+        </div>
+        <div class="row-wrap">
+          <span class="token-pill">branch: feat/nav</span>
+          <span class="token-pill">pr: #42</span>
+          <span class="token-pill">ci: passing</span>
+        </div>
+      </div>
+
+      <div class="tab-strip">
+        <button class="tab-pill selected" data-goto="NAV-HOME-EXPANDED">
+          <span class="dot" style="color:var(--danger)"></span>#1 agents (2) <span class="desktop-tag">Desktop</span>
+        </button>
+        <button class="tab-pill" data-goto="NAV-HOME-COMPACT">
+          <span class="dot" style="color:var(--muted)"></span>#2 logs (1)
+        </button>
+        <button class="tab-pill" data-goto="NAV-HOME-COMPACT">
+          <span class="dot" style="color:var(--ok)"></span>#3 tests (1)
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">claude-1 <span class="desktop-tag">Desktop</span></div>
+            <div class="mono muted">~/dev/herdr-api-nav</div>
+          </div>
+          <span class="pill danger"><span class="dot"></span>Blocked</span>
+        </div>
+        <div class="row-wrap">
+          <span class="token-pill">approval:bash</span>
+          <span class="token-pill">session:cc-89a1</span>
+        </div>
+        <div class="muted">Awaiting command approval: cargo test --workspace</div>
+        <div class="row" style="margin-top:2px">
+          <button class="btn-primary btn-sm" style="flex:1" data-goto="NAV-PANE-INSPECTOR">Inspect Pane</button>
+          <button class="btn-secondary btn-sm" data-goto="NAV-HOME-EXPANDED">Focus Desktop</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">codex-review</div>
+            <div class="mono muted">~/dev/herdr-api-nav</div>
+          </div>
+          <span class="pill warn"><span class="dot"></span>Working</span>
+        </div>
+        <div class="muted">Running adversarial diff review…</div>
+        <div class="row" style="margin-top:2px">
+          <button class="btn-secondary btn-sm" style="flex:1" data-goto="NAV-PANE-INSPECTOR">Inspect Pane</button>
+          <button class="btn-secondary btn-sm" data-goto="NAV-HOME-EXPANDED">Focus Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOME-COMPACT" data-screen="Session Shell" data-summary="Compact single-line workspace rail" data-label="Session Shell — compact workspace rail" data-route="/session" data-rules="4.2 Session Shell, 2.5 Local Focus" data-kind="happy">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill danger" data-goto="NAV-ATTENTION-BLOCKED"><span class="dot"></span>2 blocked</button>
+        <button class="icon-btn" data-goto="NAV-HOME-EXPANDED" title="Expand workspace rail">▾</button>
+      </div>
+    </div>
+
+    <div class="rail-wrap" style="padding:6px 12px">
+      <div class="rail-scroll">
+        <button class="ws-chip" data-goto="NAV-HOME-EXPANDED"><span class="dot" style="color:var(--danger)"></span>#1 api</button>
+        <button class="ws-chip selected" data-goto="NAV-HOME-COMPACT"><span class="dot" style="color:var(--warn)"></span>#2 mobile</button>
+        <button class="ws-chip" data-goto="NAV-HOME-EXPANDED"><span class="dot" style="color:var(--ok)"></span>#3 infra</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="row" style="padding:2px 2px">
+        <div class="col">
+          <div class="title">#2 mobile • herdr-anywhere</div>
+          <div class="muted">Local view (desktop remains on #1 api)</div>
+        </div>
+        <button class="btn-secondary btn-sm" data-goto="NAV-HOME-COMPACT">Focus Desktop</button>
+      </div>
+
+      <div class="tab-strip">
+        <button class="tab-pill selected" data-goto="NAV-HOME-COMPACT">
+          <span class="dot" style="color:var(--warn)"></span>#1 flutter (2)
+        </button>
+        <button class="tab-pill" data-goto="NAV-HOME-COMPACT">
+          <span class="dot" style="color:var(--muted)"></span>#2 simulator (1)
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">claude-ui</div>
+            <div class="mono muted">~/dev/herdr-anywhere/app</div>
+          </div>
+          <span class="pill warn"><span class="dot"></span>Working</span>
+        </div>
+        <div class="muted">flutter test test/session_store_test.dart</div>
+        <div class="row">
+          <button class="btn-primary btn-sm" style="flex:1" data-goto="NAV-PANE-INSPECTOR">Inspect Pane</button>
+          <button class="btn-secondary btn-sm" data-goto="NAV-HOME-COMPACT">Focus Desktop</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">zsh</div>
+            <div class="mono muted">~/dev/herdr-anywhere</div>
+          </div>
+          <span class="pill neutral">Idle</span>
+        </div>
+        <div class="muted">Ready at prompt</div>
+        <div class="row">
+          <button class="btn-secondary btn-sm" style="flex:1" data-goto="NAV-PANE-INSPECTOR">Inspect Pane</button>
+          <button class="btn-secondary btn-sm" data-goto="NAV-HOME-COMPACT">Focus Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOME-SYNCING" data-screen="Session Shell" data-summary="Syncing snapshot with ring buffer" data-label="Session Shell — syncing SessionSnapshot" data-route="/session" data-rules="2.1 Session Sync Handshake, 4.2 Session Shell" data-kind="edge">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--warn)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill neutral" data-goto="NAV-ATTENTION-CLEAR">Activity</button>
+        <button class="icon-btn" data-goto="NAV-HOME-COMPACT">▴</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="banner warn">
+        <b>Syncing live session…</b>
+        <span>Channel 2 connected (256-event buffer armed). Fetching session.snapshot…</span>
+      </div>
+      <div class="card card-muted">
+        <div class="title">Waiting for initial snapshot</div>
+        <div class="muted">Transport is connected (Protocol 22). Workspaces, tabs, and panes will appear once snapshot hydration completes.</div>
+      </div>
+      <button class="btn-secondary" data-goto="NAV-HOME-EXPANDED">Simulate Sync Complete</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOME-STALE" data-screen="Session Shell" data-summary="Offline stale snapshot retained" data-label="Session Shell — stale offline snapshot" data-route="/session" data-rules="2.4 Stale & Offline Semantics, 4.2 Session Shell" data-kind="error">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--warn)"></span>
+          <span class="name">Build Rig</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill neutral" data-goto="NAV-ATTENTION-BLOCKED">0 live</button>
+        <button class="icon-btn" data-goto="NAV-HOME-COMPACT">▴</button>
+      </div>
+    </div>
+
+    <div class="rail-wrap">
+      <div class="rail-scroll">
+        <button class="ws-card selected" data-goto="NAV-HOME-STALE">
+          <div class="row">
+            <span class="title">#1 ci-runner</span>
+            <span class="pill neutral">Stale</span>
+          </div>
+          <div class="muted">Cached 14:22 UTC</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="banner warn">
+        <b>Connection lost — showing stale snapshot (since 14:22 UTC)</b>
+        <span>Reconnecting (attempt 3, next in 4s). Focus on Desktop actions are disabled until live sync resumes.</span>
+        <div class="row" style="margin-top:4px">
+          <button class="btn-primary btn-sm" data-goto="NAV-HOME-EXPANDED">Retry Now</button>
+          <button class="btn-secondary btn-sm" data-goto="NAV-MACHINE-SWITCHER">Switch Host</button>
+        </div>
+      </div>
+
+      <div class="card" style="opacity:0.8">
+        <div class="row">
+          <div class="col">
+            <div class="title">codex-ci</div>
+            <div class="mono muted">~/ci/herdr-anywhere</div>
+          </div>
+          <span class="pill danger"><span class="dot"></span>Blocked (stale)</span>
+        </div>
+        <div class="row">
+          <button class="btn-secondary btn-sm" style="flex:1" data-goto="NAV-PANE-STALE">Inspect Stale Pane</button>
+          <button class="btn-secondary btn-sm" disabled>Focus Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOME-EMPTY" data-screen="Session Shell" data-summary="Connected host has zero workspaces" data-label="Session Shell — no workspaces" data-route="/session" data-rules="4.2 Session Shell, 2.5 Local Focus" data-kind="edge">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">Linux Devbox</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill neutral" data-goto="NAV-ATTENTION-CLEAR">Clear</button>
+        <button class="icon-btn" data-goto="NAV-HOME-COMPACT">▴</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card empty">
+        <span class="pill ok"><span class="dot"></span>Live • Protocol 22</span>
+        <div class="title">No open workspaces on Linux Devbox</div>
+        <div class="muted">Create or open a workspace in Herdr on this host to see tabs, panes, and agents here.</div>
+        <div class="row" style="width:100%">
+          <button class="btn-primary" style="flex:1" data-goto="NAV-HOME-EXPANDED">Resync</button>
+          <button class="btn-secondary" style="flex:1" data-goto="NAV-MACHINE-SWITCHER">Switch Host</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOME-SYNC-ERROR" data-screen="Session Shell" data-summary="Snapshot sync failed or overflowed" data-label="Session Shell — snapshot sync error" data-route="/session" data-rules="2.1 Session Sync Handshake, 4.2 Session Shell" data-kind="error">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill neutral" data-goto="NAV-ATTENTION-CLEAR">Activity</button>
+        <button class="icon-btn" data-goto="NAV-HOME-COMPACT">▴</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="banner danger">
+        <b>Session snapshot sync failed (timeout)</b>
+        <span>SSH and Channel 2 remain connected, but session.snapshot timed out after 3 retries.</span>
+        <div class="row" style="margin-top:4px">
+          <button class="btn-primary btn-sm" data-goto="NAV-HOME-SYNCING">Resync</button>
+          <button class="btn-secondary btn-sm" data-goto="NAV-MACHINE-SWITCHER">Diagnostics</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOME-ACTION-REQUIRED" data-screen="Session Shell" data-summary="Background machine needs TOFU or Auth Check" data-label="Session Shell — security action required banner" data-route="/session" data-rules="4.2 Session Shell, 1. Scope" data-kind="edge">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill danger" data-goto="NAV-ATTENTION-BLOCKED"><span class="dot"></span>1 blocked</button>
+        <button class="icon-btn" data-goto="NAV-HOME-COMPACT">▴</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="banner warn">
+        <b>Security action required on Build Rig</b>
+        <span>Auto-connect paused awaiting Tailscale SSH check approval (non-intrusive background prompt).</span>
+        <div class="row" style="margin-top:4px">
+          <button class="btn-primary btn-sm" data-goto="NAV-MACHINE-SWITCHER">Resolve</button>
+          <button class="btn-secondary btn-sm" data-goto="NAV-HOME-EXPANDED">Dismiss</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">claude-1</div>
+            <div class="mono muted">~/dev/herdr-api</div>
+          </div>
+          <span class="pill danger"><span class="dot"></span>Blocked</span>
+        </div>
+        <button class="btn-primary btn-sm" data-goto="NAV-PANE-INSPECTOR">Inspect Pane</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Screen 2: Switchers & Triage -->
+
+<template data-state id="NAV-MACHINE-SWITCHER" data-screen="Switchers &amp; Triage" data-summary="Switch machine, diagnostics, V2 plugins" data-label="Machine Switcher — multi-machine &amp; V2 slot" data-route="/session#machines" data-rules="4.3 Machine Switcher, 5. V2 Plugin Hook" data-kind="happy">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-HOME-EXPANDED">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill danger" data-goto="NAV-ATTENTION-BLOCKED"><span class="dot"></span>2 blocked</button>
+      </div>
+    </div>
+    <div class="content" style="opacity:0.35">
+      <div class="card"><div class="title">claude-1</div></div>
+    </div>
+
+    <div class="sheet-scrim">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="row">
+          <div class="col">
+            <div class="title">Machines</div>
+            <div class="muted">3 configured • 2 live</div>
+          </div>
+          <button class="icon-btn" data-goto="NAV-HOME-EXPANDED" title="Close">✕</button>
+        </div>
+
+        <div class="card" style="border:2px solid var(--accent)">
+          <div class="row">
+            <div class="col">
+              <div class="title">MacBook Pro M3</div>
+              <div class="muted">1 blocked • 1 working</div>
+            </div>
+            <span class="pill ok"><span class="dot"></span>Live</span>
+          </div>
+          <div class="row">
+            <button class="btn-primary btn-sm" style="flex:1" data-goto="NAV-HOME-EXPANDED">Selected</button>
+            <button class="btn-secondary btn-sm" data-goto="NAV-HOME-EXPANDED">Diagnostics</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <div class="col">
+              <div class="title">Linux Devbox</div>
+              <div class="muted">1 blocked • 0 working</div>
+            </div>
+            <span class="pill ok"><span class="dot"></span>Live</span>
+          </div>
+          <div class="row">
+            <button class="btn-secondary btn-sm" style="flex:1" data-goto="NAV-HOME-EXPANDED">Switch Here</button>
+            <button class="btn-secondary btn-sm" data-goto="NAV-HOME-EXPANDED">Diagnostics</button>
+          </div>
+        </div>
+
+        <div class="card card-muted">
+          <div class="row">
+            <div class="col">
+              <div class="title">Build Rig</div>
+              <div class="muted">Tailscale check approval pending</div>
+            </div>
+            <span class="pill warn"><span class="dot"></span>Action Req.</span>
+          </div>
+          <div class="row">
+            <button class="btn-secondary btn-sm" style="flex:1" data-goto="NAV-HOME-ACTION-REQUIRED">Resolve</button>
+            <button class="btn-secondary btn-sm" data-goto="NAV-HOME-STALE">Diagnostics</button>
+          </div>
+        </div>
+
+        <!-- V2 PluginExtensionRegistry slot (hidden in V1 when 0 extensions match) -->
+        <button class="btn-secondary" data-goto="NAV-HOME-EXPANDED">Manage Machines (/machines)</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-ATTENTION-BLOCKED" data-screen="Switchers &amp; Triage" data-summary="Cross-machine blocked agents &amp; activity" data-label="Attention &amp; Activity — blocked agents pinned" data-route="/session#attention" data-rules="4.4 Attention Triage, 3. Metadata &amp; Naming" data-kind="happy">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill danger" data-goto="NAV-HOME-EXPANDED"><span class="dot"></span>2 blocked</button>
+      </div>
+    </div>
+    <div class="content" style="opacity:0.3"></div>
+
+    <div class="sheet-scrim">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="row">
+          <div class="col">
+            <div class="title">Agent Activity &amp; Triage</div>
+            <div class="muted">Across 2 live machines</div>
+          </div>
+          <button class="icon-btn" data-goto="NAV-HOME-EXPANDED" title="Close">✕</button>
+        </div>
+
+        <div class="seg-row">
+          <button class="seg-chip active" data-goto="NAV-ATTENTION-BLOCKED">All (4)</button>
+          <button class="seg-chip" data-goto="NAV-ATTENTION-BLOCKED">Blocked (2)</button>
+          <button class="seg-chip" data-goto="NAV-ATTENTION-CLEAR">Working (1)</button>
+          <button class="seg-chip" data-goto="NAV-ATTENTION-CLEAR">Done (1)</button>
+        </div>
+
+        <div class="muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em">Needs Attention (2)</div>
+
+        <div class="card" style="border-color:var(--danger)">
+          <div class="row">
+            <div class="col">
+              <div class="title">claude-1</div>
+              <div class="muted">MacBook Pro M3 • #1 api › #1 agents</div>
+            </div>
+            <span class="pill danger"><span class="dot"></span>Blocked</span>
+          </div>
+          <div class="row-wrap">
+            <span class="token-pill">approval:bash</span>
+          </div>
+          <button class="btn-primary btn-sm" data-goto="NAV-PANE-INSPECTOR">Jump to Pane</button>
+        </div>
+
+        <div class="card" style="border-color:var(--danger)">
+          <div class="row">
+            <div class="col">
+              <div class="title">codex-deploy</div>
+              <div class="muted">Linux Devbox • #1 prod › #2 release</div>
+            </div>
+            <span class="pill danger"><span class="dot"></span>Blocked</span>
+          </div>
+          <div class="row-wrap">
+            <span class="token-pill">question:confirm</span>
+          </div>
+          <button class="btn-primary btn-sm" data-goto="NAV-PANE-INSPECTOR">Jump to Pane</button>
+        </div>
+
+        <div class="muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em">Live Activity (2)</div>
+
+        <div class="card card-muted">
+          <div class="row">
+            <div class="col">
+              <div class="title">codex-review</div>
+              <div class="muted">MacBook Pro M3 • #1 api › #1 agents</div>
+            </div>
+            <span class="pill warn"><span class="dot"></span>Working</span>
+          </div>
+          <button class="btn-secondary btn-sm" data-goto="NAV-PANE-INSPECTOR">Open Pane</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-ATTENTION-CLEAR" data-screen="Switchers &amp; Triage" data-summary="Zero blocked agents across live machines" data-label="Attention &amp; Activity — zero blocked" data-route="/session#attention" data-rules="4.4 Attention Triage" data-kind="edge">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="switcher-pill" data-goto="NAV-MACHINE-SWITCHER">
+          <span class="dot" style="color:var(--ok)"></span>
+          <span class="name">MacBook Pro M3</span>
+          <span>▾</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="att-pill neutral" data-goto="NAV-HOME-EXPANDED">Clear</button>
+      </div>
+    </div>
+    <div class="content" style="opacity:0.3"></div>
+
+    <div class="sheet-scrim">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="row">
+          <div class="col">
+            <div class="title">Agent Activity &amp; Triage</div>
+            <div class="muted">Across 2 live machines</div>
+          </div>
+          <button class="icon-btn" data-goto="NAV-HOME-EXPANDED" title="Close">✕</button>
+        </div>
+
+        <div class="seg-row">
+          <button class="seg-chip" data-goto="NAV-ATTENTION-BLOCKED">All (1)</button>
+          <button class="seg-chip active" data-goto="NAV-ATTENTION-CLEAR">Blocked (0)</button>
+          <button class="seg-chip" data-goto="NAV-ATTENTION-CLEAR">Working (1)</button>
+          <button class="seg-chip" data-goto="NAV-ATTENTION-CLEAR">Done (0)</button>
+        </div>
+
+        <div class="banner ok">
+          <b>All clear — no blocked agents</b>
+          <span>None of your connected machines have agents waiting on approval or questions.</span>
+        </div>
+
+        <button class="btn-secondary" data-goto="NAV-HOME-EXPANDED">Back to Session</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Screen 3: Pane Inspector -->
+
+<template data-state id="NAV-PANE-INSPECTOR" data-screen="Pane Inspector" data-summary="Auto-collapsed header &amp; 20-line preview" data-label="Pane Inspector — auto-collapsed header &amp; preview" data-route="/machines/:id/panes/:paneId" data-rules="4.5 Pane Inspector, 3. Metadata &amp; Naming" data-kind="happy">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="icon-btn" data-goto="NAV-HOME-EXPANDED" title="Back to workspace">‹</button>
+        <div class="col" style="min-width:0">
+          <div class="title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#1 api · claude-1</div>
+          <div class="muted">MacBook Pro M3 • Blocked</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="att-pill danger" data-goto="NAV-ATTENTION-BLOCKED"><span class="dot"></span>2</button>
+        <button class="icon-btn" data-goto="NAV-PANE-EXPANDED-HEADER" title="Expand workspace rail">▾</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">claude-1 <span class="desktop-tag">Desktop</span></div>
+            <div class="muted">#1 api (herdr-api) › #1 agents</div>
+          </div>
+          <span class="pill danger"><span class="dot"></span>Blocked</span>
+        </div>
+        <div class="kv">
+          <span class="k">CWD</span><span class="v mono">~/dev/herdr-api-nav</span>
+          <span class="k">Title</span><span class="v">Claude Code — bash approval</span>
+          <span class="k">Session</span><span class="v mono">claude / cc-89a1</span>
+          <span class="k">Revision</span><span class="v mono">rev 418 • scroll 0/240</span>
+        </div>
+        <div class="row-wrap">
+          <span class="token-pill">approval:bash</span>
+          <span class="token-pill">branch:feat/nav</span>
+        </div>
+        <button class="btn-secondary btn-sm" data-goto="NAV-PANE-INSPECTOR">Focus on Desktop</button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="title">Recent Output (Plain Text)</div>
+            <div class="muted">recent_unwrapped • last 20 lines • rev 418</div>
+          </div>
+          <button class="btn-secondary btn-sm" data-goto="NAV-PANE-PREVIEW-LOADING">Refresh</button>
+        </div>
+        <pre class="mono-box">Running workspace verification checks...
+Compiled herdr-core v0.9.0 in 4.12s
+
+Tool request: Bash
+Command: cargo test --workspace --locked
+
+Allow Claude to run this command?
+  [y] Yes, run once
+  [n] No, cancel
+  [!] Explain first</pre>
+        <div class="muted">Full interactive ANSI terminal &amp; ask composer arrive in Spec 3.</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-PANE-EXPANDED-HEADER" data-screen="Pane Inspector" data-summary="Inline expandable rail inside Pane Inspector" data-label="Pane Inspector — expanded header quick switcher" data-route="/machines/:id/panes/:paneId" data-rules="4.5 Pane Inspector, 4.2 Session Shell" data-kind="happy">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="icon-btn" data-goto="NAV-HOME-EXPANDED">‹</button>
+        <div class="col">
+          <div class="title">#1 api · claude-1</div>
+          <div class="muted">MacBook Pro M3 • Blocked</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="att-pill danger" data-goto="NAV-ATTENTION-BLOCKED"><span class="dot"></span>2</button>
+        <button class="icon-btn" data-goto="NAV-PANE-INSPECTOR" title="Collapse rail">▴</button>
+      </div>
+    </div>
+
+    <div class="inline-drawer">
+      <div class="rail-scroll">
+        <button class="ws-chip selected" data-goto="NAV-PANE-EXPANDED-HEADER"><span class="dot" style="color:var(--danger)"></span>#1 api</button>
+        <button class="ws-chip" data-goto="NAV-PANE-INSPECTOR"><span class="dot" style="color:var(--warn)"></span>#2 mobile</button>
+        <button class="ws-chip" data-goto="NAV-PANE-INSPECTOR"><span class="dot" style="color:var(--ok)"></span>#3 infra</button>
+      </div>
+      <div class="muted" style="font-size:11px">Quick jump to pane in #1 api:</div>
+      <div class="tab-strip">
+        <button class="tab-pill selected" data-goto="NAV-PANE-INSPECTOR"><span class="dot" style="color:var(--danger)"></span>claude-1</button>
+        <button class="tab-pill" data-goto="NAV-PANE-INSPECTOR"><span class="dot" style="color:var(--warn)"></span>codex-review</button>
+        <button class="tab-pill" data-goto="NAV-HOME-EXPANDED">Open Workspace ↗</button>
+      </div>
+    </div>
+
+    <div class="content" style="opacity:0.45">
+      <div class="card">
+        <div class="title">claude-1</div>
+        <pre class="mono-box">Allow Claude to run this command?
+  [y] Yes, run once</pre>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-PANE-PREVIEW-LOADING" data-screen="Pane Inspector" data-summary="Fetching pane.read recent_unwrapped" data-label="Pane Inspector — preview loading" data-route="/machines/:id/panes/:paneId" data-rules="4.5 Pane Inspector" data-kind="edge">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="icon-btn" data-goto="NAV-HOME-EXPANDED">‹</button>
+        <div class="col">
+          <div class="title">#1 api · claude-1</div>
+          <div class="muted">MacBook Pro M3 • Blocked</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" data-goto="NAV-PANE-EXPANDED-HEADER">▾</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <div class="row">
+          <div class="title">claude-1</div>
+          <span class="pill danger"><span class="dot"></span>Blocked</span>
+        </div>
+        <div class="muted">~/dev/herdr-api-nav • rev 418</div>
+      </div>
+      <div class="card card-muted" style="align-items:center;padding:24px">
+        <span class="pill warn"><span class="dot"></span>Loading…</span>
+        <div class="muted">Fetching recent_unwrapped (20 lines) via pane.read…</div>
+        <button class="btn-secondary btn-sm" data-goto="NAV-PANE-INSPECTOR">Preview Ready</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-PANE-PREVIEW-ERROR" data-screen="Pane Inspector" data-summary="pane.read failed with retry banner" data-label="Pane Inspector — preview error" data-route="/machines/:id/panes/:paneId" data-rules="4.5 Pane Inspector" data-kind="error">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="icon-btn" data-goto="NAV-HOME-EXPANDED">‹</button>
+        <div class="col">
+          <div class="title">#1 api · claude-1</div>
+          <div class="muted">MacBook Pro M3 • Blocked</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" data-goto="NAV-PANE-EXPANDED-HEADER">▾</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <div class="row">
+          <div class="title">claude-1</div>
+          <span class="pill danger"><span class="dot"></span>Blocked</span>
+        </div>
+        <div class="muted">~/dev/herdr-api-nav • rev 418</div>
+      </div>
+      <div class="banner danger">
+        <b>Failed to read recent pane output</b>
+        <span>pane.read timed out after 10s (transport timeout).</span>
+        <button class="btn-primary btn-sm" data-goto="NAV-PANE-INSPECTOR">Retry Read</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-PANE-STALE" data-screen="Pane Inspector" data-summary="Host offline, stale preview retained" data-label="Pane Inspector — stale offline mode" data-route="/machines/:id/panes/:paneId" data-rules="2.4 Stale &amp; Offline Semantics, 4.5 Pane Inspector" data-kind="error">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="icon-btn" data-goto="NAV-HOME-STALE">‹</button>
+        <div class="col">
+          <div class="title">#1 ci-runner · codex-ci</div>
+          <div class="muted">Build Rig • Stale</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" data-goto="NAV-PANE-EXPANDED-HEADER">▾</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="banner warn">
+        <b>Host offline — showing stale snapshot (since 14:22 UTC)</b>
+        <span>Focus on Desktop and live Refresh are disabled until Build Rig reconnects.</span>
+      </div>
+      <div class="card" style="opacity:0.85">
+        <div class="row">
+          <div class="title">codex-ci</div>
+          <span class="pill neutral">Stale</span>
+        </div>
+        <button class="btn-secondary btn-sm" disabled>Focus on Desktop</button>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="title">Cached Output</div>
+          <button class="btn-secondary btn-sm" disabled>Refresh</button>
+        </div>
+        <pre class="mono-box">Waiting for approval to publish artifact…</pre>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-PANE-CLOSED" data-screen="Pane Inspector" data-summary="Inspected pane closed on host" data-label="Pane Inspector — pane closed" data-route="/machines/:id/panes/:paneId" data-rules="2.5 Local Focus, 4.5 Pane Inspector" data-kind="edge">
+  <div class="phone">
+    <div class="header-bar">
+      <div class="header-left">
+        <button class="icon-btn" data-goto="NAV-HOME-EXPANDED">‹</button>
+        <div class="col">
+          <div class="title">#1 api · claude-1</div>
+          <div class="muted">MacBook Pro M3 • Closed</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="banner warn">
+        <b>This pane was closed on the host</b>
+        <span>Targeted stream closed cleanly. Return to the workspace to pick another pane.</span>
+      </div>
+      <div class="card empty">
+        <span class="pill neutral">Closed</span>
+        <div class="title">claude-1 is no longer open</div>
+        <button class="btn-primary" style="width:100%" data-goto="NAV-HOME-EXPANDED">Back to Workspace</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Viewer: no need to edit below. -->
+<script>
+(() => {
+  const states = [...document.querySelectorAll('template[data-state]')];
+  const screens = [...new Set(states.map((s) => s.dataset.screen))];
+  const ordered = screens.flatMap((sc) => states.filter((s) => s.dataset.screen === sc));
+  const productCss = document.getElementById('product').textContent;
+  const code = document.title.split(' — ')[0];
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let theme = 'dark', flow = false;
+  const hashIndex = () => {
+    let id = location.hash.slice(3);
+    try { id = decodeURIComponent(id); } catch {}
+    return ordered.findIndex((s) => location.hash.startsWith('#/@') && s.id === id);
+  };
+  let index = Math.max(0, hashIndex());
+
+  document.body.className = 'viewer';
+  document.body.insertAdjacentHTML('beforeend', `
+    <aside><div class="head"><h1>${esc(code)} mockup</h1>
+      <p>${ordered.length} states · ← → to browse · click a highlighted element in Flow to follow it</p></div>
+      <nav></nav></aside>
+    <main><header>
+      <button data-act="prev">‹ Previous</button><button data-act="next">Next ›</button>
+      <span class="count"></span>
+      <div class="title"><b></b><span></span></div>
+      <span class="kind"></span>
+      <button data-act="flow" aria-pressed="false">Flow</button>
+      <button data-act="dark" aria-pressed="true">Dark</button><button data-act="light" aria-pressed="false">Light</button>
+    </header><iframe title="state"></iframe></main>`);
+  const nav = document.querySelector('nav'), frame = document.querySelector('iframe');
+
+  for (const sc of screens) {
+    nav.insertAdjacentHTML('beforeend', `<h2>${esc(sc)}</h2>`);
+    for (const s of ordered.filter((x) => x.dataset.screen === sc)) {
+      const i = ordered.indexOf(s);
+      nav.insertAdjacentHTML('beforeend', `<div class="item">
+        <button class="state" data-i="${i}"><span class="id">${esc(s.id)}</span><span class="sum">${esc(s.dataset.summary)}</span></button>
+        <button class="copy" title="Copy state id" data-copy="${esc(s.id)}">⧉</button></div>`);
+    }
+  }
+
+  function render() {
+    const s = ordered[index];
+    history.replaceState(null, '', '#/@' + encodeURIComponent(s.id));
+    nav.querySelectorAll('.state').forEach((b) => b.setAttribute('aria-current', String(+b.dataset.i === index)));
+    nav.querySelector(`[data-i="${index}"]`).scrollIntoView({ block: 'nearest' });
+    document.querySelector('.count').textContent = `${index + 1} / ${ordered.length}`;
+    document.querySelector('.title b').textContent = s.dataset.label || s.id;
+    document.querySelector('.title span').textContent =
+      [s.dataset.screen, s.dataset.route, s.dataset.rules && 'rules: ' + s.dataset.rules].filter(Boolean).join(' · ');
+    const kind = document.querySelector('.kind');
+    kind.textContent = s.dataset.kind || ''; kind.className = 'kind ' + (s.dataset.kind || '');
+    document.querySelector('[data-act=prev]').disabled = index === 0;
+    document.querySelector('[data-act=next]').disabled = index === ordered.length - 1;
+    for (const t of ['dark', 'light']) document.querySelector(`[data-act=${t}]`).setAttribute('aria-pressed', String(theme === t));
+    document.querySelector('[data-act=flow]').setAttribute('aria-pressed', String(flow));
+    frame.srcdoc = `<!DOCTYPE html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${productCss}
+      ${flow ? '[data-goto]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto]{cursor:pointer}</style></head>
+      <body>${s.innerHTML}<script>document.addEventListener('click',(e)=>{const t=e.target.closest('[data-goto]');
+      if(t){e.preventDefault();parent.postMessage({mockupGoto:t.dataset.goto},'*');}});
+      document.addEventListener('keydown',(e)=>{if(/^Arrow/.test(e.key)&&!e.target.closest('input,textarea,select,[contenteditable]')){
+      e.preventDefault();parent.postMessage({mockupKey:e.key},'*');}});<\/script></body></html>`;
+  }
+  const go = (i) => { index = Math.min(ordered.length - 1, Math.max(0, i)); render(); };
+
+  nav.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) return navigator.clipboard?.writeText(c.dataset.copy);
+    const b = e.target.closest('.state'); if (b) go(+b.dataset.i);
+  });
+  document.querySelector('header').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]')?.dataset.act;
+    if (a === 'prev') go(index - 1); else if (a === 'next') go(index + 1);
+    else if (a === 'flow') { flow = !flow; render(); }
+    else if (a === 'dark' || a === 'light') { theme = a; render(); }
+  });
+  const step = (key) => {
+    if (key === 'ArrowRight' || key === 'ArrowDown') go(index + 1);
+    if (key === 'ArrowLeft' || key === 'ArrowUp') go(index - 1);
+  };
+  addEventListener('keydown', (e) => { if (/^Arrow/.test(e.key)) { e.preventDefault(); step(e.key); } });
+  addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.mockupKey) return step(e.data.mockupKey);
+    const id = e.data.mockupGoto; if (!id) return;
+    const i = ordered.findIndex((s) => s.id === id);
+    if (i < 0) console.warn('mockup: no state', id); else go(i);
+  });
+  addEventListener('hashchange', () => {
+    const i = hashIndex(); if (i >= 0 && i !== index) go(i);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

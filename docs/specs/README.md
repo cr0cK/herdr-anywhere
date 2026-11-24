@@ -28,3 +28,6 @@ recorded as stamps in its tracking issue.
 
 - `SSH` (`2026-11-22`): Multi-machine Tailscale SSH transport, Protocol 22 NDJSON client, TOFU
   verification, and machine management UI ([#3](https://github.com/cr0cK/herdr-anywhere/issues/3)).
+- `NAV` (`2026-11-24`): Multi-machine live session reducer, desktop-faithful collapsible horizontal
+  navigation, cross-machine `blocked` attention triage, and pane inspector with plain-text preview
+  (tracking pending).
