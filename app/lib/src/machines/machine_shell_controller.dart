@@ -393,10 +393,15 @@ final class MachineShellController {
       bufferUntilSyncComplete: bufferUntilSyncComplete,
     );
     if (result.deferredConnect) {
-      _deferredConnectIsNewProfile[result.saved.id] = result.previous == null;
+      _deferredConnectIsNewProfile[result.saved.id] =
+          result.previous == null ||
+          _deferredConnectIsNewProfile[result.saved.id] == true;
     } else if (_deferredConnectIsNewProfile[result.saved.id] == true &&
         !result.saved.autoConnect) {
       _deferredConnectIsNewProfile.remove(result.saved.id);
+    } else if (result.knownHostsBlocked &&
+        _deferredConnectIsNewProfile.containsKey(result.saved.id)) {
+      // Keep already-deferred connection queued while known_hosts stays blocked.
     } else if (result.previous == null) {
       _deferredConnectIsNewProfile.remove(result.saved.id);
     } else {
@@ -428,6 +433,12 @@ final class MachineShellController {
 
   Future<bool> forgetHostKey(String hostPortKey) async {
     final removed = await coordinator.forgetHostKey(hostPortKey);
+    if (_focusedMachineId != null) {
+      final focused = machineById(_focusedMachineId!);
+      if (focused != null && focused.hostPortKey == hostPortKey) {
+        _focusedMachineId = null;
+      }
+    }
     await reloadStores(connectAuto: false, resetDismissals: false);
     return removed;
   }
@@ -435,6 +446,12 @@ final class MachineShellController {
   Future<bool> clearCorruptPin(String hostPortKey) async {
     final removed = await coordinator.clearCorruptPin(hostPortKey);
     _dismissedQuarantinedPins.remove(hostPortKey);
+    if (_focusedMachineId != null) {
+      final focused = machineById(_focusedMachineId!);
+      if (focused != null && focused.hostPortKey == hostPortKey) {
+        _focusedMachineId = null;
+      }
+    }
     await reloadStores(connectAuto: false, resetDismissals: false);
     return removed;
   }

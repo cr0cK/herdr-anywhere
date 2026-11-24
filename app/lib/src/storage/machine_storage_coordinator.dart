@@ -27,6 +27,7 @@ final class SaveMachineResult {
     required this.deletedPreviousHostPin,
     required this.persistedStagedPin,
     this.deferredConnect = false,
+    this.knownHostsBlocked = false,
   });
 
   final MachineProfile saved;
@@ -34,6 +35,7 @@ final class SaveMachineResult {
   final bool deletedPreviousHostPin;
   final KnownHostPin? persistedStagedPin;
   final bool deferredConnect;
+  final bool knownHostsBlocked;
 }
 
 /// Outcome of [MachineStorageCoordinator.deleteMachine].
@@ -285,6 +287,7 @@ final class MachineStorageCoordinator {
                 currentState.intent == ConnectionIntent.userDisconnected;
             if (!wasUserDisconnected &&
                 (currentState.phase != ConnectionPhase.disconnected ||
+                    currentState.intent == ConnectionIntent.manualActive ||
                     savedProfile.autoConnect)) {
               deferredConnect = true;
             }
@@ -317,6 +320,7 @@ final class MachineStorageCoordinator {
         deletedPreviousHostPin: deletedOldPin,
         persistedStagedPin: persistedStagedPin,
         deferredConnect: deferredConnect,
+        knownHostsBlocked: knownHostsBlockedForConnect,
       );
     });
   }

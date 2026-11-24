@@ -1325,27 +1325,41 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
-      // Rename Display Name only on New Auto Locked.
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+      // Edit Existing Active username a SECOND time while still locked.
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').first);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).first, 'New Auto Renamed');
+      await tester.enterText(find.byType(TextFormField).at(2), 'bob2');
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
-      // Unlock storage and tap Retry Read -> BOTH deferred machines connect!
+      // Rename Display Name AND edit username on New Auto Locked while still locked.
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'New Auto Renamed');
+      await tester.enterText(find.byType(TextFormField).at(2), 'carol');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      // Unlock storage and tap Retry Read -> BOTH deferred machines connect with latest edits!
       harness.kvStore.simulatedKeyReadErrors.clear();
       harness.gateway.sentCommands.clear();
       await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
       await tester.pumpAndSettle();
       expect(
         harness.gateway.sentCommands.whereType<UpdateMachineProfile>().any(
-          (c) => c.profile.id == existing.id && c.reconnectIfActive,
+          (c) =>
+              c.profile.id == existing.id &&
+              c.profile.username == 'bob2' &&
+              c.reconnectIfActive,
         ),
         isTrue,
       );
       expect(
         harness.gateway.sentCommands.whereType<ConnectMachine>().any(
-          (c) => c.profile.name == 'New Auto Renamed' && c.isAutoConnect,
+          (c) =>
+              c.profile.name == 'New Auto Renamed' &&
+              c.profile.username == 'carol' &&
+              c.isAutoConnect,
         ),
         isTrue,
       );

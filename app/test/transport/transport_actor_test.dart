@@ -2988,23 +2988,56 @@ void main() {
       await conn2;
 
       stallNextPingOpen = true;
-      await expectLater(
-        ctrl2.sendRpc(
-          p1.id,
-          HerdrRequest.ping(id: 'diag-ping'),
-          timeout: const Duration(milliseconds: 40),
-          suppressCoupledRecoveryOnStalledOpen: true,
-        ),
-        throwsA(
-          isA<HerdrTransportError>().having(
-            (e) => e.kind,
-            'kind',
-            HerdrTransportErrorKind.timeout,
+      // Fire 7 sequential stalled Ping Now calls (> maxConcurrentRpcs=6) and prove slots release on timeout.
+      for (var i = 0; i < 7; i++) {
+        await expectLater(
+          ctrl2.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'diag-ping-$i'),
+            timeout: const Duration(milliseconds: 25),
+            suppressCoupledRecoveryOnStalledOpen: true,
           ),
-        ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+      }
+      stallNextPingOpen = false;
+      final okAfter = await ctrl2.sendRpc(
+        p1.id,
+        HerdrRequest.ping(id: 'diag-ping-ok'),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(okAfter.result['type'], 'pong');
       expect(ctrl2.stateFor(p1.id).phase, ConnectionPhase.connected);
+      expect(ctrl2.stateFor(p1.id).activeRpcCount, 0);
+
+      // Deferred teardownActiveWithoutReconnect stays disconnected across AppLifecycleState.resumed until recovery.
+      ctrl2.updateMachineProfile(
+        p1.copyWith(username: 'deferred-bob'),
+        reconnectIfActive: false,
+        teardownActiveWithoutReconnect: true,
+      );
+      await ctrl2.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.disconnected,
+      );
+      ctrl2.setAppLifecycle(TransportAppLifecycle.paused);
+      ctrl2.setAppLifecycle(TransportAppLifecycle.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ctrl2.stateFor(p1.id).phase, ConnectionPhase.disconnected);
+
+      // Recovery reconnects with updated profile.
+      final reconn2 = ctrl2.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl2.updateMachineProfile(
+        p1.copyWith(username: 'deferred-bob'),
+        reconnectIfActive: true,
+      );
+      await reconn2;
 
       // 3 (#6): Staged TOFU -> later attempt matches persisted pin -> final attempt sees pin removed -> still reports stagedFirstUse.
       final store3 = InMemoryKnownHostStore();

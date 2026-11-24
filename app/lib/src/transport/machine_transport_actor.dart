@@ -131,7 +131,7 @@ final class MachineTransportActor {
   bool _authCheckCompletedInBackground = false;
   bool _authCheckSocketDropped = false;
   int? _supersededAuthCheckHandshakeId;
-  int? _supersededReplacementHandshakeId;
+  bool _reconnectDeferredUntilRecovery = false;
   Timer? _authCheckVerifyTimer;
   HerdrTransportError? _pendingRejectedBannerError;
 
@@ -158,7 +158,6 @@ final class MachineTransportActor {
         next.phase == ConnectionPhase.disconnected ||
         next.phase == ConnectionPhase.error) {
       _supersededAuthCheckHandshakeId = null;
-      _supersededReplacementHandshakeId = null;
     }
     if (!_disposed) {
       emit(ConnectionStateChanged(next));
@@ -199,7 +198,7 @@ final class MachineTransportActor {
     _backoffTimer?.cancel();
     _backoffTimer = null;
     _supersededAuthCheckHandshakeId = null;
-    _supersededReplacementHandshakeId = null;
+    _reconnectDeferredUntilRecovery = false;
     final nextState = _state.copyWith(
       intent: nextIntent,
       attempt: 0,
@@ -230,7 +229,7 @@ final class MachineTransportActor {
     _backoffTimer?.cancel();
     _backoffTimer = null;
     _supersededAuthCheckHandshakeId = null;
-    _supersededReplacementHandshakeId = null;
+    _reconnectDeferredUntilRecovery = false;
     final nextIntent = _profile.autoConnect
         ? ConnectionIntent.auto
         : ConnectionIntent.manualActive;
@@ -262,7 +261,7 @@ final class MachineTransportActor {
     _backoffTimer?.cancel();
     _backoffTimer = null;
     _supersededAuthCheckHandshakeId = null;
-    _supersededReplacementHandshakeId = null;
+    _reconnectDeferredUntilRecovery = false;
     _teardownSession(
       nextPhase: ConnectionPhase.disconnected,
       nextIntent: ConnectionIntent.userDisconnected,
@@ -282,7 +281,6 @@ final class MachineTransportActor {
   }) {
     if (_disposed) return;
     _supersededAuthCheckHandshakeId = null;
-    _supersededReplacementHandshakeId = null;
     if (!reconnectIfActive && !teardownActiveWithoutReconnect) {
       _profile = updated;
       return;
@@ -297,6 +295,7 @@ final class MachineTransportActor {
           : (updated.autoConnect
                 ? ConnectionIntent.auto
                 : ConnectionIntent.manualActive);
+      _reconnectDeferredUntilRecovery = !wasUserDisconnected;
       if (_state.phase != ConnectionPhase.disconnected ||
           _state.intent != preservedIntent) {
         _teardownSession(
@@ -312,6 +311,7 @@ final class MachineTransportActor {
       return;
     }
 
+    _reconnectDeferredUntilRecovery = false;
     _profile = updated;
     if (wasUserDisconnected) return;
 
@@ -486,7 +486,6 @@ final class MachineTransportActor {
     if (handshakeId == _handshakeId ||
         handshakeId == _supersededAuthCheckHandshakeId) {
       _supersededAuthCheckHandshakeId = null;
-      _supersededReplacementHandshakeId = null;
       disconnect();
     }
   }
@@ -510,10 +509,8 @@ final class MachineTransportActor {
       if (client != null && !client.isClosed) {
         unawaited(_continuePostAuth(gen, handshakeId, client));
       } else {
-        _supersededReplacementHandshakeId = null;
         _startConnectionAttempt();
         _supersededAuthCheckHandshakeId = handshakeId;
-        _supersededReplacementHandshakeId = _handshakeId;
       }
       return;
     }
@@ -527,10 +524,8 @@ final class MachineTransportActor {
         clearMismatchDetails: true,
         clearError: true,
       );
-      _supersededReplacementHandshakeId = null;
       _startConnectionAttempt();
       _supersededAuthCheckHandshakeId = handshakeId;
-      _supersededReplacementHandshakeId = _handshakeId;
       return;
     }
 
@@ -647,16 +642,15 @@ final class MachineTransportActor {
               clearMismatchDetails: true,
               clearError: true,
             );
-            _supersededReplacementHandshakeId = null;
             _startConnectionAttempt();
             _supersededAuthCheckHandshakeId = retiredHandshakeId;
-            _supersededReplacementHandshakeId = _handshakeId;
           }
           return;
         }
 
         // Per §3.4: reconnect active intents in disconnected or reconnecting immediately in parallel.
-        if ((_state.intent == ConnectionIntent.auto ||
+        if (!_reconnectDeferredUntilRecovery &&
+            (_state.intent == ConnectionIntent.auto ||
                 _state.intent == ConnectionIntent.manualActive) &&
             (_state.phase == ConnectionPhase.disconnected ||
                 _state.phase == ConnectionPhase.reconnecting)) {
@@ -917,11 +911,6 @@ final class MachineTransportActor {
     if (_disposed || _appPaused) return;
     final gen = ++_connectionGeneration;
     final hsId = ++_handshakeId;
-    if (_supersededReplacementHandshakeId != null &&
-        hsId > _supersededReplacementHandshakeId!) {
-      _supersededAuthCheckHandshakeId = null;
-      _supersededReplacementHandshakeId = null;
-    }
     _reqIds = HerdrRequestIdGenerator();
     _verifiedKeyType = null;
     _verifiedFingerprintSha256 = null;
@@ -1143,7 +1132,6 @@ final class MachineTransportActor {
               final startedAt = _authCheckStartedAt ?? _now().toUtc();
               _authCheckStartedAt = startedAt;
               _supersededAuthCheckHandshakeId = hsId;
-              _supersededReplacementHandshakeId = null;
               _setState(
                 _state.copyWith(
                   phase: ConnectionPhase.awaitingAuthCheck,
@@ -1797,6 +1785,14 @@ final class MachineTransportActor {
   // RPC pool execution
   // ---------------------------------------------------------------------------
 
+  void _releaseRpcSlot(_PendingRpcCall call) {
+    if (call.slotReleased) return;
+    call.slotReleased = true;
+    if (call.connectionGeneration != _connectionGeneration) return;
+    if (_reservedRpcSlots > 0) _reservedRpcSlots--;
+    _pumpRpcQueue();
+  }
+
   void _dispatchRpc(_PendingRpcCall call) {
     if (call.settled) return;
     call.dispatched = true;
@@ -1808,7 +1804,6 @@ final class MachineTransportActor {
     if (client == null ||
         client.isClosed ||
         _state.phase != ConnectionPhase.connected) {
-      _reservedRpcSlots--;
       _settleRpcTransportError(
         call,
         HerdrTransportError(
@@ -1818,6 +1813,7 @@ final class MachineTransportActor {
           isOutcomeUnknown: call.isMutating,
         ),
       );
+      _releaseRpcSlot(call);
       return;
     }
 
@@ -1828,8 +1824,8 @@ final class MachineTransportActor {
         customSocketPath: _profile.customSocketPath,
       );
     } on HerdrTransportError catch (e) {
-      _reservedRpcSlots--;
       _settleRpcTransportError(call, e);
+      _releaseRpcSlot(call);
       return;
     }
 
@@ -1872,9 +1868,8 @@ final class MachineTransportActor {
           );
         }
       } finally {
-        if (call.connectionGeneration == _connectionGeneration) {
-          if (_reservedRpcSlots > 0) _reservedRpcSlots--;
-          _pumpRpcQueue();
+        if (call.dispatched) {
+          _releaseRpcSlot(call);
         }
       }
     }());
@@ -1896,6 +1891,9 @@ final class MachineTransportActor {
         isOutcomeUnknown: call.isMutating && call.dispatched,
       ),
     );
+    if (call.dispatched) {
+      _releaseRpcSlot(call);
+    }
     if (stalledChannelOpen &&
         !call.suppressCoupledRecoveryOnStalledOpen &&
         !_disposed &&
@@ -2672,6 +2670,7 @@ final class _PendingRpcCall {
   final bool suppressCoupledRecoveryOnStalledOpen;
 
   bool dispatched = false;
+  bool slotReleased = false;
   bool settled = false;
   Timer? timeoutTimer;
   HerdrSshExecChannel? channel;

@@ -1802,5 +1802,55 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Trust "Diag Focus"?'), findsOneWidget);
+
+    // Dismiss TOFU via Cancel -> return to disconnected -> Connect -> Forget Host Key and CONFIRM ->
+    // stale focused auth challenge under confirmation must NOT reopen after Forget.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.widgetWithText(OutlinedButton, 'Cancel'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.disconnected,
+        intent: ConnectionIntent.userDisconnected,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.pump();
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Forget Host Key'));
+    await tester.pumpAndSettle();
+
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.awaitingAuthCheck,
+        intent: ConnectionIntent.manualActive,
+        authCheck: AuthCheckState(
+          handshakeId: 45,
+          authUrl: 'https://login.tailscale.com/a/stale-under-forget',
+          startedAt: DateTime.utc(2026, 11, 24),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.widgetWithText(FilledButton, 'Forget & Disconnect'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tailnet Re-authentication Required'), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
   });
 }
