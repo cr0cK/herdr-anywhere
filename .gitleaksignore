@@ -1,0 +1,3 @@
+# Ephemeral test-only Ed25519 host key fixtures for MockSshServer (test1 / test2).
+f6b487f389392320481d67523e90387026c5178d:app/test/support/mock_ssh_server.dart:private-key:11
+f6b487f389392320481d67523e90387026c5178d:app/test/support/mock_ssh_server.dart:private-key:25
