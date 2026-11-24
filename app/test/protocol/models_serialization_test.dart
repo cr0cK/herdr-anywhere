@@ -213,21 +213,31 @@ void main() {
         }),
         throwsFormatException,
       );
+      final baseSplitJson = {
+        'id': 'split-1',
+        'direction': 'right',
+        'ratio': 0.5,
+        'rect': {'x': 80, 'y': 0, 'width': 1, 'height': 48},
+      };
+      expect(PaneLayoutSplit.fromJson(baseSplitJson).ratio, 0.5);
       expect(
         () => PaneLayoutSplit.fromJson({
-          'direction': 'horizontal',
+          ...baseSplitJson,
           'ratio': double.infinity,
-          'first': {'pane_id': 'p1'},
-          'second': {'pane_id': 'p2'},
         }),
         throwsFormatException,
       );
       expect(
         () => PaneLayoutSplit.fromJson({
-          'direction': 'horizontal',
+          ...baseSplitJson,
+          'ratio': double.negativeInfinity,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => PaneLayoutSplit.fromJson({
+          ...baseSplitJson,
           'ratio': double.nan,
-          'first': {'pane_id': 'p1'},
-          'second': {'pane_id': 'p2'},
         }),
         throwsFormatException,
       );

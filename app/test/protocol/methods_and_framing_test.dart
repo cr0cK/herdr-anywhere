@@ -937,10 +937,15 @@ void main() {
       );
       await splitterCtrl.close();
 
-      // Standalone NdjsonLineSplitter preserves broadcast streams.
-      final broadcastBytes = StreamController<List<int>>.broadcast();
+      // Standalone NdjsonLineSplitter preserves broadcast streams, detaches upstream
+      // when the last listener cancels, and cancels upstream on oversize/UTF-8 errors.
+      var broadcastCancelCount = 0;
+      final broadcastBytes = StreamController<List<int>>.broadcast(
+        sync: true,
+        onCancel: () => broadcastCancelCount += 1,
+      );
       final broadcastLines = broadcastBytes.stream.transform(
-        const NdjsonLineSplitter(),
+        const NdjsonLineSplitter(maxLineBytes: 32),
       );
       expect(broadcastLines.isBroadcast, isTrue);
       final outA = <String>[];
@@ -948,12 +953,67 @@ void main() {
       final subA = broadcastLines.listen(outA.add);
       final subB = broadcastLines.listen(outB.add);
       broadcastBytes.add(utf8.encode('{"n":1}\n'));
-      await Future<void>.delayed(Duration.zero);
       expect(outA, ['{"n":1}']);
       expect(outB, ['{"n":1}']);
       await subA.cancel();
+      expect(broadcastCancelCount, 0);
       await subB.cancel();
+      expect(broadcastCancelCount, 1);
       await broadcastBytes.close();
+
+      for (final scenario in [
+        (
+          payload: utf8.encode('${'x' * 40}\n'),
+          kind: HerdrTransportErrorKind.frameTooLarge,
+        ),
+        (
+          payload: [0xFF, 0xFE, 0x0A],
+          kind: HerdrTransportErrorKind.invalidFrame,
+        ),
+      ]) {
+        var errCancelCount = 0;
+        final errCtrl = StreamController<List<int>>.broadcast(
+          sync: true,
+          onCancel: () => errCancelCount += 1,
+        );
+        final errStream = errCtrl.stream.transform(
+          const NdjsonLineSplitter(maxLineBytes: 32),
+        );
+        final errs1 = <Object>[];
+        final errs2 = <Object>[];
+        final done1 = Completer<void>();
+        final done2 = Completer<void>();
+        errStream.listen(
+          (_) {},
+          onError: errs1.add,
+          onDone: done1.complete,
+        );
+        errStream.listen(
+          (_) {},
+          onError: errs2.add,
+          onDone: done2.complete,
+        );
+        errCtrl.add(scenario.payload);
+        expect(errCancelCount, 1);
+        await Future.wait([done1.future, done2.future]);
+        expect(
+          errs1.single,
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            scenario.kind,
+          ),
+        );
+        expect(
+          errs2.single,
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            scenario.kind,
+          ),
+        );
+        await errCtrl.close();
+      }
     });
   });
 
