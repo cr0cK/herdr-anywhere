@@ -170,13 +170,21 @@ os.set_blocking(stdin_fd, False)
 sel.register(stdin_fd, selectors.EVENT_READ, "in")
 sel.register(s, selectors.EVENT_READ, "sock")
 stdin_open = True
-sock_open = True
+sock_read_open = True
+sock_write_open = True
 out_buf = bytearray()
 def refresh():
-    if sock_open:
-        ev = selectors.EVENT_READ | (selectors.EVENT_WRITE if out_buf else 0)
+    if not sock_write_open and not sock_read_open:
+        return
+    ev = (selectors.EVENT_READ if sock_read_open else 0) | (selectors.EVENT_WRITE if (sock_write_open and out_buf) else 0)
+    if ev:
         sel.modify(s, ev, "sock")
-while sock_open and sel.get_map():
+    else:
+        try:
+            sel.unregister(s)
+        except Exception:
+            pass
+while (sock_read_open or (sock_write_open and out_buf)) and sel.get_map():
     for key, mask in sel.select():
         if key.data == "in":
             try:
@@ -186,7 +194,7 @@ while sock_open and sel.get_map():
             if not chunk:
                 stdin_open = False
                 sel.unregister(stdin_fd)
-                if not out_buf and sock_open:
+                if not out_buf and sock_write_open:
                     try:
                         s.shutdown(socket.SHUT_WR)
                     except OSError:
@@ -195,7 +203,7 @@ while sock_open and sel.get_map():
                 out_buf.extend(chunk)
                 refresh()
         elif key.data == "sock":
-            if (mask & selectors.EVENT_WRITE) and out_buf and sock_open:
+            if (mask & selectors.EVENT_WRITE) and out_buf and sock_write_open:
                 try:
                     n = s.send(out_buf)
                     del out_buf[:n]
@@ -203,17 +211,23 @@ while sock_open and sel.get_map():
                     pass
                 except OSError:
                     out_buf.clear()
-                    sock_open = False
-                    sel.unregister(s)
-                    break
+                    sock_write_open = False
+                    if not sock_read_open:
+                        try:
+                            sel.unregister(s)
+                        except Exception:
+                            pass
+                        break
                 if not out_buf:
-                    if not stdin_open and sock_open:
+                    if not stdin_open and sock_write_open:
                         try:
                             s.shutdown(socket.SHUT_WR)
                         except OSError:
                             pass
+                    if not sock_read_open:
+                        sock_write_open = False
                     refresh()
-            if sock_open and (mask & selectors.EVENT_READ):
+            if sock_read_open and (mask & selectors.EVENT_READ):
                 try:
                     data = s.recv(65536)
                 except BlockingIOError:
@@ -221,10 +235,16 @@ while sock_open and sel.get_map():
                 except OSError:
                     data = b""
                 if not data:
-                    sock_open = False
-                    out_buf.clear()
-                    sel.unregister(s)
-                    break
+                    sock_read_open = False
+                    if not out_buf:
+                        sock_write_open = False
+                        try:
+                            sel.unregister(s)
+                        except Exception:
+                            pass
+                        break
+                    refresh()
+                    continue
                 view = memoryview(data)
                 while view:
                     try:

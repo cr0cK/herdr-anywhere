@@ -244,11 +244,11 @@ final class TransportEngine {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    for (final probe in _probes.values) {
+    for (final probe in _probes.values.toList()) {
       probe.handleCancel();
     }
     _probes.clear();
-    for (final actor in _machines.values) {
+    for (final actor in _machines.values.toList()) {
       actor.dispose();
     }
     _machines.clear();
@@ -260,15 +260,19 @@ final class TransportIsolate implements TransportIsolateGateway {
   TransportIsolate._({
     required this._isolate,
     required this._receivePort,
+    required this._errorPort,
     required this._commandPort,
     required this._sub,
+    required this._errorSub,
     required this._eventsController,
   });
 
   final Isolate _isolate;
   final ReceivePort _receivePort;
+  final ReceivePort _errorPort;
   final SendPort _commandPort;
   final StreamSubscription<dynamic> _sub;
+  final StreamSubscription<dynamic> _errorSub;
   final StreamController<TransportEvent> _eventsController;
   bool _disposed = false;
 
@@ -277,6 +281,7 @@ final class TransportIsolate implements TransportIsolateGateway {
     TransportConfig config = const TransportConfig(),
   }) async {
     final receivePort = ReceivePort();
+    final errorPort = ReceivePort();
     final readyCompleter = Completer<SendPort>();
     final eventsController = StreamController<TransportEvent>.broadcast();
 
@@ -289,18 +294,34 @@ final class TransportIsolate implements TransportIsolateGateway {
       }
     });
 
+    final errorSub = errorPort.listen((message) {
+      if (!eventsController.isClosed) {
+        eventsController.addError(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.sshError,
+            message: 'Transport isolate terminated unexpectedly: $message',
+            isRetryable: false,
+          ),
+        );
+      }
+    });
+
     final isolate = await Isolate.spawn(
       _transportIsolateEntry,
       _IsolateBootArgs(replyPort: receivePort.sendPort, config: config),
       debugName: 'HerdrTransportIsolate',
+      onError: errorPort.sendPort,
+      onExit: errorPort.sendPort,
     );
 
     final commandPort = await readyCompleter.future;
     return TransportIsolate._(
       isolate: isolate,
       receivePort: receivePort,
+      errorPort: errorPort,
       commandPort: commandPort,
       sub: sub,
+      errorSub: errorSub,
       eventsController: eventsController,
     );
   }
@@ -321,7 +342,9 @@ final class TransportIsolate implements TransportIsolateGateway {
     _commandPort.send(const ShutdownIsolate());
     await Future<void>.delayed(const Duration(milliseconds: 20));
     await _sub.cancel();
+    await _errorSub.cancel();
     _receivePort.close();
+    _errorPort.close();
     _isolate.kill(priority: Isolate.beforeNextEvent);
     await _eventsController.close();
   }

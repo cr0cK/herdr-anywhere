@@ -158,8 +158,13 @@ void main() {
       );
       expect(rpcChannels.length, 6);
 
-      // Complete slot 1, then drop transport while slots 2..6 are dispatched.
-      rpcChannels[0].emitStdout('{"id":"req-m-1","result":{"type":"sent"}}\n');
+      // Complete slot 1 using its monotonic connection wire id (req-3), then
+      // drop transport while slots 2..6 are dispatched.
+      final wireReq1 = jsonDecode(rpcChannels[0].stdinLines.single) as Map<String, dynamic>;
+      expect(wireReq1['id'], 'req-3');
+      rpcChannels[0].emitStdout(
+        '{"id":"${wireReq1['id']}","result":{"type":"sent"}}\n',
+      );
       rpcChannels[0].completeRemote();
       final r1 = await futures[0];
       expect(r1.result['type'], 'sent');
@@ -1124,6 +1129,168 @@ void main() {
       final stLocked = await reconnFuture;
       expect(stLocked.error?.kind, HerdrTransportErrorKind.storageUnavailable);
       expect(stLocked.error?.isRetryable, isTrue);
+    });
+
+    test('regression: delayed probe trust, awaitingAuthCheck invalidation, removeMachine RPC settlement, paused retry, and informational URL banner', () async {
+      final store = InMemoryKnownHostStore();
+      final p1 = _profile(id: '11111111-1111-4111-8111-111111111111', name: 'P1');
+      final p2 = _profile(id: '22222222-2222-4222-8222-222222222222', name: 'P2');
+
+      var holdBannerCheck = false;
+      var sendInfoUrlBanner = false;
+      var delayRpc = false;
+      final factory = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecute = (ch) {
+            ch.onStdinLine = (line) {
+              final map = jsonDecode(line) as Map<String, dynamic>;
+              final id = map['id'] as String;
+              final method = map['method'] as String;
+              if (method == 'ping') {
+                ch.emitStdout('{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n');
+                ch.completeRemote();
+              } else if (method == 'events.subscribe') {
+                ch.emitStdout('{"id":"$id","result":{"type":"subscription_started"}}\n');
+              } else if (!delayRpc) {
+                ch.emitStdout('{"id":"$id","result":{"type":"ok"}}\n');
+                ch.completeRemote();
+              }
+            };
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey('ssh-ed25519', testEd25519Key1Fingerprint)) {
+                if (sendInfoUrlBanner) {
+                  c.triggerBanner('Motd docs: https://example.com/help');
+                }
+                if (holdBannerCheck) {
+                  c.triggerBanner('Visit https://login.tailscale.com/a/tok-sib');
+                } else {
+                  c.completeAuth();
+                }
+              }
+            }),
+          );
+          return c;
+        },
+      );
+
+      final ctrl = TransportPoolController(
+        knownHostStore: store,
+        gateway: InProcessTransportGateway(clientFactory: factory),
+      );
+
+      // 1. Delayed reply to cancelled probe challenge must NOT write pin to KnownHostStore
+      final chFuture = ctrl.hostKeyChallenges.first;
+      final probe = ctrl.startTestConnection(p1);
+      final probeCh = await chFuture;
+      expect(probeCh.isProbe, isTrue);
+      probe.cancel();
+      await expectLater(probe.future, throwsA(isA<HerdrTransportError>()));
+      await ctrl.respondToHostKeyChallenge(
+        correlationId: probeCh.correlationId,
+        handshakeId: probeCh.handshakeId,
+        trust: true,
+        fallbackChallenge: probeCh,
+      );
+      expect(await store.getPin(p1.hostPortKey), isNull);
+
+      // 2. Informational banner with non-Tailscale URL does NOT abort valid none auth
+      await store.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      sendInfoUrlBanner = true;
+      final p1Connected = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl.connectMachine(p1, bufferUntilSyncComplete: false);
+      expect((await p1Connected).phase, ConnectionPhase.connected);
+      sendInfoUrlBanner = false;
+
+      // 3. Sibling in awaitingAuthCheck is invalidated and reconnected on pin replacement
+      holdBannerCheck = true;
+      final p2AuthCheck = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p2.id && s.phase == ConnectionPhase.awaitingAuthCheck,
+      );
+      ctrl.connectMachine(p2, bufferUntilSyncComplete: false);
+      await p2AuthCheck;
+
+      holdBannerCheck = false;
+      final existingPin = (await store.getPin(p1.hostPortKey))!;
+      final newPin = await store.replacePin(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key2Fingerprint,
+        expectedPinVersion: existingPin.version,
+        expectedFingerprintSha256: existingPin.fingerprintSha256,
+      );
+      final p2Reconnected = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connecting,
+      );
+      ctrl.invalidateHostKey(p1.hostPortKey, replacementPin: newPin);
+      expect((await p2Reconnected).phase, ConnectionPhase.connecting);
+
+      // 4. Retry while paused transitions to disconnected and reconnects on resume
+      ctrl.setAppLifecycle(TransportAppLifecycle.paused);
+      final pausedDisc = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.disconnected,
+      );
+      ctrl.retryMachine(p1.id);
+      expect((await pausedDisc).phase, ConnectionPhase.disconnected);
+
+      // Restore pin1 so p1 connects on resume
+      final pinAfter = (await store.getPin(p1.hostPortKey))!;
+      await store.replacePin(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+        expectedPinVersion: pinAfter.version,
+        expectedFingerprintSha256: pinAfter.fingerprintSha256,
+      );
+      final resumedConn = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl.setAppLifecycle(TransportAppLifecycle.resumed);
+      expect((await resumedConn).phase, ConnectionPhase.connected);
+
+      // 5. removeMachine settles in-flight mutating RPC with isOutcomeUnknown: true
+      delayRpc = true;
+      final inFlightMut = ctrl.sendRpc(
+        p1.id,
+        HerdrRequest(id: 'req-mut', method: 'pane.send_text'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      ctrl.removeMachine(p1.id);
+      await expectLater(
+        inFlightMut,
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.disconnectedInFlight)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isTrue),
+        ),
+      );
+
+      // 6. Disposing engine/pool with multiple active probes does not throw ConcurrentModificationError
+      final p3 = _profile(id: '33333333-3333-4333-8333-333333333333', host: '100.64.0.30');
+      final probeA = ctrl.startTestConnection(p3);
+      final probeB = ctrl.startTestConnection(p3);
+      final fA = expectLater(probeA.future, throwsA(isA<HerdrTransportError>()));
+      final fB = expectLater(probeB.future, throwsA(isA<HerdrTransportError>()));
+      await ctrl.dispose();
+      await Future.wait([fA, fB]);
     });
   });
 }

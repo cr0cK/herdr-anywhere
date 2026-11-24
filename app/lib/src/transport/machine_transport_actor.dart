@@ -135,6 +135,7 @@ final class MachineTransportActor {
   // Bounded 6-slot RPC pool.
   final Queue<_PendingRpcCall> _rpcQueue = Queue<_PendingRpcCall>();
   final Set<_PendingRpcCall> _inFlightRpcs = <_PendingRpcCall>{};
+  int _reservedRpcSlots = 0;
 
   // Targeted pane streams (max 2).
   final Map<int, _PaneStreamEntry> _paneStreams = <int, _PaneStreamEntry>{};
@@ -162,24 +163,28 @@ final class MachineTransportActor {
     bool isAutoConnect = false,
   }) {
     if (_disposed) return;
+    final desiredProfile = profile ?? _profile;
+    final nextIntent = isAutoConnect
+        ? ConnectionIntent.auto
+        : (desiredProfile.autoConnect
+              ? ConnectionIntent.auto
+              : ConnectionIntent.manualActive);
+
+    if (_state.phase == ConnectionPhase.connected ||
+        _state.phase == ConnectionPhase.connecting ||
+        _state.phase == ConnectionPhase.awaitingHostKey ||
+        _state.phase == ConnectionPhase.awaitingAuthCheck) {
+      if (_state.intent != nextIntent) {
+        _setState(_state.copyWith(intent: nextIntent));
+      }
+      return;
+    }
+
     if (profile != null) {
       _profile = profile;
     }
     if (bufferUntilSyncComplete != null) {
       _bufferUntilSyncComplete = bufferUntilSyncComplete;
-    }
-    final nextIntent = isAutoConnect
-        ? ConnectionIntent.auto
-        : (_profile.autoConnect
-              ? ConnectionIntent.auto
-              : ConnectionIntent.manualActive);
-
-    if (_state.phase == ConnectionPhase.connected ||
-        _state.phase == ConnectionPhase.connecting) {
-      if (_state.intent != nextIntent) {
-        _setState(_state.copyWith(intent: nextIntent));
-      }
-      return;
     }
 
     _backoffTimer?.cancel();
@@ -213,6 +218,17 @@ final class MachineTransportActor {
     final nextIntent = _profile.autoConnect
         ? ConnectionIntent.auto
         : ConnectionIntent.manualActive;
+    if (_appPaused) {
+      _teardownSession(
+        nextPhase: ConnectionPhase.disconnected,
+        nextIntent: nextIntent,
+        subStage: null,
+        attempt: 0,
+        clearMismatchDetails: true,
+        clearError: true,
+      );
+      return;
+    }
     _teardownSession(
       nextPhase: ConnectionPhase.connecting,
       nextIntent: nextIntent,
@@ -259,6 +275,17 @@ final class MachineTransportActor {
     final nextIntent = _profile.autoConnect
         ? ConnectionIntent.auto
         : ConnectionIntent.manualActive;
+    if (_appPaused) {
+      _teardownSession(
+        nextPhase: ConnectionPhase.disconnected,
+        nextIntent: nextIntent,
+        subStage: null,
+        attempt: 0,
+        clearMismatchDetails: true,
+        clearError: true,
+      );
+      return;
+    }
     _teardownSession(
       nextPhase: ConnectionPhase.connecting,
       nextIntent: nextIntent,
@@ -344,10 +371,11 @@ final class MachineTransportActor {
       return;
     }
 
-    // Pin replaced: if currently connected/connecting with a different verified
-    // key, disconnect and auto-reconnect preserving active ConnectionIntent.
+    // Pin replaced: if currently connected/connecting/awaitingAuthCheck with a
+    // different verified key, disconnect and auto-reconnect preserving intent.
     if (_state.phase == ConnectionPhase.connected ||
         _state.phase == ConnectionPhase.connecting ||
+        _state.phase == ConnectionPhase.awaitingAuthCheck ||
         _state.phase == ConnectionPhase.reconnecting) {
       final matchesReplacement =
           _verifiedKeyType == replacementPin.keyType &&
@@ -587,9 +615,8 @@ final class MachineTransportActor {
       return;
     }
 
-    final Uint8List payloadBytes;
     try {
-      payloadBytes = HerdrProtocolCodec.encodeRequestBytes(command.request);
+      HerdrProtocolCodec.encodeRequestBytes(command.request);
     } on HerdrTransportError catch (e) {
       emit(
         RpcResponse(
@@ -606,7 +633,6 @@ final class MachineTransportActor {
       callId: command.callId,
       connectionGeneration: gen,
       request: command.request,
-      payloadBytes: payloadBytes,
       isMutating: command.request.isMutating,
     );
 
@@ -614,7 +640,7 @@ final class MachineTransportActor {
       _handleRpcTimeout(call);
     });
 
-    if (_inFlightRpcs.length < config.maxConcurrentRpcs) {
+    if (_reservedRpcSlots < config.maxConcurrentRpcs) {
       _dispatchRpc(call);
     } else {
       _rpcQueue.addLast(call);
@@ -791,6 +817,7 @@ final class MachineTransportActor {
       clearMismatchDetails: true,
       clearError: true,
       suppressStateEmit: true,
+      emitPendingSettlements: true,
     );
     _disposed = true;
   }
@@ -833,15 +860,17 @@ final class MachineTransportActor {
     bool isStale() =>
         _disposed || gen != _connectionGeneration || hsId != _handshakeId;
 
+    final attemptProfile = _profile;
     var hostKeyVerifyDone = false;
+    HerdrTransportError? deferredRejectedBannerError;
     _startConnectTimer(gen, hsId);
 
     HerdrSshClient? client;
     try {
       client = await clientFactory.connect(
-        host: _profile.host,
-        port: _profile.port,
-        username: _profile.username,
+        host: attemptProfile.host,
+        port: attemptProfile.port,
+        username: attemptProfile.username,
         tcpTimeout: _remainingConnectBudget,
         onVerifyHostKey: (keyType, fingerprintBytes) async {
           if (isStale()) return false;
@@ -869,9 +898,9 @@ final class MachineTransportActor {
           _pendingVerifyReply = verifyCompleter;
           emit(
             HostKeyPresented(
-              correlationId: _profile.id,
+              correlationId: attemptProfile.id,
               handshakeId: hsId,
-              hostPortKey: _profile.hostPortKey,
+              hostPortKey: attemptProfile.hostPortKey,
               keyType: keyType,
               fingerprintSha256: fingerprint,
             ),
@@ -908,15 +937,15 @@ final class MachineTransportActor {
                 keyType: keyType,
                 fingerprintSha256: fingerprint,
                 expectedPinVersion: existing?.version ?? 1,
-                hostPortKey: _profile.hostPortKey,
+                hostPortKey: attemptProfile.hostPortKey,
                 previousKeyType: existing?.keyType,
                 previousFingerprintSha256: existing?.fingerprintSha256,
                 previousTrustedAt: existing?.trustedAt,
               );
               final challenge = HostKeyChallenge(
-                correlationId: _profile.id,
+                correlationId: attemptProfile.id,
                 handshakeId: hsId,
-                hostPortKey: _profile.hostPortKey,
+                hostPortKey: attemptProfile.hostPortKey,
                 keyType: keyType,
                 fingerprintSha256: fingerprint,
                 isMismatch: true,
@@ -935,9 +964,9 @@ final class MachineTransportActor {
 
             case VerifyHostKeyAction.challengeFirstUse:
               final challenge = HostKeyChallenge(
-                correlationId: _profile.id,
+                correlationId: attemptProfile.id,
                 handshakeId: hsId,
-                hostPortKey: _profile.hostPortKey,
+                hostPortKey: attemptProfile.hostPortKey,
                 keyType: keyType,
                 fingerprintSha256: fingerprint,
                 isMismatch: false,
@@ -1005,9 +1034,13 @@ final class MachineTransportActor {
             case AuthCheckBannerIgnored():
               return;
             case AuthCheckBannerRejected(:final error):
-              _failConnection(gen, error);
+              // Defer rejection until auth fails or stalls so informational
+              // banners containing non-Tailscale URLs do not abort valid `none`
+              // authentication (§3.2).
+              deferredRejectedBannerError ??= error;
               return;
             case AuthCheckBannerValid(:final authUrl):
+              deferredRejectedBannerError = null;
               _pauseConnectTimer();
               _stopKeepalive();
               final startedAt = _authCheckStartedAt ?? _now().toUtc();
@@ -1025,7 +1058,7 @@ final class MachineTransportActor {
               );
               emit(
                 AuthCheckRequired(
-                  correlationId: _profile.id,
+                  correlationId: attemptProfile.id,
                   handshakeId: hsId,
                   authUrl: authUrl,
                   startedAt: startedAt,
@@ -1051,6 +1084,7 @@ final class MachineTransportActor {
       );
 
       await client.authenticated;
+      deferredRejectedBannerError = null;
       _authCheckVerifyTimer?.cancel();
       _authCheckVerifyTimer = null;
       if (isStale()) return;
@@ -1077,6 +1111,11 @@ final class MachineTransportActor {
       _authCheckVerifyTimer?.cancel();
       _authCheckVerifyTimer = null;
       if (isStale()) return;
+
+      if (deferredRejectedBannerError != null) {
+        _failConnection(gen, deferredRejectedBannerError!);
+        return;
+      }
 
       // If latched in awaitingHostKey, keep phase latched (§5).
       if (_state.phase == ConnectionPhase.awaitingHostKey) {
@@ -1222,8 +1261,38 @@ final class MachineTransportActor {
     );
     final subBytes = HerdrProtocolCodec.encodeRequestBytes(subReq);
 
-    final channel = await client.execute(bridgeCmd);
+    final ackCompleter = Completer<void>();
+    _channel2PreAckTimer = Timer(config.subscriptionPreAckTimeout, () {
+      if (!ackCompleter.isCompleted) {
+        ackCompleter.completeError(
+          const HerdrTransportError(
+            kind: HerdrTransportErrorKind.timeout,
+            message:
+                'Timed out waiting for Channel 2 subscription_started acknowledgement.',
+            isRetryable: true,
+          ),
+        );
+      }
+    });
+
+    final channelFuture = client.execute(bridgeCmd);
+    final HerdrSshExecChannel channel;
+    try {
+      channel = await Future.any([
+        channelFuture,
+        ackCompleter.future.then<HerdrSshExecChannel>(
+          (_) => throw StateError('unreachable'),
+        ),
+      ]);
+    } catch (e) {
+      unawaited(channelFuture.then((c) => c.close(), onError: (_) {}));
+      _channel2PreAckTimer?.cancel();
+      _channel2PreAckTimer = null;
+      rethrow;
+    }
     if (isStale()) {
+      _channel2PreAckTimer?.cancel();
+      _channel2PreAckTimer = null;
       channel.close();
       return;
     }
@@ -1256,20 +1325,6 @@ final class MachineTransportActor {
         if (!stderrDone.isCompleted) stderrDone.complete();
       },
     );
-
-    final ackCompleter = Completer<void>();
-    _channel2PreAckTimer = Timer(config.subscriptionPreAckTimeout, () {
-      if (!ackCompleter.isCompleted) {
-        ackCompleter.completeError(
-          const HerdrTransportError(
-            kind: HerdrTransportErrorKind.timeout,
-            message:
-                'Timed out waiting for Channel 2 subscription_started acknowledgement.',
-            isRetryable: true,
-          ),
-        );
-      }
-    });
 
     final decoder = EventStreamDecoder(
       expectedRequestId: subId,
@@ -1610,12 +1665,14 @@ final class MachineTransportActor {
     if (call.settled) return;
     call.dispatched = true;
     _inFlightRpcs.add(call);
+    _reservedRpcSlots++;
     _publishRpcCounts();
 
     final client = _sshClient;
     if (client == null ||
         client.isClosed ||
         _state.phase != ConnectionPhase.connected) {
+      _reservedRpcSlots--;
       _settleRpcTransportError(
         call,
         HerdrTransportError(
@@ -1635,6 +1692,21 @@ final class MachineTransportActor {
         customSocketPath: _profile.customSocketPath,
       );
     } on HerdrTransportError catch (e) {
+      _reservedRpcSlots--;
+      _settleRpcTransportError(call, e);
+      return;
+    }
+
+    final wireRequest = HerdrRequest(
+      id: _reqIds.next(),
+      method: call.request.method,
+      params: call.request.params,
+    );
+    final Uint8List payloadBytes;
+    try {
+      payloadBytes = HerdrProtocolCodec.encodeRequestBytes(wireRequest);
+    } on HerdrTransportError catch (e) {
+      _reservedRpcSlots--;
       _settleRpcTransportError(call, e);
       return;
     }
@@ -1644,8 +1716,8 @@ final class MachineTransportActor {
         final outcome = await _runOneShotBridgeRpc(
           client: client,
           bridgeCmd: bridgeCmd,
-          request: call.request,
-          payloadBytes: call.payloadBytes,
+          request: wireRequest,
+          payloadBytes: payloadBytes,
           timeout: null, // Managed by call.timeoutTimer
           onChannelOpened: (ch) => call.channel = ch,
           isStale: () =>
@@ -1673,6 +1745,11 @@ final class MachineTransportActor {
               isOutcomeUnknown: call.isMutating && call.dispatched,
             ),
           );
+        }
+      } finally {
+        if (call.connectionGeneration == _connectionGeneration) {
+          if (_reservedRpcSlots > 0) _reservedRpcSlots--;
+          _pumpRpcQueue();
         }
       }
     }());
@@ -1707,7 +1784,6 @@ final class MachineTransportActor {
         success: response,
       ),
     );
-    _pumpRpcQueue();
   }
 
   void _settleRpcServerError(_PendingRpcCall call, HerdrRpcError error) {
@@ -1723,7 +1799,6 @@ final class MachineTransportActor {
         rpcError: error,
       ),
     );
-    _pumpRpcQueue();
   }
 
   void _settleRpcTransportError(
@@ -1743,11 +1818,10 @@ final class MachineTransportActor {
         transportError: error,
       ),
     );
-    _pumpRpcQueue();
   }
 
   void _pumpRpcQueue() {
-    while (_inFlightRpcs.length < config.maxConcurrentRpcs &&
+    while (_reservedRpcSlots < config.maxConcurrentRpcs &&
         _rpcQueue.isNotEmpty &&
         !_disposed &&
         _state.phase == ConnectionPhase.connected) {
@@ -1799,6 +1873,18 @@ final class MachineTransportActor {
         sessionName: _profile.sessionName,
         customSocketPath: _profile.customSocketPath,
       );
+      entry.preAckTimer = Timer(config.subscriptionPreAckTimeout, () {
+        if (isClosedOrStale() || entry.acknowledged) return;
+        _emitPaneErrorAndClose(
+          entry,
+          const HerdrTransportError(
+            kind: HerdrTransportErrorKind.timeout,
+            message:
+                'Timed out waiting for pane subscription_started acknowledgement.',
+            isRetryable: true,
+          ),
+        );
+      });
       final channel = await client.execute(bridgeCmd);
       if (isClosedOrStale()) {
         channel.close();
@@ -1822,19 +1908,6 @@ final class MachineTransportActor {
           if (!stderrDone.isCompleted) stderrDone.complete();
         },
       );
-
-      entry.preAckTimer = Timer(config.subscriptionPreAckTimeout, () {
-        if (isClosedOrStale() || entry.acknowledged) return;
-        _emitPaneErrorAndClose(
-          entry,
-          const HerdrTransportError(
-            kind: HerdrTransportErrorKind.timeout,
-            message:
-                'Timed out waiting for pane subscription_started acknowledgement.',
-            isRetryable: true,
-          ),
-        );
-      });
 
       final decoder = EventStreamDecoder(
         expectedRequestId: reqId,
@@ -2033,9 +2106,11 @@ final class MachineTransportActor {
     required bool clearError,
     String? diagnosticsNote,
     bool suppressStateEmit = false,
+    bool emitPendingSettlements = false,
   }) {
     _connectionGeneration++;
     _handshakeId++;
+    _reservedRpcSlots = 0;
 
     _connectTimer?.cancel();
     _connectTimer = null;
@@ -2071,12 +2146,13 @@ final class MachineTransportActor {
     }
 
     // Settle all queued & dispatched RPCs without replay (§2.1).
+    final shouldEmitRpc = !suppressStateEmit || emitPendingSettlements;
     final queued = _rpcQueue.toList();
     _rpcQueue.clear();
     for (final call in queued) {
       call.settled = true;
       call.timeoutTimer?.cancel();
-      if (!suppressStateEmit) {
+      if (shouldEmitRpc) {
         emit(
           RpcResponse(
             callId: call.callId,
@@ -2098,7 +2174,7 @@ final class MachineTransportActor {
       call.settled = true;
       call.timeoutTimer?.cancel();
       call.channel?.close();
-      if (!suppressStateEmit) {
+      if (shouldEmitRpc) {
         emit(
           RpcResponse(
             callId: call.callId,
@@ -2233,10 +2309,44 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
   required bool Function() isStale,
   void Function(HerdrSshExecChannel channel)? onChannelOpened,
 }) async {
+  final completer = Completer<_OneShotRpcOutcome>();
+  HerdrSshExecChannel? openedChannel;
+
+  Timer? timer;
+  if (timeout != null) {
+    timer = Timer(timeout, () {
+      if (!completer.isCompleted) {
+        completer.complete(
+          _OneShotTransportFailure(
+            null,
+            HerdrTransportError(
+              kind: HerdrTransportErrorKind.timeout,
+              message: 'RPC "${request.method}" timed out.',
+              isRetryable: !request.isMutating,
+              isOutcomeUnknown: request.isMutating,
+            ),
+          ),
+        );
+        openedChannel?.close();
+      }
+    });
+  }
+
+  final executeFuture = client.execute(bridgeCmd);
   final HerdrSshExecChannel channel;
   try {
-    channel = await client.execute(bridgeCmd);
+    channel = await Future.any([
+      executeFuture,
+      completer.future.then<HerdrSshExecChannel>(
+        (_) => throw StateError('timed out'),
+      ),
+    ]);
   } catch (e) {
+    unawaited(executeFuture.then((c) => c.close(), onError: (_) {}));
+    timer?.cancel();
+    if (completer.isCompleted) {
+      return completer.future;
+    }
     return _OneShotTransportFailure(
       null,
       HerdrTransportError(
@@ -2248,9 +2358,14 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
     );
   }
 
+  openedChannel = channel;
   onChannelOpened?.call(channel);
-  if (isStale()) {
+  if (isStale() || completer.isCompleted) {
+    timer?.cancel();
     channel.close();
+    if (completer.isCompleted) {
+      return completer.future;
+    }
     return _OneShotTransportFailure(
       null,
       HerdrTransportError(
@@ -2262,7 +2377,6 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
     );
   }
 
-  final completer = Completer<_OneShotRpcOutcome>();
   final stderrBuf = StringBuffer();
   final stderrDone = Completer<void>();
 
@@ -2290,26 +2404,6 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
       if (!stderrDone.isCompleted) stderrDone.complete();
     },
   );
-
-  Timer? timer;
-  if (timeout != null) {
-    timer = Timer(timeout, () {
-      if (!completer.isCompleted) {
-        completer.complete(
-          _OneShotTransportFailure(
-            null,
-            HerdrTransportError(
-              kind: HerdrTransportErrorKind.timeout,
-              message: 'RPC "${request.method}" timed out.',
-              isRetryable: !request.isMutating,
-              isOutcomeUnknown: request.isMutating,
-            ),
-          ),
-        );
-        channel.close();
-      }
-    });
-  }
 
   var sawResponse = false;
 
@@ -2410,14 +2504,12 @@ final class _PendingRpcCall {
     required this.callId,
     required this.connectionGeneration,
     required this.request,
-    required this.payloadBytes,
     required this.isMutating,
   });
 
   final String callId;
   final int connectionGeneration;
   final HerdrRequest request;
-  final Uint8List payloadBytes;
   final bool isMutating;
 
   bool dispatched = false;
@@ -2465,6 +2557,7 @@ final class TestConnectionActor {
 
   bool _cancelled = false;
   bool _finished = false;
+  int _attemptSeq = 0;
   HerdrSshClient? _client;
   Timer? _connectTimer;
   Duration _remainingConnectBudget = Duration.zero;
@@ -2489,8 +2582,23 @@ final class TestConnectionActor {
 
   void start() {
     if (_cancelled || _finished) return;
+    final attemptSeq = ++_attemptSeq;
+    _latchedSocketClosed = false;
+    _awaitingHostKey = false;
+    _awaitingAuthCheck = false;
+    _authCompletedInBackground = false;
+    _authSocketDropped = false;
+    _authCheckStartedAt = null;
+    _authCheckUrl = null;
+    _authCheckVerifyTimer?.cancel();
+    _authCheckVerifyTimer = null;
+    final oldClient = _client;
+    _client = null;
+    if (oldClient != null) {
+      unawaited(oldClient.close());
+    }
     _remainingConnectBudget = config.connectTimeout;
-    unawaited(_run());
+    unawaited(_run(attemptSeq));
   }
 
   void handleVerifyHostKeyReply(VerifyHostKeyReply reply) {
@@ -2599,9 +2707,11 @@ final class TestConnectionActor {
     }
   }
 
-  Future<void> _run() async {
+  Future<void> _run(int attemptSeq) async {
+    bool isStale() => _cancelled || _finished || attemptSeq != _attemptSeq;
     _startTimer();
     var hostKeyVerifyDone = false;
+    HerdrTransportError? deferredRejectedBannerError;
     try {
       final client = await clientFactory.connect(
         host: profile.host,
@@ -2609,7 +2719,7 @@ final class TestConnectionActor {
         username: profile.username,
         tcpTimeout: _remainingConnectBudget,
         onVerifyHostKey: (keyType, fingerprintBytes) async {
-          if (_cancelled || _finished) return false;
+          if (isStale()) return false;
           _pauseTimer();
           final String fp;
           try {
@@ -2617,13 +2727,15 @@ final class TestConnectionActor {
               utf8.decode(fingerprintBytes, allowMalformed: false),
             );
           } catch (_) {
-            _finishError(
-              const HerdrTransportError(
-                kind: HerdrTransportErrorKind.sshError,
-                message: 'Server presented a malformed host key fingerprint.',
-                isRetryable: false,
-              ),
-            );
+            if (!isStale()) {
+              _finishError(
+                const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.sshError,
+                  message: 'Server presented a malformed host key fingerprint.',
+                  isRetryable: false,
+                ),
+              );
+            }
             return false;
           }
 
@@ -2646,7 +2758,7 @@ final class TestConnectionActor {
             ),
           );
           final reply = await verifyCompleter.future;
-          if (_cancelled || _finished) return false;
+          if (isStale()) return false;
 
           switch (reply.action) {
             case VerifyHostKeyAction.allow:
@@ -2683,11 +2795,12 @@ final class TestConnectionActor {
                   fingerprintSha256: fp,
                   isMismatch: isMismatch,
                   previousPin: reply.existingPin,
+                  isProbe: true,
                 ),
               );
               final decision = await decisionCompleter.future;
               _awaitingHostKey = false;
-              if (_cancelled || _finished) return false;
+              if (isStale()) return false;
               if (!decision.trust) {
                 _finishError(
                   HerdrTransportError(
@@ -2715,7 +2828,7 @@ final class TestConnectionActor {
               _verifiedFingerprintSha256 = fp;
               if (_latchedSocketClosed) {
                 scheduleMicrotask(() {
-                  if (!_cancelled && !_finished) start();
+                  if (!isStale()) start();
                 });
                 return false;
               }
@@ -2725,15 +2838,16 @@ final class TestConnectionActor {
           }
         },
         onUserauthBanner: (banner) {
-          if (_cancelled || _finished) return;
+          if (isStale()) return;
           final res = inspectUserauthBanner(banner);
           switch (res) {
             case AuthCheckBannerIgnored():
               return;
             case AuthCheckBannerRejected(:final error):
-              _finishError(error);
+              deferredRejectedBannerError ??= error;
               return;
             case AuthCheckBannerValid(:final authUrl):
+              deferredRejectedBannerError = null;
               _pauseTimer();
               _awaitingAuthCheck = true;
               _authCheckUrl = authUrl;
@@ -2749,28 +2863,31 @@ final class TestConnectionActor {
           }
         },
       );
+      if (isStale()) {
+        unawaited(client.close());
+        return;
+      }
       _client = client;
       unawaited(
         client.done.then(
           (_) {
+            if (isStale()) return;
             if (_awaitingHostKey) _latchedSocketClosed = true;
             if (_awaitingAuthCheck) _authSocketDropped = true;
           },
           onError: (_) {
+            if (isStale()) return;
             if (_awaitingHostKey) _latchedSocketClosed = true;
             if (_awaitingAuthCheck) _authSocketDropped = true;
           },
         ),
       );
-      if (_cancelled || _finished) {
-        unawaited(client.close());
-        return;
-      }
 
       await client.authenticated;
+      deferredRejectedBannerError = null;
       _authCheckVerifyTimer?.cancel();
       _pauseTimer();
-      if (_cancelled || _finished) return;
+      if (isStale()) return;
 
       if (_awaitingAuthCheck) {
         final startedAt = _authCheckStartedAt;
@@ -2793,7 +2910,11 @@ final class TestConnectionActor {
 
       await _verifyAfterAuth(client);
     } catch (e) {
-      if (_cancelled || _finished) return;
+      if (isStale()) return;
+      if (deferredRejectedBannerError != null) {
+        _finishError(deferredRejectedBannerError!);
+        return;
+      }
       if (_awaitingHostKey) {
         _latchedSocketClosed = true;
         return;
@@ -2826,181 +2947,214 @@ final class TestConnectionActor {
 
   Future<void> _verifyAfterAuth(HerdrSshClient client) async {
     if (_cancelled || _finished) return;
-    final bridgeCmd = buildSocketBridgeCommand(
-      sessionName: profile.sessionName,
-      customSocketPath: profile.customSocketPath,
-    );
-    final reqIds = HerdrRequestIdGenerator();
+    try {
+      final bridgeCmd = buildSocketBridgeCommand(
+        sessionName: profile.sessionName,
+        customSocketPath: profile.customSocketPath,
+      );
+      final reqIds = HerdrRequestIdGenerator();
 
-    // 1. Ping protocol == 22
-    final pingReq = HerdrRequest.ping(id: reqIds.next());
-    final pingBytes = HerdrProtocolCodec.encodeRequestBytes(pingReq);
-    final sw = Stopwatch()..start();
-    final pingOutcome = await _runOneShotBridgeRpc(
-      client: client,
-      bridgeCmd: bridgeCmd,
-      request: pingReq,
-      payloadBytes: pingBytes,
-      timeout: config.defaultRpcTimeout,
-      isStale: () => _cancelled || _finished,
-    );
-    sw.stop();
-    if (_cancelled || _finished) return;
+      // 1. Ping protocol == 22
+      final pingReq = HerdrRequest.ping(id: reqIds.next());
+      final pingBytes = HerdrProtocolCodec.encodeRequestBytes(pingReq);
+      final sw = Stopwatch()..start();
+      final pingOutcome = await _runOneShotBridgeRpc(
+        client: client,
+        bridgeCmd: bridgeCmd,
+        request: pingReq,
+        payloadBytes: pingBytes,
+        timeout: config.defaultRpcTimeout,
+        isStale: () => _cancelled || _finished,
+      );
+      sw.stop();
+      if (_cancelled || _finished) return;
 
-    final pingResp = switch (pingOutcome) {
-      _OneShotRpcOk(:final response) => response,
-      _OneShotRpcError(:final error) => throw HerdrTransportError(
-        kind: HerdrTransportErrorKind.invalidFrame,
-        message: 'Ping failed: ${error.code}: ${error.message}',
-        isRetryable: false,
-      ),
-      _OneShotTransportFailure(:final error) => throw error,
-    };
-    final pong = PingResult.fromJson(pingResp.result);
-    pong.assertSupportedProtocol();
+      final pingResp = switch (pingOutcome) {
+        _OneShotRpcOk(:final response) => response,
+        _OneShotRpcError(:final error) => throw HerdrTransportError(
+          kind: HerdrTransportErrorKind.invalidFrame,
+          message: 'Ping failed: ${error.code}: ${error.message}',
+          isRetryable: false,
+        ),
+        _OneShotTransportFailure(:final error) => throw error,
+      };
+      final pong = PingResult.fromJson(pingResp.result);
+      pong.assertSupportedProtocol();
 
-    // 2. Verify Channel 2 `events.subscribe` `subscription_started`
-    final subId = reqIds.next();
-    final subReq = HerdrRequest.subscribe(
-      id: subId,
-      subscriptions: HerdrSubscription.allGlobal,
-    );
-    final subBytes = HerdrProtocolCodec.encodeRequestBytes(subReq);
-    final subChannel = await client.execute(bridgeCmd);
-    if (_cancelled || _finished) {
-      subChannel.close();
-      return;
-    }
+      // 2. Verify Channel 2 `events.subscribe` `subscription_started`
+      final subId = reqIds.next();
+      final subReq = HerdrRequest.subscribe(
+        id: subId,
+        subscriptions: HerdrSubscription.allGlobal,
+      );
+      final subBytes = HerdrProtocolCodec.encodeRequestBytes(subReq);
 
-    final subCompleter = Completer<BridgeHandshakeOk?>();
-    final stderrBuf = StringBuffer();
-    final stderrDone = Completer<void>();
-    BridgeHandshakeOk? subBridgeOk;
-    subChannel.stderr.listen(
-      (c) {
-        final text = utf8.decode(c, allowMalformed: true);
-        if (stderrBuf.length < 65536) {
-          stderrBuf.write(text);
+      final subCompleter = Completer<BridgeHandshakeOk?>();
+      final preAckTimer = Timer(config.subscriptionPreAckTimeout, () {
+        if (!subCompleter.isCompleted) {
+          subCompleter.completeError(
+            const HerdrTransportError(
+              kind: HerdrTransportErrorKind.timeout,
+              message: 'Timed out waiting for Channel 2 subscription_started.',
+              isRetryable: true,
+            ),
+          );
         }
-        if (subBridgeOk == null) {
-          for (final line in text.split('\n')) {
-            final parsed = parseBridgeOkLine(line);
-            if (parsed != null) {
-              subBridgeOk = parsed;
-              break;
+      });
+
+      final execFuture = client.execute(bridgeCmd);
+      final HerdrSshExecChannel subChannel;
+      try {
+        subChannel = await Future.any([
+          execFuture,
+          subCompleter.future.then<HerdrSshExecChannel>(
+            (_) => throw StateError('timed out'),
+          ),
+        ]);
+      } catch (e) {
+        unawaited(execFuture.then((c) => c.close(), onError: (_) {}));
+        preAckTimer.cancel();
+        rethrow;
+      }
+      if (_cancelled || _finished) {
+        preAckTimer.cancel();
+        subChannel.close();
+        return;
+      }
+
+      final stderrBuf = StringBuffer();
+      final stderrDone = Completer<void>();
+      BridgeHandshakeOk? subBridgeOk;
+      subChannel.stderr.listen(
+        (c) {
+          final text = utf8.decode(c, allowMalformed: true);
+          if (stderrBuf.length < 65536) {
+            stderrBuf.write(text);
+          }
+          if (subBridgeOk == null) {
+            for (final line in text.split('\n')) {
+              final parsed = parseBridgeOkLine(line);
+              if (parsed != null) {
+                subBridgeOk = parsed;
+                break;
+              }
             }
           }
-        }
-      },
-      onError: (_) {
-        if (!stderrDone.isCompleted) stderrDone.complete();
-      },
-      onDone: () {
-        if (!stderrDone.isCompleted) stderrDone.complete();
-      },
-    );
-    final preAckTimer = Timer(config.subscriptionPreAckTimeout, () {
-      if (!subCompleter.isCompleted) {
-        subCompleter.completeError(
-          const HerdrTransportError(
-            kind: HerdrTransportErrorKind.timeout,
-            message: 'Timed out waiting for Channel 2 subscription_started.',
+        },
+        onError: (_) {
+          if (!stderrDone.isCompleted) stderrDone.complete();
+        },
+        onDone: () {
+          if (!stderrDone.isCompleted) stderrDone.complete();
+        },
+      );
+
+      final decoder = EventStreamDecoder(expectedRequestId: subId);
+      final subStdout = const NdjsonLineSplitter().bind(subChannel.stdout).listen(
+        (line) {
+          if (subCompleter.isCompleted || _cancelled || _finished) return;
+          try {
+            final frame = decoder.decodeLine(line);
+            if (frame is EventStreamStartedFrame) {
+              preAckTimer.cancel();
+              subCompleter.complete(subBridgeOk);
+            }
+          } on HerdrRpcError catch (e) {
+            preAckTimer.cancel();
+            subCompleter.completeError(
+              HerdrTransportError(
+                kind: HerdrTransportErrorKind.subscriptionRejected,
+                message:
+                    'Server rejected events.subscribe: ${e.code}: ${e.message}',
+                isRetryable: false,
+              ),
+            );
+          } on HerdrTransportError catch (e) {
+            preAckTimer.cancel();
+            subCompleter.completeError(e);
+          }
+        },
+        onError: (Object e) {
+          if (!subCompleter.isCompleted) {
+            preAckTimer.cancel();
+            subCompleter.completeError(e);
+          }
+        },
+        onDone: () async {
+          if (subCompleter.isCompleted) return;
+          preAckTimer.cancel();
+          try {
+            await Future.wait([
+              subChannel.done.timeout(const Duration(milliseconds: 250)),
+              stderrDone.future.timeout(const Duration(milliseconds: 250)),
+            ]);
+          } catch (_) {}
+          if (!subCompleter.isCompleted) {
+            final bridgeErr = parseBridgeFailure(
+              stderrText: stderrBuf.toString(),
+              exitCode: subChannel.exitCode,
+            );
+            subCompleter.completeError(
+              bridgeErr ??
+                  const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.unexpectedEof,
+                    message:
+                        'Channel 2 closed before subscription_started acknowledgement.',
+                    isRetryable: true,
+                  ),
+            );
+          }
+        },
+      );
+
+      subChannel.stdin.add(subBytes);
+      final verifiedSubBridge = await subCompleter.future;
+      preAckTimer.cancel();
+      await subStdout.cancel();
+      subChannel.close();
+      if (_cancelled || _finished) return;
+
+      final bridge =
+          pingOutcome.bridgeOk ??
+          verifiedSubBridge ??
+          const BridgeHandshakeOk(
+            tool: BridgeTool.python3,
+            socketPath: 'herdr.sock',
+          );
+
+      _finishSuccess(
+        TestConnectionResult(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          serverVersion: pong.version,
+          protocolVersion: pong.protocol,
+          capabilities: pong.capabilities,
+          pingRtt: sw.elapsed,
+          bridgeTool: bridge.tool,
+          resolvedSocketPath: bridge.socketPath,
+          hostPortKey: profile.hostPortKey,
+          keyType: _verifiedKeyType ?? 'unknown',
+          fingerprintSha256: _verifiedFingerprintSha256 ?? '',
+          pinStatus: _pinStatus,
+          stagedExpectedPinVersion: _stagedExpectedPinVersion,
+          stagedExpectedFingerprintSha256: _stagedExpectedFingerprintSha256,
+        ),
+      );
+    } on HerdrTransportError catch (e) {
+      if (!_cancelled && !_finished) {
+        _finishError(e);
+      }
+    } catch (e) {
+      if (!_cancelled && !_finished) {
+        _finishError(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.sshError,
+            message: 'Connection test verification failed: ${redactAuthCheckUrls('$e')}',
             isRetryable: true,
           ),
         );
       }
-    });
-
-    final decoder = EventStreamDecoder(expectedRequestId: subId);
-    final subStdout = const NdjsonLineSplitter().bind(subChannel.stdout).listen(
-      (line) {
-        if (subCompleter.isCompleted || _cancelled || _finished) return;
-        try {
-          final frame = decoder.decodeLine(line);
-          if (frame is EventStreamStartedFrame) {
-            preAckTimer.cancel();
-            subCompleter.complete(subBridgeOk);
-          }
-        } on HerdrRpcError catch (e) {
-          preAckTimer.cancel();
-          subCompleter.completeError(
-            HerdrTransportError(
-              kind: HerdrTransportErrorKind.subscriptionRejected,
-              message: 'Server rejected events.subscribe: ${e.code}: ${e.message}',
-              isRetryable: false,
-            ),
-          );
-        } on HerdrTransportError catch (e) {
-          preAckTimer.cancel();
-          subCompleter.completeError(e);
-        }
-      },
-      onError: (Object e) {
-        if (!subCompleter.isCompleted) {
-          preAckTimer.cancel();
-          subCompleter.completeError(e);
-        }
-      },
-      onDone: () async {
-        if (subCompleter.isCompleted) return;
-        preAckTimer.cancel();
-        try {
-          await Future.wait([
-            subChannel.done.timeout(const Duration(milliseconds: 250)),
-            stderrDone.future.timeout(const Duration(milliseconds: 250)),
-          ]);
-        } catch (_) {}
-        if (!subCompleter.isCompleted) {
-          final bridgeErr = parseBridgeFailure(
-            stderrText: stderrBuf.toString(),
-            exitCode: subChannel.exitCode,
-          );
-          subCompleter.completeError(
-            bridgeErr ??
-                const HerdrTransportError(
-                  kind: HerdrTransportErrorKind.unexpectedEof,
-                  message:
-                      'Channel 2 closed before subscription_started acknowledgement.',
-                  isRetryable: true,
-                ),
-          );
-        }
-      },
-    );
-
-    subChannel.stdin.add(subBytes);
-    final verifiedSubBridge = await subCompleter.future;
-    preAckTimer.cancel();
-    await subStdout.cancel();
-    subChannel.close();
-    if (_cancelled || _finished) return;
-
-    final bridge =
-        pingOutcome.bridgeOk ??
-        verifiedSubBridge ??
-        const BridgeHandshakeOk(
-          tool: BridgeTool.python3,
-          socketPath: 'herdr.sock',
-        );
-
-    _finishSuccess(
-      TestConnectionResult(
-        probeId: probeId,
-        handshakeId: handshakeId,
-        serverVersion: pong.version,
-        protocolVersion: pong.protocol,
-        capabilities: pong.capabilities,
-        pingRtt: sw.elapsed,
-        bridgeTool: bridge.tool,
-        resolvedSocketPath: bridge.socketPath,
-        hostPortKey: profile.hostPortKey,
-        keyType: _verifiedKeyType ?? 'unknown',
-        fingerprintSha256: _verifiedFingerprintSha256 ?? '',
-        pinStatus: _pinStatus,
-        stagedExpectedPinVersion: _stagedExpectedPinVersion,
-        stagedExpectedFingerprintSha256: _stagedExpectedFingerprintSha256,
-      ),
-    );
+    }
   }
 
   void _startTimer() {

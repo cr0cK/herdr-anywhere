@@ -125,8 +125,26 @@ void main() {
           BridgeHandshakeOk(tool: BridgeTool.python3, socketPath: sockPath),
         );
         expect(stdoutLines.length, 1);
-        expect(jsonDecode(stdoutLines.single)['result']['protocol'], 22);
-        await server.close();
+        // Also verify peer half-close (SHUT_WR while still reading) does not drop pending stdin
+        final halfServer = await ServerSocket.bind(
+          InternetAddress('${tempDir.path}/half.sock', type: InternetAddressType.unix),
+          0,
+        );
+        final halfReceived = Completer<String>();
+        halfServer.listen((client) {
+          // Immediately close write side (SHUT_WR) before reading client's request!
+          unawaited(client.close());
+          client.cast<List<int>>().transform(utf8.decoder).join().then((body) {
+            if (!halfReceived.isCompleted) halfReceived.complete(body);
+          });
+        });
+        final halfCmd = buildSocketBridgeCommand(customSocketPath: '${tempDir.path}/half.sock');
+        final halfProc = await Process.start('/bin/sh', ['-c', halfCmd]);
+        halfProc.stdin.add(utf8.encode('{"id":"req-half","method":"ping","params":{}}\n'));
+        await halfProc.stdin.close();
+        expect(await halfReceived.future, contains('"req-half"'));
+        expect(await halfProc.exitCode, 0);
+        await halfServer.close();
       } finally {
         await tempDir.delete(recursive: true);
       }

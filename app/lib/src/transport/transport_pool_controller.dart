@@ -53,7 +53,10 @@ final class TransportPoolController {
     required this._gateway,
     this._onMachineConnected,
   }) {
-    _gatewaySub = _gateway.events.listen(_handleIsolateEvent);
+    _gatewaySub = _gateway.events.listen(
+      _handleIsolateEvent,
+      onError: _handleIsolateError,
+    );
   }
 
   /// Creates a production [TransportPoolController] backed by a spawned
@@ -85,13 +88,14 @@ final class TransportPoolController {
 
   final Map<String, MachineTransportState> _states = {};
   final Map<String, HostKeyChallenge> _activeChallenges = {};
-  final Map<String, Completer<HerdrSuccessResponse>> _pendingRpcs = {};
+  final Map<String, _PendingRpcEntry> _pendingRpcs = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
   final Map<String, Completer<void>> _pendingPaneOpens = {};
   final Map<int, StreamController<PaneSubscriptionEvent>> _paneStreamControllers =
       {};
   final Map<String, Completer<TestConnectionResult>> _pendingProbes = {};
   final Map<String, int> _activeProbeHandshakes = {};
+  final Set<String> _knownProbeIds = {};
 
   final StreamController<MachineTransportState> _stateController =
       StreamController<MachineTransportState>.broadcast();
@@ -271,15 +275,21 @@ final class TransportPoolController {
     }
 
     // Isolated TestConnection probe stages trust in memory without persisting.
-    if (_activeProbeHandshakes[correlationId] == handshakeId) {
+    // Never write a probe challenge to knownHostStore even if the probe finished
+    // or cancelled concurrently before this delayed UI reply arrived.
+    if (challenge.isProbe ||
+        _knownProbeIds.contains(correlationId) ||
+        _activeProbeHandshakes[correlationId] == handshakeId) {
       _activeChallenges.remove(correlationId);
-      _gateway.send(
-        RespondHostKey(
-          correlationId: correlationId,
-          handshakeId: handshakeId,
-          trust: true,
-        ),
-      );
+      if (_activeProbeHandshakes[correlationId] == handshakeId) {
+        _gateway.send(
+          RespondHostKey(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            trust: true,
+          ),
+        );
+      }
       return;
     }
 
@@ -313,28 +323,11 @@ final class TransportPoolController {
             ),
           );
         } else {
-          // Conflicting pin written concurrently: abort stale handshake and
-          // emit fresh HostKeyChallenge carrying updated pin (§5).
-          _gateway.send(
-            RespondHostKey(
-              correlationId: correlationId,
-              handshakeId: handshakeId,
-              trust: false,
-            ),
-          );
-          if (current != null && !_challengeController.isClosed) {
-            final fresh = HostKeyChallenge(
-              correlationId: correlationId,
-              handshakeId: handshakeId,
-              hostPortKey: challenge.hostPortKey,
-              keyType: challenge.keyType,
-              fingerprintSha256: challenge.fingerprintSha256,
-              isMismatch: true,
-              previousPin: current,
-            );
-            _activeChallenges[correlationId] = fresh;
-            _challengeController.add(fresh);
-          }
+          // Conflicting pin written concurrently: restart handshake so the actor
+          // opens a fresh handshakeId and presents an actionable TOFU-MISMATCH
+          // challenge against `current`.
+          _activeChallenges.remove(correlationId);
+          _gateway.send(RetryMachine(machineId: correlationId));
         }
       }
     } else {
@@ -408,26 +401,8 @@ final class TransportPoolController {
           ),
         );
       } else {
-        _gateway.send(
-          RespondHostKey(
-            correlationId: machineId,
-            handshakeId: handshakeId,
-            trust: false,
-          ),
-        );
-        if (!_challengeController.isClosed) {
-          final fresh = HostKeyChallenge(
-            correlationId: machineId,
-            handshakeId: handshakeId,
-            hostPortKey: hostPortKey,
-            keyType: keyType,
-            fingerprintSha256: fingerprintSha256,
-            isMismatch: current != null,
-            previousPin: current,
-          );
-          _activeChallenges[machineId] = fresh;
-          _challengeController.add(fresh);
-        }
+        _activeChallenges.remove(machineId);
+        _gateway.send(RetryMachine(machineId: machineId));
       }
     }
   }
@@ -490,7 +465,10 @@ final class TransportPoolController {
     _assertNotDisposed();
     final callId = 'rpc-${++_callSeq}';
     final completer = Completer<HerdrSuccessResponse>();
-    _pendingRpcs[callId] = completer;
+    _pendingRpcs[callId] = _PendingRpcEntry(
+      completer: completer,
+      isMutating: request.isMutating,
+    );
     _gateway.send(
       SendRpc(
         callId: callId,
@@ -591,6 +569,7 @@ final class TransportPoolController {
     final completer = Completer<TestConnectionResult>();
     _pendingProbes[probeId] = completer;
     _activeProbeHandshakes[probeId] = handshakeId;
+    _knownProbeIds.add(probeId);
 
     _gateway.send(
       TestConnection(
@@ -644,52 +623,14 @@ final class TransportPoolController {
     if (_disposed) return;
     _disposed = true;
     await _gatewaySub.cancel();
-    for (final c in _pendingRpcs.values) {
-      if (!c.isCompleted) {
-        c.completeError(
-          const HerdrTransportError(
-            kind: HerdrTransportErrorKind.disconnectedInFlight,
-            message: 'Transport pool disposed.',
-            isRetryable: false,
-          ),
-        );
-      }
-    }
-    _pendingRpcs.clear();
-    for (final c in _pendingSyncs.values) {
-      if (!c.isCompleted) {
-        c.completeError(StateError('Transport pool disposed.'));
-      }
-    }
-    _pendingSyncs.clear();
-    for (final c in _pendingPaneOpens.values) {
-      if (!c.isCompleted) {
-        c.completeError(
-          const HerdrTransportError(
-            kind: HerdrTransportErrorKind.disconnectedInFlight,
-            message: 'Transport pool disposed.',
-            isRetryable: false,
-          ),
-        );
-      }
-    }
-    _pendingPaneOpens.clear();
-    for (final ctrl in _paneStreamControllers.values) {
+    _failAllPending(
+      message: 'Transport pool disposed.',
+      isDispose: true,
+    );
+    for (final ctrl in _paneStreamControllers.values.toList()) {
       await ctrl.close();
     }
     _paneStreamControllers.clear();
-    for (final c in _pendingProbes.values) {
-      if (!c.isCompleted) {
-        c.completeError(
-          const HerdrTransportError(
-            kind: HerdrTransportErrorKind.disconnectedInFlight,
-            message: 'Transport pool disposed.',
-            isRetryable: false,
-          ),
-        );
-      }
-    }
-    _pendingProbes.clear();
     _activeProbeHandshakes.clear();
     await _gateway.dispose();
     await _stateController.close();
@@ -698,6 +639,68 @@ final class TransportPoolController {
     await _challengeController.close();
     await _authCheckController.close();
     await _paneEventController.close();
+  }
+
+  void _handleIsolateError(Object error, StackTrace stackTrace) {
+    if (_disposed) return;
+    _failAllPending(
+      message: error is HerdrTransportError
+          ? error.message
+          : 'Transport isolate failed: $error',
+      isDispose: false,
+    );
+  }
+
+  void _failAllPending({required String message, required bool isDispose}) {
+    for (final entry in _pendingRpcs.values.toList()) {
+      if (!entry.completer.isCompleted) {
+        entry.completer.completeError(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: message,
+            isRetryable: !entry.isMutating,
+            isOutcomeUnknown: entry.isMutating,
+          ),
+        );
+      }
+    }
+    _pendingRpcs.clear();
+    for (final c in _pendingSyncs.values.toList()) {
+      if (!c.isCompleted) {
+        c.completeError(StateError(message));
+      }
+    }
+    _pendingSyncs.clear();
+    for (final c in _pendingPaneOpens.values.toList()) {
+      if (!c.isCompleted) {
+        c.completeError(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: message,
+            isRetryable: false,
+          ),
+        );
+      }
+    }
+    _pendingPaneOpens.clear();
+    for (final c in _pendingProbes.values.toList()) {
+      if (!c.isCompleted) {
+        c.completeError(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: message,
+            isRetryable: false,
+          ),
+        );
+      }
+    }
+    _pendingProbes.clear();
+    if (!isDispose) {
+      for (final ctrl in _paneStreamControllers.values.toList()) {
+        unawaited(ctrl.close());
+      }
+      _paneStreamControllers.clear();
+    }
   }
 
   void _handleIsolateEvent(TransportEvent event) {
@@ -746,8 +749,9 @@ final class TransportPoolController {
         _pendingSyncs.remove(callId)?.complete(result);
 
       case RpcResponse(:final callId):
-        final completer = _pendingRpcs.remove(callId);
-        if (completer == null || completer.isCompleted) return;
+        final entry = _pendingRpcs.remove(callId);
+        if (entry == null || entry.completer.isCompleted) return;
+        final completer = entry.completer;
         if (event.success != null) {
           completer.complete(event.success!);
         } else if (event.rpcError != null) {
@@ -885,4 +889,14 @@ final class TransportPoolController {
       throw StateError('TransportPoolController has been disposed.');
     }
   }
+}
+
+final class _PendingRpcEntry {
+  const _PendingRpcEntry({
+    required this.completer,
+    required this.isMutating,
+  });
+
+  final Completer<HerdrSuccessResponse> completer;
+  final bool isMutating;
 }

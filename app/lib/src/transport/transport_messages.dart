@@ -521,6 +521,7 @@ final class HostKeyChallenge extends TransportEvent {
     required this.fingerprintSha256,
     required this.isMismatch,
     this.previousPin,
+    this.isProbe = false,
   });
 
   final String correlationId;
@@ -530,6 +531,7 @@ final class HostKeyChallenge extends TransportEvent {
   final String fingerprintSha256;
   final bool isMismatch;
   final KnownHostPin? previousPin;
+  final bool isProbe;
 }
 
 final class AuthCheckRequired extends TransportEvent {
