@@ -629,7 +629,7 @@ void main() {
       );
     });
 
-    test('rejects pre-ack error_response and malformed streaming frames', () {
+    test('rejects pre-ack error_response and malformed streaming frames', () async {
       final errDecoder = EventStreamDecoder(expectedRequestId: 'req-2');
       expect(
         () => errDecoder.decodeLine(
@@ -675,11 +675,33 @@ void main() {
         maxLineBytes: 64,
       )..decodeLine('{"id":"req-2","result":{"type":"subscription_started"}}');
       expect(
-        () => oversizedChannel2Decoder.decodeLine('{"a":"${'x' * 80}"}\n'),
+        () => oversizedChannel2Decoder.decodeLine('{"a":"${'x' * 80}\r"}\n'),
         throwsA(
           isA<HerdrTransportError>()
               .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
               .having((e) => e.isRetryable, 'isRetryable', isFalse),
+        ),
+      );
+
+      // Post-ack malformed UTF-8 on Channel 2 splitter emits retryable invalidFrame.
+      final ch2Decoder = EventStreamDecoder(expectedRequestId: 'req-2');
+      await expectLater(
+        Stream<List<int>>.fromIterable([
+          utf8.encode('{"id":"req-2","result":{"type":"subscription_started"}}\n'),
+          [0xFF, 0xFE, 0x0A],
+        ])
+            .transform(
+              NdjsonLineSplitter(
+                isInvalidFrameRetryable: () =>
+                    ch2Decoder.isAcknowledged && !ch2Decoder.isTargetedPaneStream,
+              ),
+            )
+            .map(ch2Decoder.decodeLine)
+            .toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isRetryable, 'isRetryable', isTrue),
         ),
       );
     });

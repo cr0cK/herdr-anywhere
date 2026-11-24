@@ -279,26 +279,39 @@ final class NdjsonLineSplitter extends StreamTransformerBase<List<int>, String> 
   const NdjsonLineSplitter({
     this.maxLineBytes = maxInboundLineBytes,
     this.isOutcomeUnknown = false,
+    this.isInvalidFrameRetryable,
   });
 
   final int maxLineBytes;
   final bool isOutcomeUnknown;
+  final bool Function()? isInvalidFrameRetryable;
 
   @override
   Stream<String> bind(Stream<List<int>> stream) {
     return Stream<String>.eventTransformed(
       stream,
-      (sink) => _NdjsonLineSink(sink, maxLineBytes, isOutcomeUnknown),
+      (sink) => _NdjsonLineSink(
+        sink,
+        maxLineBytes,
+        isOutcomeUnknown,
+        isInvalidFrameRetryable,
+      ),
     );
   }
 }
 
 final class _NdjsonLineSink implements EventSink<List<int>> {
-  _NdjsonLineSink(this._output, this._maxLineBytes, this._isOutcomeUnknown);
+  _NdjsonLineSink(
+    this._output,
+    this._maxLineBytes,
+    this._isOutcomeUnknown,
+    this._isInvalidFrameRetryable,
+  );
 
   final EventSink<String> _output;
   final int _maxLineBytes;
   final bool _isOutcomeUnknown;
+  final bool Function()? _isInvalidFrameRetryable;
   final BytesBuilder _buffer = BytesBuilder();
   bool _failed = false;
 
@@ -340,7 +353,7 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
             HerdrTransportError(
               kind: HerdrTransportErrorKind.invalidFrame,
               message: 'Invalid UTF-8 in inbound NDJSON line: ${e.message}',
-              isRetryable: false,
+              isRetryable: _isInvalidFrameRetryable?.call() ?? false,
               isOutcomeUnknown: _isOutcomeUnknown,
             ),
           );
@@ -448,11 +461,8 @@ abstract final class HerdrProtocolCodec {
     bool isMutating = false,
     int maxBytes = maxInboundLineBytes,
   }) {
-    final normalized = _stripTrailingLineEnding(
-      line,
-      isOutcomeUnknown: isMutating,
-    );
-    if (utf8.encode(normalized).length > maxBytes) {
+    final withoutDelimiter = _trimTrailingDelimiter(line);
+    if (utf8.encode(withoutDelimiter).length > maxBytes) {
       throw HerdrTransportError(
         kind: HerdrTransportErrorKind.frameTooLarge,
         message: 'Inbound RPC frame exceeded $maxBytes bytes.',
@@ -460,6 +470,10 @@ abstract final class HerdrProtocolCodec {
         isOutcomeUnknown: isMutating,
       );
     }
+    final normalized = _rejectEmbeddedLineBreaks(
+      withoutDelimiter,
+      isOutcomeUnknown: isMutating,
+    );
     final map = _decodeJsonObject(normalized, isOutcomeUnknown: isMutating);
     return parseResponseMap(
       map,
@@ -543,17 +557,21 @@ abstract final class HerdrProtocolCodec {
   }
 }
 
-String _stripTrailingLineEnding(
-  String line, {
+String _trimTrailingDelimiter(String line) {
+  if (line.endsWith('\r\n')) {
+    return line.substring(0, line.length - 2);
+  }
+  if (line.endsWith('\n')) {
+    return line.substring(0, line.length - 1);
+  }
+  return line;
+}
+
+String _rejectEmbeddedLineBreaks(
+  String stripped, {
   bool isRetryable = false,
   bool isOutcomeUnknown = false,
 }) {
-  var stripped = line;
-  if (stripped.endsWith('\r\n')) {
-    stripped = stripped.substring(0, stripped.length - 2);
-  } else if (stripped.endsWith('\n')) {
-    stripped = stripped.substring(0, stripped.length - 1);
-  }
   if (stripped.contains('\n') || stripped.contains('\r')) {
     throw HerdrTransportError(
       kind: HerdrTransportErrorKind.invalidFrame,
@@ -652,17 +670,18 @@ final class EventStreamDecoder {
   ///   mismatched, or malformed frames.
   EventStreamFrame? decodeLine(String line) {
     final isRetryableGlobalStreamError = _acknowledged && !isTargetedPaneStream;
-    final normalized = _stripTrailingLineEnding(
-      line,
-      isRetryable: isRetryableGlobalStreamError,
-    );
-    if (utf8.encode(normalized).length > maxLineBytes) {
+    final withoutDelimiter = _trimTrailingDelimiter(line);
+    if (utf8.encode(withoutDelimiter).length > maxLineBytes) {
       throw HerdrTransportError(
         kind: HerdrTransportErrorKind.frameTooLarge,
         message: 'Inbound subscription frame exceeded $maxLineBytes bytes.',
         isRetryable: false,
       );
     }
+    final normalized = _rejectEmbeddedLineBreaks(
+      withoutDelimiter,
+      isRetryable: isRetryableGlobalStreamError,
+    );
 
     final map = _decodeJsonObject(
       normalized,

@@ -231,6 +231,26 @@ void main() {
         ),
         throwsA(isA<ModelValidationException>()),
       );
+      expect(
+        () => KnownHostPin(
+          hostPortKey: 'macbook.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          version: 1,
+          trustedAt: DateTime.utc(10000),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
+      for (final edgeUtc in [DateTime.utc(0), DateTime.utc(9999, 12, 31, 23, 59, 59)]) {
+        final edgePin = KnownHostPin(
+          hostPortKey: 'macbook.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          version: 1,
+          trustedAt: edgeUtc,
+        );
+        expect(KnownHostPin.fromJson(edgePin.toJson()), edgePin);
+      }
 
       expect(
         () => MachineProfile.validated(

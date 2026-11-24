@@ -571,9 +571,23 @@ void main() {
       for (final raw in fixtures) {
         final env = EventEnvelope.fromJson(raw);
         parsedKinds.add(env.event);
-        expect(EventEnvelope.fromJson(env.toJson()), env);
+        final serialized = env.toJson();
+        expect(serialized['event'], raw['event']);
+        expect(EventEnvelope.fromJson(serialized), env);
       }
       expect(parsedKinds, EventKind.values.toSet());
+
+      // Explicitly assert optional fields are preserved on decoded models and JSON.
+      final statusEvent = EventEnvelope.fromJson(fixtures[24]);
+      final statusData = statusEvent.data as PaneAgentStatusChangedEventData;
+      expect(statusData.agent, 'claude');
+      expect(statusData.displayAgent, 'Claude Code');
+      expect(statusData.title, 'Approval needed');
+      expect(statusData.stateLabels, {'kind': 'tool'});
+      expect(
+        (statusEvent.toJson()['data'] as Map<String, dynamic>)['state_labels'],
+        {'kind': 'tool'},
+      );
     });
 
     test('round-trips all 3 SubscriptionEventKind variants', () {
@@ -602,6 +616,8 @@ void main() {
             'workspace_id': 'ws-1',
             'agent_status': 'done',
             'agent': 'codex',
+            'display_agent': 'Codex',
+            'title': 'Finished',
             'state_labels': {'exit': '0'},
           },
         },
@@ -623,9 +639,23 @@ void main() {
       for (final raw in subFixtures) {
         final env = SubscriptionEventEnvelope.fromJson(raw);
         kinds.add(env.event);
-        expect(SubscriptionEventEnvelope.fromJson(env.toJson()), env);
+        final serialized = env.toJson();
+        expect(serialized['event'], raw['event']);
+        expect(SubscriptionEventEnvelope.fromJson(serialized), env);
       }
       expect(kinds, SubscriptionEventKind.values.toSet());
+
+      final subStatus = SubscriptionEventEnvelope.fromJson(subFixtures[1]);
+      final subStatusData =
+          subStatus.data as PaneAgentStatusChangedSubscriptionEvent;
+      expect(subStatusData.agent, 'codex');
+      expect(subStatusData.displayAgent, 'Codex');
+      expect(subStatusData.title, 'Finished');
+      expect(subStatusData.stateLabels, {'exit': '0'});
+      expect(
+        (subStatus.toJson()['data'] as Map<String, dynamic>)['state_labels'],
+        {'exit': '0'},
+      );
     });
 
     test('matches EventKind, SubscriptionEventKind, and Subscription types against captured schema', () {
