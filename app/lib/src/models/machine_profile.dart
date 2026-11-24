@@ -106,8 +106,13 @@ final class MachineProfile {
       sessionName: validSessionName,
       customSocketPath: validSocketPath,
       autoConnect: autoConnect,
-      createdAt: (createdAt ?? DateTime.now()).toUtc(),
-      lastConnectedAt: lastConnectedAt?.toUtc(),
+      createdAt: validateUtcTimestamp(
+        createdAt ?? DateTime.now(),
+        field: 'createdAt',
+      ),
+      lastConnectedAt: lastConnectedAt == null
+          ? null
+          : validateUtcTimestamp(lastConnectedAt, field: 'lastConnectedAt'),
     );
   }
 

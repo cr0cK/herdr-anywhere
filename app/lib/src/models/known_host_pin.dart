@@ -54,7 +54,7 @@ final class KnownHostPin {
       keyType: trimmedKeyType,
       fingerprintSha256: validFingerprint,
       version: version,
-      trustedAt: trustedAt.toUtc(),
+      trustedAt: validateUtcTimestamp(trustedAt, field: 'trustedAt'),
     );
   }
 

@@ -185,6 +185,25 @@ void main() {
           reason: 'Date "$badDate" should be rejected',
         );
       }
+      expect(
+        () => MachineProfile.validated(
+          name: 'Test',
+          host: 'macbook.ts.net',
+          username: 'dev',
+          createdAt: DateTime.utc(10000),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
+      expect(
+        () => KnownHostPin(
+          hostPortKey: 'macbook.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          version: 1,
+          trustedAt: DateTime.utc(-1),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
 
       expect(
         () => MachineProfile.validated(

@@ -367,6 +367,18 @@ String validateFingerprintSha256(String rawFingerprint) {
   return trimmed;
 }
 
+/// Converts [dt] to UTC and enforces 4-digit ISO-8601 UTC year (`0..9999`).
+DateTime validateUtcTimestamp(DateTime dt, {required String field}) {
+  final utc = dt.toUtc();
+  if (utc.year < 0 || utc.year > 9999) {
+    throw ModelValidationException(
+      field,
+      'UTC year out of 4-digit ISO-8601 range (${utc.year}).',
+    );
+  }
+  return utc;
+}
+
 /// Parses an ISO-8601 timestamp requiring an explicit UTC/offset zone and
 /// rejecting invalid rolled-over calendar dates (e.g. `2026-02-30`).
 DateTime parseStrictIso8601Utc(String raw, {required String field}) {
@@ -408,12 +420,5 @@ DateTime parseStrictIso8601Utc(String raw, {required String field}) {
       'Invalid calendar date or time in "$raw".',
     );
   }
-  final parsedUtc = DateTime.parse(raw).toUtc();
-  if (parsedUtc.year < 0 || parsedUtc.year > 9999) {
-    throw ModelValidationException(
-      field,
-      'UTC year out of 4-digit ISO-8601 range in "$raw".',
-    );
-  }
-  return parsedUtc;
+  return validateUtcTimestamp(DateTime.parse(raw), field: field);
 }
