@@ -2827,6 +2827,277 @@ void main() {
       ctrlProbe.setAppLifecycle(TransportAppLifecycle.resumed);
       await expectErr;
     });
+
+    test('Round 5 #2, #4 & #6: cancelAuthCheck stops reconnecting backoff, diagnostic ping timeout keeps SSH alive, and probe pinStatus updates after pin removal', () async {
+      // 1 (#2): Retryable Channel 2 failure during AUTH-CHECK-VERIFYING -> reconnecting -> cancelAuthCheck stops actor cleanly.
+      final store1 = InMemoryKnownHostStore();
+      final p1 = _profile(autoConnect: false);
+      await store1.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      late FakeSshClientFactory f1;
+      f1 = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        final c = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        c.onExecute = (ch) {
+          ch.onStdinLine = (line) {
+            final map = jsonDecode(line) as Map<String, dynamic>;
+            final method = map['method'] as String;
+            final id = map['id'] as String;
+            if (method == 'ping') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+              );
+              ch.completeRemote();
+            } else if (method == 'events.subscribe') {
+              // Drop Channel 2 with unexpected EOF to force retryable reconnecting backoff.
+              ch.close();
+            }
+          };
+        };
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await c.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              c.triggerBanner('Visit https://login.tailscale.com/a/reconn-cancel');
+            }
+          }),
+        );
+        return c;
+      });
+      final ctrl1 = TransportPoolController(
+        knownHostStore: store1,
+        gateway: InProcessTransportGateway(
+          clientFactory: f1,
+          config: const TransportConfig(
+            maxBackoff: Duration(milliseconds: 80),
+            backoffJitterFraction: 0.0,
+          ),
+        ),
+      );
+      addTearDown(ctrl1.dispose);
+
+      final authWait = ctrl1.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == p1.id &&
+            s.phase == ConnectionPhase.awaitingAuthCheck,
+      );
+      ctrl1.connectMachine(p1, bufferUntilSyncComplete: false);
+      final authState = await authWait;
+      final hsId = authState.authCheck!.handshakeId;
+
+      final reconnWait = ctrl1.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == p1.id &&
+            s.phase == ConnectionPhase.reconnecting,
+      );
+      ctrl1.resumeAuthCheck(correlationId: p1.id, handshakeId: hsId);
+      f1.clients.last.completeAuth();
+      await reconnWait;
+
+      final discWait = ctrl1.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == p1.id &&
+            s.phase == ConnectionPhase.disconnected &&
+            s.intent == ConnectionIntent.userDisconnected,
+      );
+      ctrl1.cancelAuthCheck(correlationId: p1.id, handshakeId: hsId);
+      await discWait;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(ctrl1.stateFor(p1.id).phase, ConnectionPhase.disconnected);
+
+      // 2 (#4): Diagnostic Ping Now timeout with suppressCoupledRecoveryOnStalledOpen keeps SSH connected.
+      final store2 = InMemoryKnownHostStore();
+      await store2.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var stallNextPingOpen = false;
+      final f2 = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        var execIdx = 0;
+        final c = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        c.onExecuteAsync = (cmd) async {
+          execIdx++;
+          if (stallNextPingOpen && execIdx > 2) {
+            return Completer<HerdrSshExecChannel>().future;
+          }
+          final ch = FakeSshExecChannel(command: cmd);
+          c.openedChannels.add(ch);
+          ch.onStdinLine = (line) {
+            final map = jsonDecode(line) as Map<String, dynamic>;
+            final method = map['method'] as String;
+            final id = map['id'] as String;
+            if (method == 'events.subscribe') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"subscription_started"}}\n',
+              );
+            } else if (method == 'ping') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+              );
+              ch.completeRemote();
+            }
+          };
+          return ch;
+        };
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await c.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              c.completeAuth();
+            }
+          }),
+        );
+        return c;
+      });
+      final ctrl2 = TransportPoolController(
+        knownHostStore: store2,
+        gateway: InProcessTransportGateway(clientFactory: f2),
+      );
+      addTearDown(ctrl2.dispose);
+      final conn2 = ctrl2.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl2.connectMachine(p1, bufferUntilSyncComplete: false);
+      await conn2;
+
+      stallNextPingOpen = true;
+      await expectLater(
+        ctrl2.sendRpc(
+          p1.id,
+          HerdrRequest.ping(id: 'diag-ping'),
+          timeout: const Duration(milliseconds: 40),
+          suppressCoupledRecoveryOnStalledOpen: true,
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.timeout,
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ctrl2.stateFor(p1.id).phase, ConnectionPhase.connected);
+
+      // 3 (#6): Staged TOFU -> later attempt matches persisted pin -> final attempt sees pin removed -> still reports stagedFirstUse.
+      final store3 = InMemoryKnownHostStore();
+      var attempt3 = 0;
+      late FakeSshClientFactory f3;
+      f3 = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        attempt3++;
+        final c = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        c.onExecute = (ch) {
+          ch.onStdinLine = (line) {
+            final map = jsonDecode(line) as Map<String, dynamic>;
+            final method = map['method'] as String;
+            final id = map['id'] as String;
+            if (method == 'ping') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+              );
+              ch.completeRemote();
+            } else if (method == 'events.subscribe') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"subscription_started"}}\n',
+              );
+            }
+          };
+        };
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await c.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              if (attempt3 < 3) {
+                c.triggerBanner(
+                  'Visit https://login.tailscale.com/a/forget-probe-$attempt3',
+                );
+              } else {
+                c.completeAuth();
+              }
+            }
+          }),
+        );
+        return c;
+      });
+      final ctrl3 = TransportPoolController(
+        knownHostStore: store3,
+        gateway: InProcessTransportGateway(clientFactory: f3),
+      );
+      addTearDown(ctrl3.dispose);
+
+      final chWait = ctrl3.hostKeyChallenges.first;
+      final probe3 = ctrl3.startTestConnection(p1);
+      final ch3 = await chWait;
+      final authWait1 = ctrl3.authCheckChallenges.first;
+      await ctrl3.respondToHostKeyChallenge(
+        correlationId: probe3.probeId,
+        handshakeId: ch3.handshakeId,
+        trust: true,
+      );
+      await authWait1;
+
+      // Persist pin meanwhile so attempt 2 sees `allow` (_pinStatus = matched).
+      await store3.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      ctrl3.setAppLifecycle(TransportAppLifecycle.paused);
+      f3.clients.last.dropTransport();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final authWait2 = ctrl3.authCheckChallenges.first;
+      ctrl3.setAppLifecycle(TransportAppLifecycle.resumed);
+      await authWait2;
+
+      // Forget pin before attempt 3 -> cached approval accepts WITHOUT leaving pinStatus at matched!
+      await store3.forgetPin(p1.hostPortKey);
+      ctrl3.setAppLifecycle(TransportAppLifecycle.paused);
+      f3.clients.last.dropTransport();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      ctrl3.setAppLifecycle(TransportAppLifecycle.resumed);
+
+      final res3 = await probe3.future;
+      expect(res3.pinStatus, TestConnectionPinStatus.stagedFirstUse);
+    });
   });
 }
 

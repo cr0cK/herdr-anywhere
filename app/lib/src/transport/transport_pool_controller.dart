@@ -639,6 +639,7 @@ final class TransportPoolController {
     String machineId,
     HerdrRequest request, {
     Duration timeout = const Duration(seconds: 10),
+    bool suppressCoupledRecoveryOnStalledOpen = false,
   }) {
     _assertNotDisposed();
     if (_isolateTerminated || _gateway.isTerminated) {
@@ -662,6 +663,8 @@ final class TransportPoolController {
         machineId: machineId,
         request: request,
         timeout: timeout,
+        suppressCoupledRecoveryOnStalledOpen:
+            suppressCoupledRecoveryOnStalledOpen,
       ),
     );
     return completer.future;
@@ -798,15 +801,17 @@ final class TransportPoolController {
   void updateMachineProfile(
     MachineProfile profile, {
     required bool reconnectIfActive,
+    bool teardownActiveWithoutReconnect = false,
   }) {
     _assertHealthy();
-    if (reconnectIfActive) {
+    if (reconnectIfActive || teardownActiveWithoutReconnect) {
       _retireChallengesForMachine(profile.id);
     }
     _gateway.send(
       UpdateMachineProfile(
         profile: profile,
         reconnectIfActive: reconnectIfActive,
+        teardownActiveWithoutReconnect: teardownActiveWithoutReconnect,
       ),
     );
   }

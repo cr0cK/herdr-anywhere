@@ -293,6 +293,8 @@ final class MachineStorageCoordinator {
             savedProfile,
             reconnectIfActive:
                 connectionFieldsChanged && !knownHostsBlockedForConnect,
+            teardownActiveWithoutReconnect:
+                connectionFieldsChanged && knownHostsBlockedForConnect,
           );
         }
 

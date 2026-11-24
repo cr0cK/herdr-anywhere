@@ -1312,8 +1312,27 @@ void main() {
           .whereType<UpdateMachineProfile>()
           .toList();
       expect(updatesWhileLocked.single.reconnectIfActive, isFalse);
+      expect(updatesWhileLocked.single.teardownActiveWithoutReconnect, isTrue);
 
-      // Unlock storage and tap Retry Read -> deferred reconnect fires!
+      // Also save a brand-new autoConnect profile while known_hosts is locked,
+      // then rename only Display Name while still locked -> must stay queued.
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      final addFields = find.byType(TextFormField);
+      await tester.enterText(addFields.at(0), 'New Auto Locked');
+      await tester.enterText(addFields.at(1), 'new-locked.tail91a.ts.net');
+      await tester.enterText(addFields.at(2), 'alexis');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      // Rename Display Name only on New Auto Locked.
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'New Auto Renamed');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      // Unlock storage and tap Retry Read -> BOTH deferred machines connect!
       harness.kvStore.simulatedKeyReadErrors.clear();
       harness.gateway.sentCommands.clear();
       await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
@@ -1324,9 +1343,15 @@ void main() {
         ),
         isTrue,
       );
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+          (c) => c.profile.name == 'New Auto Renamed' && c.isAutoConnect,
+        ),
+        isTrue,
+      );
     });
 
-    testWidgets('MyApp registers documented named routes /machines/new, /machines/:id/edit, and /machines/:id/diagnostics', (
+    testWidgets('MyApp registers documented named routes /machines/new, /machines/:id/edit, and /machines/:id/diagnostics without duplicate initial stack', (
       WidgetTester tester,
     ) async {
       final m1 = _machine(
@@ -1343,6 +1368,9 @@ void main() {
       await tester.pumpAndSettle();
 
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      // Only a single initial /machines route is on the navigator stack.
+      expect(nav.canPop(), isFalse);
+
       unawaited(nav.pushNamed('/machines/new'));
       await tester.pumpAndSettle();
       expect(find.text('Add Machine'), findsOneWidget);

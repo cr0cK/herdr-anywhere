@@ -1684,4 +1684,123 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets('Diagnostics Ping Now sets suppressCoupledRecoveryOnStalledOpen & Forget Host Key surfaces pending TOFU on close', (
+    WidgetTester tester,
+  ) async {
+    final m1 = _machine(
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Diag Focus',
+      host: 'diag-focus.tail91a.ts.net',
+    );
+    final pin1 = KnownHostPin(
+      hostPortKey: m1.hostPortKey,
+      keyType: 'ssh-ed25519',
+      fingerprintSha256: _fp1,
+      version: 1,
+      trustedAt: DateTime.utc(2026, 11, 20),
+    );
+    final harness = MachineUiHarness(
+      initialKv: {
+        machinesStorageKey: _encodeMachines([m1]),
+        knownHostsStorageKey: _encodeKnownHosts(pins: [pin1]),
+      },
+    );
+    addTearDown(harness.dispose);
+
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is SendRpc && cmd.request.method == 'ping') {
+        gw.emit(
+          RpcResponse(
+            callId: cmd.callId,
+            machineId: cmd.machineId,
+            success: HerdrSuccessResponse(
+              id: cmd.request.id,
+              result: const <String, dynamic>{
+                'type': 'pong',
+                'version': '0.9.0',
+                'protocol': 22,
+              },
+            ),
+          ),
+        );
+      } else if (cmd is ConnectMachine) {
+        gw.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connecting,
+            intent: ConnectionIntent.manualActive,
+          ),
+        );
+      }
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.connected,
+        serverVersion: '0.9.0',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Diagnostics'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Ping Now'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+    await tester.pumpAndSettle();
+    expect(
+      harness.gateway.sentCommands.whereType<SendRpc>().single.suppressCoupledRecoveryOnStalledOpen,
+      isTrue,
+    );
+
+    // Move to disconnected, start interactive Connect, open Forget Host Key confirm,
+    // emit awaitingHostKey while covered, cancel confirmation -> TOFU modal surfaces.
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.disconnected,
+        intent: ConnectionIntent.userDisconnected,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.pump();
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Forget Host Key'));
+    await tester.pumpAndSettle();
+
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.awaitingHostKey,
+        intent: ConnectionIntent.manualActive,
+        hostKeyChallenge: HostKeyChallenge(
+          correlationId: m1.id,
+          handshakeId: 44,
+          hostPortKey: m1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp1,
+          isMismatch: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Trust "Diag Focus"?'), findsNothing);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.widgetWithText(OutlinedButton, 'Cancel'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Trust "Diag Focus"?'), findsOneWidget);
+  });
 }

@@ -154,6 +154,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       final response = await widget.controller.transportPool.sendRpc(
         machine.id,
         HerdrRequest.ping(id: 'diag-ping-${++_pingSeq}'),
+        suppressCoupledRecoveryOnStalledOpen: true,
       );
       sw.stop();
       final pong = PingResult.fromJson(response.result);
@@ -236,7 +237,14 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       hostPortKey: machine.hostPortKey,
       affectedProfiles: sharingOthers.isNotEmpty ? sharingAll : const [],
     );
-    if (!confirmed || !mounted) return;
+    if (!mounted) return;
+    if (!confirmed) {
+      _maybeOpenFocusedModal(
+        machine,
+        widget.controller.stateFor(machine.id),
+      );
+      return;
+    }
     setState(() => _actionErrorMessage = null);
     try {
       await widget.controller.forgetHostKey(machine.hostPortKey);
@@ -247,6 +255,16 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             'Failed to forget host key: ${redactAuthCheckUrls('$e')}';
       });
       await widget.controller.refreshKnownHostsOnly();
+    } finally {
+      if (mounted) {
+        final currentMachine = widget.controller.machineById(widget.machineId);
+        if (currentMachine != null) {
+          _maybeOpenFocusedModal(
+            currentMachine,
+            widget.controller.stateFor(currentMachine.id),
+          );
+        }
+      }
     }
   }
 

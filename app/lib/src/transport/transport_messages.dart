@@ -385,12 +385,14 @@ final class SendRpc extends TransportCommand {
     required this.machineId,
     required this.request,
     this.timeout = const Duration(seconds: 10),
+    this.suppressCoupledRecoveryOnStalledOpen = false,
   });
 
   final String callId;
   final String machineId;
   final HerdrRequest request;
   final Duration timeout;
+  final bool suppressCoupledRecoveryOnStalledOpen;
 }
 
 final class CompleteSessionSync extends TransportCommand {
@@ -473,10 +475,12 @@ final class UpdateMachineProfile extends TransportCommand {
   const UpdateMachineProfile({
     required this.profile,
     this.reconnectIfActive = false,
+    this.teardownActiveWithoutReconnect = false,
   });
 
   final MachineProfile profile;
   final bool reconnectIfActive;
+  final bool teardownActiveWithoutReconnect;
 }
 
 final class RemoveMachine extends TransportCommand {

@@ -161,11 +161,6 @@ final class MachineShellController {
         for (final entry in deferred.entries) {
           final machine = machineById(entry.key);
           if (machine == null) continue;
-          final current = stateFor(machine.id);
-          if (current.phase == ConnectionPhase.disconnected &&
-              current.intent == ConnectionIntent.userDisconnected) {
-            continue;
-          }
           if (entry.value) {
             if (machine.autoConnect) {
               transportPool.connectMachine(
@@ -175,6 +170,11 @@ final class MachineShellController {
               );
             }
           } else {
+            final current = stateFor(machine.id);
+            if (current.phase == ConnectionPhase.disconnected &&
+                current.intent == ConnectionIntent.userDisconnected) {
+              continue;
+            }
             transportPool.updateMachineProfile(
               machine,
               reconnectIfActive: true,
@@ -394,8 +394,23 @@ final class MachineShellController {
     );
     if (result.deferredConnect) {
       _deferredConnectIsNewProfile[result.saved.id] = result.previous == null;
-    } else {
+    } else if (_deferredConnectIsNewProfile[result.saved.id] == true &&
+        !result.saved.autoConnect) {
       _deferredConnectIsNewProfile.remove(result.saved.id);
+    } else if (result.previous == null) {
+      _deferredConnectIsNewProfile.remove(result.saved.id);
+    } else {
+      final prev = result.previous!;
+      final connChanged =
+          prev.hostPortKey != result.saved.hostPortKey ||
+          prev.host != result.saved.host ||
+          prev.port != result.saved.port ||
+          prev.username != result.saved.username ||
+          prev.sessionName != result.saved.sessionName ||
+          prev.customSocketPath != result.saved.customSocketPath;
+      if (connChanged) {
+        _deferredConnectIsNewProfile.remove(result.saved.id);
+      }
     }
     await reloadStores(connectAuto: false, resetDismissals: false);
     return result;

@@ -176,6 +176,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       themeMode: ThemeMode.system,
       themeAnimationDuration: Duration.zero,
       initialRoute: '/machines',
+      onGenerateInitialRoutes: (String initialRoute) => <Route<dynamic>>[
+        _onGenerateRoute(RouteSettings(name: initialRoute)),
+      ],
       onGenerateRoute: _onGenerateRoute,
     );
   }

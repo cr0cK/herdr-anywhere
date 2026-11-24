@@ -246,6 +246,8 @@ final class TransportEngine {
         _machines[command.profile.id]?.updateProfile(
           command.profile,
           reconnectIfActive: command.reconnectIfActive,
+          teardownActiveWithoutReconnect:
+              command.teardownActiveWithoutReconnect,
         );
 
       case RemoveMachine():

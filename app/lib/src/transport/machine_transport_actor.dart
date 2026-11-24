@@ -278,15 +278,41 @@ final class MachineTransportActor {
   void updateProfile(
     MachineProfile updated, {
     required bool reconnectIfActive,
+    bool teardownActiveWithoutReconnect = false,
   }) {
     if (_disposed) return;
     _supersededAuthCheckHandshakeId = null;
-    _profile = updated;
-    if (!reconnectIfActive) return;
+    _supersededReplacementHandshakeId = null;
+    if (!reconnectIfActive && !teardownActiveWithoutReconnect) {
+      _profile = updated;
+      return;
+    }
 
     final wasUserDisconnected =
         _state.phase == ConnectionPhase.disconnected &&
         _state.intent == ConnectionIntent.userDisconnected;
+    if (!reconnectIfActive && teardownActiveWithoutReconnect) {
+      final preservedIntent = wasUserDisconnected
+          ? ConnectionIntent.userDisconnected
+          : (updated.autoConnect
+                ? ConnectionIntent.auto
+                : ConnectionIntent.manualActive);
+      if (_state.phase != ConnectionPhase.disconnected ||
+          _state.intent != preservedIntent) {
+        _teardownSession(
+          nextPhase: ConnectionPhase.disconnected,
+          nextIntent: preservedIntent,
+          subStage: null,
+          attempt: 0,
+          clearMismatchDetails: true,
+          clearError: true,
+        );
+      }
+      _profile = updated;
+      return;
+    }
+
+    _profile = updated;
     if (wasUserDisconnected) return;
 
     _backoffTimer?.cancel();
@@ -693,6 +719,8 @@ final class MachineTransportActor {
       request: wireRequest,
       payloadBytes: payloadBytes,
       isMutating: wireRequest.isMutating,
+      suppressCoupledRecoveryOnStalledOpen:
+          command.suppressCoupledRecoveryOnStalledOpen,
     );
 
     call.timeoutTimer = Timer(command.timeout, () {
@@ -1114,6 +1142,8 @@ final class MachineTransportActor {
               _stopKeepalive();
               final startedAt = _authCheckStartedAt ?? _now().toUtc();
               _authCheckStartedAt = startedAt;
+              _supersededAuthCheckHandshakeId = hsId;
+              _supersededReplacementHandshakeId = null;
               _setState(
                 _state.copyWith(
                   phase: ConnectionPhase.awaitingAuthCheck,
@@ -1867,6 +1897,7 @@ final class MachineTransportActor {
       ),
     );
     if (stalledChannelOpen &&
+        !call.suppressCoupledRecoveryOnStalledOpen &&
         !_disposed &&
         gen == _connectionGeneration &&
         _state.phase == ConnectionPhase.connected) {
@@ -2630,6 +2661,7 @@ final class _PendingRpcCall {
     required this.request,
     required this.payloadBytes,
     required this.isMutating,
+    this.suppressCoupledRecoveryOnStalledOpen = false,
   });
 
   final String callId;
@@ -2637,6 +2669,7 @@ final class _PendingRpcCall {
   final HerdrRequest request;
   final Uint8List payloadBytes;
   final bool isMutating;
+  final bool suppressCoupledRecoveryOnStalledOpen;
 
   bool dispatched = false;
   bool settled = false;
@@ -2939,6 +2972,15 @@ final class TestConnectionActor {
                   _explicitTofuExpectedPinFingerprint ==
                       reply.existingPin?.fingerprintSha256;
               if (matchesExplicitApproval) {
+                _pinStatus = isMismatch
+                    ? TestConnectionPinStatus.stagedReplacement
+                    : TestConnectionPinStatus.stagedFirstUse;
+                _stagedExpectedPinVersion = isMismatch
+                    ? reply.existingPin?.version
+                    : null;
+                _stagedExpectedFingerprintSha256 = isMismatch
+                    ? reply.existingPin?.fingerprintSha256
+                    : null;
                 _verifiedKeyType = keyType;
                 _verifiedFingerprintSha256 = fp;
                 hostKeyVerifyDone = true;
