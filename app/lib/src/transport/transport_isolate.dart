@@ -235,10 +235,10 @@ final class TransportEngine {
 
       case SetAppLifecycle():
         _latestLifecycle = command.lifecycle;
-        for (final actor in _machines.values) {
+        for (final actor in List<MachineTransportActor>.of(_machines.values)) {
           actor.handleAppLifecycle(command.lifecycle);
         }
-        for (final probe in _probes.values) {
+        for (final probe in List<TestConnectionActor>.of(_probes.values)) {
           probe.handleAppLifecycle(command.lifecycle);
         }
 

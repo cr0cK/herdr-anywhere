@@ -74,9 +74,17 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
 
   void _onControllerChanged() {
     if (!mounted) return;
+    final route = ModalRoute.of(context);
+    final isCurrent = route == null || route.isCurrent;
     final machine = widget.controller.machineById(widget.machineId);
     if (machine == null) {
-      Navigator.of(context).maybePop();
+      // Only auto-pop when Diagnostics is current AND storage confirmed
+      // removal (not when Edit owns its pop or store read is transiently blocked).
+      if (isCurrent && !widget.controller.machineLoad.isBlocked) {
+        Navigator.of(context).maybePop();
+      } else {
+        setState(() {});
+      }
       return;
     }
 
@@ -199,12 +207,18 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       Navigator.of(context).maybePop();
     } else if (mounted) {
       final updatedMachine = widget.controller.machineById(widget.machineId);
-      if (updatedMachine != null) {
-        _maybeOpenFocusedModal(
-          updatedMachine,
-          widget.controller.stateFor(widget.machineId),
-        );
+      if (updatedMachine == null) {
+        if (!widget.controller.machineLoad.isBlocked) {
+          Navigator.of(context).maybePop();
+        } else {
+          setState(() {});
+        }
+        return;
       }
+      _maybeOpenFocusedModal(
+        updatedMachine,
+        widget.controller.stateFor(widget.machineId),
+      );
     }
   }
 
@@ -239,6 +253,39 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   Widget build(BuildContext context) {
     final machine = widget.controller.machineById(widget.machineId);
     if (machine == null) {
+      if (widget.controller.machineLoad.status == MachineStoreStatus.locked) {
+        return HerdrScaffold(
+          appBar: const HerdrAppBar(title: 'Diagnostics'),
+          body: Padding(
+            padding: const EdgeInsets.all(HerdrSpacing.space16),
+            child: HerdrBanner(
+              tone: HerdrTone.warn,
+              title: 'Secure storage temporarily unavailable',
+              message: widget.controller.machineLoad.errorMessage,
+              actions: [
+                HerdrPrimaryButton(
+                  label: 'Retry Read',
+                  compact: true,
+                  onPressed: () => widget.controller.retryBlockedRead(),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      if (widget.controller.machineLoad.isBlocked) {
+        return HerdrScaffold(
+          appBar: const HerdrAppBar(title: 'Diagnostics'),
+          body: Padding(
+            padding: const EdgeInsets.all(HerdrSpacing.space16),
+            child: HerdrBanner(
+              tone: HerdrTone.danger,
+              title: 'Saved machine store corrupted',
+              message: widget.controller.machineLoad.errorMessage,
+            ),
+          ),
+        );
+      }
       return const HerdrScaffold(
         appBar: HerdrAppBar(title: 'Diagnostics'),
         body: Center(child: CircularProgressIndicator()),

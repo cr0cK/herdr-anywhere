@@ -175,7 +175,8 @@ final class MachineShellController {
     if (_disposed) return;
     if (state.machineId == _focusedMachineId &&
         (state.phase == ConnectionPhase.connected ||
-            state.phase == ConnectionPhase.disconnected ||
+            (state.phase == ConnectionPhase.disconnected &&
+                state.intent == ConnectionIntent.userDisconnected) ||
             (state.phase == ConnectionPhase.error &&
                 state.error?.kind != HerdrTransportErrorKind.hostKeyMismatch))) {
       _focusedMachineId = null;

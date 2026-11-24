@@ -2441,6 +2441,231 @@ void main() {
       expect(res.serverVersion, '0.9.0');
       expect(subStages, contains(ConnectionSubStage.sshHandshake));
     });
+
+    test('Round 3 #1: expired probe authCheck on resumed does not crash isolate or drop sibling', () async {
+      var now = DateTime.utc(2026, 11, 24, 12, 0, 0);
+      final store = InMemoryKnownHostStore();
+      final pConnected = _profile(
+        id: '11111111-1111-4111-8111-111111111111',
+        host: 'sibling.tail91a.ts.net',
+      );
+      final pProbe = _profile(
+        id: '22222222-2222-4222-8222-222222222222',
+        host: 'probe-expire.tail91a.ts.net',
+      );
+      await store.trustFirstUse(
+        hostPortKey: pConnected.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      await store.trustFirstUse(
+        hostPortKey: pProbe.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+
+      final factory = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        final c = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        c.onExecute = (ch) {
+          ch.onStdinLine = (line) {
+            final map = jsonDecode(line) as Map<String, dynamic>;
+            final id = map['id'] as String;
+            final method = map['method'] as String;
+            if (method == 'ping') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+              );
+              ch.completeRemote();
+            } else if (method == 'events.subscribe') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"subscription_started"}}\n',
+              );
+            }
+          };
+        };
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await c.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              if (host == pProbe.host) {
+                c.triggerBanner(
+                  'Visit https://login.tailscale.com/a/expire-probe',
+                );
+              } else {
+                c.completeAuth();
+              }
+            }
+          }),
+        );
+        return c;
+      });
+
+      final ctrl = TransportPoolController(
+        knownHostStore: store,
+        gateway: InProcessTransportGateway(
+          clientFactory: factory,
+          now: () => now,
+        ),
+      );
+      addTearDown(ctrl.dispose);
+
+      final siblingConn = ctrl.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == pConnected.id &&
+            s.phase == ConnectionPhase.connected,
+      );
+      ctrl.connectMachine(pConnected, bufferUntilSyncComplete: false);
+      await siblingConn;
+
+      final authWait = ctrl.authCheckChallenges.first;
+      final probe1 = ctrl.startTestConnection(pProbe);
+      final probe2 = ctrl.startTestConnection(pProbe.copyWith(name: 'Second'));
+      await authWait;
+
+      ctrl.setAppLifecycle(TransportAppLifecycle.paused);
+      now = now.add(const Duration(minutes: 6));
+
+      final f1 = expectLater(
+        probe1.future,
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.authCheckExpired,
+          ),
+        ),
+      );
+      final f2 = expectLater(
+        probe2.future,
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.authCheckExpired,
+          ),
+        ),
+      );
+
+      ctrl.setAppLifecycle(TransportAppLifecycle.resumed);
+      await Future.wait([f1, f2]);
+      expect(ctrl.isActive, isTrue);
+      // Sibling resumes cleanly instead of isolate crashing.
+      final siblingResumed = ctrl.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == pConnected.id &&
+            s.phase == ConnectionPhase.connected,
+      );
+      await siblingResumed;
+    });
+
+    test('Round 3 #2 & #3: connect omits intermediate disconnected event and cancelAuthCheck handles superseded handshake', () async {
+      final store = InMemoryKnownHostStore();
+      final p = _profile(autoConnect: false);
+      var holdBanner = true;
+      late FakeSshClientFactory factory;
+      factory = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        final c = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await c.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              if (holdBanner) {
+                c.triggerBanner(
+                  'Visit https://login.tailscale.com/a/stale-cancel',
+                );
+              } else {
+                // Leave restarted attempt pending in SSH connect/auth until cancelled.
+              }
+            }
+          }),
+        );
+        return c;
+      });
+
+      final ctrl = TransportPoolController(
+        knownHostStore: store,
+        gateway: InProcessTransportGateway(clientFactory: factory),
+      );
+      addTearDown(ctrl.dispose);
+
+      // Trust first-use so we proceed straight to AUTH-CHECK, after observing connect states.
+      final observedPhases = <ConnectionPhase>[];
+      final phaseSub = ctrl.stateChanges
+          .where((s) => s.machineId == p.id)
+          .listen((s) => observedPhases.add(s.phase));
+      addTearDown(phaseSub.cancel);
+
+      final tofuFuture = ctrl.hostKeyChallenges.first;
+      ctrl.connectMachine(p, bufferUntilSyncComplete: false);
+      final tofu = await tofuFuture;
+      await Future<void>.delayed(Duration.zero);
+
+      // Must start directly with connecting -> awaitingHostKey (no intermediate disconnected).
+      expect(
+        observedPhases,
+        [ConnectionPhase.connecting, ConnectionPhase.awaitingHostKey],
+      );
+
+      final authWait = ctrl.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == p.id &&
+            s.phase == ConnectionPhase.awaitingAuthCheck,
+      );
+      await ctrl.respondToHostKeyChallenge(
+        correlationId: p.id,
+        handshakeId: tofu.handshakeId,
+        trust: true,
+      );
+      final authState = await authWait;
+      final retiredHsId = authState.authCheck!.handshakeId;
+
+      // Drop socket in background -> resume restarts fresh handshake (handshakeId incremented).
+      ctrl.setAppLifecycle(TransportAppLifecycle.paused);
+      factory.clients.last.dropTransport();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      holdBanner = false;
+      final restartedConnecting = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p.id && s.phase == ConnectionPhase.connecting,
+      );
+      ctrl.setAppLifecycle(TransportAppLifecycle.resumed);
+      await restartedConnecting;
+
+      // Cancel using the RETIRED handshakeId from stale UI snapshot -> cancels restarted attempt.
+      final cancelledDisconnected = ctrl.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == p.id &&
+            s.phase == ConnectionPhase.disconnected &&
+            s.intent == ConnectionIntent.userDisconnected,
+      );
+      ctrl.cancelAuthCheck(correlationId: p.id, handshakeId: retiredHsId);
+      final afterCancel = await cancelledDisconnected;
+      expect(afterCancel.intent, ConnectionIntent.userDisconnected);
+    });
   });
 }
 

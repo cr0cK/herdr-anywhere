@@ -1297,4 +1297,194 @@ void main() {
     expect(find.text('Disconnected'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Connect'), findsOneWidget);
   });
+
+  testWidgets('Diagnostics does not pop Edit on locked store save error and pops cleanly on Delete', (
+    WidgetTester tester,
+  ) async {
+    final m1 = _machine(
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Direct Mac',
+      host: 'direct.tail91a.ts.net',
+    );
+    final harness = MachineUiHarness(
+      initialKv: {machinesStorageKey: _encodeMachines([m1])},
+    );
+    addTearDown(harness.dispose);
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Direct Mac'));
+    await tester.pumpAndSettle();
+    expect(find.text('Target Summary'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Edit Profile'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Edit Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Machine'), findsOneWidget);
+
+    // Fail Save with locked store (StorageUnavailableException) while Diagnostics is underneath.
+    harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
+        PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+    await tester.enterText(find.byType(TextFormField).first, 'Direct Mac Renamed');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    // Edit form stays mounted showing inline error & user draft.
+    expect(find.text('Edit Machine'), findsOneWidget);
+    expect(find.text('Direct Mac Renamed'), findsOneWidget);
+    expect(find.textContaining('locked'), findsWidgets);
+
+    // Unlock storage and Delete -> pops Edit and Diagnostics once back to empty Machines list.
+    harness.kvStore.simulatedKeyReadErrors.clear();
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Delete Machine'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No saved hosts'), findsOneWidget);
+  });
+
+  testWidgets('saved-machine security modal resolving before first build reconciles without Updating connection trap', (
+    WidgetTester tester,
+  ) async {
+    final m1 = _machine(
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Fast Resolve',
+      host: 'fast.tail91a.ts.net',
+    );
+    final harness = MachineUiHarness(
+      initialKv: {machinesStorageKey: _encodeMachines([m1])},
+    );
+    addTearDown(harness.dispose);
+
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is ConnectMachine) {
+        gw.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingHostKey,
+            intent: ConnectionIntent.manualActive,
+            hostKeyChallenge: HostKeyChallenge(
+              correlationId: m1.id,
+              handshakeId: 61,
+              hostPortKey: m1.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+            ),
+          ),
+        );
+        // Immediately resolves to connected in microtask BEFORE dialog mounts!
+        Future<void>.microtask(() {
+          if (!gw.isTerminated) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.connected,
+                intent: ConnectionIntent.manualActive,
+                serverVersion: '0.9.0',
+              ),
+            );
+          }
+        });
+      }
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Updating connection…'), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Connected'), findsWidgets);
+  });
+
+  testWidgets('unified probe dialog captures replacement TOFU emitted before first frame', (
+    WidgetTester tester,
+  ) async {
+    final harness = MachineUiHarness();
+    addTearDown(harness.dispose);
+    const authUrl = 'https://login.tailscale.com/a/premount1';
+
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is TestConnection) {
+        // Emit AUTH-CHECK first, then immediately emit TOFU in the same tick
+        // before _ProbeSecurityModalDialog mounts its first build frame.
+        gw.emit(
+          AuthCheckRequired(
+            correlationId: cmd.probeId,
+            handshakeId: cmd.handshakeId,
+            authUrl: authUrl,
+            startedAt: DateTime.utc(2026, 11, 24),
+          ),
+        );
+        gw.emit(
+          HostKeyChallenge(
+            correlationId: cmd.probeId,
+            handshakeId: cmd.handshakeId,
+            hostPortKey: cmd.profile.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        );
+      } else if (cmd is RespondHostKey) {
+        gw.emit(
+          TestConnectionCompleted(
+            probeId: cmd.correlationId,
+            handshakeId: cmd.handshakeId,
+            result: TestConnectionResult(
+              probeId: cmd.correlationId,
+              handshakeId: cmd.handshakeId,
+              serverVersion: '0.9.0',
+              protocolVersion: 22,
+              capabilities: const ServerCapabilities(liveHandoff: true),
+              pingRtt: const Duration(milliseconds: 9),
+              bridgeTool: BridgeTool.python3,
+              resolvedSocketPath: '~/.config/herdr/herdr.sock',
+              hostPortKey: 'premount.tail91a.ts.net:22',
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              pinStatus: TestConnectionPinStatus.stagedFirstUse,
+            ),
+          ),
+        );
+      }
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add Machine'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Premount Probe');
+    await tester.enterText(fields.at(1), 'premount.tail91a.ts.net');
+    await tester.enterText(fields.at(2), 'alexis');
+
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Test Connection'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Must render TOFU-FIRST-USE immediately, not stale AUTH-CHECK!
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('Trust "Premount Probe"?'), findsOneWidget);
+    expect(find.text('Tailnet Re-authentication Required'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+  });
 }

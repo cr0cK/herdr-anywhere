@@ -57,6 +57,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   String? _probeTargetHostPortKey;
   StreamSubscription<HostKeyChallenge>? _probeTofuSub;
   StreamSubscription<AuthCheckRequired>? _probeAuthSub;
+  StreamSubscription<TestConnectionSubStageChanged>? _probeSubStageSub;
   bool _probeModalOpen = false;
   bool _probeCancelledByUser = false;
 
@@ -238,14 +239,15 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     _probeTofuSub = null;
     unawaited(_probeAuthSub?.cancel());
     _probeAuthSub = null;
+    unawaited(_probeSubStageSub?.cancel());
+    _probeSubStageSub = null;
     _probeModalOpen = false;
   }
 
   void _openUnifiedProbeModal({
     required MachineProfile candidate,
     required TestConnectionHandle handle,
-    HostKeyChallenge? initialTofu,
-    AuthCheckRequired? initialAuth,
+    required ProbeModalBridge bridge,
   }) {
     if (_probeModalOpen || !mounted) return;
     _probeModalOpen = true;
@@ -254,11 +256,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         context: context,
         controller: widget.controller,
         candidateProfile: candidate,
-        probeId: handle.probeId,
-        handshakeId: handle.handshakeId,
+        bridge: bridge,
         probeFuture: handle.future,
-        initialTofu: initialTofu,
-        initialAuth: initialAuth,
         onCancelProbe: () {
           _abortInFlightProbe(markUserCancelled: true);
           if (mounted) {
@@ -306,6 +305,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _saveErrorMessage = null;
     });
 
+    final bridge = ProbeModalBridge();
+
     _probeTofuSub = widget.controller.transportPool.hostKeyChallenges.listen((
       challenge,
     ) {
@@ -315,10 +316,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           challenge.handshakeId != handle.handshakeId) {
         return;
       }
+      bridge.update(ProbeModalSnapshot(tofu: challenge));
       _openUnifiedProbeModal(
         candidate: candidate,
         handle: handle,
-        initialTofu: challenge,
+        bridge: bridge,
       );
     });
 
@@ -331,10 +333,29 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           authChallenge.handshakeId != handle.handshakeId) {
         return;
       }
+      bridge.update(ProbeModalSnapshot(auth: authChallenge));
       _openUnifiedProbeModal(
         candidate: candidate,
         handle: handle,
-        initialAuth: authChallenge,
+        bridge: bridge,
+      );
+    });
+
+    _probeSubStageSub = widget.controller.transportPool.probeSubStages.listen((
+      event,
+    ) {
+      if (!mounted ||
+          _activeProbe?.probeId != handle.probeId ||
+          event.probeId != handle.probeId ||
+          event.handshakeId != handle.handshakeId) {
+        return;
+      }
+      bridge.update(
+        ProbeModalSnapshot(
+          auth: bridge.snapshot.auth,
+          verifying: true,
+          verifyingSubStage: event.subStage,
+        ),
       );
     });
 
@@ -347,8 +368,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       }
       unawaited(_probeTofuSub?.cancel());
       unawaited(_probeAuthSub?.cancel());
+      unawaited(_probeSubStageSub?.cancel());
       _probeTofuSub = null;
       _probeAuthSub = null;
+      _probeSubStageSub = null;
       setState(() {
         _activeProbe = null;
         _probeTargetHostPortKey = null;
@@ -359,8 +382,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       if (!mounted || _activeProbe?.probeId != handle.probeId) return;
       unawaited(_probeTofuSub?.cancel());
       unawaited(_probeAuthSub?.cancel());
+      unawaited(_probeSubStageSub?.cancel());
       _probeTofuSub = null;
       _probeAuthSub = null;
+      _probeSubStageSub = null;
       setState(() {
         _activeProbe = null;
         _probeTargetHostPortKey = null;
@@ -375,8 +400,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       if (!mounted || _activeProbe?.probeId != handle.probeId) return;
       unawaited(_probeTofuSub?.cancel());
       unawaited(_probeAuthSub?.cancel());
+      unawaited(_probeSubStageSub?.cancel());
       _probeTofuSub = null;
       _probeAuthSub = null;
+      _probeSubStageSub = null;
       setState(() {
         _activeProbe = null;
         _probeTargetHostPortKey = null;

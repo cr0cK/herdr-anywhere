@@ -21,6 +21,7 @@ class MyApp extends StatefulWidget {
     this.machineRepository,
     this.knownHostRepository,
     this.transportPool,
+    this.transportPoolFactory,
     this.storeLock,
     this.onOpenConnectedMachine,
     this.launchExternalUrl,
@@ -31,6 +32,8 @@ class MyApp extends StatefulWidget {
   final MachineRepository? machineRepository;
   final KnownHostRepository? knownHostRepository;
   final TransportPoolController? transportPool;
+  @visibleForTesting
+  final Future<TransportPoolController> Function()? transportPoolFactory;
   final AsyncStoreMutex? storeLock;
   final void Function(MachineProfile machine)? onOpenConnectedMachine;
   final LaunchExternalUrl? launchExternalUrl;
@@ -75,6 +78,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       final TransportPoolController pool;
       if (widget.transportPool != null) {
         pool = widget.transportPool!;
+      } else if (widget.transportPoolFactory != null) {
+        pool = await widget.transportPoolFactory!();
+        if (_disposed) {
+          return;
+        }
       } else {
         pool = await TransportPoolController.create(
           knownHostStore: knownHostRepo,

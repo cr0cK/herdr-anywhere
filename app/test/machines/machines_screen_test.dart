@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -727,7 +728,26 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.textContaining('herdr 0.9.0 • p22 • 14 ms'), findsOneWidget);
 
-      await tapBottomRightEdge(tester, find.text('Narrow Phone Host'));
+      final cardFinder = find.ancestor(
+        of: find.text('Narrow Phone Host'),
+        matching: find.byType(HerdrCard),
+      );
+      final cardRect = tester.getRect(cardFinder);
+      final titleRect = tester.getRect(find.text('Narrow Phone Host'));
+      final diagRect = tester.getRect(
+        find.widgetWithText(FilledButton, 'Diagnostics'),
+      );
+      final editRect = tester.getRect(
+        find.widgetWithText(OutlinedButton, 'Edit'),
+      );
+      final cardEdgePoint = Offset(cardRect.right - 2, diagRect.top - 8);
+      expect(cardRect.contains(cardEdgePoint), isTrue);
+      expect(titleRect.contains(cardEdgePoint), isFalse);
+      expect(diagRect.contains(cardEdgePoint), isFalse);
+      expect(editRect.contains(cardEdgePoint), isFalse);
+
+      await tester.tapAt(cardEdgePoint);
+      await tester.pumpAndSettle();
       expect(find.text('Protocol & Server'), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
@@ -1017,12 +1037,11 @@ void main() {
       expect(find.text('Trust "Mac Alpha"?'), findsOneWidget);
     });
 
-    testWidgets('MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused', (
+    testWidgets('MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused before pool ready', (
       WidgetTester tester,
     ) async {
       final kv = _GatedKvStore();
       final bootstrapGate = Completer<void>();
-      kv.knownHostsReadGate = bootstrapGate;
 
       final storeLock = AsyncStoreMutex();
       final machineRepo = SecureMachineRepository(store: kv);
@@ -1040,13 +1059,16 @@ void main() {
         MyApp(
           machineRepository: machineRepo,
           knownHostRepository: knownHostRepo,
-          transportPool: pool,
+          transportPoolFactory: () async {
+            await bootstrapGate.future;
+            return pool;
+          },
           storeLock: storeLock,
         ),
       );
       await tester.pump();
 
-      // OS lifecycle sequence during bootstrap before initialize() finishes.
+      // OS lifecycle sequence while transportPoolFactory is still awaiting (controller is null).
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -1060,6 +1082,62 @@ void main() {
           .map((c) => c.lifecycle)
           .toList();
       expect(lifecycles, [TransportAppLifecycle.paused]);
+    });
+
+    testWidgets('Connect on disconnected machine preserves focus across active intent until TOFU prompt', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Focus Host',
+        host: 'focus.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      harness.gateway.onCommand = (cmd, gw) {
+        if (cmd is ConnectMachine) {
+          // Even if an active-intent disconnected snapshot is emitted before connecting, focus remains.
+          gw.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.disconnected,
+              intent: ConnectionIntent.manualActive,
+            ),
+          );
+          gw.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.connecting,
+              intent: ConnectionIntent.manualActive,
+            ),
+          );
+          gw.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.awaitingHostKey,
+              intent: ConnectionIntent.manualActive,
+              hostKeyChallenge: HostKeyChallenge(
+                correlationId: m1.id,
+                handshakeId: 91,
+                hostPortKey: m1.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                isMismatch: false,
+              ),
+            ),
+          );
+        }
+      };
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trust "Focus Host"?'), findsOneWidget);
     });
   });
 }

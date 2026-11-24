@@ -130,6 +130,7 @@ final class MachineTransportActor {
   DateTime? _authCheckStartedAt;
   bool _authCheckCompletedInBackground = false;
   bool _authCheckSocketDropped = false;
+  int? _supersededAuthCheckHandshakeId;
   Timer? _authCheckVerifyTimer;
   HerdrTransportError? _pendingRejectedBannerError;
 
@@ -190,15 +191,19 @@ final class MachineTransportActor {
 
     _backoffTimer?.cancel();
     _backoffTimer = null;
-    _setState(
-      _state.copyWith(
-        intent: nextIntent,
-        attempt: 0,
-        nextRetryAt: () => null,
-        error: () => null,
-        diagnosticsNote: () => null,
-      ),
+    _supersededAuthCheckHandshakeId = null;
+    final nextState = _state.copyWith(
+      intent: nextIntent,
+      attempt: 0,
+      nextRetryAt: () => null,
+      error: () => null,
+      diagnosticsNote: () => null,
     );
+    if (_appPaused) {
+      _setState(nextState);
+    } else {
+      _state = nextState;
+    }
     _startConnectionAttempt();
   }
 
@@ -216,6 +221,7 @@ final class MachineTransportActor {
     }
     _backoffTimer?.cancel();
     _backoffTimer = null;
+    _supersededAuthCheckHandshakeId = null;
     final nextIntent = _profile.autoConnect
         ? ConnectionIntent.auto
         : ConnectionIntent.manualActive;
@@ -246,6 +252,7 @@ final class MachineTransportActor {
     if (_disposed) return;
     _backoffTimer?.cancel();
     _backoffTimer = null;
+    _supersededAuthCheckHandshakeId = null;
     _teardownSession(
       nextPhase: ConnectionPhase.disconnected,
       nextIntent: ConnectionIntent.userDisconnected,
@@ -263,6 +270,7 @@ final class MachineTransportActor {
     required bool reconnectIfActive,
   }) {
     if (_disposed) return;
+    _supersededAuthCheckHandshakeId = null;
     _profile = updated;
     if (!reconnectIfActive) return;
 
@@ -438,8 +446,12 @@ final class MachineTransportActor {
   /// including any in-flight `ping` or Channel 2 `events.subscribe` for
   /// [handshakeId] (§3.2).
   void handleCancelAuthCheck(int handshakeId) {
-    if (_disposed || handshakeId != _handshakeId) return;
-    disconnect();
+    if (_disposed) return;
+    if (handshakeId == _handshakeId ||
+        handshakeId == _supersededAuthCheckHandshakeId) {
+      _supersededAuthCheckHandshakeId = null;
+      disconnect();
+    }
   }
 
   /// Handles user tapping **I've Authenticated** (`ResumeAuthCheck`) (§3.2).
@@ -461,6 +473,7 @@ final class MachineTransportActor {
       if (client != null && !client.isClosed) {
         unawaited(_continuePostAuth(gen, handshakeId, client));
       } else {
+        _supersededAuthCheckHandshakeId = handshakeId;
         _startConnectionAttempt();
       }
       return;
@@ -475,6 +488,7 @@ final class MachineTransportActor {
         clearMismatchDetails: true,
         clearError: true,
       );
+      _supersededAuthCheckHandshakeId = handshakeId;
       _startConnectionAttempt();
       return;
     }
@@ -583,6 +597,7 @@ final class MachineTransportActor {
               _sshClient == null ||
               _sshClient!.isClosed) {
             // Rule #3: OS reclaimed/dropped socket before 5 min -> start fresh handshake.
+            final retiredHandshakeId = _handshakeId;
             _teardownSession(
               nextPhase: ConnectionPhase.connecting,
               nextIntent: _state.intent,
@@ -591,6 +606,7 @@ final class MachineTransportActor {
               clearMismatchDetails: true,
               clearError: true,
             );
+            _supersededAuthCheckHandshakeId = retiredHandshakeId;
             _startConnectionAttempt();
           }
           return;
@@ -603,11 +619,10 @@ final class MachineTransportActor {
                 _state.phase == ConnectionPhase.reconnecting)) {
           _backoffTimer?.cancel();
           _backoffTimer = null;
-          _setState(
-            _state.copyWith(
-              attempt: 0,
-              nextRetryAt: () => null,
-            ),
+          _supersededAuthCheckHandshakeId = null;
+          _state = _state.copyWith(
+            attempt: 0,
+            nextRetryAt: () => null,
           );
           _startConnectionAttempt();
         }
