@@ -1,30 +1,44 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/main.dart';
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:herdr_anywhere/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('MyApp switches between Light and Dark HerdrThemeTokens via ThemeMode.system', (
+    WidgetTester tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(materialApp.themeMode, ThemeMode.system);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    final lightContext = tester.element(find.byType(Scaffold));
+    expect(
+      Theme.of(lightContext).extension<HerdrThemeTokens>(),
+      HerdrThemeTokens.light(),
+    );
+    expect(lightContext.herdrTheme, HerdrThemeTokens.light());
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      HerdrThemeTokens.light().bg,
+    );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+
+    final darkContext = tester.element(find.byType(Scaffold));
+    expect(
+      Theme.of(darkContext).extension<HerdrThemeTokens>(),
+      HerdrThemeTokens.dark(),
+    );
+    expect(darkContext.herdrTheme, HerdrThemeTokens.dark());
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      HerdrThemeTokens.dark().bg,
+    );
   });
 }
