@@ -1,6 +1,6 @@
 ---
 code: SSH
-status: active
+status: done
 version: v0.1
 created: 2026-11-22
 tracking: "#3"
