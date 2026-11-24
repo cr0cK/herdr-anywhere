@@ -801,6 +801,50 @@ void main() {
       );
       await origSub.cancel();
       await singleCtrl.close();
+
+      // Paused downstream cancels upstream immediately on terminal framing error.
+      var upstreamCancelled = false;
+      final pauseCtrl = StreamController<List<int>>(
+        sync: true,
+        onCancel: () => upstreamCancelled = true,
+      );
+      late StreamSubscription<EventStreamFrame> pausedSub;
+      final done = Completer<void>();
+      final pauseErrors = <Object>[];
+      pausedSub = EventStreamDecoder(
+        expectedRequestId: 'req-2',
+        maxLineBytes: 64,
+      ).bindByteStream(pauseCtrl.stream).listen(
+        (_) => pausedSub.pause(),
+        onError: pauseErrors.add,
+        onDone: done.complete,
+      );
+      pauseCtrl.add(
+        utf8.encode(
+          '{"id":"req-2","result":{"type":"subscription_started"}}\n'
+          '{"a":"${'x' * 80}"}\n',
+        ),
+      );
+      expect(upstreamCancelled, isTrue);
+      pausedSub.resume();
+      await done.future;
+      expect(pauseErrors.single, isA<HerdrTransportError>());
+      await pauseCtrl.close();
+
+      // Targeted pane partial EOF is non-retryable (consistent with empty EOF).
+      await expectLater(
+        EventStreamDecoder(
+          expectedRequestId: 'req-8',
+          isTargetedPaneStream: true,
+        ).bindByteStream(
+          Stream<List<int>>.fromIterable([utf8.encode('{"id":"req-8"')]),
+        ).toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.unexpectedEof)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse),
+        ),
+      );
     });
   });
 

@@ -688,7 +688,11 @@ final class EventStreamDecoder {
     controller = StreamController<EventStreamFrame>(
       sync: true,
       onListen: () {
-        byteSink = _EventStreamByteSink(this, controller);
+        byteSink = _EventStreamByteSink(
+          this,
+          controller,
+          () => subscription?.cancel(),
+        );
         try {
           subscription = byteStream.listen(
             byteSink.add,
@@ -696,6 +700,9 @@ final class EventStreamDecoder {
             onDone: byteSink.close,
             cancelOnError: false,
           );
+          if (byteSink._closed) {
+            unawaited(subscription?.cancel());
+          }
         } catch (e, st) {
           byteSink._closed = true;
           controller.addError(e, st);
@@ -790,7 +797,11 @@ final class EventStreamDecoder {
 }
 
 final class _EventStreamByteSink implements EventSink<List<int>> {
-  _EventStreamByteSink(this._decoder, this._output) {
+  _EventStreamByteSink(
+    this._decoder,
+    this._output,
+    this._onCancelUpstream,
+  ) {
     _lineSink = _NdjsonLineSink(
       _LineForwarder(
         onLine: _handleLine,
@@ -805,6 +816,7 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
 
   final EventStreamDecoder _decoder;
   final EventSink<EventStreamFrame> _output;
+  final Future<void>? Function() _onCancelUpstream;
   late final _NdjsonLineSink _lineSink;
   bool _closed = false;
 
@@ -836,6 +848,10 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
     } catch (e, st) {
       _closed = true;
       _lineSink._failed = true;
+      final cancelFuture = _onCancelUpstream();
+      if (cancelFuture != null) {
+        unawaited(cancelFuture);
+      }
       _output.addError(e, st);
       _output.close();
     }
@@ -844,15 +860,17 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
   void _handleError(Object error, [StackTrace? stackTrace]) {
     if (_closed) return;
     _closed = true;
+    final cancelFuture = _onCancelUpstream();
+    if (cancelFuture != null) {
+      unawaited(cancelFuture);
+    }
     if (error is HerdrTransportError &&
-        error.kind == HerdrTransportErrorKind.unexpectedEof &&
-        _decoder.isAcknowledged &&
-        !_decoder.isTargetedPaneStream) {
+        error.kind == HerdrTransportErrorKind.unexpectedEof) {
       _output.addError(
         HerdrTransportError(
           kind: error.kind,
           message: error.message,
-          isRetryable: true,
+          isRetryable: !_decoder.isTargetedPaneStream,
           diagnostics: error.diagnostics,
         ),
         stackTrace,

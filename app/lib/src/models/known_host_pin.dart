@@ -109,7 +109,7 @@ final class KnownHostPin {
   /// Returns `true` if [presentedKeyType] and [presentedFingerprintSha256]
   /// exactly match this pin.
   bool matches(String presentedKeyType, String presentedFingerprintSha256) =>
-      keyType == presentedKeyType.trim() &&
+      keyType == presentedKeyType &&
       fingerprintSha256 == presentedFingerprintSha256.trim();
 
   Map<String, dynamic> toJson() => {

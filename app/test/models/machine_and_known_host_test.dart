@@ -463,6 +463,7 @@ void main() {
         isTrue,
       );
       expect(pin.matches('ssh-rsa', pin.fingerprintSha256), isFalse);
+      expect(pin.matches('ssh-ed25519 ', pin.fingerprintSha256), isFalse);
       expect(KnownHostPin.fromJson(pin.toJson()), pin);
 
       // Padded, short, non-canonical trailing bits, or unbracketed IPv6 rejected.
