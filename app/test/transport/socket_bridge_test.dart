@@ -342,8 +342,8 @@ void main() {
         await rpcProc.stdin.close();
         await rpcServer.close();
 
-        // 3. Peer write-half close with backpressured socket + continuous C-speed
-        // stdin pipe saturation triggers the 250ms half-close deadline cleanly.
+        // 3. Peer write-half close with continuous stdin readiness (never returning empty
+        // from select()) hits the exact 250ms half-close deadline with ~0 memory growth.
         final floodSock = '${tempDir.path}/flood_eof.sock';
         final halfClosed = Completer<void>();
         final floodServer = await RawServerSocket.bind(
@@ -355,43 +355,56 @@ void main() {
         try {
           floodServer.listen((client) {
             acceptedClient = client;
-            client.readEventsEnabled = false;
             client.listen((event) {
               if (event == RawSocketEvent.write && !halfClosed.isCompleted) {
                 client.shutdown(SocketDirection.send);
                 halfClosed.complete();
+              } else if (event == RawSocketEvent.read) {
+                client.read();
               }
             });
           });
           final bridgeCmd = buildSocketBridgeCommand(customSocketPath: floodSock);
-          // Use a tiny native-pipe harness (dd into a 1 MiB pipe) so stdin stays
-          // continuously readable in select() with zero user-space scheduling gaps.
+          const startMarker = "exec python3 -u -c '\\''\n";
+          const endMarker = "\n'\\'' \"\$SOCK\"";
+          final startIdx = bridgeCmd.indexOf(startMarker);
+          expect(startIdx, greaterThanOrEqualTo(0));
+          final bodyStart = startIdx + startMarker.length;
+          final endIdx = bridgeCmd.indexOf(endMarker, bodyStart);
+          expect(endIdx, greaterThan(bodyStart));
+          final pythonBody = bridgeCmd
+              .substring(bodyStart, endIdx)
+              .replaceAll("'\\''", "'");
+
           floodProc = await Process.start('python3', [
+            '-u',
             '-c',
             r'''
-import fcntl, os, subprocess, sys, time
-r, w = os.pipe()
-try:
-    fcntl.fcntl(w, 1031, 1048576)
-except OSError:
-    pass
-dd = subprocess.Popen(["dd", "if=/dev/zero", "bs=65536", "status=none"], stdout=w)
-os.close(w)
-time.sleep(0.05)
-p = subprocess.Popen(["/bin/sh", "-c", sys.argv[1]], stdin=r)
-os.close(1)
-os.close(r)
-try:
-    sys.exit(p.wait())
-finally:
-    if p.poll() is None:
-        p.kill()
-        p.wait()
-    if dd.poll() is None:
-        dd.kill()
-    dd.wait()
+import os, selectors, sys
+body, sock_path = sys.argv[1], sys.argv[2]
+real_cls = selectors.DefaultSelector
+real_read = os.read
+
+class ContinuousStdinSelector(real_cls):
+    def select(self, timeout=None):
+        if timeout is not None:
+            in_key = next((k for k in self.get_map().values() if k.data == "in"), None)
+            if in_key is not None:
+                return [(in_key, selectors.EVENT_READ)]
+        return super().select(timeout)
+
+def fake_read(fd, n):
+    if fd == sys.stdin.buffer.fileno():
+        raise BlockingIOError()
+    return real_read(fd, n)
+
+selectors.DefaultSelector = ContinuousStdinSelector
+os.read = fake_read
+sys.argv = ["bridge", sock_path]
+exec(compile(body, "socket_bridge.py", "exec"), {"__name__": "__main__"})
 ''',
-            bridgeCmd,
+            pythonBody,
+            floodSock,
           ]);
           final stdoutEofSw = Stopwatch();
           final stdoutDone = floodProc.stdout
@@ -403,18 +416,21 @@ finally:
               .transform(const LineSplitter())
               .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'))
               .timeout(const Duration(seconds: 2));
-          await floodOk;
-          await halfClosed.future.timeout(const Duration(seconds: 2));
-          await stdoutDone;
+          // Observe all futures eagerly so early failure never leaves an unhandled async error.
+          await Future.wait([
+            floodOk,
+            halfClosed.future.timeout(const Duration(seconds: 2)),
+            stdoutDone,
+          ]);
           expect(
             await floodProc.exitCode.timeout(const Duration(seconds: 2)),
             0,
           );
           stdoutEofSw.stop();
           expect(stdoutEofSw.elapsedMilliseconds, greaterThanOrEqualTo(180));
-          expect(stdoutEofSw.elapsedMilliseconds, lessThanOrEqualTo(650));
+          expect(stdoutEofSw.elapsedMilliseconds, lessThanOrEqualTo(550));
         } finally {
-          floodProc?.kill();
+          floodProc?.kill(ProcessSignal.sigkill);
           await acceptedClient?.close();
           await floodServer.close();
         }
