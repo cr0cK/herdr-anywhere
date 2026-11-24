@@ -1401,6 +1401,114 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Diagnostics'), findsOneWidget);
     });
+
+    testWidgets('background known_hosts refresh and post-unlock new-profile edit both flush deferred connections', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Alpha Machine',
+        host: 'alpha.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      // Lock known_hosts after startup.
+      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.reconnecting,
+          intent: ConnectionIntent.manualActive,
+          attempt: 1,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.storageUnavailable,
+            message: 'Locked',
+            isRetryable: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Add a new autoConnect machine while locked -> deferred.
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Deferred New');
+      await tester.enterText(fields.at(1), 'deferred.tail91a.ts.net');
+      await tester.enterText(fields.at(2), 'alexis');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      // Case A: Unlock store -> edit username on Deferred New BEFORE Retry Read -> starts ConnectMachine immediately!
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      harness.gateway.sentCommands.clear();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(2), 'dave');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+          (c) =>
+              c.profile.name == 'Deferred New' &&
+              c.profile.username == 'dave' &&
+              c.isAutoConnect,
+        ),
+        isTrue,
+      );
+
+      // Case B: Lock again, defer a second new machine, then unlock & emit connected on m1
+      // (background refreshKnownHostsOnly) -> flushes deferred connection without Retry Read tap!
+      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.reconnecting,
+          intent: ConnectionIntent.manualActive,
+          attempt: 1,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.storageUnavailable,
+            message: 'Locked',
+            isRetryable: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      final f2 = find.byType(TextFormField);
+      await tester.enterText(f2.at(0), 'Deferred Bg Flush');
+      await tester.enterText(f2.at(1), 'bg-flush.tail91a.ts.net');
+      await tester.enterText(f2.at(2), 'eve');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      harness.gateway.sentCommands.clear();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+          serverVersion: '0.9.0',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+          (c) => c.profile.name == 'Deferred Bg Flush' && c.isAutoConnect,
+        ),
+        isTrue,
+      );
+    });
   });
 }
 

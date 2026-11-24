@@ -656,7 +656,6 @@ final class MachineTransportActor {
                 _state.phase == ConnectionPhase.reconnecting)) {
           _backoffTimer?.cancel();
           _backoffTimer = null;
-          _supersededAuthCheckHandshakeId = null;
           _state = _state.copyWith(
             attempt: 0,
             nextRetryAt: () => null,
@@ -1891,14 +1890,15 @@ final class MachineTransportActor {
         isOutcomeUnknown: call.isMutating && call.dispatched,
       ),
     );
-    if (call.dispatched) {
-      _releaseRpcSlot(call);
-    }
-    if (stalledChannelOpen &&
+    final willTriggerCoupledRecovery =
+        stalledChannelOpen &&
         !call.suppressCoupledRecoveryOnStalledOpen &&
         !_disposed &&
         gen == _connectionGeneration &&
-        _state.phase == ConnectionPhase.connected) {
+        _state.phase == ConnectionPhase.connected;
+    if (willTriggerCoupledRecovery) {
+      // Tear down the stalled connection BEFORE pumping queued RPCs so waiting
+      // mutations settle cleanly with disconnectedInFlight (outcome known).
       _failConnection(
         gen,
         const HerdrTransportError(
@@ -1907,6 +1907,8 @@ final class MachineTransportActor {
           isRetryable: true,
         ),
       );
+    } else if (call.dispatched) {
+      _releaseRpcSlot(call);
     }
   }
 
