@@ -218,9 +218,9 @@ final class MachineShellController {
       _knownHostLoad = khResult;
       _dismissedQuarantinedPins.retainAll(khResult.quarantinedHostPortKeys);
       var machinesAreFresh = false;
-      if (machineResult != null && !machineResult.isBlocked) {
+      if (machineResult != null) {
         _machineLoad = machineResult;
-        machinesAreFresh = true;
+        machinesAreFresh = !machineResult.isBlocked;
       }
       _flushPendingConnectionsIfReady(
         shouldAutoConnect: false,

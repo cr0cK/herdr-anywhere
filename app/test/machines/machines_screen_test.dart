@@ -1758,6 +1758,68 @@ void main() {
       expect(connects.single.profile.username, 'updated-bob');
       expect(connects.single.isAutoConnect, isTrue);
     });
+
+    testWidgets('Round 10: paired refresh publishes newly locked machines snapshot while preserving deferred connect', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Alpha Machine',
+        host: 'alpha.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      // Lock known_hosts and create a deferred new profile.
+      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      final fAdd = find.byType(TextFormField);
+      await tester.enterText(fAdd.at(0), 'Deferred Locked Reload');
+      await tester.enterText(fAdd.at(1), 'locked-reload.tail91a.ts.net');
+      await tester.enterText(fAdd.at(2), 'alexis');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      // Unlock known_hosts while machines read becomes locked, then trigger refreshKnownHostsOnly.
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      harness.gateway.sentCommands.clear();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+          serverVersion: '0.9.0',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Must surface MACHINES-LOCKED immediately instead of stale cached list, and NOT drop deferred connect.
+      expect(find.text('Secure storage temporarily unavailable'), findsOneWidget);
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>(),
+        isEmpty,
+      );
+
+      // Unlock machines and tap Retry Read -> connects Deferred Locked Reload!
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+          (c) =>
+              c.profile.name == 'Deferred Locked Reload' && c.isAutoConnect,
+        ),
+        isTrue,
+      );
+    });
   });
 }
 

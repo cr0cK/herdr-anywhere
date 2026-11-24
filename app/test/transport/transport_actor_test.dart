@@ -3841,6 +3841,105 @@ void main() {
           timeout: const Duration(seconds: 5),
         );
         expect(okAfterReconn.result['type'], 'workspaces');
+
+        // 4) Opened Ping Now channel wedged past 250ms keeps SSH/Channel 2 alive (§7.4)
+        //    and holds guard/slot until the opened channel finishes closing.
+        hangOpenedChannels = true;
+        await expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-opened-stuck'),
+            timeout: const Duration(milliseconds: 25),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(clientCount, 2);
+        expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
+        final stuckPingCh = hungChannels.removeLast();
+        final openCountWhilePingStuck = factory.clients.last.openedChannels.length;
+        await expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-fast-fail-stuck'),
+            timeout: const Duration(seconds: 5),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        expect(factory.clients.last.openedChannels.length, openCountWhilePingStuck);
+        hangOpenedChannels = false;
+        stuckPingCh.completeRemote();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        final pongAfterClose = await ctrl.sendRpc(
+          p1.id,
+          HerdrRequest.ping(id: 'ping-after-stuck-close'),
+          suppressCoupledRecoveryOnStalledOpen: true,
+        );
+        expect(pongAfterClose.result['type'], 'pong');
+
+        // 5) Stalled Ping Now execute() that opens late AFTER timeout keeps slot/guard
+        //    until lateChannel.done settles, then releases cleanly.
+        final latePingGate = Completer<HerdrSshExecChannel>();
+        fastPingGate = latePingGate;
+        await expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-late-open'),
+            timeout: const Duration(milliseconds: 25),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        final lateCh = FakeSshExecChannel(
+          command: 'bridge',
+          closeRemoteOnLocalClose: false,
+        );
+        latePingGate.complete(lateCh);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        // lateCh.done is still open -> repeat Ping Now still fast-fails.
+        await expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-while-late-open'),
+            timeout: const Duration(seconds: 5),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        lateCh.completeRemote();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        final pongAfterLate = await ctrl.sendRpc(
+          p1.id,
+          HerdrRequest.ping(id: 'ping-after-late-done'),
+          suppressCoupledRecoveryOnStalledOpen: true,
+        );
+        expect(pongAfterLate.result['type'], 'pong');
       },
     );
   });

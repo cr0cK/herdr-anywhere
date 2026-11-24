@@ -1865,6 +1865,7 @@ final class MachineTransportActor {
     final payloadBytes = call.payloadBytes;
 
     unawaited(() async {
+      var retainSlotUntilChannelDone = false;
       try {
         final outcome = await _runOneShotBridgeRpc(
           client: client,
@@ -1876,6 +1877,27 @@ final class MachineTransportActor {
           waitForExecuteOnAbort: call.suppressCoupledRecoveryOnStalledOpen,
           onChannelOpened: (ch) => call.channel = ch,
           onAbortedChannelCloseStuck: () {
+            if (call.suppressCoupledRecoveryOnStalledOpen) {
+              // §7.4: Ping Now failures stay inline without tearing down SSH or Channel 2;
+              // keep the 1 slot & stalled guard active until the opened channel closes.
+              final ch = call.channel;
+              if (ch != null &&
+                  !_disposed &&
+                  call.connectionGeneration == _connectionGeneration &&
+                  _state.phase == ConnectionPhase.connected) {
+                retainSlotUntilChannelDone = true;
+                _stalledPingOpenCalls.add(call);
+                unawaited(
+                  ch.done.whenComplete(() {
+                    _stalledPingOpenCalls.remove(call);
+                    if (call.dispatched) {
+                      _releaseRpcSlot(call);
+                    }
+                  }),
+                );
+              }
+              return;
+            }
             if (!_disposed &&
                 call.connectionGeneration == _connectionGeneration &&
                 _state.phase == ConnectionPhase.connected) {
@@ -1916,9 +1938,11 @@ final class MachineTransportActor {
           );
         }
       } finally {
-        _stalledPingOpenCalls.remove(call);
-        if (call.dispatched) {
-          _releaseRpcSlot(call);
+        if (!retainSlotUntilChannelDone) {
+          _stalledPingOpenCalls.remove(call);
+          if (call.dispatched) {
+            _releaseRpcSlot(call);
+          }
         }
       }
     }());
@@ -2589,6 +2613,9 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
       try {
         final lateChannel = await executeFuture;
         lateChannel.close();
+        try {
+          await lateChannel.done;
+        } catch (_) {}
       } catch (_) {}
     } else {
       unawaited(executeFuture.then((c) => c.close(), onError: (_) {}));
