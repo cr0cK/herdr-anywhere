@@ -145,11 +145,17 @@ final class MachineShellController {
 
     final shouldAutoConnect =
         connectAuto || (connectAutoIfPending && !_startupAutoConnectCompleted);
-    _flushPendingConnectionsIfReady(shouldAutoConnect: shouldAutoConnect);
+    _flushPendingConnectionsIfReady(
+      shouldAutoConnect: shouldAutoConnect,
+      machinesAreFresh: true,
+    );
     _notify();
   }
 
-  void _flushPendingConnectionsIfReady({required bool shouldAutoConnect}) {
+  void _flushPendingConnectionsIfReady({
+    required bool shouldAutoConnect,
+    required bool machinesAreFresh,
+  }) {
     if (_machineLoad.isBlocked ||
         areAllConnectionsBlockedByKnownHosts ||
         !transportPool.isActive) {
@@ -167,10 +173,15 @@ final class MachineShellController {
     if (_deferredConnectIsNewProfile.isEmpty) return;
 
     final deferred = Map<String, bool>.of(_deferredConnectIsNewProfile);
-    _deferredConnectIsNewProfile.clear();
     for (final entry in deferred.entries) {
       final machine = machineById(entry.key);
-      if (machine == null) continue;
+      if (machine == null) {
+        if (machinesAreFresh) {
+          _deferredConnectIsNewProfile.remove(entry.key);
+        }
+        continue;
+      }
+      _deferredConnectIsNewProfile.remove(entry.key);
       if (entry.value) {
         if (machine.autoConnect) {
           transportPool.connectMachine(
@@ -201,7 +212,10 @@ final class MachineShellController {
       if (_disposed) return;
       _knownHostLoad = result;
       _dismissedQuarantinedPins.retainAll(result.quarantinedHostPortKeys);
-      _flushPendingConnectionsIfReady(shouldAutoConnect: false);
+      _flushPendingConnectionsIfReady(
+        shouldAutoConnect: false,
+        machinesAreFresh: false,
+      );
       _notify();
     } catch (_) {
       // Keep previous snapshot; errors surface via store calls/banners.
@@ -407,15 +421,10 @@ final class MachineShellController {
     } else if (wasDeferredNew) {
       if (!result.saved.autoConnect) {
         _deferredConnectIsNewProfile.remove(result.saved.id);
-      } else if (!result.knownHostsBlocked && transportPool.isActive) {
-        // Store unlocked before Retry Read -> start first connection now with
-        // latest saved settings (since isolate had no actor for UpdateMachineProfile).
-        _deferredConnectIsNewProfile.remove(result.saved.id);
-        transportPool.connectMachine(
-          result.saved,
-          bufferUntilSyncComplete: bufferUntilSyncComplete,
-          isAutoConnect: true,
-        );
+      } else {
+        // Keep new deferred profile queued until reloadStores verifies BOTH
+        // machines and known_hosts under coordinatorLock and flushes if ready.
+        _deferredConnectIsNewProfile[result.saved.id] = true;
       }
     } else if (result.knownHostsBlocked &&
         _deferredConnectIsNewProfile.containsKey(result.saved.id)) {
@@ -440,11 +449,11 @@ final class MachineShellController {
   }
 
   Future<DeleteMachineResult> deleteMachine(String machineId) async {
-    _deferredConnectIsNewProfile.remove(machineId);
     if (_focusedMachineId == machineId) {
       _focusedMachineId = null;
     }
     final result = await coordinator.deleteMachine(machineId);
+    _deferredConnectIsNewProfile.remove(machineId);
     await reloadStores(connectAuto: false, resetDismissals: false);
     return result;
   }

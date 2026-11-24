@@ -132,6 +132,7 @@ final class MachineTransportActor {
   bool _authCheckSocketDropped = false;
   int? _supersededAuthCheckHandshakeId;
   bool _reconnectDeferredUntilRecovery = false;
+  int? _stalledPingOpenGeneration;
   Timer? _authCheckVerifyTimer;
   HerdrTransportError? _pendingRejectedBannerError;
 
@@ -592,6 +593,21 @@ final class MachineTransportActor {
         }
         // Per §5: keep awaitingHostKey latched if paused during TOFU prompt.
         if (_state.phase == ConnectionPhase.awaitingHostKey) {
+          return;
+        }
+        // Per §7.3: if paused while AUTH-CHECK-VERIFYING is still connecting,
+        // keep verification state + Cancel active via reconnecting instead of dismissing.
+        if (_supersededAuthCheckHandshakeId != null &&
+            _state.phase == ConnectionPhase.connecting) {
+          final preservedIntent = _state.intent;
+          _teardownSession(
+            nextPhase: ConnectionPhase.reconnecting,
+            nextIntent: preservedIntent,
+            subStage: ConnectionSubStage.sshHandshake,
+            attempt: _state.attempt,
+            clearMismatchDetails: false,
+            clearError: true,
+          );
           return;
         }
         if (_state.phase == ConnectionPhase.connected ||
@@ -1816,6 +1832,21 @@ final class MachineTransportActor {
       return;
     }
 
+    if (call.suppressCoupledRecoveryOnStalledOpen &&
+        _stalledPingOpenGeneration == _connectionGeneration) {
+      _settleRpcTransportError(
+        call,
+        HerdrTransportError(
+          kind: HerdrTransportErrorKind.timeout,
+          message:
+              'RPC "${call.request.method}" timed out while previous diagnostic ping channel open is stalled.',
+          isRetryable: true,
+        ),
+      );
+      _releaseRpcSlot(call);
+      return;
+    }
+
     final String bridgeCmd;
     try {
       bridgeCmd = buildSocketBridgeCommand(
@@ -1867,6 +1898,10 @@ final class MachineTransportActor {
           );
         }
       } finally {
+        if (call.suppressCoupledRecoveryOnStalledOpen &&
+            _stalledPingOpenGeneration == call.connectionGeneration) {
+          _stalledPingOpenGeneration = null;
+        }
         if (call.dispatched) {
           _releaseRpcSlot(call);
         }
@@ -1907,8 +1942,14 @@ final class MachineTransportActor {
           isRetryable: true,
         ),
       );
-    } else if (call.dispatched) {
-      _releaseRpcSlot(call);
+    } else if (stalledChannelOpen &&
+        call.suppressCoupledRecoveryOnStalledOpen &&
+        gen == _connectionGeneration) {
+      // Keep slot reserved until client.execute returns so we never exceed
+      // maxConcurrentRpcs, and fail fast on duplicate Ping Now attempts.
+      _stalledPingOpenGeneration = gen;
+    } else if (!call.dispatched) {
+      // Never dispatched, no slot held.
     }
   }
 

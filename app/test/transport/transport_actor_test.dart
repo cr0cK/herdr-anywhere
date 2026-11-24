@@ -3341,6 +3341,271 @@ void main() {
 
       await Future.wait([...slotFutures, queuedMutationFuture]);
     });
+
+    test(
+      'Round 8 #3 & #4: double pause during auth check connecting preserves cancel, and stalled Ping Now bounds slots without extra opens',
+      () async {
+        // 1 (#3): Retryable Channel 2 failure -> reconnecting -> pause/resume -> connecting -> 2nd pause keeps cancel active.
+        final store1 = InMemoryKnownHostStore();
+        final p1 = _profile(autoConnect: false);
+        await store1.trustFirstUse(
+          hostPortKey: p1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: testEd25519Key1Fingerprint,
+        );
+        var attempt1 = 0;
+        late FakeSshClientFactory f1;
+        f1 = FakeSshClientFactory(({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          attempt1++;
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecute = (ch) {
+            ch.onStdinLine = (line) {
+              final map = jsonDecode(line) as Map<String, dynamic>;
+              final method = map['method'] as String;
+              final id = map['id'] as String;
+              if (method == 'ping') {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+                );
+                ch.completeRemote();
+              } else if (method == 'events.subscribe') {
+                ch.close();
+              }
+            };
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey(
+                'ssh-ed25519',
+                testEd25519Key1Fingerprint,
+              )) {
+                if (attempt1 == 1) {
+                  c.triggerBanner(
+                    'Visit https://login.tailscale.com/a/double-pause-cancel',
+                  );
+                }
+                // Attempts 2+ wait in SSH auth until lifecycle pause/cancel.
+              }
+            }),
+          );
+          return c;
+        });
+        final ctrl1 = TransportPoolController(
+          knownHostStore: store1,
+          gateway: InProcessTransportGateway(clientFactory: f1),
+        );
+        addTearDown(ctrl1.dispose);
+
+        final authWait = ctrl1.stateChanges.firstWhere(
+          (s) =>
+              s.machineId == p1.id &&
+              s.phase == ConnectionPhase.awaitingAuthCheck,
+        );
+        ctrl1.connectMachine(p1, bufferUntilSyncComplete: false);
+        final authState = await authWait;
+        final hsId = authState.authCheck!.handshakeId;
+
+        final reconn1 = ctrl1.stateChanges.firstWhere(
+          (s) =>
+              s.machineId == p1.id && s.phase == ConnectionPhase.reconnecting,
+        );
+        ctrl1.resumeAuthCheck(correlationId: p1.id, handshakeId: hsId);
+        f1.clients.last.completeAuth();
+        await reconn1;
+
+        // First pause/resume starts attempt 2 connecting.
+        ctrl1.setAppLifecycle(TransportAppLifecycle.paused);
+        final connecting2 = ctrl1.stateChanges.firstWhere(
+          (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connecting,
+        );
+        ctrl1.setAppLifecycle(TransportAppLifecycle.resumed);
+        await connecting2;
+
+        // Second pause while connecting MUST transition to reconnecting (never disconnected)
+        // and preserve cancelAuthCheck across the subsequent resumed connecting phase.
+        final reconn2 = ctrl1.stateChanges.firstWhere(
+          (s) =>
+              s.machineId == p1.id &&
+              s.phase == ConnectionPhase.reconnecting &&
+              s.subStage == ConnectionSubStage.sshHandshake,
+        );
+        ctrl1.setAppLifecycle(TransportAppLifecycle.paused);
+        await reconn2;
+        expect(
+          ctrl1.stateFor(p1.id).phase,
+          ConnectionPhase.reconnecting,
+        );
+
+        final connecting3 = ctrl1.stateChanges.firstWhere(
+          (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connecting,
+        );
+        ctrl1.setAppLifecycle(TransportAppLifecycle.resumed);
+        await connecting3;
+
+        final discWait = ctrl1.stateChanges.firstWhere(
+          (s) =>
+              s.machineId == p1.id &&
+              s.phase == ConnectionPhase.disconnected &&
+              s.intent == ConnectionIntent.userDisconnected,
+        );
+        ctrl1.cancelAuthCheck(correlationId: p1.id, handshakeId: hsId);
+        await discWait;
+
+        // 2 (#4): Stalled Ping Now keeps 1 slot reserved cleanly, fast-fails repeat Ping Now
+        // without opening extra SSH channels, and leaves the remaining 5 slots usable.
+        final store2 = InMemoryKnownHostStore();
+        await store2.trustFirstUse(
+          hostPortKey: p1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: testEd25519Key1Fingerprint,
+        );
+        var execIdx = 0;
+        var stallFirstPing = false;
+        final heldOrdinaryReplies = <void Function()>[];
+        final f2 = FakeSshClientFactory(({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecuteAsync = (cmd) async {
+            execIdx++;
+            if (stallFirstPing && execIdx == 3) {
+              return Completer<HerdrSshExecChannel>().future;
+            }
+            final ch = FakeSshExecChannel(command: cmd);
+            c.openedChannels.add(ch);
+            ch.onStdinLine = (line) {
+              final map = jsonDecode(line) as Map<String, dynamic>;
+              final method = map['method'] as String;
+              final id = map['id'] as String;
+              if (method == 'events.subscribe') {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"subscription_started"}}\n',
+                );
+              } else if (method == 'ping') {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+                );
+                ch.completeRemote();
+              } else if (method == 'workspace.list') {
+                heldOrdinaryReplies.add(() {
+                  ch.emitStdout(
+                    '{"id":"$id","result":{"type":"workspaces","workspaces":[]}}\n',
+                  );
+                  ch.completeRemote();
+                });
+              }
+            };
+            return ch;
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey(
+                'ssh-ed25519',
+                testEd25519Key1Fingerprint,
+              )) {
+                c.completeAuth();
+              }
+            }),
+          );
+          return c;
+        });
+        final ctrl2 = TransportPoolController(
+          knownHostStore: store2,
+          gateway: InProcessTransportGateway(clientFactory: f2),
+        );
+        addTearDown(ctrl2.dispose);
+        final conn2 = ctrl2.stateChanges.firstWhere(
+          (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+        );
+        ctrl2.connectMachine(p1, bufferUntilSyncComplete: false);
+        await conn2;
+
+        stallFirstPing = true;
+        await expectLater(
+          ctrl2.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-stall-0'),
+            timeout: const Duration(milliseconds: 25),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        expect(execIdx, 3);
+        stallFirstPing = false;
+
+        // Repeat Ping Now attempts fast-fail without calling client.execute again.
+        for (var i = 1; i <= 6; i++) {
+          await expectLater(
+            ctrl2.sendRpc(
+              p1.id,
+              HerdrRequest.ping(id: 'ping-fast-fail-$i'),
+              timeout: const Duration(seconds: 5),
+              suppressCoupledRecoveryOnStalledOpen: true,
+            ),
+            throwsA(
+              isA<HerdrTransportError>().having(
+                (e) => e.kind,
+                'kind',
+                HerdrTransportErrorKind.timeout,
+              ),
+            ),
+          );
+        }
+        expect(execIdx, 3);
+
+        // Send 6 concurrent workspace.list RPCs while slot 1 stays reserved by the stalled open:
+        // only 5 open (3 + 5 = 8) and the 6th queues (queuedRpcCount == 1), proving slot bound <= 6.
+        final listFutures = <Future<HerdrSuccessResponse>>[
+          for (var i = 0; i < 6; i++)
+            ctrl2.sendRpc(
+              p1.id,
+              HerdrRequest(id: 'ws-$i', method: 'workspace.list'),
+              timeout: const Duration(seconds: 5),
+            ),
+        ];
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(execIdx, 8);
+        expect(ctrl2.stateFor(p1.id).queuedRpcCount, 1);
+
+        while (heldOrdinaryReplies.isNotEmpty) {
+          final completeBatch = List<void Function()>.of(heldOrdinaryReplies);
+          heldOrdinaryReplies.clear();
+          for (final fn in completeBatch) {
+            fn();
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        final listResults = await Future.wait(listFutures);
+        expect(listResults.length, 6);
+        expect(execIdx, 9);
+        expect(ctrl2.stateFor(p1.id).queuedRpcCount, 0);
+        expect(ctrl2.stateFor(p1.id).phase, ConnectionPhase.connected);
+      },
+    );
   });
 }
 

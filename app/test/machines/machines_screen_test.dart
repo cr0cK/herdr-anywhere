@@ -1509,6 +1509,170 @@ void main() {
         isTrue,
       );
     });
+
+    testWidgets('Round 8 #1 & #5: display-name edit while still locked keeps deferred state, and failed delete preserves deferred connection', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Alpha Machine',
+        host: 'alpha.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      // Lock known_hosts.
+      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.reconnecting,
+          intent: ConnectionIntent.manualActive,
+          attempt: 1,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.storageUnavailable,
+            message: 'Locked',
+            isRetryable: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Add a new autoConnect machine while locked -> deferred.
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Deferred Display');
+      await tester.enterText(fields.at(1), 'display.tail91a.ts.net');
+      await tester.enterText(fields.at(2), 'alexis');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      // Display-Name-only edit while known_hosts is STILL locked must NOT emit ConnectMachine prematurely.
+      harness.gateway.sentCommands.clear();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Deferred Renamed');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>(),
+        isEmpty,
+      );
+
+      // Failed Delete while locked preserves the deferred auto-connect entry.
+      harness.kvStore.simulatedKeyWriteErrors[machinesStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Delete Machine'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      // Failed delete stayed on Edit screen; return to Machines, unlock, and tap Retry Read -> connects!
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      harness.kvStore.simulatedKeyWriteErrors.clear();
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      harness.gateway.sentCommands.clear();
+      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+          (c) => c.profile.name == 'Deferred Renamed' && c.isAutoConnect,
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('Round 8 #2: overlapping background refreshKnownHostsOnly before reloadStores does not drop deferred new profile', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Alpha Machine',
+        host: 'alpha.tail91a.ts.net',
+      );
+      final kv = _GatedKvStore({
+        machinesStorageKey: _encodeMachines([m1]),
+      });
+      final storeLock = AsyncStoreMutex();
+      final machineRepo = SecureMachineRepository(store: kv);
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+        machineRepository: machineRepo,
+        storeLock: storeLock,
+      );
+      addTearDown(pool.dispose);
+
+      await tester.pumpWidget(
+        MyApp(
+          machineRepository: machineRepo,
+          knownHostRepository: knownHostRepo,
+          transportPoolFactory: () async => pool,
+          storeLock: storeLock,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Lock known_hosts for coordinator.saveMachine so deferredConnect=true,
+      // and gate machines write so refreshKnownHostsOnly queues ahead of reloadStores on storeLock.
+      kv.readErrorForKnownHosts = PlatformException(
+        code: 'errSecInteractionNotAllowed',
+        details: -25308,
+      );
+      final writeGate = Completer<void>();
+      final writeEntered = Completer<void>();
+      kv.machinesWriteGate = writeGate;
+      kv.machinesWriteEntered = writeEntered;
+
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Deferred Race');
+      await tester.enterText(fields.at(1), 'race.tail91a.ts.net');
+      await tester.enterText(fields.at(2), 'alexis');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pump();
+      await writeEntered.future;
+
+      // Unlock known_hosts and queue refreshKnownHostsOnly while coordinator.saveMachine still holds storeLock.
+      kv.readErrorForKnownHosts = null;
+      gateway.sentCommands.clear();
+      gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+          serverVersion: '0.9.0',
+        ),
+      );
+
+      // Release coordinator.saveMachine so refreshKnownHostsOnly runs BEFORE reloadStores.
+      writeGate.complete();
+      kv.machinesWriteGate = null;
+      kv.machinesWriteEntered = null;
+      await tester.pumpAndSettle();
+
+      expect(
+        gateway.sentCommands.whereType<ConnectMachine>().any(
+          (c) => c.profile.name == 'Deferred Race' && c.isAutoConnect,
+        ),
+        isTrue,
+      );
+    });
   });
 }
 
@@ -1519,6 +1683,8 @@ class _GatedKvStore implements SecureKeyValueStore {
   final InMemorySecureKeyValueStore _inner;
   PlatformException? readErrorForKnownHosts;
   Completer<void>? knownHostsReadGate;
+  Completer<void>? machinesWriteGate;
+  Completer<void>? machinesWriteEntered;
 
   @override
   Future<String?> read(String key) async {
@@ -1536,7 +1702,19 @@ class _GatedKvStore implements SecureKeyValueStore {
   }
 
   @override
-  Future<void> write(String key, String value) => _inner.write(key, value);
+  Future<void> write(String key, String value) async {
+    if (key == machinesStorageKey) {
+      final entered = machinesWriteEntered;
+      if (entered != null && !entered.isCompleted) {
+        entered.complete();
+      }
+      final gate = machinesWriteGate;
+      if (gate != null && !gate.isCompleted) {
+        await gate.future;
+      }
+    }
+    return _inner.write(key, value);
+  }
 
   @override
   Future<void> delete(String key) => _inner.delete(key);
