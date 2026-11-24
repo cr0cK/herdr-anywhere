@@ -578,6 +578,33 @@ void main() {
       expect(parsedKinds, EventKind.values.toSet());
 
       // Explicitly assert optional fields are preserved on decoded models and JSON.
+      final movedEvent = EventEnvelope.fromJson(fixtures[20]);
+      final movedData = movedEvent.data as PaneMovedEvent;
+      expect(movedData.closedTabId, 'tab-0');
+      expect(movedData.createdWorkspace?.workspaceId, 'ws-1');
+      expect(movedData.createdTab, isNull);
+
+      final detectedEvent = EventEnvelope.fromJson(fixtures[23]);
+      final detectedData = detectedEvent.data as PaneAgentDetectedEvent;
+      expect(detectedData.agent, 'claude');
+      expect(detectedData.finalStatus, AgentStatus.done);
+      expect(detectedData.released, isFalse);
+
+      final omittedReleased = EventEnvelope.fromJson({
+        'event': 'pane_agent_detected',
+        'data': {
+          'type': 'pane_agent_detected',
+          'pane_id': 'pane-1',
+          'workspace_id': 'ws-1',
+        },
+      });
+      expect((omittedReleased.data as PaneAgentDetectedEvent).released, isNull);
+      expect(
+        (omittedReleased.toJson()['data'] as Map<String, dynamic>)
+            .containsKey('released'),
+        isFalse,
+      );
+
       final statusEvent = EventEnvelope.fromJson(fixtures[24]);
       final statusData = statusEvent.data as PaneAgentStatusChangedEventData;
       expect(statusData.agent, 'claude');

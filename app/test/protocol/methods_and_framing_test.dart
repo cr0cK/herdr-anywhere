@@ -295,6 +295,20 @@ void main() {
 
       expect(
         () => HerdrProtocolCodec.decodeResponseLine(
+          '{"a":"${'x' * 80}\r"}\n',
+          expectedId: 'req-1',
+          maxBytes: 64,
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.frameTooLarge,
+          ),
+        ),
+      );
+      expect(
+        () => HerdrProtocolCodec.decodeResponseLine(
           '{"id":"req-1","result":{"type":"ok"}}\n{"id":"req-2","result":{"type":"ok"}}',
           expectedId: 'req-1',
           isMutating: true,
@@ -683,27 +697,30 @@ void main() {
         ),
       );
 
-      // Post-ack malformed UTF-8 on Channel 2 splitter emits retryable invalidFrame.
+      // Post-ack malformed UTF-8 in the SAME chunk as ack with async consumption
+      // must still emit retryable invalidFrame on Channel 2.
       final ch2Decoder = EventStreamDecoder(expectedRequestId: 'req-2');
-      await expectLater(
-        Stream<List<int>>.fromIterable([
-          utf8.encode('{"id":"req-2","result":{"type":"subscription_started"}}\n'),
-          [0xFF, 0xFE, 0x0A],
-        ])
-            .transform(
-              NdjsonLineSplitter(
-                isInvalidFrameRetryable: () =>
-                    ch2Decoder.isAcknowledged && !ch2Decoder.isTargetedPaneStream,
-              ),
-            )
-            .map(ch2Decoder.decodeLine)
-            .toList(),
-        throwsA(
-          isA<HerdrTransportError>()
-              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
-              .having((e) => e.isRetryable, 'isRetryable', isTrue),
-        ),
-      );
+      final singleChunk = <int>[
+        ...utf8.encode('{"id":"req-2","result":{"type":"subscription_started"}}\n'),
+        0xFF,
+        0xFE,
+        0x0A,
+      ];
+      final received = <EventStreamFrame>[];
+      HerdrTransportError? terminalError;
+      try {
+        await for (final frame in ch2Decoder.bindByteStream(
+          Stream<List<int>>.fromIterable([singleChunk]),
+        )) {
+          received.add(frame);
+        }
+      } on HerdrTransportError catch (e) {
+        terminalError = e;
+      }
+      expect(received.length, 1);
+      expect(received.single, isA<EventStreamStartedFrame>());
+      expect(terminalError?.kind, HerdrTransportErrorKind.invalidFrame);
+      expect(terminalError?.isRetryable, isTrue);
     });
   });
 

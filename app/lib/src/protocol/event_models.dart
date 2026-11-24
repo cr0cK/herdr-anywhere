@@ -391,7 +391,7 @@ EventData _parseEventData(EventKind kind, Map<String, dynamic> json) {
         finalStatus: finalStatusRaw == null
             ? null
             : AgentStatus.fromJson(finalStatusRaw),
-        released: defaultedBool(
+        released: optionalStrictBool(
           json,
           'released',
           context: 'PaneAgentDetectedEvent',
@@ -1181,14 +1181,14 @@ final class PaneAgentDetectedEvent extends EventData {
     required this.workspaceId,
     this.agent,
     this.finalStatus,
-    this.released = false,
+    this.released,
   });
 
   final String paneId;
   final String workspaceId;
   final String? agent;
   final AgentStatus? finalStatus;
-  final bool released;
+  final bool? released;
 
   @override
   EventKind get kind => EventKind.paneAgentDetected;
@@ -1200,7 +1200,7 @@ final class PaneAgentDetectedEvent extends EventData {
     'workspace_id': workspaceId,
     if (agent != null) 'agent': agent,
     if (finalStatus != null) 'final_status': finalStatus!.wireValue,
-    'released': released,
+    if (released != null) 'released': released,
   };
 
   @override

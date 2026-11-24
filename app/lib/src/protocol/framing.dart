@@ -279,12 +279,10 @@ final class NdjsonLineSplitter extends StreamTransformerBase<List<int>, String> 
   const NdjsonLineSplitter({
     this.maxLineBytes = maxInboundLineBytes,
     this.isOutcomeUnknown = false,
-    this.isInvalidFrameRetryable,
   });
 
   final int maxLineBytes;
   final bool isOutcomeUnknown;
-  final bool Function()? isInvalidFrameRetryable;
 
   @override
   Stream<String> bind(Stream<List<int>> stream) {
@@ -294,7 +292,7 @@ final class NdjsonLineSplitter extends StreamTransformerBase<List<int>, String> 
         sink,
         maxLineBytes,
         isOutcomeUnknown,
-        isInvalidFrameRetryable,
+        null,
       ),
     );
   }
@@ -348,6 +346,7 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
             : Uint8List.sublistView(rawBytes, 0, lineLength);
         try {
           _output.add(utf8.decode(view, allowMalformed: false));
+          if (_failed) return;
         } on FormatException catch (e) {
           _fail(
             HerdrTransportError(
@@ -656,6 +655,18 @@ final class EventStreamDecoder {
 
   bool get isAcknowledged => _acknowledged;
 
+  /// Binds a raw UTF-8 NDJSON byte stream directly to decoded [EventStreamFrame]s.
+  ///
+  /// Processes each delimited line synchronously as bytes arrive so an
+  /// acknowledgement and a subsequent malformed UTF-8 or JSON frame in the same
+  /// chunk still update [_acknowledged] in strict frame order.
+  Stream<EventStreamFrame> bindByteStream(Stream<List<int>> byteStream) {
+    return Stream<EventStreamFrame>.eventTransformed(
+      byteStream,
+      (sink) => _EventStreamByteSink(this, sink),
+    );
+  }
+
   /// Decodes a single NDJSON line from the subscription stream.
   ///
   /// Returns:
@@ -731,4 +742,99 @@ final class EventStreamDecoder {
       );
     }
   }
+}
+
+final class _EventStreamByteSink implements EventSink<List<int>> {
+  _EventStreamByteSink(this._decoder, this._output) {
+    _lineSink = _NdjsonLineSink(
+      _LineForwarder(
+        onLine: _handleLine,
+        onError: _handleError,
+        onClose: _output.close,
+      ),
+      _decoder.maxLineBytes,
+      false,
+      () => _decoder.isAcknowledged && !_decoder.isTargetedPaneStream,
+    );
+  }
+
+  final EventStreamDecoder _decoder;
+  final EventSink<EventStreamFrame> _output;
+  late final _NdjsonLineSink _lineSink;
+  bool _closed = false;
+
+  @override
+  void add(List<int> chunk) {
+    if (_closed) return;
+    _lineSink.add(chunk);
+  }
+
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) {
+    if (_closed) return;
+    _lineSink.addError(error, stackTrace);
+  }
+
+  @override
+  void close() {
+    if (_closed) return;
+    _lineSink.close();
+  }
+
+  void _handleLine(String line) {
+    if (_closed) return;
+    try {
+      final frame = _decoder.decodeLine(line);
+      if (frame != null) {
+        _output.add(frame);
+      }
+    } catch (e, st) {
+      _closed = true;
+      _lineSink._failed = true;
+      _output.addError(e, st);
+      _output.close();
+    }
+  }
+
+  void _handleError(Object error, [StackTrace? stackTrace]) {
+    if (_closed) return;
+    if (error is HerdrTransportError &&
+        error.kind == HerdrTransportErrorKind.unexpectedEof &&
+        _decoder.isAcknowledged &&
+        !_decoder.isTargetedPaneStream) {
+      _output.addError(
+        HerdrTransportError(
+          kind: error.kind,
+          message: error.message,
+          isRetryable: true,
+          diagnostics: error.diagnostics,
+        ),
+        stackTrace,
+      );
+      return;
+    }
+    _output.addError(error, stackTrace);
+  }
+}
+
+final class _LineForwarder implements EventSink<String> {
+  const _LineForwarder({
+    required this.onLine,
+    required this.onError,
+    required this.onClose,
+  });
+
+  final void Function(String line) onLine;
+  final void Function(Object error, [StackTrace? stackTrace]) onError;
+  final void Function() onClose;
+
+  @override
+  void add(String event) => onLine(event);
+
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) =>
+      onError(error, stackTrace);
+
+  @override
+  void close() => onClose();
 }
