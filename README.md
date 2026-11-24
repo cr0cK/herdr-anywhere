@@ -48,3 +48,5 @@ Run it, study it, change it, pass it on. The one obligation worth knowing: if yo
 Contributions require agreement to the CLA in [`CONTRIBUTING.md`](./CONTRIBUTING.md) so official builds can also be distributed on mobile app stores and under alternative licenses.
 
 `herdr-anywhere` is an independent project and is not affiliated with, endorsed by, or sponsored by Herdr or its authors. Herdr is referenced here solely to identify the server protocol this client communicates with.
+
+Third-party attributions (including the upstream Herdr protocol schema) are listed in [`NOTICE`](./NOTICE).
