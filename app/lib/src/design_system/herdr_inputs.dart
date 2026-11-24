@@ -201,58 +201,62 @@ class HerdrSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onChanged == null ? null : () => onChanged!(!value),
-        borderRadius: BorderRadius.circular(tokens.radiusControl),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: HerdrSpacing.space6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: tokens.fg,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: HerdrSpacing.space4),
+    return MergeSemantics(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onChanged == null ? null : () => onChanged!(!value),
+          borderRadius: BorderRadius.circular(tokens.radiusControl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: HerdrSpacing.space6,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Text(
-                          subtitle!,
-                          style: TextStyle(color: tokens.muted, fontSize: 12),
+                          title,
+                          style: TextStyle(
+                            color: tokens.fg,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: HerdrSpacing.space4),
+                          Text(
+                            subtitle!,
+                            style: TextStyle(color: tokens.muted, fontSize: 12),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: HerdrSpacing.space10),
-                Switch(
-                  value: value,
-                  onChanged: onChanged,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  activeThumbColor: tokens.accentFg,
-                  activeTrackColor: tokens.accent,
-                  inactiveThumbColor: tokens.muted,
-                  inactiveTrackColor: tokens.surfaceElevated,
-                  trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((
-                    states,
-                  ) {
-                    return states.contains(WidgetState.selected)
-                        ? tokens.accent
-                        : tokens.border;
-                  }),
-                ),
-              ],
+                  const SizedBox(width: HerdrSpacing.space10),
+                  Switch(
+                    value: value,
+                    onChanged: onChanged,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    activeThumbColor: tokens.accentFg,
+                    activeTrackColor: tokens.accent,
+                    inactiveThumbColor: tokens.muted,
+                    inactiveTrackColor: tokens.surfaceElevated,
+                    trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((
+                      states,
+                    ) {
+                      return states.contains(WidgetState.selected)
+                          ? tokens.accent
+                          : tokens.border;
+                    }),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

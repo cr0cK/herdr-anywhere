@@ -226,19 +226,21 @@ class HerdrIconButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.tooltip,
+    this.semanticLabel,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    return IconButton(
+    final button = IconButton(
       onPressed: onPressed,
       tooltip: tooltip,
-      icon: Icon(icon, size: 20),
+      icon: Icon(icon, size: 20, semanticLabel: semanticLabel),
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
@@ -252,5 +254,6 @@ class HerdrIconButton extends StatelessWidget {
         ),
       ),
     );
+    return button;
   }
 }

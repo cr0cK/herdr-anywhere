@@ -344,10 +344,11 @@ abstract final class HerdrTheme {
       outlineVariant: tokens.border,
     );
 
-    final baseTextTheme = ThemeData(
-      brightness: brightness,
-      useMaterial3: true,
-    ).textTheme;
+    final baseTextTheme =
+        (brightness == Brightness.dark
+                ? Typography.material2021().white
+                : Typography.material2021().black)
+            .apply(bodyColor: tokens.fg, displayColor: tokens.fg);
 
     return ThemeData(
       useMaterial3: true,
@@ -356,9 +357,12 @@ abstract final class HerdrTheme {
       scaffoldBackgroundColor: tokens.bg,
       canvasColor: tokens.bg,
       dividerColor: tokens.border,
-      textTheme: baseTextTheme.apply(
-        bodyColor: tokens.fg,
-        displayColor: tokens.fg,
+      iconTheme: IconThemeData(color: tokens.fg),
+      textTheme: baseTextTheme,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: tokens.accent,
+        selectionColor: tokens.accent.withValues(alpha: 0.28),
+        selectionHandleColor: tokens.accent,
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: tokens.surface,

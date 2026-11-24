@@ -55,7 +55,7 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool automaticallyImplyLeading;
 
   @override
-  Size get preferredSize => const Size.fromHeight(68);
+  Size get preferredSize => const Size.fromHeight(72);
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +71,10 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
               )
             : null);
 
+    final clampedScaler = MediaQuery.textScalerOf(
+      context,
+    ).clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.surface,
@@ -78,58 +82,63 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: HerdrSpacing.space16,
-            vertical: HerdrSpacing.space10,
-          ),
-          child: Row(
-            children: [
-              if (resolvedLeading != null) ...[
-                resolvedLeading,
-                const SizedBox(width: HerdrSpacing.space10),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: tokens.fg,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (subtitle != null)
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: clampedScaler),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: HerdrSpacing.space16,
+              vertical: HerdrSpacing.space8,
+            ),
+            child: Row(
+              children: [
+                if (resolvedLeading != null) ...[
+                  resolvedLeading,
+                  const SizedBox(width: HerdrSpacing.space10),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle!,
+                        title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: tokens.muted,
-                          fontSize: 11,
+                          color: tokens.fg,
+                          fontSize: 17,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                  ],
-                ),
-              ),
-              if (actions != null && actions!.isNotEmpty) ...[
-                const SizedBox(width: HerdrSpacing.space8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < actions!.length; i++) ...[
-                      if (i > 0) const SizedBox(width: HerdrSpacing.space6),
-                      actions![i],
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: tokens.muted,
+                            fontSize: 11,
+                            height: 1.2,
+                          ),
+                        ),
                     ],
-                  ],
+                  ),
                 ),
+                if (actions != null && actions!.isNotEmpty) ...[
+                  const SizedBox(width: HerdrSpacing.space8),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < actions!.length; i++) ...[
+                        if (i > 0) const SizedBox(width: HerdrSpacing.space6),
+                        actions![i],
+                      ],
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
