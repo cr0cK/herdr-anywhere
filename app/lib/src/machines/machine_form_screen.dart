@@ -350,9 +350,16 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           event.handshakeId != handle.handshakeId) {
         return;
       }
+      final prev = bridge.snapshot;
+      // Only surface AUTH-CHECK-VERIFYING when the probe actually entered
+      // Tailscale AUTH-CHECK (otherwise _verifyAfterAuth on normal TOFU
+      // probes runs ping/subscribe invisibly without showing Tailscale check UI).
+      if (prev.auth == null && !prev.verifying) {
+        return;
+      }
       bridge.update(
         ProbeModalSnapshot(
-          auth: bridge.snapshot.auth,
+          auth: prev.auth,
           verifying: true,
           verifyingSubStage: event.subStage,
         ),

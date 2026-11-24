@@ -1084,6 +1084,50 @@ void main() {
       expect(lifecycles, [TransportAppLifecycle.paused]);
     });
 
+    testWidgets('MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused during initialize()', (
+      WidgetTester tester,
+    ) async {
+      final kv = _GatedKvStore();
+      final initGate = Completer<void>();
+      kv.knownHostsReadGate = initGate;
+
+      final storeLock = AsyncStoreMutex();
+      final machineRepo = SecureMachineRepository(store: kv);
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+        machineRepository: machineRepo,
+        storeLock: storeLock,
+      );
+      addTearDown(pool.dispose);
+
+      await tester.pumpWidget(
+        MyApp(
+          machineRepository: machineRepo,
+          knownHostRepository: knownHostRepo,
+          transportPool: pool,
+          storeLock: storeLock,
+        ),
+      );
+      await tester.pump();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+
+      initGate.complete();
+      await tester.pumpAndSettle();
+
+      final lifecycles = gateway.sentCommands
+          .whereType<SetAppLifecycle>()
+          .map((c) => c.lifecycle)
+          .toList();
+      expect(lifecycles, [TransportAppLifecycle.paused]);
+    });
+
     testWidgets('Connect on disconnected machine preserves focus across active intent until TOFU prompt', (
       WidgetTester tester,
     ) async {

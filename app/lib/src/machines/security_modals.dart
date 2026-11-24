@@ -559,8 +559,11 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
         _launchError = null;
         _copiedUrl = false;
       }
+      if (next.auth != null ||
+          (next.tofu != null && !identical(next.tofu, _snapshot.tofu))) {
+        _busy = false;
+      }
       _snapshot = next;
-      _busy = false;
     });
   }
 
@@ -592,9 +595,10 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
     } finally {
       if (!trust || failed) {
         _popSafely();
-      } else if (mounted && !_popped) {
-        setState(() => _busy = false);
       }
+      // When trust == true succeeds, keep _busy = true so neither Trust nor
+      // Cancel can fire a duplicate/ignored RespondHostKey before probeFuture
+      // finishes or AUTH-CHECK takes over.
     }
   }
 

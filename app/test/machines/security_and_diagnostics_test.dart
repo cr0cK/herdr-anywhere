@@ -1487,4 +1487,117 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
   });
+
+  testWidgets('TOFU-only probe keeps Cancel disabled after Trust & ignores non-auth subStage updates', (
+    WidgetTester tester,
+  ) async {
+    final harness = MachineUiHarness();
+    addTearDown(harness.dispose);
+    late String probeId;
+    late int handshakeId;
+
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is TestConnection) {
+        probeId = cmd.probeId;
+        handshakeId = cmd.handshakeId;
+        gw.emit(
+          HostKeyChallenge(
+            correlationId: cmd.probeId,
+            handshakeId: cmd.handshakeId,
+            hostPortKey: cmd.profile.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        );
+      }
+      // RespondHostKey intentionally leaves probe completing asynchronously.
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add Machine'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'TOFU Only Probe');
+    await tester.enterText(fields.at(1), 'tofu-only.tail91a.ts.net');
+    await tester.enterText(fields.at(2), 'alexis');
+
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Test Connection'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Trust "TOFU Only Probe"?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // After Trust is committed, Cancel & Trust stay disabled so Cancel cannot
+    // race past Trust or leave a staged pin after cancelling.
+    final cancelBtn = tester.widget<OutlinedButton>(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.widgetWithText(OutlinedButton, 'Cancel'),
+      ),
+    );
+    final trustBtn = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Trust & Connect'),
+    );
+    expect(cancelBtn.onPressed, isNull);
+    expect(trustBtn.onPressed, isNull);
+
+    // _verifyAfterAuth subStages on a TOFU-only probe must NOT switch into AUTH-CHECK-VERIFYING.
+    harness.gateway.emit(
+      TestConnectionSubStageChanged(
+        probeId: probeId,
+        handshakeId: handshakeId,
+        subStage: ConnectionSubStage.protocolPing,
+      ),
+    );
+    harness.gateway.emit(
+      TestConnectionSubStageChanged(
+        probeId: probeId,
+        handshakeId: handshakeId,
+        subStage: ConnectionSubStage.eventSubscription,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
+    expect(find.text('Trust "TOFU Only Probe"?'), findsOneWidget);
+
+    harness.gateway.emit(
+      TestConnectionCompleted(
+        probeId: probeId,
+        handshakeId: handshakeId,
+        result: TestConnectionResult(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          serverVersion: '0.9.0',
+          protocolVersion: 22,
+          capabilities: const ServerCapabilities(liveHandoff: true),
+          pingRtt: const Duration(milliseconds: 10),
+          bridgeTool: BridgeTool.python3,
+          resolvedSocketPath: '~/.config/herdr/herdr.sock',
+          hostPortKey: 'tofu-only.tail91a.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp1,
+          pinStatus: TestConnectionPinStatus.stagedFirstUse,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+    expect(
+      harness.gateway.sentCommands.whereType<RespondHostKey>().length,
+      1,
+    );
+  });
 }

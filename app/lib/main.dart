@@ -81,8 +81,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       } else if (widget.transportPoolFactory != null) {
         pool = await widget.transportPoolFactory!();
         if (_disposed) {
+          await pool.dispose();
           return;
         }
+        _ownedPool = pool;
       } else {
         pool = await TransportPoolController.create(
           knownHostStore: knownHostRepo,
