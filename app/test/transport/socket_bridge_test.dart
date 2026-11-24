@@ -342,8 +342,8 @@ void main() {
         await rpcProc.stdin.close();
         await rpcServer.close();
 
-        // 3. Peer write-half close with backpressured socket + continuous stdin backlog
-        // triggers the 250ms half-close deadline cleanly instead of spinning/hanging.
+        // 3. Peer write-half close with backpressured socket + continuous C-speed
+        // stdin pipe saturation triggers the 250ms half-close deadline cleanly.
         final floodSock = '${tempDir.path}/flood_eof.sock';
         final halfClosed = Completer<void>();
         final floodServer = await RawServerSocket.bind(
@@ -351,7 +351,6 @@ void main() {
           0,
         );
         RawSocket? acceptedClient;
-        Timer? floodTimer;
         Process? floodProc;
         try {
           floodServer.listen((client) {
@@ -364,43 +363,57 @@ void main() {
               }
             });
           });
-          floodProc = await Process.start(
-            '/bin/sh',
-            ['-c', buildSocketBridgeCommand(customSocketPath: floodSock)],
-          );
-          floodProc.stdin.done.catchError((Object _) {});
+          final bridgeCmd = buildSocketBridgeCommand(customSocketPath: floodSock);
+          // Use a tiny native-pipe harness (dd into a 1 MiB pipe) so stdin stays
+          // continuously readable in select() with zero user-space scheduling gaps.
+          floodProc = await Process.start('python3', [
+            '-c',
+            r'''
+import fcntl, os, subprocess, sys, time
+r, w = os.pipe()
+try:
+    fcntl.fcntl(w, 1031, 1048576)
+except OSError:
+    pass
+dd = subprocess.Popen(["dd", "if=/dev/zero", "bs=65536", "status=none"], stdout=w)
+os.close(w)
+time.sleep(0.05)
+p = subprocess.Popen(["/bin/sh", "-c", sys.argv[1]], stdin=r)
+os.close(1)
+os.close(r)
+try:
+    sys.exit(p.wait())
+finally:
+    if p.poll() is None:
+        p.kill()
+        p.wait()
+    if dd.poll() is None:
+        dd.kill()
+    dd.wait()
+''',
+            bridgeCmd,
+          ]);
           final stdoutEofSw = Stopwatch();
-          final stdoutDone = floodProc.stdout.drain<void>().whenComplete(
-            stdoutEofSw.start,
-          );
+          final stdoutDone = floodProc.stdout
+              .drain<void>()
+              .whenComplete(stdoutEofSw.start)
+              .timeout(const Duration(seconds: 2));
           final floodOk = floodProc.stderr
               .transform(utf8.decoder)
               .transform(const LineSplitter())
-              .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
+              .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'))
+              .timeout(const Duration(seconds: 2));
           await floodOk;
-          // Saturate the 64 KiB OS stdin pipe before and continuously during the
-          // 250ms window so stdin_fd remains continuously readable in select().
-          final chunk = List<int>.filled(262144, 0x78);
-          var exited = false;
-          floodProc.stdin.add(chunk);
-          await halfClosed.future;
+          await halfClosed.future.timeout(const Duration(seconds: 2));
           await stdoutDone;
-          floodTimer = Timer.periodic(const Duration(milliseconds: 1), (_) {
-            if (exited) return;
-            try {
-              floodProc!.stdin.add(chunk);
-            } catch (_) {}
-          });
           expect(
             await floodProc.exitCode.timeout(const Duration(seconds: 2)),
             0,
           );
-          exited = true;
           stdoutEofSw.stop();
           expect(stdoutEofSw.elapsedMilliseconds, greaterThanOrEqualTo(180));
           expect(stdoutEofSw.elapsedMilliseconds, lessThanOrEqualTo(650));
         } finally {
-          floodTimer?.cancel();
           floodProc?.kill();
           await acceptedClient?.close();
           await floodServer.close();
