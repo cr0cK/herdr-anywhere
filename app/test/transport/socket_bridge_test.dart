@@ -346,6 +346,7 @@ void main() {
         // from select()) hits the exact 250ms half-close deadline with ~0 memory growth.
         final floodSock = '${tempDir.path}/flood_eof.sock';
         final halfClosed = Completer<void>();
+        final receivedX = Completer<void>();
         final receivedAfterHalfClose = <int>[];
         final floodServer = await RawServerSocket.bind(
           InternetAddress(floodSock, type: InternetAddressType.unix),
@@ -364,6 +365,10 @@ void main() {
                 final chunk = client.read();
                 if (chunk != null) {
                   receivedAfterHalfClose.addAll(chunk);
+                  if (!receivedX.isCompleted &&
+                      utf8.decode(receivedAfterHalfClose).contains('x')) {
+                    receivedX.complete();
+                  }
                 }
               }
             });
@@ -449,6 +454,7 @@ finally:
             halfClosed.future.timeout(const Duration(seconds: 2)),
             stdoutDone,
             halfCloseMsLine,
+            receivedX.future.timeout(const Duration(seconds: 2)),
           ], eagerError: true);
           expect(
             await floodProc.exitCode.timeout(const Duration(seconds: 2)),
