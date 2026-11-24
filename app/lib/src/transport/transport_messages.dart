@@ -339,12 +339,14 @@ final class RespondHostKey extends TransportCommand {
     required this.handshakeId,
     required this.trust,
     this.verifiedPin,
+    this.rejectionError,
   });
 
   final String correlationId;
   final int handshakeId;
   final bool trust;
   final KnownHostPin? verifiedPin;
+  final HerdrTransportError? rejectionError;
 }
 
 final class InvalidateHostKey extends TransportCommand {

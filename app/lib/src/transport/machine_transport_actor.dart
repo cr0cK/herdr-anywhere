@@ -314,10 +314,21 @@ final class MachineTransportActor {
       return;
     }
 
-    // For mismatch, the handshake already aborted on the socket and cleared
+    // For mismatch (or reopened retained error(hostKeyMismatch)), the
+    // handshake already aborted on the socket and cleared
     // `_pendingHostKeyDecision`; handle the user's decision directly here.
-    if (_state.phase == ConnectionPhase.awaitingHostKey &&
-        _state.hostKeyChallenge?.isMismatch == true) {
+    final isMismatchAwait =
+        _state.phase == ConnectionPhase.awaitingHostKey &&
+        _state.hostKeyChallenge?.isMismatch == true;
+    final isRetainedMismatchError =
+        _state.phase == ConnectionPhase.error &&
+        _state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch;
+    if (isMismatchAwait || isRetainedMismatchError) {
+      if (command.rejectionError != null) {
+        _failConnection(_connectionGeneration, command.rejectionError!);
+        return;
+      }
+      if (!isMismatchAwait) return;
       if (command.trust) {
         _backoffTimer?.cancel();
         _backoffTimer = null;
@@ -1006,6 +1017,10 @@ final class MachineTransportActor {
               }
               if (isStale()) return false;
 
+              if (decision.rejectionError != null) {
+                _failConnection(gen, decision.rejectionError!);
+                return false;
+              }
               if (!decision.trust) {
                 disconnect(diagnosticsNote: 'hostKeyRejected');
                 return false;

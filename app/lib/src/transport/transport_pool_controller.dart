@@ -8,6 +8,7 @@ import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 
 import 'known_host_store.dart';
+import 'machine_store.dart';
 import 'machine_transport_actor.dart';
 import 'transport_isolate.dart';
 import 'transport_messages.dart';
@@ -51,8 +52,11 @@ final class TransportPoolController {
   TransportPoolController({
     required this.knownHostStore,
     required this._gateway,
+    this.machineRepository,
+    AsyncStoreMutex? storeLock,
     this._onMachineConnected,
-  }) {
+    this._onLastConnectedAtError,
+  }) : _storeLock = storeLock ?? AsyncStoreMutex() {
     _gatewaySub = _gateway.events.listen(
       _handleIsolateEvent,
       onError: _handleIsolateError,
@@ -64,25 +68,37 @@ final class TransportPoolController {
   /// background `TransportIsolate`.
   static Future<TransportPoolController> create({
     required KnownHostStore knownHostStore,
+    MachineRepository? machineRepository,
+    AsyncStoreMutex? storeLock,
     TransportConfig config = const TransportConfig(),
     void Function(String machineId, DateTime connectedAt)? onMachineConnected,
+    void Function(String machineId, Object error)? onLastConnectedAtError,
   }) async {
     final isolate = await TransportIsolate.start(config: config);
     return TransportPoolController(
       knownHostStore: knownHostStore,
       gateway: isolate,
+      machineRepository: machineRepository,
+      storeLock: storeLock,
       onMachineConnected: onMachineConnected,
+      onLastConnectedAtError: onLastConnectedAtError,
     );
   }
 
   final KnownHostStore knownHostStore;
+  final MachineRepository? machineRepository;
   final TransportIsolateGateway _gateway;
+  final AsyncStoreMutex _storeLock;
   final void Function(String machineId, DateTime connectedAt)?
   _onMachineConnected;
+  final void Function(String machineId, Object error)? _onLastConnectedAtError;
 
   late final StreamSubscription<TransportEvent> _gatewaySub;
   bool _disposed = false;
   bool _isolateTerminated = false;
+
+  bool get isActive => !_disposed && !_isolateTerminated && !_gateway.isTerminated;
+  AsyncStoreMutex get storeLock => _storeLock;
 
   int _callSeq = 0;
   int _streamSeq = 0;
@@ -94,7 +110,7 @@ final class TransportPoolController {
   final Map<String, int> _challengeEpochs = {};
   final Map<String, ({String hostPortKey, int handshakeId})>
   _pendingVerifications = {};
-  Future<void> _storeWriteChain = Future<void>.value();
+  Future<void> _lastConnectedWriteChain = Future<void>.value();
   final Map<String, _PendingRpcEntry> _pendingRpcs = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
   final Map<String, Completer<void>> _pendingPaneOpens = {};
@@ -382,6 +398,40 @@ final class TransportPoolController {
               ),
             );
           }
+        } on KnownHostStoreCorruptException catch (e) {
+          if (!_isActiveChallengeStillValid(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            expectedEpoch: expectedEpoch,
+          )) {
+            return;
+          }
+          _activeChallenges.remove(correlationId);
+          _gateway.send(
+            RespondHostKey(
+              correlationId: correlationId,
+              handshakeId: handshakeId,
+              trust: false,
+              rejectionError: _mapKnownHostStoreError(e),
+            ),
+          );
+        } on KnownHostStoreUnavailableException catch (e) {
+          if (!_isActiveChallengeStillValid(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            expectedEpoch: expectedEpoch,
+          )) {
+            return;
+          }
+          _activeChallenges.remove(correlationId);
+          _gateway.send(
+            RespondHostKey(
+              correlationId: correlationId,
+              handshakeId: handshakeId,
+              trust: false,
+              rejectionError: _mapKnownHostStoreError(e),
+            ),
+          );
         }
       });
     } else {
@@ -493,6 +543,28 @@ final class TransportPoolController {
             ),
           );
         }
+      } on KnownHostStoreCorruptException catch (e) {
+        if (!isStillValid()) return;
+        _retireChallengesForMachine(machineId);
+        _gateway.send(
+          RespondHostKey(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            trust: false,
+            rejectionError: _mapKnownHostStoreError(e),
+          ),
+        );
+      } on KnownHostStoreUnavailableException catch (e) {
+        if (!isStillValid()) return;
+        _retireChallengesForMachine(machineId);
+        _gateway.send(
+          RespondHostKey(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            trust: false,
+            rejectionError: _mapKnownHostStoreError(e),
+          ),
+        );
       }
     });
   }
@@ -892,6 +964,14 @@ final class TransportPoolController {
         if (state.phase == ConnectionPhase.connected &&
             prev?.phase != ConnectionPhase.connected &&
             state.lastConnectedAt != null) {
+          final repo = machineRepository;
+          if (repo != null) {
+            _enqueueLastConnectedWrite(
+              state.machineId,
+              state.lastConnectedAt!,
+              repo,
+            );
+          }
           _onMachineConnected?.call(state.machineId, state.lastConnectedAt!);
         }
         if (!_stateController.isClosed) {
@@ -1054,13 +1134,7 @@ final class TransportPoolController {
           correlationId: presented.correlationId,
           handshakeId: presented.handshakeId,
           action: VerifyHostKeyAction.rejectError,
-          rejectionError: HerdrTransportError(
-            kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
-            message:
-                'Known-host storage is corrupted and failed closed: ${e.message}',
-            isRetryable: false,
-            diagnostics: e.affectedHostPortKey,
-          ),
+          rejectionError: _mapKnownHostStoreError(e),
         ),
       );
     } on KnownHostStoreUnavailableException catch (e) {
@@ -1077,14 +1151,34 @@ final class TransportPoolController {
           correlationId: presented.correlationId,
           handshakeId: presented.handshakeId,
           action: VerifyHostKeyAction.rejectError,
-          rejectionError: HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Secure storage temporarily unavailable: ${e.message}',
-            isRetryable: true,
-          ),
+          rejectionError: _mapKnownHostStoreError(e),
         ),
       );
     }
+  }
+
+  HerdrTransportError _mapKnownHostStoreError(Object error) {
+    if (error is KnownHostStoreCorruptException) {
+      return HerdrTransportError(
+        kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
+        message:
+            'Known-host storage is corrupted and failed closed: ${error.message}',
+        isRetryable: false,
+        diagnostics: error.affectedHostPortKey,
+      );
+    }
+    if (error is KnownHostStoreUnavailableException) {
+      return HerdrTransportError(
+        kind: HerdrTransportErrorKind.storageUnavailable,
+        message: 'Secure storage temporarily unavailable: ${error.message}',
+        isRetryable: true,
+      );
+    }
+    return HerdrTransportError(
+      kind: HerdrTransportErrorKind.storageUnavailable,
+      message: 'Secure storage failure: $error',
+      isRetryable: true,
+    );
   }
 
   void _assertNotDisposed() {
@@ -1154,14 +1248,26 @@ final class TransportPoolController {
     return _activeChallenges[correlationId]?.handshakeId == handshakeId;
   }
 
-  Future<T> _enqueueStoreWrite<T>(Future<T> Function() action) {
-    final next = _storeWriteChain.then(
-      (_) => action(),
-      onError: (_) => action(),
-    );
-    _storeWriteChain = next.then<void>((_) {}, onError: (_) {});
-    return next;
+  /// Awaits any queued `lastConnectedAt` repository writes.
+  Future<void> flushPendingStorageWrites() => _lastConnectedWriteChain;
+
+  void _enqueueLastConnectedWrite(
+    String machineId,
+    DateTime connectedAt,
+    MachineRepository repo,
+  ) {
+    _lastConnectedWriteChain = _lastConnectedWriteChain.then((_) async {
+      if (_disposed) return;
+      try {
+        await repo.updateLastConnectedAt(machineId, connectedAt);
+      } catch (e) {
+        _onLastConnectedAtError?.call(machineId, e);
+      }
+    });
   }
+
+  Future<T> _enqueueStoreWrite<T>(Future<T> Function() action) =>
+      _storeLock.run(action);
 }
 
 final class _PendingRpcEntry {

@@ -2,6 +2,7 @@
 library;
 
 export 'known_host_store.dart';
+export 'machine_store.dart';
 export 'machine_transport_actor.dart';
 export 'socket_bridge.dart';
 export 'ssh_session_client.dart';
