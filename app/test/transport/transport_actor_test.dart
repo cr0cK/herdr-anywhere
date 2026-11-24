@@ -2102,11 +2102,21 @@ void main() {
         );
         await slowStore.replaceEntered.future;
         recordingGw.recordedCommands.clear();
+        final p1SupersededFuture = ctrl1.stateChanges.firstWhere(
+          (s) =>
+              s.machineId == p1.id &&
+              s.phase ==
+                  (supersedeWithRetry
+                      ? ConnectionPhase.connecting
+                      : ConnectionPhase.disconnected),
+        );
         if (supersedeWithRetry) {
           ctrl1.retryMachine(p1.id);
         } else {
           ctrl1.disconnectMachine(p1.id);
         }
+        // Prove the actor actually transitioned before replacePin commits.
+        await p1SupersededFuture;
         final p2Reconnecting = ctrl1.stateChanges.firstWhere(
           (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connecting,
         );
@@ -2208,6 +2218,7 @@ void main() {
       );
       var failGlobalOversize = true;
       var paneMode = 'rawError';
+      late Completer<void> diagnosticsGate;
       final factory4 = FakeSshClientFactory(
         ({
           required host,
@@ -2243,9 +2254,10 @@ void main() {
                   } else {
                     ch.closeStdoutOnly();
                   }
-                  // Hold stderr & channel.done past preAckTimeout (25ms) so
-                  // preAckTimer would override if not cancelled synchronously.
-                  Future<void>.delayed(const Duration(milliseconds: 60), () {
+                  // Hold stderr & channel.done under gate so we can assert the
+                  // pane remains unsettled past preAckTimeout (25ms) and then
+                  // resolves with the original failure once diagnostics release.
+                  diagnosticsGate.future.then((_) {
                     ch.completeRemote(exitCode: 0);
                   });
                 } else if (failGlobalOversize) {
@@ -2295,14 +2307,20 @@ void main() {
       ctrl4.retryMachine(p1.id);
       await conn4Future;
 
-      // (a) Raw stdout error while diagnostics pending -> StateError (not timeout)
+      // (a) Raw stdout error while diagnostics pending -> stays pending past 25ms, then StateError (not timeout)
       paneMode = 'rawError';
+      diagnosticsGate = Completer<void>();
       final hPaneRaw = await ctrl4.openPaneSubscription(
         p1.id,
         const [PaneScrollChangedSubscription(paneId: '%1')],
       );
-      final rawEvents = await hPaneRaw.events.toList();
-      final rawErr = rawEvents.whereType<PaneSubscriptionError>().single;
+      final rawEventsList = <PaneSubscriptionEvent>[];
+      final rawDone = hPaneRaw.events.listen(rawEventsList.add).asFuture<void>();
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+      expect(rawEventsList, isEmpty);
+      diagnosticsGate.complete();
+      await rawDone;
+      final rawErr = rawEventsList.whereType<PaneSubscriptionError>().single;
       expect(
         rawErr.error,
         isA<StateError>().having(
@@ -2312,14 +2330,20 @@ void main() {
         ),
       );
 
-      // (b) Clean stdout EOF while diagnostics pending -> unexpectedEof (not timeout)
+      // (b) Clean stdout EOF while diagnostics pending -> stays pending past 25ms, then unexpectedEof (not timeout)
       paneMode = 'cleanEof';
+      diagnosticsGate = Completer<void>();
       final hPaneEof = await ctrl4.openPaneSubscription(
         p1.id,
         const [PaneScrollChangedSubscription(paneId: '%2')],
       );
-      final eofEvents = await hPaneEof.events.toList();
-      final eofErr = eofEvents.whereType<PaneSubscriptionError>().single;
+      final eofEventsList = <PaneSubscriptionEvent>[];
+      final eofDone = hPaneEof.events.listen(eofEventsList.add).asFuture<void>();
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+      expect(eofEventsList, isEmpty);
+      diagnosticsGate.complete();
+      await eofDone;
+      final eofErr = eofEventsList.whereType<PaneSubscriptionError>().single;
       expect(
         eofErr.error,
         isA<HerdrTransportError>().having(

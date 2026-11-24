@@ -350,10 +350,12 @@ void main() {
           InternetAddress(floodSock, type: InternetAddressType.unix),
           0,
         );
+        RawSocket? acceptedClient;
         Timer? floodTimer;
         Process? floodProc;
         try {
           floodServer.listen((client) {
+            acceptedClient = client;
             client.readEventsEnabled = false;
             client.listen((event) {
               if (event == RawSocketEvent.write && !halfClosed.isCompleted) {
@@ -367,17 +369,23 @@ void main() {
             ['-c', buildSocketBridgeCommand(customSocketPath: floodSock)],
           );
           floodProc.stdin.done.catchError((Object _) {});
+          final stdoutEofSw = Stopwatch();
+          final stdoutDone = floodProc.stdout.drain<void>().whenComplete(
+            stdoutEofSw.start,
+          );
           final floodOk = floodProc.stderr
               .transform(utf8.decoder)
               .transform(const LineSplitter())
               .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
           await floodOk;
-          await halfClosed.future;
-          final chunk = List<int>.filled(65536, 0x78); // 64 KiB chunks keep backlog full
+          // Saturate the 64 KiB OS stdin pipe before and continuously during the
+          // 250ms window so stdin_fd remains continuously readable in select().
+          final chunk = List<int>.filled(262144, 0x78);
           var exited = false;
-          final sw = Stopwatch()..start();
           floodProc.stdin.add(chunk);
-          floodTimer = Timer.periodic(const Duration(milliseconds: 5), (_) {
+          await halfClosed.future;
+          await stdoutDone;
+          floodTimer = Timer.periodic(const Duration(milliseconds: 1), (_) {
             if (exited) return;
             try {
               floodProc!.stdin.add(chunk);
@@ -388,12 +396,13 @@ void main() {
             0,
           );
           exited = true;
-          sw.stop();
-          expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(200));
-          expect(sw.elapsedMilliseconds, lessThan(1500));
+          stdoutEofSw.stop();
+          expect(stdoutEofSw.elapsedMilliseconds, greaterThanOrEqualTo(180));
+          expect(stdoutEofSw.elapsedMilliseconds, lessThanOrEqualTo(650));
         } finally {
           floodTimer?.cancel();
           floodProc?.kill();
+          await acceptedClient?.close();
           await floodServer.close();
         }
       } finally {
