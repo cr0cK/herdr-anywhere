@@ -91,6 +91,8 @@ final class TransportPoolController {
   final Map<String, MachineTransportState> _states = {};
   final Map<String, HostKeyChallenge> _activeChallenges = {};
   final Map<String, int> _lastMismatchHandshakeIds = {};
+  final Map<String, int> _challengeEpochs = {};
+  Future<void> _storeWriteChain = Future<void>.value();
   final Map<String, _PendingRpcEntry> _pendingRpcs = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
   final Map<String, Completer<void>> _pendingPaneOpens = {};
@@ -135,6 +137,12 @@ final class TransportPoolController {
     bool isAutoConnect = false,
   }) {
     _assertHealthy();
+    final current = _states[profile.id];
+    if (current == null ||
+        current.phase == ConnectionPhase.disconnected ||
+        current.phase == ConnectionPhase.error) {
+      _retireChallengesForMachine(profile.id);
+    }
     _states.putIfAbsent(
       profile.id,
       () => MachineTransportState(machineId: profile.id),
@@ -167,6 +175,7 @@ final class TransportPoolController {
 
   void disconnectMachine(String machineId) {
     _assertHealthy();
+    _retireChallengesForMachine(machineId);
     _gateway.send(DisconnectMachine(machineId: machineId));
   }
 
@@ -176,6 +185,7 @@ final class TransportPoolController {
     bool? bufferUntilSyncComplete,
   }) {
     _assertHealthy();
+    _retireChallengesForMachine(machineId);
     _gateway.send(
       RetryMachine(
         machineId: machineId,
@@ -262,13 +272,11 @@ final class TransportPoolController {
     if (activeChallenge == null || activeChallenge.handshakeId != handshakeId) {
       // Check if reopening from retained error(hostKeyMismatch) state.
       final expectedHandshakeId = _lastMismatchHandshakeIds[correlationId];
-      final handshakeMatchesRetained =
-          expectedHandshakeId == null || expectedHandshakeId == handshakeId;
       if (st != null &&
           st.phase == ConnectionPhase.error &&
           st.error?.kind == HerdrTransportErrorKind.hostKeyMismatch &&
           st.mismatchDetails != null &&
-          handshakeMatchesRetained) {
+          expectedHandshakeId == handshakeId) {
         final md = st.mismatchDetails!;
         final hostPortKey = md.hostPortKey;
         if (hostPortKey != null && md.previousFingerprintSha256 != null) {
@@ -307,61 +315,73 @@ final class TransportPoolController {
     }
 
     if (!activeChallenge.isMismatch) {
-      try {
-        final pin = await knownHostStore.trustFirstUse(
-          hostPortKey: activeChallenge.hostPortKey,
-          keyType: activeChallenge.keyType,
-          fingerprintSha256: activeChallenge.fingerprintSha256,
-        );
-        if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
-        final currentChallenge = _activeChallenges[correlationId];
-        if (currentChallenge == null ||
-            currentChallenge.handshakeId != handshakeId) {
+      final expectedEpoch = _challengeEpochs[correlationId] ?? 0;
+      await _enqueueStoreWrite(() async {
+        if (!_isActiveChallengeStillValid(
+          correlationId: correlationId,
+          handshakeId: handshakeId,
+          expectedEpoch: expectedEpoch,
+        )) {
           return;
         }
-        _activeChallenges.remove(correlationId);
-        _gateway.send(
-          RespondHostKey(
+        try {
+          final pin = await knownHostStore.trustFirstUse(
+            hostPortKey: activeChallenge.hostPortKey,
+            keyType: activeChallenge.keyType,
+            fingerprintSha256: activeChallenge.fingerprintSha256,
+          );
+          if (!_isActiveChallengeStillValid(
             correlationId: correlationId,
             handshakeId: handshakeId,
-            trust: true,
-            verifiedPin: pin,
-          ),
-        );
-      } on PinVersionConflictException catch (e) {
-        if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
-        final current = e.currentPin;
-        final currentChallenge = _activeChallenges[correlationId];
-        if (currentChallenge == null ||
-            currentChallenge.handshakeId != handshakeId) {
-          return;
-        }
-        _activeChallenges.remove(correlationId);
-        if (current != null &&
-            current.matches(
-              activeChallenge.keyType,
-              activeChallenge.fingerprintSha256,
-            )) {
+            expectedEpoch: expectedEpoch,
+          )) {
+            return;
+          }
+          _activeChallenges.remove(correlationId);
           _gateway.send(
             RespondHostKey(
               correlationId: correlationId,
               handshakeId: handshakeId,
               trust: true,
-              verifiedPin: current,
+              verifiedPin: pin,
             ),
           );
-        } else {
-          // Conflicting pin written concurrently: restart handshake so the actor
-          // opens a fresh handshakeId and presents an actionable TOFU-MISMATCH
-          // challenge against `current`.
-          _gateway.send(
-            RetryMachine(
-              machineId: correlationId,
-              expectedHandshakeId: handshakeId,
-            ),
-          );
+        } on PinVersionConflictException catch (e) {
+          if (!_isActiveChallengeStillValid(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            expectedEpoch: expectedEpoch,
+          )) {
+            return;
+          }
+          final current = e.currentPin;
+          _activeChallenges.remove(correlationId);
+          if (current != null &&
+              current.matches(
+                activeChallenge.keyType,
+                activeChallenge.fingerprintSha256,
+              )) {
+            _gateway.send(
+              RespondHostKey(
+                correlationId: correlationId,
+                handshakeId: handshakeId,
+                trust: true,
+                verifiedPin: current,
+              ),
+            );
+          } else {
+            // Conflicting pin written concurrently: restart handshake so the actor
+            // opens a fresh handshakeId and presents an actionable TOFU-MISMATCH
+            // challenge against `current`.
+            _gateway.send(
+              RetryMachine(
+                machineId: correlationId,
+                expectedHandshakeId: handshakeId,
+              ),
+            );
+          }
         }
-      }
+      });
     } else {
       final previousPin = activeChallenge.previousPin;
       if (previousPin == null) return;
@@ -388,86 +408,81 @@ final class TransportPoolController {
     required String expectedFingerprintSha256,
     required bool isRetainedErrorReopen,
   }) async {
-    try {
-      final newPin = await knownHostStore.replacePin(
-        hostPortKey: hostPortKey,
-        keyType: keyType,
-        fingerprintSha256: fingerprintSha256,
-        expectedPinVersion: expectedPinVersion,
-        expectedFingerprintSha256: expectedFingerprintSha256,
-      );
-      if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
-      _gateway.send(
-        InvalidateHostKey(
-          hostPortKey: hostPortKey,
-          replacementPin: newPin,
-        ),
-      );
+    final expectedEpoch = _challengeEpochs[machineId] ?? 0;
+
+    bool isStillValid() {
+      if (_disposed || _isolateTerminated || _gateway.isTerminated) {
+        return false;
+      }
+      if ((_challengeEpochs[machineId] ?? 0) != expectedEpoch) return false;
       if (isRetainedErrorReopen) {
         final st = _states[machineId];
-        if (st != null && st.phase == ConnectionPhase.error) {
-          _lastMismatchHandshakeIds.remove(machineId);
-          _gateway.send(RetryMachine(machineId: machineId));
-        }
-        return;
+        final md = st?.mismatchDetails;
+        return st != null &&
+            st.phase == ConnectionPhase.error &&
+            st.error?.kind == HerdrTransportErrorKind.hostKeyMismatch &&
+            md != null &&
+            md.hostPortKey == hostPortKey &&
+            md.fingerprintSha256 == fingerprintSha256 &&
+            md.expectedPinVersion == expectedPinVersion &&
+            _lastMismatchHandshakeIds[machineId] == handshakeId;
       }
-      final currentChallenge = _activeChallenges[machineId];
-      if (currentChallenge == null ||
-          currentChallenge.handshakeId != handshakeId) {
-        return;
-      }
-      _activeChallenges.remove(machineId);
-      _gateway.send(
-        RespondHostKey(
-          correlationId: machineId,
-          handshakeId: handshakeId,
-          trust: true,
-          verifiedPin: newPin,
-        ),
-      );
-    } on PinVersionConflictException catch (e) {
-      if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
-      final current = e.currentPin;
-      if (current != null && current.matches(keyType, fingerprintSha256)) {
+      return _activeChallenges[machineId]?.handshakeId == handshakeId;
+    }
+
+    await _enqueueStoreWrite(() async {
+      if (!isStillValid()) return;
+      try {
+        final newPin = await knownHostStore.replacePin(
+          hostPortKey: hostPortKey,
+          keyType: keyType,
+          fingerprintSha256: fingerprintSha256,
+          expectedPinVersion: expectedPinVersion,
+          expectedFingerprintSha256: expectedFingerprintSha256,
+        );
+        if (!isStillValid()) return;
+        _retireChallengesForHost(hostPortKey);
+        // On retained error reopen, InvalidateHostKey handles reconnecting the
+        // machine (and any siblings sharing hostPortKey) cleanly via one command.
         _gateway.send(
           InvalidateHostKey(
             hostPortKey: hostPortKey,
-            replacementPin: current,
+            replacementPin: newPin,
           ),
         );
-        if (isRetainedErrorReopen) {
-          final st = _states[machineId];
-          if (st != null && st.phase == ConnectionPhase.error) {
-            _lastMismatchHandshakeIds.remove(machineId);
-            _gateway.send(RetryMachine(machineId: machineId));
+        if (!isRetainedErrorReopen) {
+          _gateway.send(
+            RespondHostKey(
+              correlationId: machineId,
+              handshakeId: handshakeId,
+              trust: true,
+              verifiedPin: newPin,
+            ),
+          );
+        }
+      } on PinVersionConflictException catch (e) {
+        if (!isStillValid()) return;
+        final current = e.currentPin;
+        if (current != null && current.matches(keyType, fingerprintSha256)) {
+          _retireChallengesForHost(hostPortKey);
+          _gateway.send(
+            InvalidateHostKey(
+              hostPortKey: hostPortKey,
+              replacementPin: current,
+            ),
+          );
+          if (!isRetainedErrorReopen) {
+            _gateway.send(
+              RespondHostKey(
+                correlationId: machineId,
+                handshakeId: handshakeId,
+                trust: true,
+                verifiedPin: current,
+              ),
+            );
           }
-          return;
-        }
-        final currentChallenge = _activeChallenges[machineId];
-        if (currentChallenge == null ||
-            currentChallenge.handshakeId != handshakeId) {
-          return;
-        }
-        _activeChallenges.remove(machineId);
-        _gateway.send(
-          RespondHostKey(
-            correlationId: machineId,
-            handshakeId: handshakeId,
-            trust: true,
-            verifiedPin: current,
-          ),
-        );
-      } else {
-        if (isRetainedErrorReopen) {
-          final st = _states[machineId];
-          if (st != null && st.phase == ConnectionPhase.error) {
-            _lastMismatchHandshakeIds.remove(machineId);
-            _gateway.send(RetryMachine(machineId: machineId));
-          }
-          return;
-        }
-        if (_activeChallenges[machineId]?.handshakeId == handshakeId) {
-          _activeChallenges.remove(machineId);
+        } else {
+          _retireChallengesForMachine(machineId);
           _gateway.send(
             RetryMachine(
               machineId: machineId,
@@ -476,24 +491,31 @@ final class TransportPoolController {
           );
         }
       }
-    }
+    });
   }
 
   /// Deletes the pin for [hostPortKey] and disconnects all live/connecting/
   /// reconnecting sessions sharing `host:port` with `userDisconnected` (§5).
   Future<bool> forgetHostKey(String hostPortKey) async {
     _assertHealthy();
-    final removed = await knownHostStore.forgetPin(hostPortKey);
-    _gateway.send(
-      InvalidateHostKey(hostPortKey: hostPortKey, replacementPin: null),
-    );
-    return removed;
+    _retireChallengesForHost(hostPortKey);
+    return _enqueueStoreWrite(() async {
+      _retireChallengesForHost(hostPortKey);
+      final removed = await knownHostStore.forgetPin(hostPortKey);
+      if (!_disposed && !_isolateTerminated && !_gateway.isTerminated) {
+        _gateway.send(
+          InvalidateHostKey(hostPortKey: hostPortKey, replacementPin: null),
+        );
+      }
+      return removed;
+    });
   }
 
   /// Notifies active sessions sharing [hostPortKey] when a pin was replaced or
   /// removed externally (e.g. saving a `TestConnection`-staged replacement).
   void invalidateHostKey(String hostPortKey, {KnownHostPin? replacementPin}) {
     _assertHealthy();
+    _retireChallengesForHost(hostPortKey);
     _gateway.send(
       InvalidateHostKey(
         hostPortKey: hostPortKey,
@@ -694,6 +716,9 @@ final class TransportPoolController {
     required bool reconnectIfActive,
   }) {
     _assertHealthy();
+    if (reconnectIfActive) {
+      _retireChallengesForMachine(profile.id);
+    }
     _gateway.send(
       UpdateMachineProfile(
         profile: profile,
@@ -705,8 +730,7 @@ final class TransportPoolController {
   void removeMachine(String machineId) {
     if (_disposed) return;
     _states.remove(machineId);
-    _activeChallenges.remove(machineId);
-    _lastMismatchHandshakeIds.remove(machineId);
+    _retireChallengesForMachine(machineId);
     if (!_isolateTerminated && !_gateway.isTerminated) {
       _gateway.send(RemoveMachine(machineId: machineId));
     }
@@ -766,6 +790,7 @@ final class TransportPoolController {
         );
     _failAllPending(message: err.message, isDispose: false);
     _activeChallenges.clear();
+    _lastMismatchHandshakeIds.clear();
     _activeProbeHandshakes.clear();
     for (final entry in _states.entries.toList()) {
       final st = entry.value;
@@ -780,6 +805,8 @@ final class TransportPoolController {
         authCheck: () => null,
         error: () => err,
         nextRetryAt: () => null,
+        activeRpcCount: 0,
+        queuedRpcCount: 0,
       );
       _states[entry.key] = updated;
       if (!_stateController.isClosed) {
@@ -841,7 +868,7 @@ final class TransportPoolController {
   }
 
   void _handleIsolateEvent(TransportEvent event) {
-    if (_disposed) return;
+    if (_disposed || _isolateTerminated) return;
     switch (event) {
       case ConnectionStateChanged(:final state):
         final prev = _states[state.machineId];
@@ -1047,6 +1074,56 @@ final class TransportPoolController {
         isRetryable: false,
       );
     }
+  }
+
+  int _bumpChallengeEpoch(String correlationId) {
+    final next = (_challengeEpochs[correlationId] ?? 0) + 1;
+    _challengeEpochs[correlationId] = next;
+    return next;
+  }
+
+  void _retireChallengesForMachine(String machineId) {
+    _activeChallenges.remove(machineId);
+    _lastMismatchHandshakeIds.remove(machineId);
+    _bumpChallengeEpoch(machineId);
+  }
+
+  void _retireChallengesForHost(String hostPortKey) {
+    final toRetire = <String>{};
+    for (final entry in _activeChallenges.entries) {
+      if (entry.value.hostPortKey == hostPortKey) {
+        toRetire.add(entry.key);
+      }
+    }
+    for (final entry in _states.entries) {
+      final st = entry.value;
+      if (st.hostKeyChallenge?.hostPortKey == hostPortKey ||
+          st.mismatchDetails?.hostPortKey == hostPortKey) {
+        toRetire.add(entry.key);
+      }
+    }
+    for (final id in toRetire) {
+      _retireChallengesForMachine(id);
+    }
+  }
+
+  bool _isActiveChallengeStillValid({
+    required String correlationId,
+    required int handshakeId,
+    required int expectedEpoch,
+  }) {
+    if (_disposed || _isolateTerminated || _gateway.isTerminated) return false;
+    if ((_challengeEpochs[correlationId] ?? 0) != expectedEpoch) return false;
+    return _activeChallenges[correlationId]?.handshakeId == handshakeId;
+  }
+
+  Future<T> _enqueueStoreWrite<T>(Future<T> Function() action) {
+    final next = _storeWriteChain.then(
+      (_) => action(),
+      onError: (_) => action(),
+    );
+    _storeWriteChain = next.then<void>((_) {}, onError: (_) {});
+    return next;
   }
 }
 

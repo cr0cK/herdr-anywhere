@@ -255,6 +255,55 @@ void main() {
       );
       expect(rpcChannels, isEmpty);
 
+      // Wire-ID replacement crosses 1 MiB in BOTH directions:
+      // (a) Caller ID 'x' fits, but wire ID 'req-N' overflows 1 MiB -> rejected with 0 channels opened.
+      final probeReq = HerdrRequest(id: 'x', method: 'pane.read', params: {'pad': ''});
+      final baseBytes = HerdrProtocolCodec.encodeRequestBytes(probeReq).length;
+      final padToFitCaller = maxOutboundLineBytes - baseBytes;
+      final overflowsOnWireId = HerdrRequest(
+        id: 'x',
+        method: 'pane.read',
+        params: {'pad': 'a' * padToFitCaller},
+      );
+      expect(
+        HerdrProtocolCodec.encodeRequestBytes(overflowsOnWireId).length,
+        maxOutboundLineBytes,
+      );
+      final rpcCountBeforeOverflow = rpcChannels.length;
+      await expectLater(
+        () => ctrl.sendRpc(p.id, overflowsOnWireId),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.requestTooLarge,
+          ),
+        ),
+      );
+      expect(rpcChannels.length, rpcCountBeforeOverflow);
+
+      // (b) Caller ID is longer than wire ID, overflowing 1 MiB with caller ID,
+      //     but shrinking <= 1 MiB once wire ID ('req-N') is assigned -> opens channel & succeeds.
+      final shrinksUnderWireId = HerdrRequest(
+        id: 'very-long-caller-id-0123456789abcdef',
+        method: 'pane.read',
+        params: {'pad': 'a' * (padToFitCaller - 16)},
+      );
+      expect(
+        utf8.encode('${jsonEncode(shrinksUnderWireId.toJson())}\n').length,
+        greaterThan(maxOutboundLineBytes),
+      );
+      final shrinkFuture = ctrl.sendRpc(p.id, shrinksUnderWireId);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(rpcChannels.length, rpcCountBeforeOverflow + 1);
+      final shrinkCh = rpcChannels.last;
+      final shrinkWireReq = jsonDecode(shrinkCh.stdinLines.single) as Map<String, dynamic>;
+      shrinkCh.emitStdout('{"id":"${shrinkWireReq['id']}","result":{"type":"ok"}}\n');
+      shrinkCh.completeRemote();
+      final shrinkResp = await shrinkFuture;
+      expect(shrinkResp.result['type'], 'ok');
+      rpcChannels.clear();
+
       // Read-only RPC timeout
       await expectLater(
         () => ctrl.sendRpc(
@@ -1527,6 +1576,7 @@ void main() {
       var connectSeq4a = 0;
       final ch2Reject1 = Completer<HerdrSshExecChannel>();
       final attempt1Ch2Entered = Completer<void>();
+      final attempt2Ch2Entered = Completer<void>();
       final factory4a = FakeSshClientFactory(
         ({
           required host,
@@ -1547,6 +1597,9 @@ void main() {
             if (attempt == 1 && execSeq == 2) {
               if (!attempt1Ch2Entered.isCompleted) attempt1Ch2Entered.complete();
               return ch2Reject1.future;
+            }
+            if (attempt == 2 && execSeq == 2 && !attempt2Ch2Entered.isCompleted) {
+              attempt2Ch2Entered.complete();
             }
             final ch = FakeSshExecChannel(command: cmd);
             c.openedChannels.add(ch);
@@ -1590,7 +1643,7 @@ void main() {
         (s) => s.machineId == p1.id && s.phase == ConnectionPhase.reconnecting,
       );
       ctrl4a.retryMachine(p1.id);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await attempt2Ch2Entered.future;
       ch2Reject1.completeError(StateError('late failure from attempt 1'));
       final err4a = await err4aFuture;
       expect(err4a.error?.kind, HerdrTransportErrorKind.timeout);
@@ -1651,12 +1704,14 @@ void main() {
       await ctrl4.dispose();
     });
 
-    test('Round 2 #6: gateway error latches terminated state and rejects sendRpc', () async {
+    test('Round 2 #6: gateway error latches terminated state, drops queued events, clears counts, and rejects sendRpc', () async {
       final p1 = _profile();
       final fakeGateway = _FailingGateway();
+      var connectedCallbackFired = false;
       final ctrl5 = TransportPoolController(
         knownHostStore: InMemoryKnownHostStore(),
         gateway: fakeGateway,
+        onMachineConnected: (_, _) => connectedCallbackFired = true,
       );
       ctrl5.connectMachine(p1, bufferUntilSyncComplete: false);
       final err5Future = ctrl5.stateChanges.firstWhere(
@@ -1665,6 +1720,15 @@ void main() {
       fakeGateway.triggerCrash('boom');
       final st5 = await err5Future;
       expect(st5.error?.kind, HerdrTransportErrorKind.disconnectedInFlight);
+      expect(st5.activeRpcCount, 0);
+      expect(st5.queuedRpcCount, 0);
+
+      // Queued ConnectionStateChanged(connected) arriving after crash must be ignored.
+      fakeGateway.emitFakeConnected(p1.id);
+      await Future<void>.delayed(Duration.zero);
+      expect(ctrl5.stateFor(p1.id).phase, ConnectionPhase.error);
+      expect(connectedCallbackFired, isFalse);
+
       await expectLater(
         ctrl5.sendRpc(p1.id, HerdrRequest(id: '1', method: 'ping')),
         throwsA(
@@ -1677,7 +1741,313 @@ void main() {
       );
       await ctrl5.dispose();
     });
+
+    test('Round 3 #1: trust approval queued behind slow store op is retired on disconnectMachine', () async {
+      final slowStore = _QueuedSlowKnownHostStore();
+      final p1 = _profile();
+      final p2 = _profile(id: '22222222-2222-4222-8222-222222222222', host: '100.64.0.20');
+      final factory = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          unawaited(
+            Future<void>.microtask(() async {
+              await c.triggerHostKey('ssh-ed25519', testEd25519Key1Fingerprint);
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrl = TransportPoolController(
+        knownHostStore: slowStore,
+        gateway: InProcessTransportGateway(clientFactory: factory),
+      );
+      final ch1Future = ctrl.hostKeyChallenges.firstWhere(
+        (c) => c.correlationId == p1.id,
+      );
+      ctrl.connectMachine(p1, bufferUntilSyncComplete: false);
+      final ch1 = await ch1Future;
+
+      final ch2Future = ctrl.hostKeyChallenges.firstWhere(
+        (c) => c.correlationId == p2.id,
+      );
+      ctrl.connectMachine(p2, bufferUntilSyncComplete: false);
+      final ch2 = await ch2Future;
+
+      // Hold the first store write so ch2's trust approval queues behind it.
+      slowStore.holdNextWrite = true;
+      final f1 = ctrl.respondToHostKeyChallenge(
+        correlationId: p1.id,
+        handshakeId: ch1.handshakeId,
+        trust: true,
+      );
+      await slowStore.writeEntered.future;
+
+      final f2 = ctrl.respondToHostKeyChallenge(
+        correlationId: p2.id,
+        handshakeId: ch2.handshakeId,
+        trust: true,
+      );
+      // Supersede p2 BEFORE the slow store write completes.
+      ctrl.disconnectMachine(p2.id);
+      slowStore.releaseHeldWrite();
+      await Future.wait([f1, f2]);
+
+      expect(await slowStore.getPin(p1.hostPortKey), isNotNull);
+      expect(await slowStore.getPin(p2.hostPortKey), isNull);
+      await ctrl.dispose();
+    });
+
+    test('Round 3 #2: Channel 2 fatal malformed JSON before ack settles cleanly once', () async {
+      final store = InMemoryKnownHostStore();
+      final p1 = _profile();
+      await store.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      final factory = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecute = (ch) {
+            ch.onStdinLine = (line) {
+              final req = jsonDecode(line) as Map<String, dynamic>;
+              final id = req['id'] as String;
+              final method = req['method'] as String;
+              if (method == 'ping') {
+                ch.emitStdout('{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n');
+                ch.completeRemote();
+              } else if (method == 'events.subscribe') {
+                ch.emitStdout('not-valid-json\n');
+                ch.completeRemote();
+              }
+            };
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey('ssh-ed25519', testEd25519Key1Fingerprint)) {
+                c.completeAuth();
+              }
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrl = TransportPoolController(
+        knownHostStore: store,
+        gateway: InProcessTransportGateway(clientFactory: factory),
+      );
+      final errFuture = ctrl.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == p1.id &&
+            (s.phase == ConnectionPhase.error ||
+                s.phase == ConnectionPhase.reconnecting),
+      );
+      ctrl.connectMachine(p1, bufferUntilSyncComplete: false);
+      final errState = await errFuture;
+      expect(errState.error?.kind, HerdrTransportErrorKind.invalidFrame);
+      await ctrl.dispose();
+    });
+
+    test('Round 3 #3: retained mismatch approval triggers single InvalidateHostKey reconnect and superseded auth does not clear new banner error', () async {
+      // (a) Single reconnect on retained mismatch approval
+      final storeA = InMemoryKnownHostStore();
+      final p1 = _profile();
+      await storeA.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var connectCountA = 0;
+      final factoryA = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          connectCountA++;
+          return _autoAcceptHandshake(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+            fingerprint: testEd25519Key2Fingerprint,
+          );
+        },
+      );
+      final ctrlA = TransportPoolController(
+        knownHostStore: storeA,
+        gateway: InProcessTransportGateway(clientFactory: factoryA),
+      );
+      final chMismatchFuture = ctrlA.hostKeyChallenges.first;
+      ctrlA.connectMachine(p1, bufferUntilSyncComplete: false);
+      final chMismatch = await chMismatchFuture;
+      final errMismatchFuture = ctrlA.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.error,
+      );
+      await ctrlA.respondToHostKeyChallenge(
+        correlationId: p1.id,
+        handshakeId: chMismatch.handshakeId,
+        trust: false,
+      );
+      await errMismatchFuture;
+      final connAfterMismatchFuture = ctrlA.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      await ctrlA.respondToHostKeyChallenge(
+        correlationId: p1.id,
+        handshakeId: chMismatch.handshakeId,
+        trust: true,
+      );
+      expect((await connAfterMismatchFuture).phase, ConnectionPhase.connected);
+      expect(connectCountA, 2);
+      await ctrlA.dispose();
+
+      // (b) Superseded attempt #1 completeAuth() arriving after attempt #2 rejected banner does NOT clear attempt #2's authDenied error
+      final storeB = InMemoryKnownHostStore();
+      await storeB.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var attemptB = 0;
+      late FakeSshClient client1;
+      final attempt1KeyDone = Completer<void>();
+      final attempt2BannerSent = Completer<void>();
+      final factoryB = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final seq = ++attemptB;
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          if (seq == 1) client1 = c;
+          unawaited(
+            Future<void>.microtask(() async {
+              final ok = await c.triggerHostKey('ssh-ed25519', testEd25519Key1Fingerprint);
+              if (seq == 1 && !attempt1KeyDone.isCompleted) {
+                attempt1KeyDone.complete();
+              }
+              if (ok && seq == 2) {
+                c.triggerBanner('Auth: http://login.tailscale.com/a/bad\n');
+                if (!attempt2BannerSent.isCompleted) {
+                  attempt2BannerSent.complete();
+                }
+              }
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrlB = TransportPoolController(
+        knownHostStore: storeB,
+        gateway: InProcessTransportGateway(
+          clientFactory: factoryB,
+          config: const TransportConfig(
+            connectTimeout: Duration(milliseconds: 60),
+          ),
+        ),
+      );
+      ctrlB.connectMachine(p1, bufferUntilSyncComplete: false);
+      await attempt1KeyDone.future;
+      final errBFuture = ctrlB.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.error,
+      );
+      ctrlB.retryMachine(p1.id);
+      await attempt2BannerSent.future;
+      // Stale attempt #1 auth completion after attempt #2 already recorded rejected banner:
+      client1.completeAuth();
+      final errB = await errBFuture;
+      expect(errB.error?.kind, HerdrTransportErrorKind.authDenied);
+      await ctrlB.dispose();
+    });
   });
+}
+
+final class _QueuedSlowKnownHostStore implements KnownHostStore {
+  final InMemoryKnownHostStore _inner = InMemoryKnownHostStore();
+  bool holdNextWrite = false;
+  final Completer<void> writeEntered = Completer<void>();
+  Completer<void>? _gate;
+
+  void releaseHeldWrite() {
+    _gate?.complete();
+    _gate = null;
+  }
+
+  @override
+  Future<bool> forgetPin(String hostPortKey) => _inner.forgetPin(hostPortKey);
+
+  @override
+  Future<KnownHostPin?> getPin(String hostPortKey) => _inner.getPin(hostPortKey);
+
+  @override
+  Future<List<KnownHostPin>> listPins() => _inner.listPins();
+
+  @override
+  Future<KnownHostPin> replacePin({
+    required String hostPortKey,
+    required String keyType,
+    required String fingerprintSha256,
+    required int expectedPinVersion,
+    required String expectedFingerprintSha256,
+    DateTime? trustedAt,
+  }) => _inner.replacePin(
+    hostPortKey: hostPortKey,
+    keyType: keyType,
+    fingerprintSha256: fingerprintSha256,
+    expectedPinVersion: expectedPinVersion,
+    expectedFingerprintSha256: expectedFingerprintSha256,
+    trustedAt: trustedAt,
+  );
+
+  @override
+  Future<KnownHostPin> trustFirstUse({
+    required String hostPortKey,
+    required String keyType,
+    required String fingerprintSha256,
+    DateTime? trustedAt,
+  }) async {
+    if (holdNextWrite) {
+      holdNextWrite = false;
+      _gate = Completer<void>();
+      if (!writeEntered.isCompleted) writeEntered.complete();
+      await _gate!.future;
+    }
+    return _inner.trustFirstUse(
+      hostPortKey: hostPortKey,
+      keyType: keyType,
+      fingerprintSha256: fingerprintSha256,
+      trustedAt: trustedAt,
+    );
+  }
 }
 
 final class _FailingGateway implements TransportIsolateGateway {
@@ -1694,6 +2064,18 @@ final class _FailingGateway implements TransportIsolateGateway {
   void triggerCrash(String message) {
     _terminated = true;
     _events.addError(StateError(message));
+  }
+
+  void emitFakeConnected(String machineId) {
+    _events.add(
+      ConnectionStateChanged(
+        MachineTransportState(
+          machineId: machineId,
+          phase: ConnectionPhase.connected,
+          lastConnectedAt: DateTime.utc(2026, 11, 24),
+        ),
+      ),
+    );
   }
 
   @override

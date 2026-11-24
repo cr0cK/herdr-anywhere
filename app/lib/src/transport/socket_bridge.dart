@@ -147,7 +147,7 @@ fi
 
 if command -v python3 >/dev/null 2>&1; then
   exec python3 -u -c '
-import os, selectors, socket, sys
+import os, selectors, socket, sys, time
 path = sys.argv[1]
 s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 try:
@@ -170,9 +170,19 @@ os.set_blocking(stdin_fd, False)
 sel.register(stdin_fd, selectors.EVENT_READ, "in")
 sel.register(s, selectors.EVENT_READ, "sock")
 stdin_open = True
+stdout_open = True
 sock_read_open = True
 sock_write_open = True
+half_close_deadline = None
 out_buf = bytearray()
+def close_stdout():
+    global stdout_open
+    if stdout_open:
+        stdout_open = False
+        try:
+            os.close(stdout_fd)
+        except OSError:
+            pass
 def refresh():
     ev = (selectors.EVENT_READ if sock_read_open else 0) | (selectors.EVENT_WRITE if (sock_write_open and out_buf) else 0)
     try:
@@ -188,7 +198,19 @@ def refresh():
     elif has_sock:
         sel.unregister(s)
 while (sock_read_open or (sock_write_open and (stdin_open or out_buf))) and sel.get_map():
-    for key, mask in sel.select():
+    sel_timeout = None
+    if not sock_read_open and half_close_deadline is not None:
+        sel_timeout = max(0.0, half_close_deadline - time.monotonic())
+    events = sel.select(timeout=sel_timeout)
+    if not events and not sock_read_open:
+        if sock_write_open and not out_buf:
+            try:
+                s.shutdown(socket.SHUT_WR)
+            except OSError:
+                pass
+        sock_write_open = False
+        break
+    for key, mask in events:
         if key.data == "in":
             try:
                 chunk = os.read(stdin_fd, 65536)
@@ -239,11 +261,13 @@ while (sock_read_open or (sock_write_open and (stdin_open or out_buf))) and sel.
                     data = b""
                 if not data:
                     sock_read_open = False
+                    close_stdout()
                     if not (stdin_open or out_buf):
                         sock_write_open = False
-                    refresh()
-                    if not sock_write_open:
+                        refresh()
                         break
+                    half_close_deadline = time.monotonic() + 0.25
+                    refresh()
                     continue
                 view = memoryview(data)
                 while view:

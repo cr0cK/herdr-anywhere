@@ -1101,10 +1101,13 @@ final class MachineTransportActor {
       );
 
       await client.authenticated;
+      if (isStale()) {
+        unawaited(client.close());
+        return;
+      }
       _pendingRejectedBannerError = null;
       _authCheckVerifyTimer?.cancel();
       _authCheckVerifyTimer = null;
-      if (isStale()) return;
 
       _pauseConnectTimer();
 
@@ -1125,9 +1128,12 @@ final class MachineTransportActor {
 
       await _continuePostAuth(gen, hsId, client);
     } catch (error) {
+      if (isStale()) {
+        if (client != null) unawaited(client.close());
+        return;
+      }
       _authCheckVerifyTimer?.cancel();
       _authCheckVerifyTimer = null;
-      if (isStale()) return;
 
       if (_pendingRejectedBannerError != null) {
         final err = _pendingRejectedBannerError!;
@@ -1360,6 +1366,7 @@ final class MachineTransportActor {
     );
 
     var sawJsonOrStarted = false;
+    var settledTerminal = false;
     _syncBuffering = true;
     _syncOverflow = false;
     _syncBuffer.clear();
@@ -1398,6 +1405,8 @@ final class MachineTransportActor {
         }
       },
       onError: (Object error) async {
+        if (settledTerminal) return;
+        settledTerminal = true;
         clearLocalPreAckTimer();
         final mapped = await _mapChannel2Error(
           error: error,
@@ -1415,6 +1424,8 @@ final class MachineTransportActor {
         }
       },
       onDone: () async {
+        if (settledTerminal) return;
+        settledTerminal = true;
         clearLocalPreAckTimer();
         if (!ackCompleter.isCompleted) {
           final bridgeErr = await _awaitBridgeFailure(
@@ -1422,15 +1433,17 @@ final class MachineTransportActor {
             stderrDone: stderrDone.future,
             stderrBuf: stderrBuf,
           );
-          ackCompleter.completeError(
-            bridgeErr ??
-                const HerdrTransportError(
-                  kind: HerdrTransportErrorKind.unexpectedEof,
-                  message:
-                      'Channel 2 closed before subscription_started acknowledgement.',
-                  isRetryable: true,
-                ),
-          );
+          if (!ackCompleter.isCompleted) {
+            ackCompleter.completeError(
+              bridgeErr ??
+                  const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.unexpectedEof,
+                    message:
+                        'Channel 2 closed before subscription_started acknowledgement.',
+                    isRetryable: true,
+                  ),
+            );
+          }
           return;
         }
         if (!isStale() && _state.phase == ConnectionPhase.connected) {
@@ -1957,6 +1970,7 @@ final class MachineTransportActor {
       channel.stdin.add(reqBytes);
 
       var sawJsonOrStarted = false;
+      var settledTerminal = false;
       entry.frameSub = decoder.bindByteStream(channel.stdout).listen(
         (frame) {
           if (isClosedOrStale()) return;
@@ -1989,6 +2003,8 @@ final class MachineTransportActor {
           }
         },
         onError: (Object error) async {
+          if (settledTerminal) return;
+          settledTerminal = true;
           if (isClosedOrStale()) return;
           Object mapped = error;
           if (!sawJsonOrStarted && error is! HerdrRpcError) {
@@ -2004,6 +2020,8 @@ final class MachineTransportActor {
           }
         },
         onDone: () async {
+          if (settledTerminal) return;
+          settledTerminal = true;
           if (isClosedOrStale()) return;
           if (!entry.acknowledged) {
             final bridgeErr = await _awaitBridgeFailure(
@@ -2928,10 +2946,14 @@ final class TestConnectionActor {
       );
 
       await client.authenticated;
+      if (isStale()) {
+        unawaited(client.close());
+        return;
+      }
       _pendingRejectedBannerError = null;
       _authCheckVerifyTimer?.cancel();
+      _authCheckVerifyTimer = null;
       _pauseTimer();
-      if (isStale()) return;
 
       if (_awaitingAuthCheck) {
         final startedAt = _authCheckStartedAt;
@@ -2955,6 +2977,8 @@ final class TestConnectionActor {
       await _verifyAfterAuth(client);
     } catch (e) {
       if (isStale()) return;
+      _authCheckVerifyTimer?.cancel();
+      _authCheckVerifyTimer = null;
       if (_pendingRejectedBannerError != null) {
         final err = _pendingRejectedBannerError!;
         _pendingRejectedBannerError = null;

@@ -248,7 +248,7 @@ void main() {
         expect(parseBridgeOkLine(await okFuture), isNotNull);
         await peerHalfClosed.future;
         // Give bridge loop a tick to process peer EOF and drain out_buf (empty).
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await Future<void>.delayed(const Duration(milliseconds: 25));
 
         // Now write to stdin AFTER peer half-closed and close stdin.
         proc.stdin.write('ping-after-halfclose\n');
@@ -259,6 +259,88 @@ void main() {
         expect(await stdoutTextFuture, 'hello-from-server\n');
         expect(await proc.exitCode, 0);
         await server.close();
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    test('python3 bridge propagates peer EOF on subscription and RPC even while stdin stays open', () async {
+      final tempDir = await Directory.systemTemp.createTemp('bridge_peer_eof_');
+      try {
+        // 1. Peer closes after Channel 2 subscription_started while stdin stays open
+        final subSock = '${tempDir.path}/sub_eof.sock';
+        final subServer = await ServerSocket.bind(
+          InternetAddress(subSock, type: InternetAddressType.unix),
+          0,
+        );
+        subServer.listen((client) async {
+          final firstLine = await utf8.decoder
+              .bind(client)
+              .transform(const LineSplitter())
+              .first;
+          final req = jsonDecode(firstLine) as Map<String, dynamic>;
+          client.write(
+            '${jsonEncode({'id': req['id'], 'result': {'type': 'subscription_started'}})}\n',
+          );
+          await client.flush();
+          await client.close();
+        });
+
+        final subProc = await Process.start(
+          '/bin/sh',
+          ['-c', buildSocketBridgeCommand(customSocketPath: subSock)],
+        );
+        final subOk = subProc.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
+        await subOk;
+        subProc.stdin.write('{"id":"sub-1","method":"events.subscribe"}\n');
+        await subProc.stdin.flush();
+        // Deliberately leave subProc.stdin open (Channel 2 contract).
+        final subStdout = await utf8.decodeStream(subProc.stdout);
+        expect(subStdout, contains('subscription_started'));
+        expect(
+          await subProc.exitCode.timeout(const Duration(seconds: 2)),
+          0,
+        );
+        await subProc.stdin.close();
+        await subServer.close();
+
+        // 2. Peer closes before RPC response while stdin stays open
+        final rpcSock = '${tempDir.path}/rpc_eof.sock';
+        final rpcServer = await ServerSocket.bind(
+          InternetAddress(rpcSock, type: InternetAddressType.unix),
+          0,
+        );
+        rpcServer.listen((client) async {
+          await utf8.decoder
+              .bind(client)
+              .transform(const LineSplitter())
+              .first;
+          await client.close();
+        });
+
+        final rpcProc = await Process.start(
+          '/bin/sh',
+          ['-c', buildSocketBridgeCommand(customSocketPath: rpcSock)],
+        );
+        final rpcOk = rpcProc.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
+        await rpcOk;
+        rpcProc.stdin.write('{"id":"req-1","method":"ping"}\n');
+        await rpcProc.stdin.flush();
+        // Deliberately leave rpcProc.stdin open until response is read.
+        final rpcStdout = await utf8.decodeStream(rpcProc.stdout);
+        expect(rpcStdout, isEmpty);
+        expect(
+          await rpcProc.exitCode.timeout(const Duration(seconds: 2)),
+          0,
+        );
+        await rpcProc.stdin.close();
+        await rpcServer.close();
       } finally {
         await tempDir.delete(recursive: true);
       }
