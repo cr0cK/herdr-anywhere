@@ -622,6 +622,8 @@ void main() {
       testWidgets('HerdrTextField, HerdrReadOnlyBadge, HerdrSwitch, and HerdrCollapsibleSection behave properly', (
         tester,
       ) async {
+        final semanticsHandle = tester.ensureSemantics();
+
         var switchValue = false;
         var lastText = '';
         final formKey = GlobalKey<FormState>();
@@ -677,8 +679,11 @@ void main() {
 
         expect(find.text('Display Name'), findsOneWidget);
         expect(find.text('Name is required'), findsOneWidget);
-        final nameSemantics = tester.getSemantics(find.byKey(const Key('name-field')));
-        expect(nameSemantics.label, contains('Display Name'));
+        expect(
+          find.bySemanticsLabel(RegExp('Display Name')),
+          findsOneWidget,
+        );
+        semanticsHandle.dispose();
 
         await tester.enterText(
           find.descendant(
