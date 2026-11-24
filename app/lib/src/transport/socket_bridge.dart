@@ -202,7 +202,7 @@ while (sock_read_open or (sock_write_open and (stdin_open or out_buf))) and sel.
     if not sock_read_open and half_close_deadline is not None:
         sel_timeout = max(0.0, half_close_deadline - time.monotonic())
     events = sel.select(timeout=sel_timeout)
-    if not events and not sock_read_open:
+    if not sock_read_open and (not events or (half_close_deadline is not None and time.monotonic() >= half_close_deadline)):
         if sock_write_open and not out_buf:
             try:
                 s.shutdown(socket.SHUT_WR)

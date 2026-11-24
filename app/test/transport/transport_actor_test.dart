@@ -1807,7 +1807,7 @@ void main() {
       await ctrl.dispose();
     });
 
-    test('Round 3 #2: Channel 2 fatal malformed JSON before ack settles cleanly once', () async {
+    test('Round 3 #2: Channel 2 & pane stream fatal malformed JSON before ack settle cleanly once', () async {
       final store = InMemoryKnownHostStore();
       final p1 = _profile();
       await store.trustFirstUse(
@@ -1815,6 +1815,7 @@ void main() {
         keyType: 'ssh-ed25519',
         fingerprintSha256: testEd25519Key1Fingerprint,
       );
+      var failGlobalCh2 = true;
       final factory = FakeSshClientFactory(
         ({
           required host,
@@ -1833,12 +1834,26 @@ void main() {
               final req = jsonDecode(line) as Map<String, dynamic>;
               final id = req['id'] as String;
               final method = req['method'] as String;
+              final params = req['params'] as Map<String, dynamic>?;
               if (method == 'ping') {
                 ch.emitStdout('{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n');
                 ch.completeRemote();
               } else if (method == 'events.subscribe') {
-                ch.emitStdout('not-valid-json\n');
-                ch.completeRemote();
+                final subs = params?['subscriptions'] as List<dynamic>?;
+                final firstType =
+                    (subs?.firstOrNull as Map<String, dynamic>?)?['type']
+                        as String?;
+                final isPaneStream =
+                    firstType != null && !firstType.startsWith('workspace.');
+                if (isPaneStream) {
+                  ch.emitStdout('not-valid-pane-json\n');
+                  ch.completeRemote();
+                } else if (failGlobalCh2) {
+                  ch.emitStdout('not-valid-json\n');
+                  ch.completeRemote();
+                } else {
+                  ch.emitStdout('{"id":"$id","result":{"type":"subscription_started"}}\n');
+                }
               }
             };
           };
@@ -1865,6 +1880,30 @@ void main() {
       ctrl.connectMachine(p1, bufferUntilSyncComplete: false);
       final errState = await errFuture;
       expect(errState.error?.kind, HerdrTransportErrorKind.invalidFrame);
+
+      // Now allow global Channel 2 to succeed and verify targeted pane stream also settles cleanly once.
+      failGlobalCh2 = false;
+      final connFuture = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl.retryMachine(p1.id);
+      await connFuture;
+
+      final hPane = await ctrl.openPaneSubscription(
+        p1.id,
+        const [PaneScrollChangedSubscription(paneId: '%1')],
+      );
+      final paneEvents = await hPane.events.toList();
+      final errEvents = paneEvents.whereType<PaneSubscriptionError>().toList();
+      expect(errEvents, hasLength(1));
+      expect(
+        errEvents.single.error,
+        isA<HerdrTransportError>().having(
+          (e) => e.kind,
+          'kind',
+          HerdrTransportErrorKind.invalidFrame,
+        ),
+      );
       await ctrl.dispose();
     });
 

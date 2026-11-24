@@ -92,6 +92,8 @@ final class TransportPoolController {
   final Map<String, HostKeyChallenge> _activeChallenges = {};
   final Map<String, int> _lastMismatchHandshakeIds = {};
   final Map<String, int> _challengeEpochs = {};
+  final Map<String, ({String hostPortKey, int handshakeId})>
+  _pendingVerifications = {};
   Future<void> _storeWriteChain = Future<void>.value();
   final Map<String, _PendingRpcEntry> _pendingRpcs = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
@@ -996,9 +998,21 @@ final class TransportPoolController {
   }
 
   Future<void> _verifyPresentedHostKey(HostKeyPresented presented) async {
+    final expectedEpoch = _challengeEpochs[presented.correlationId] ?? 0;
+    _pendingVerifications[presented.correlationId] = (
+      hostPortKey: presented.hostPortKey,
+      handshakeId: presented.handshakeId,
+    );
     try {
       final pin = await knownHostStore.getPin(presented.hostPortKey);
+      final pending = _pendingVerifications[presented.correlationId];
+      if (pending?.handshakeId == presented.handshakeId) {
+        _pendingVerifications.remove(presented.correlationId);
+      }
       if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
+      if ((_challengeEpochs[presented.correlationId] ?? 0) != expectedEpoch) {
+        return;
+      }
       if (pin == null) {
         _gateway.send(
           VerifyHostKeyReply(
@@ -1027,7 +1041,14 @@ final class TransportPoolController {
         );
       }
     } on KnownHostStoreCorruptException catch (e) {
+      final pending = _pendingVerifications[presented.correlationId];
+      if (pending?.handshakeId == presented.handshakeId) {
+        _pendingVerifications.remove(presented.correlationId);
+      }
       if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
+      if ((_challengeEpochs[presented.correlationId] ?? 0) != expectedEpoch) {
+        return;
+      }
       _gateway.send(
         VerifyHostKeyReply(
           correlationId: presented.correlationId,
@@ -1043,7 +1064,14 @@ final class TransportPoolController {
         ),
       );
     } on KnownHostStoreUnavailableException catch (e) {
+      final pending = _pendingVerifications[presented.correlationId];
+      if (pending?.handshakeId == presented.handshakeId) {
+        _pendingVerifications.remove(presented.correlationId);
+      }
       if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
+      if ((_challengeEpochs[presented.correlationId] ?? 0) != expectedEpoch) {
+        return;
+      }
       _gateway.send(
         VerifyHostKeyReply(
           correlationId: presented.correlationId,
@@ -1085,12 +1113,18 @@ final class TransportPoolController {
   void _retireChallengesForMachine(String machineId) {
     _activeChallenges.remove(machineId);
     _lastMismatchHandshakeIds.remove(machineId);
+    _pendingVerifications.remove(machineId);
     _bumpChallengeEpoch(machineId);
   }
 
   void _retireChallengesForHost(String hostPortKey) {
     final toRetire = <String>{};
     for (final entry in _activeChallenges.entries) {
+      if (entry.value.hostPortKey == hostPortKey) {
+        toRetire.add(entry.key);
+      }
+    }
+    for (final entry in _pendingVerifications.entries) {
       if (entry.value.hostPortKey == hostPortKey) {
         toRetire.add(entry.key);
       }
