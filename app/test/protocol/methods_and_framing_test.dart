@@ -297,14 +297,14 @@ void main() {
         () => HerdrProtocolCodec.decodeResponseLine(
           '{"a":"${'x' * 80}\r"}\n',
           expectedId: 'req-1',
+          isMutating: true,
           maxBytes: 64,
         ),
         throwsA(
-          isA<HerdrTransportError>().having(
-            (e) => e.kind,
-            'kind',
-            HerdrTransportErrorKind.frameTooLarge,
-          ),
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isTrue),
         ),
       );
       expect(
@@ -721,6 +721,32 @@ void main() {
       expect(received.single, isA<EventStreamStartedFrame>());
       expect(terminalError?.kind, HerdrTransportErrorKind.invalidFrame);
       expect(terminalError?.isRetryable, isTrue);
+
+      // Oversize on Channel 2 byte stream must remain non-retryable frameTooLarge,
+      // and binding a second time or listening twice on a broadcast stream fails.
+      final ch2Oversize = EventStreamDecoder(
+        expectedRequestId: 'req-2',
+        maxLineBytes: 64,
+      );
+      final oversizeStream = ch2Oversize.bindByteStream(
+        Stream<List<int>>.fromIterable([
+          utf8.encode('{"id":"req-2","result":{"type":"subscription_started"}}\n'),
+          utf8.encode('{"a":"${'x' * 80}"}\n'),
+        ]),
+      );
+      expect(oversizeStream.isBroadcast, isFalse);
+      await expectLater(
+        oversizeStream.toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse),
+        ),
+      );
+      expect(
+        () => ch2Oversize.bindByteStream(const Stream<List<int>>.empty()),
+        throwsStateError,
+      );
     });
   });
 

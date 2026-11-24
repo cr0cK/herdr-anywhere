@@ -34,8 +34,8 @@ final RegExp _rfc1123LabelRegex = RegExp(
   r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$',
 );
 final RegExp _allDigitsRegex = RegExp(r'^[0-9]+$');
-final RegExp _whitespaceOrControlRegex = RegExp(r'[\s\x00-\x1F\x7F]');
-final RegExp _controlCharsRegex = RegExp(r'[\x00-\x1F\x7F]');
+final RegExp _whitespaceOrControlRegex = RegExp(r'[\s\x00-\x1F\x7F\u0080-\u009F]');
+final RegExp _controlCharsRegex = RegExp(r'[\x00-\x1F\x7F\u0080-\u009F]');
 final RegExp _sessionNameRegex = RegExp(r'^[A-Za-z0-9._-]{1,64}$');
 final RegExp _sessionNameRequiredCharRegex = RegExp(r'[A-Za-z0-9_-]');
 final RegExp _sha256FingerprintRegex = RegExp(r'^SHA256:[A-Za-z0-9+/]{43}$');

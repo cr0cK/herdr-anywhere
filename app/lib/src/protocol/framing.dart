@@ -652,6 +652,7 @@ final class EventStreamDecoder {
   final int maxLineBytes;
 
   bool _acknowledged = false;
+  bool _bound = false;
 
   bool get isAcknowledged => _acknowledged;
 
@@ -659,12 +660,37 @@ final class EventStreamDecoder {
   ///
   /// Processes each delimited line synchronously as bytes arrive so an
   /// acknowledgement and a subsequent malformed UTF-8 or JSON frame in the same
-  /// chunk still update [_acknowledged] in strict frame order.
+  /// chunk still update [_acknowledged] in strict frame order. Supports at most
+  /// one subscription per decoder instance.
   Stream<EventStreamFrame> bindByteStream(Stream<List<int>> byteStream) {
-    return Stream<EventStreamFrame>.eventTransformed(
-      byteStream,
-      (sink) => _EventStreamByteSink(this, sink),
+    if (_bound) {
+      throw StateError(
+        'EventStreamDecoder.bindByteStream can only be called once per decoder.',
+      );
+    }
+    _bound = true;
+    late StreamController<EventStreamFrame> controller;
+    StreamSubscription<List<int>>? subscription;
+    late _EventStreamByteSink byteSink;
+    controller = StreamController<EventStreamFrame>(
+      sync: true,
+      onListen: () {
+        byteSink = _EventStreamByteSink(this, controller);
+        subscription = byteStream.listen(
+          byteSink.add,
+          onError: byteSink.addError,
+          onDone: byteSink.close,
+          cancelOnError: false,
+        );
+      },
+      onPause: () => subscription?.pause(),
+      onResume: () => subscription?.resume(),
+      onCancel: () {
+        byteSink._closed = true;
+        return subscription?.cancel();
+      },
     );
+    return controller.stream;
   }
 
   /// Decodes a single NDJSON line from the subscription stream.

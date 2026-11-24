@@ -376,6 +376,13 @@ void main() {
         () => MachineProfile.validated(name: 'Box', host: 'box', username: 'bad user'),
         throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'username')),
       );
+      for (final badUser in ['bad\u0085user', 'bad\u009Buser', 'bad\x00user']) {
+        expect(
+          () => MachineProfile.validated(name: 'Box', host: 'box', username: badUser),
+          throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'username')),
+          reason: 'Username with control char should be rejected',
+        );
+      }
     });
 
     test('round-trips MachineProfile JSON with UTC timestamps', () {
