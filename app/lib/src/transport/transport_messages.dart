@@ -308,11 +308,13 @@ final class RetryMachine extends TransportCommand {
     required this.machineId,
     this.profile,
     this.bufferUntilSyncComplete,
+    this.expectedHandshakeId,
   });
 
   final String machineId;
   final MachineProfile? profile;
   final bool? bufferUntilSyncComplete;
+  final int? expectedHandshakeId;
 }
 
 final class VerifyHostKeyReply extends TransportCommand {

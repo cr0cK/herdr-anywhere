@@ -56,6 +56,7 @@ final class TransportPoolController {
     _gatewaySub = _gateway.events.listen(
       _handleIsolateEvent,
       onError: _handleIsolateError,
+      onDone: _handleIsolateDone,
     );
   }
 
@@ -81,6 +82,7 @@ final class TransportPoolController {
 
   late final StreamSubscription<TransportEvent> _gatewaySub;
   bool _disposed = false;
+  bool _isolateTerminated = false;
 
   int _callSeq = 0;
   int _streamSeq = 0;
@@ -88,6 +90,7 @@ final class TransportPoolController {
 
   final Map<String, MachineTransportState> _states = {};
   final Map<String, HostKeyChallenge> _activeChallenges = {};
+  final Map<String, int> _lastMismatchHandshakeIds = {};
   final Map<String, _PendingRpcEntry> _pendingRpcs = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
   final Map<String, Completer<void>> _pendingPaneOpens = {};
@@ -131,7 +134,7 @@ final class TransportPoolController {
     bool bufferUntilSyncComplete = true,
     bool isAutoConnect = false,
   }) {
-    _assertNotDisposed();
+    _assertHealthy();
     _states.putIfAbsent(
       profile.id,
       () => MachineTransportState(machineId: profile.id),
@@ -150,7 +153,7 @@ final class TransportPoolController {
     Iterable<MachineProfile> profiles, {
     bool bufferUntilSyncComplete = true,
   }) {
-    _assertNotDisposed();
+    _assertHealthy();
     for (final profile in profiles) {
       if (profile.autoConnect) {
         connectMachine(
@@ -163,7 +166,7 @@ final class TransportPoolController {
   }
 
   void disconnectMachine(String machineId) {
-    _assertNotDisposed();
+    _assertHealthy();
     _gateway.send(DisconnectMachine(machineId: machineId));
   }
 
@@ -172,7 +175,7 @@ final class TransportPoolController {
     MachineProfile? profile,
     bool? bufferUntilSyncComplete,
   }) {
-    _assertNotDisposed();
+    _assertHealthy();
     _gateway.send(
       RetryMachine(
         machineId: machineId,
@@ -187,7 +190,7 @@ final class TransportPoolController {
     Iterable<MachineProfile> profiles, {
     bool bufferUntilSyncComplete = true,
   }) {
-    _assertNotDisposed();
+    _assertHealthy();
     for (final profile in profiles) {
       final st = stateFor(profile.id);
       switch (st.phase) {
@@ -231,35 +234,44 @@ final class TransportPoolController {
     required bool trust,
     HostKeyChallenge? fallbackChallenge,
   }) async {
-    _assertNotDisposed();
-    final challenge =
+    _assertHealthy();
+    final st = _states[correlationId];
+    final activeChallenge =
         _activeChallenges[correlationId] ??
-        fallbackChallenge ??
-        _states[correlationId]?.hostKeyChallenge;
+        (st != null && st.phase == ConnectionPhase.awaitingHostKey
+            ? st.hostKeyChallenge
+            : null);
 
     if (!trust) {
-      _activeChallenges.remove(correlationId);
-      _gateway.send(
-        RespondHostKey(
-          correlationId: correlationId,
-          handshakeId: handshakeId,
-          trust: false,
-        ),
-      );
+      final matchesActive =
+          activeChallenge != null && activeChallenge.handshakeId == handshakeId;
+      final matchesProbe = _activeProbeHandshakes[correlationId] == handshakeId;
+      if (matchesActive || matchesProbe) {
+        _activeChallenges.remove(correlationId);
+        _gateway.send(
+          RespondHostKey(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            trust: false,
+          ),
+        );
+      }
       return;
     }
 
-    if (challenge == null || challenge.handshakeId != handshakeId) {
+    if (activeChallenge == null || activeChallenge.handshakeId != handshakeId) {
       // Check if reopening from retained error(hostKeyMismatch) state.
-      final st = _states[correlationId];
+      final expectedHandshakeId = _lastMismatchHandshakeIds[correlationId];
+      final handshakeMatchesRetained =
+          expectedHandshakeId == null || expectedHandshakeId == handshakeId;
       if (st != null &&
           st.phase == ConnectionPhase.error &&
           st.error?.kind == HerdrTransportErrorKind.hostKeyMismatch &&
-          st.mismatchDetails != null) {
+          st.mismatchDetails != null &&
+          handshakeMatchesRetained) {
         final md = st.mismatchDetails!;
         final hostPortKey = md.hostPortKey;
-        if (hostPortKey != null &&
-            md.previousFingerprintSha256 != null) {
+        if (hostPortKey != null && md.previousFingerprintSha256 != null) {
           await _replaceSavedPinAndReconnect(
             machineId: correlationId,
             handshakeId: handshakeId,
@@ -268,6 +280,7 @@ final class TransportPoolController {
             fingerprintSha256: md.fingerprintSha256,
             expectedPinVersion: md.expectedPinVersion,
             expectedFingerprintSha256: md.previousFingerprintSha256!,
+            isRetainedErrorReopen: true,
           );
         }
       }
@@ -277,7 +290,7 @@ final class TransportPoolController {
     // Isolated TestConnection probe stages trust in memory without persisting.
     // Never write a probe challenge to knownHostStore even if the probe finished
     // or cancelled concurrently before this delayed UI reply arrived.
-    if (challenge.isProbe ||
+    if (activeChallenge.isProbe ||
         _knownProbeIds.contains(correlationId) ||
         _activeProbeHandshakes[correlationId] == handshakeId) {
       _activeChallenges.remove(correlationId);
@@ -293,13 +306,19 @@ final class TransportPoolController {
       return;
     }
 
-    if (!challenge.isMismatch) {
+    if (!activeChallenge.isMismatch) {
       try {
         final pin = await knownHostStore.trustFirstUse(
-          hostPortKey: challenge.hostPortKey,
-          keyType: challenge.keyType,
-          fingerprintSha256: challenge.fingerprintSha256,
+          hostPortKey: activeChallenge.hostPortKey,
+          keyType: activeChallenge.keyType,
+          fingerprintSha256: activeChallenge.fingerprintSha256,
         );
+        if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
+        final currentChallenge = _activeChallenges[correlationId];
+        if (currentChallenge == null ||
+            currentChallenge.handshakeId != handshakeId) {
+          return;
+        }
         _activeChallenges.remove(correlationId);
         _gateway.send(
           RespondHostKey(
@@ -310,10 +329,19 @@ final class TransportPoolController {
           ),
         );
       } on PinVersionConflictException catch (e) {
+        if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
         final current = e.currentPin;
+        final currentChallenge = _activeChallenges[correlationId];
+        if (currentChallenge == null ||
+            currentChallenge.handshakeId != handshakeId) {
+          return;
+        }
+        _activeChallenges.remove(correlationId);
         if (current != null &&
-            current.matches(challenge.keyType, challenge.fingerprintSha256)) {
-          _activeChallenges.remove(correlationId);
+            current.matches(
+              activeChallenge.keyType,
+              activeChallenge.fingerprintSha256,
+            )) {
           _gateway.send(
             RespondHostKey(
               correlationId: correlationId,
@@ -326,21 +354,26 @@ final class TransportPoolController {
           // Conflicting pin written concurrently: restart handshake so the actor
           // opens a fresh handshakeId and presents an actionable TOFU-MISMATCH
           // challenge against `current`.
-          _activeChallenges.remove(correlationId);
-          _gateway.send(RetryMachine(machineId: correlationId));
+          _gateway.send(
+            RetryMachine(
+              machineId: correlationId,
+              expectedHandshakeId: handshakeId,
+            ),
+          );
         }
       }
     } else {
-      final previousPin = challenge.previousPin;
+      final previousPin = activeChallenge.previousPin;
       if (previousPin == null) return;
       await _replaceSavedPinAndReconnect(
         machineId: correlationId,
         handshakeId: handshakeId,
-        hostPortKey: challenge.hostPortKey,
-        keyType: challenge.keyType,
-        fingerprintSha256: challenge.fingerprintSha256,
+        hostPortKey: activeChallenge.hostPortKey,
+        keyType: activeChallenge.keyType,
+        fingerprintSha256: activeChallenge.fingerprintSha256,
         expectedPinVersion: previousPin.version,
         expectedFingerprintSha256: previousPin.fingerprintSha256,
+        isRetainedErrorReopen: false,
       );
     }
   }
@@ -353,6 +386,7 @@ final class TransportPoolController {
     required String fingerprintSha256,
     required int expectedPinVersion,
     required String expectedFingerprintSha256,
+    required bool isRetainedErrorReopen,
   }) async {
     try {
       final newPin = await knownHostStore.replacePin(
@@ -362,36 +396,59 @@ final class TransportPoolController {
         expectedPinVersion: expectedPinVersion,
         expectedFingerprintSha256: expectedFingerprintSha256,
       );
-      _activeChallenges.remove(machineId);
+      if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
       _gateway.send(
         InvalidateHostKey(
           hostPortKey: hostPortKey,
           replacementPin: newPin,
         ),
       );
-      final st = _states[machineId];
-      if (st != null && st.phase == ConnectionPhase.error) {
-        _gateway.send(RetryMachine(machineId: machineId));
-      } else {
-        _gateway.send(
-          RespondHostKey(
-            correlationId: machineId,
-            handshakeId: handshakeId,
-            trust: true,
-            verifiedPin: newPin,
-          ),
-        );
+      if (isRetainedErrorReopen) {
+        final st = _states[machineId];
+        if (st != null && st.phase == ConnectionPhase.error) {
+          _lastMismatchHandshakeIds.remove(machineId);
+          _gateway.send(RetryMachine(machineId: machineId));
+        }
+        return;
       }
+      final currentChallenge = _activeChallenges[machineId];
+      if (currentChallenge == null ||
+          currentChallenge.handshakeId != handshakeId) {
+        return;
+      }
+      _activeChallenges.remove(machineId);
+      _gateway.send(
+        RespondHostKey(
+          correlationId: machineId,
+          handshakeId: handshakeId,
+          trust: true,
+          verifiedPin: newPin,
+        ),
+      );
     } on PinVersionConflictException catch (e) {
+      if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
       final current = e.currentPin;
       if (current != null && current.matches(keyType, fingerprintSha256)) {
-        _activeChallenges.remove(machineId);
         _gateway.send(
           InvalidateHostKey(
             hostPortKey: hostPortKey,
             replacementPin: current,
           ),
         );
+        if (isRetainedErrorReopen) {
+          final st = _states[machineId];
+          if (st != null && st.phase == ConnectionPhase.error) {
+            _lastMismatchHandshakeIds.remove(machineId);
+            _gateway.send(RetryMachine(machineId: machineId));
+          }
+          return;
+        }
+        final currentChallenge = _activeChallenges[machineId];
+        if (currentChallenge == null ||
+            currentChallenge.handshakeId != handshakeId) {
+          return;
+        }
+        _activeChallenges.remove(machineId);
         _gateway.send(
           RespondHostKey(
             correlationId: machineId,
@@ -401,8 +458,23 @@ final class TransportPoolController {
           ),
         );
       } else {
-        _activeChallenges.remove(machineId);
-        _gateway.send(RetryMachine(machineId: machineId));
+        if (isRetainedErrorReopen) {
+          final st = _states[machineId];
+          if (st != null && st.phase == ConnectionPhase.error) {
+            _lastMismatchHandshakeIds.remove(machineId);
+            _gateway.send(RetryMachine(machineId: machineId));
+          }
+          return;
+        }
+        if (_activeChallenges[machineId]?.handshakeId == handshakeId) {
+          _activeChallenges.remove(machineId);
+          _gateway.send(
+            RetryMachine(
+              machineId: machineId,
+              expectedHandshakeId: handshakeId,
+            ),
+          );
+        }
       }
     }
   }
@@ -410,7 +482,7 @@ final class TransportPoolController {
   /// Deletes the pin for [hostPortKey] and disconnects all live/connecting/
   /// reconnecting sessions sharing `host:port` with `userDisconnected` (§5).
   Future<bool> forgetHostKey(String hostPortKey) async {
-    _assertNotDisposed();
+    _assertHealthy();
     final removed = await knownHostStore.forgetPin(hostPortKey);
     _gateway.send(
       InvalidateHostKey(hostPortKey: hostPortKey, replacementPin: null),
@@ -421,7 +493,7 @@ final class TransportPoolController {
   /// Notifies active sessions sharing [hostPortKey] when a pin was replaced or
   /// removed externally (e.g. saving a `TestConnection`-staged replacement).
   void invalidateHostKey(String hostPortKey, {KnownHostPin? replacementPin}) {
-    _assertNotDisposed();
+    _assertHealthy();
     _gateway.send(
       InvalidateHostKey(
         hostPortKey: hostPortKey,
@@ -434,7 +506,7 @@ final class TransportPoolController {
     required String correlationId,
     required int handshakeId,
   }) {
-    _assertNotDisposed();
+    _assertHealthy();
     _gateway.send(
       CancelAuthCheck(
         correlationId: correlationId,
@@ -447,7 +519,7 @@ final class TransportPoolController {
     required String correlationId,
     required int handshakeId,
   }) {
-    _assertNotDisposed();
+    _assertHealthy();
     _gateway.send(
       ResumeAuthCheck(
         correlationId: correlationId,
@@ -463,6 +535,15 @@ final class TransportPoolController {
     Duration timeout = const Duration(seconds: 10),
   }) {
     _assertNotDisposed();
+    if (_isolateTerminated || _gateway.isTerminated) {
+      return Future.error(
+        const HerdrTransportError(
+          kind: HerdrTransportErrorKind.disconnectedInFlight,
+          message: 'Transport isolate terminated.',
+          isRetryable: false,
+        ),
+      );
+    }
     final callId = 'rpc-${++_callSeq}';
     final completer = Completer<HerdrSuccessResponse>();
     _pendingRpcs[callId] = _PendingRpcEntry(
@@ -485,6 +566,15 @@ final class TransportPoolController {
     int connectionGeneration,
   ) {
     _assertNotDisposed();
+    if (_isolateTerminated || _gateway.isTerminated) {
+      return Future.error(
+        const HerdrTransportError(
+          kind: HerdrTransportErrorKind.disconnectedInFlight,
+          message: 'Transport isolate terminated.',
+          isRetryable: false,
+        ),
+      );
+    }
     final callId = 'sync-${++_callSeq}';
     final completer = Completer<CompleteSessionSyncResult>();
     _pendingSyncs[callId] = completer;
@@ -499,7 +589,7 @@ final class TransportPoolController {
   }
 
   void resetSessionSyncBuffer(String machineId, int connectionGeneration) {
-    _assertNotDisposed();
+    _assertHealthy();
     _gateway.send(
       ResetSessionSyncBuffer(
         machineId: machineId,
@@ -514,7 +604,7 @@ final class TransportPoolController {
     List<HerdrSubscription> subscriptions, {
     int? replacesGeneration,
   }) async {
-    _assertNotDisposed();
+    _assertHealthy();
     final callId = 'sub-${++_callSeq}';
     final streamGen = ++_streamSeq;
     final openCompleter = Completer<void>();
@@ -550,7 +640,7 @@ final class TransportPoolController {
   }
 
   void closePaneSubscription(String machineId, int streamGeneration) {
-    if (_disposed) return;
+    if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
     _gateway.send(
       ClosePaneSubscription(
         machineId: machineId,
@@ -562,7 +652,7 @@ final class TransportPoolController {
   /// Runs an isolated `TestConnection` probe without mutating saved machine
   /// state or persisting orphan TOFU pins (§3.1, §7.2).
   TestConnectionHandle startTestConnection(MachineProfile profile) {
-    _assertNotDisposed();
+    _assertHealthy();
     final seq = ++_probeSeq;
     final probeId = 'probe-$seq';
     final handshakeId = seq;
@@ -584,7 +674,7 @@ final class TransportPoolController {
       handshakeId: handshakeId,
       future: completer.future,
       cancel: () {
-        if (!_disposed) {
+        if (!_disposed && !_isolateTerminated && !_gateway.isTerminated) {
           _activeChallenges.remove(probeId);
           _gateway.send(
             CancelTestConnection(probeId: probeId, handshakeId: handshakeId),
@@ -595,7 +685,7 @@ final class TransportPoolController {
   }
 
   void setAppLifecycle(TransportAppLifecycle lifecycle) {
-    if (_disposed) return;
+    if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
     _gateway.send(SetAppLifecycle(lifecycle));
   }
 
@@ -603,7 +693,7 @@ final class TransportPoolController {
     MachineProfile profile, {
     required bool reconnectIfActive,
   }) {
-    _assertNotDisposed();
+    _assertHealthy();
     _gateway.send(
       UpdateMachineProfile(
         profile: profile,
@@ -616,7 +706,10 @@ final class TransportPoolController {
     if (_disposed) return;
     _states.remove(machineId);
     _activeChallenges.remove(machineId);
-    _gateway.send(RemoveMachine(machineId: machineId));
+    _lastMismatchHandshakeIds.remove(machineId);
+    if (!_isolateTerminated && !_gateway.isTerminated) {
+      _gateway.send(RemoveMachine(machineId: machineId));
+    }
   }
 
   Future<void> dispose() async {
@@ -643,12 +736,56 @@ final class TransportPoolController {
 
   void _handleIsolateError(Object error, StackTrace stackTrace) {
     if (_disposed) return;
-    _failAllPending(
-      message: error is HerdrTransportError
+    _markIsolateTerminated(
+      error is HerdrTransportError
           ? error.message
           : 'Transport isolate failed: $error',
-      isDispose: false,
+      transportError: error is HerdrTransportError ? error : null,
     );
+  }
+
+  void _handleIsolateDone() {
+    if (_disposed || _isolateTerminated) return;
+    if (_gateway.isTerminated) {
+      _markIsolateTerminated('Transport isolate exited unexpectedly.');
+    }
+  }
+
+  void _markIsolateTerminated(
+    String message, {
+    HerdrTransportError? transportError,
+  }) {
+    if (_disposed || _isolateTerminated) return;
+    _isolateTerminated = true;
+    final err =
+        transportError ??
+        HerdrTransportError(
+          kind: HerdrTransportErrorKind.disconnectedInFlight,
+          message: message,
+          isRetryable: false,
+        );
+    _failAllPending(message: err.message, isDispose: false);
+    _activeChallenges.clear();
+    _activeProbeHandshakes.clear();
+    for (final entry in _states.entries.toList()) {
+      final st = entry.value;
+      if (st.phase == ConnectionPhase.disconnected ||
+          st.phase == ConnectionPhase.error) {
+        continue;
+      }
+      final updated = st.copyWith(
+        phase: ConnectionPhase.error,
+        subStage: () => null,
+        hostKeyChallenge: () => null,
+        authCheck: () => null,
+        error: () => err,
+        nextRetryAt: () => null,
+      );
+      _states[entry.key] = updated;
+      if (!_stateController.isClosed) {
+        _stateController.add(updated);
+      }
+    }
   }
 
   void _failAllPending({required String message, required bool isDispose}) {
@@ -708,9 +845,20 @@ final class TransportPoolController {
     switch (event) {
       case ConnectionStateChanged(:final state):
         final prev = _states[state.machineId];
+        final prevChallenge = _activeChallenges[state.machineId];
         _states[state.machineId] = state;
         if (state.phase != ConnectionPhase.awaitingHostKey) {
           _activeChallenges.remove(state.machineId);
+        }
+        if (state.phase == ConnectionPhase.error &&
+            state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch) {
+          final id =
+              prevChallenge?.handshakeId ?? prev?.hostKeyChallenge?.handshakeId;
+          if (id != null) {
+            _lastMismatchHandshakeIds[state.machineId] = id;
+          }
+        } else {
+          _lastMismatchHandshakeIds.remove(state.machineId);
         }
         if (state.phase == ConnectionPhase.connected &&
             prev?.phase != ConnectionPhase.connected &&
@@ -823,7 +971,7 @@ final class TransportPoolController {
   Future<void> _verifyPresentedHostKey(HostKeyPresented presented) async {
     try {
       final pin = await knownHostStore.getPin(presented.hostPortKey);
-      if (_disposed) return;
+      if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
       if (pin == null) {
         _gateway.send(
           VerifyHostKeyReply(
@@ -852,7 +1000,7 @@ final class TransportPoolController {
         );
       }
     } on KnownHostStoreCorruptException catch (e) {
-      if (_disposed) return;
+      if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
       _gateway.send(
         VerifyHostKeyReply(
           correlationId: presented.correlationId,
@@ -868,7 +1016,7 @@ final class TransportPoolController {
         ),
       );
     } on KnownHostStoreUnavailableException catch (e) {
-      if (_disposed) return;
+      if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
       _gateway.send(
         VerifyHostKeyReply(
           correlationId: presented.correlationId,
@@ -887,6 +1035,17 @@ final class TransportPoolController {
   void _assertNotDisposed() {
     if (_disposed) {
       throw StateError('TransportPoolController has been disposed.');
+    }
+  }
+
+  void _assertHealthy() {
+    _assertNotDisposed();
+    if (_isolateTerminated || _gateway.isTerminated) {
+      throw const HerdrTransportError(
+        kind: HerdrTransportErrorKind.disconnectedInFlight,
+        message: 'Transport isolate terminated.',
+        isRetryable: false,
+      );
     }
   }
 }

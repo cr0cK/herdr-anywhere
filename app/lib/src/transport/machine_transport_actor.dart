@@ -131,6 +131,7 @@ final class MachineTransportActor {
   bool _authCheckCompletedInBackground = false;
   bool _authCheckSocketDropped = false;
   Timer? _authCheckVerifyTimer;
+  HerdrTransportError? _pendingRejectedBannerError;
 
   // Bounded 6-slot RPC pool.
   final Queue<_PendingRpcCall> _rpcQueue = Queue<_PendingRpcCall>();
@@ -386,14 +387,18 @@ final class MachineTransportActor {
         } else {
           final preservedIntent = _state.intent;
           _teardownSession(
-            nextPhase: ConnectionPhase.connecting,
+            nextPhase: _appPaused
+                ? ConnectionPhase.disconnected
+                : ConnectionPhase.connecting,
             nextIntent: preservedIntent,
-            subStage: ConnectionSubStage.sshHandshake,
+            subStage: _appPaused ? null : ConnectionSubStage.sshHandshake,
             attempt: 0,
             clearMismatchDetails: true,
             clearError: true,
           );
-          _startConnectionAttempt();
+          if (!_appPaused) {
+            _startConnectionAttempt();
+          }
         }
       }
     } else if (_state.phase == ConnectionPhase.awaitingHostKey ||
@@ -402,14 +407,18 @@ final class MachineTransportActor {
       if (_state.intent != ConnectionIntent.userDisconnected) {
         final preservedIntent = _state.intent;
         _teardownSession(
-          nextPhase: ConnectionPhase.connecting,
+          nextPhase: _appPaused
+              ? ConnectionPhase.disconnected
+              : ConnectionPhase.connecting,
           nextIntent: preservedIntent,
-          subStage: ConnectionSubStage.sshHandshake,
+          subStage: _appPaused ? null : ConnectionSubStage.sshHandshake,
           attempt: 0,
           clearMismatchDetails: true,
           clearError: true,
         );
-        _startConnectionAttempt();
+        if (!_appPaused) {
+          _startConnectionAttempt();
+        }
       }
     }
   }
@@ -615,8 +624,14 @@ final class MachineTransportActor {
       return;
     }
 
+    final wireRequest = HerdrRequest(
+      id: _reqIds.next(),
+      method: command.request.method,
+      params: command.request.params,
+    );
+    final Uint8List payloadBytes;
     try {
-      HerdrProtocolCodec.encodeRequestBytes(command.request);
+      payloadBytes = HerdrProtocolCodec.encodeRequestBytes(wireRequest);
     } on HerdrTransportError catch (e) {
       emit(
         RpcResponse(
@@ -632,8 +647,9 @@ final class MachineTransportActor {
     final call = _PendingRpcCall(
       callId: command.callId,
       connectionGeneration: gen,
-      request: command.request,
-      isMutating: command.request.isMutating,
+      request: wireRequest,
+      payloadBytes: payloadBytes,
+      isMutating: wireRequest.isMutating,
     );
 
     call.timeoutTimer = Timer(command.timeout, () {
@@ -837,6 +853,7 @@ final class MachineTransportActor {
     _authCheckCompletedInBackground = false;
     _authCheckSocketDropped = false;
     _latchedHostKeySocketClosed = false;
+    _pendingRejectedBannerError = null;
     _remainingConnectBudget = config.connectTimeout;
 
     _setState(
@@ -862,7 +879,7 @@ final class MachineTransportActor {
 
     final attemptProfile = _profile;
     var hostKeyVerifyDone = false;
-    HerdrTransportError? deferredRejectedBannerError;
+    _pendingRejectedBannerError = null;
     _startConnectTimer(gen, hsId);
 
     HerdrSshClient? client;
@@ -1037,10 +1054,10 @@ final class MachineTransportActor {
               // Defer rejection until auth fails or stalls so informational
               // banners containing non-Tailscale URLs do not abort valid `none`
               // authentication (§3.2).
-              deferredRejectedBannerError ??= error;
+              _pendingRejectedBannerError ??= error;
               return;
             case AuthCheckBannerValid(:final authUrl):
-              deferredRejectedBannerError = null;
+              _pendingRejectedBannerError = null;
               _pauseConnectTimer();
               _stopKeepalive();
               final startedAt = _authCheckStartedAt ?? _now().toUtc();
@@ -1084,7 +1101,7 @@ final class MachineTransportActor {
       );
 
       await client.authenticated;
-      deferredRejectedBannerError = null;
+      _pendingRejectedBannerError = null;
       _authCheckVerifyTimer?.cancel();
       _authCheckVerifyTimer = null;
       if (isStale()) return;
@@ -1112,8 +1129,10 @@ final class MachineTransportActor {
       _authCheckVerifyTimer = null;
       if (isStale()) return;
 
-      if (deferredRejectedBannerError != null) {
-        _failConnection(gen, deferredRejectedBannerError!);
+      if (_pendingRejectedBannerError != null) {
+        final err = _pendingRejectedBannerError!;
+        _pendingRejectedBannerError = null;
+        _failConnection(gen, err);
         return;
       }
 
@@ -1262,7 +1281,9 @@ final class MachineTransportActor {
     final subBytes = HerdrProtocolCodec.encodeRequestBytes(subReq);
 
     final ackCompleter = Completer<void>();
-    _channel2PreAckTimer = Timer(config.subscriptionPreAckTimeout, () {
+    _channel2PreAckTimer?.cancel();
+    late final Timer preAckTimer;
+    preAckTimer = Timer(config.subscriptionPreAckTimeout, () {
       if (!ackCompleter.isCompleted) {
         ackCompleter.completeError(
           const HerdrTransportError(
@@ -1274,6 +1295,14 @@ final class MachineTransportActor {
         );
       }
     });
+    _channel2PreAckTimer = preAckTimer;
+
+    void clearLocalPreAckTimer() {
+      preAckTimer.cancel();
+      if (identical(_channel2PreAckTimer, preAckTimer)) {
+        _channel2PreAckTimer = null;
+      }
+    }
 
     final channelFuture = client.execute(bridgeCmd);
     final HerdrSshExecChannel channel;
@@ -1286,13 +1315,11 @@ final class MachineTransportActor {
       ]);
     } catch (e) {
       unawaited(channelFuture.then((c) => c.close(), onError: (_) {}));
-      _channel2PreAckTimer?.cancel();
-      _channel2PreAckTimer = null;
+      clearLocalPreAckTimer();
       rethrow;
     }
     if (isStale()) {
-      _channel2PreAckTimer?.cancel();
-      _channel2PreAckTimer = null;
+      clearLocalPreAckTimer();
       channel.close();
       return;
     }
@@ -1345,8 +1372,7 @@ final class MachineTransportActor {
         switch (frame) {
           case EventStreamStartedFrame():
             sawJsonOrStarted = true;
-            _channel2PreAckTimer?.cancel();
-            _channel2PreAckTimer = null;
+            clearLocalPreAckTimer();
             if (!ackCompleter.isCompleted) {
               ackCompleter.complete();
             }
@@ -1372,8 +1398,7 @@ final class MachineTransportActor {
         }
       },
       onError: (Object error) async {
-        _channel2PreAckTimer?.cancel();
-        _channel2PreAckTimer = null;
+        clearLocalPreAckTimer();
         final mapped = await _mapChannel2Error(
           error: error,
           sawJsonOrStarted: sawJsonOrStarted,
@@ -1390,8 +1415,7 @@ final class MachineTransportActor {
         }
       },
       onDone: () async {
-        _channel2PreAckTimer?.cancel();
-        _channel2PreAckTimer = null;
+        clearLocalPreAckTimer();
         if (!ackCompleter.isCompleted) {
           final bridgeErr = await _awaitBridgeFailure(
             channel: channel,
@@ -1617,6 +1641,12 @@ final class MachineTransportActor {
         return;
       }
       if (_state.phase != ConnectionPhase.connecting) return;
+      final rejectedBanner = _pendingRejectedBannerError;
+      if (rejectedBanner != null) {
+        _pendingRejectedBannerError = null;
+        _failConnection(gen, rejectedBanner);
+        return;
+      }
       _failConnection(
         gen,
         const HerdrTransportError(
@@ -1644,6 +1674,12 @@ final class MachineTransportActor {
 
   void _resumeConnectTimer(int gen, int hsId) {
     if (_remainingConnectBudget <= Duration.zero) {
+      final rejectedBanner = _pendingRejectedBannerError;
+      if (rejectedBanner != null) {
+        _pendingRejectedBannerError = null;
+        _failConnection(gen, rejectedBanner);
+        return;
+      }
       _failConnection(
         gen,
         const HerdrTransportError(
@@ -1697,19 +1733,8 @@ final class MachineTransportActor {
       return;
     }
 
-    final wireRequest = HerdrRequest(
-      id: _reqIds.next(),
-      method: call.request.method,
-      params: call.request.params,
-    );
-    final Uint8List payloadBytes;
-    try {
-      payloadBytes = HerdrProtocolCodec.encodeRequestBytes(wireRequest);
-    } on HerdrTransportError catch (e) {
-      _reservedRpcSlots--;
-      _settleRpcTransportError(call, e);
-      return;
-    }
+    final wireRequest = call.request;
+    final payloadBytes = call.payloadBytes;
 
     unawaited(() async {
       try {
@@ -1757,6 +1782,8 @@ final class MachineTransportActor {
 
   void _handleRpcTimeout(_PendingRpcCall call) {
     if (call.settled) return;
+    final stalledChannelOpen = call.dispatched && call.channel == null;
+    final gen = call.connectionGeneration;
     if (!call.dispatched) {
       _rpcQueue.remove(call);
     }
@@ -1769,6 +1796,19 @@ final class MachineTransportActor {
         isOutcomeUnknown: call.isMutating && call.dispatched,
       ),
     );
+    if (stalledChannelOpen &&
+        !_disposed &&
+        gen == _connectionGeneration &&
+        _state.phase == ConnectionPhase.connected) {
+      _failConnection(
+        gen,
+        const HerdrTransportError(
+          kind: HerdrTransportErrorKind.sshError,
+          message: 'SSH RPC channel open stalled.',
+          isRetryable: true,
+        ),
+      );
+    }
   }
 
   void _settleRpcSuccess(_PendingRpcCall call, HerdrSuccessResponse response) {
@@ -2504,12 +2544,14 @@ final class _PendingRpcCall {
     required this.callId,
     required this.connectionGeneration,
     required this.request,
+    required this.payloadBytes,
     required this.isMutating,
   });
 
   final String callId;
   final int connectionGeneration;
   final HerdrRequest request;
+  final Uint8List payloadBytes;
   final bool isMutating;
 
   bool dispatched = false;
@@ -2573,6 +2615,7 @@ final class TestConnectionActor {
   DateTime? _authCheckStartedAt;
   String? _authCheckUrl;
   Timer? _authCheckVerifyTimer;
+  HerdrTransportError? _pendingRejectedBannerError;
 
   TestConnectionPinStatus _pinStatus = TestConnectionPinStatus.matched;
   int? _stagedExpectedPinVersion;
@@ -2592,6 +2635,7 @@ final class TestConnectionActor {
     _authCheckUrl = null;
     _authCheckVerifyTimer?.cancel();
     _authCheckVerifyTimer = null;
+    _pendingRejectedBannerError = null;
     final oldClient = _client;
     _client = null;
     if (oldClient != null) {
@@ -2711,7 +2755,7 @@ final class TestConnectionActor {
     bool isStale() => _cancelled || _finished || attemptSeq != _attemptSeq;
     _startTimer();
     var hostKeyVerifyDone = false;
-    HerdrTransportError? deferredRejectedBannerError;
+    _pendingRejectedBannerError = null;
     try {
       final client = await clientFactory.connect(
         host: profile.host,
@@ -2844,10 +2888,10 @@ final class TestConnectionActor {
             case AuthCheckBannerIgnored():
               return;
             case AuthCheckBannerRejected(:final error):
-              deferredRejectedBannerError ??= error;
+              _pendingRejectedBannerError ??= error;
               return;
             case AuthCheckBannerValid(:final authUrl):
-              deferredRejectedBannerError = null;
+              _pendingRejectedBannerError = null;
               _pauseTimer();
               _awaitingAuthCheck = true;
               _authCheckUrl = authUrl;
@@ -2884,7 +2928,7 @@ final class TestConnectionActor {
       );
 
       await client.authenticated;
-      deferredRejectedBannerError = null;
+      _pendingRejectedBannerError = null;
       _authCheckVerifyTimer?.cancel();
       _pauseTimer();
       if (isStale()) return;
@@ -2911,8 +2955,10 @@ final class TestConnectionActor {
       await _verifyAfterAuth(client);
     } catch (e) {
       if (isStale()) return;
-      if (deferredRejectedBannerError != null) {
-        _finishError(deferredRejectedBannerError!);
+      if (_pendingRejectedBannerError != null) {
+        final err = _pendingRejectedBannerError!;
+        _pendingRejectedBannerError = null;
+        _finishError(err);
         return;
       }
       if (_awaitingHostKey) {
@@ -3162,6 +3208,12 @@ final class TestConnectionActor {
     _connectTimerStartedAt = _now();
     _connectTimer = Timer(_remainingConnectBudget, () {
       if (!_cancelled && !_finished) {
+        final rejected = _pendingRejectedBannerError;
+        if (rejected != null) {
+          _pendingRejectedBannerError = null;
+          _finishError(rejected);
+          return;
+        }
         _finishError(
           const HerdrTransportError(
             kind: HerdrTransportErrorKind.timeout,
@@ -3188,6 +3240,12 @@ final class TestConnectionActor {
 
   void _resumeTimer() {
     if (_remainingConnectBudget <= Duration.zero) {
+      final rejected = _pendingRejectedBannerError;
+      if (rejected != null) {
+        _pendingRejectedBannerError = null;
+        _finishError(rejected);
+        return;
+      }
       _finishError(
         const HerdrTransportError(
           kind: HerdrTransportErrorKind.timeout,

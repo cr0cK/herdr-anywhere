@@ -1292,5 +1292,426 @@ void main() {
       await ctrl.dispose();
       await Future.wait([fA, fB]);
     });
+
+    test('Round 2 #1: stale fallbackChallenge does not write pin', () async {
+      final store1 = InMemoryKnownHostStore();
+      var attempts1 = 0;
+      final factory1 = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          attempts1++;
+          final client = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          unawaited(
+            Future<void>.microtask(() async {
+              await client.triggerHostKey('ssh-ed25519', testEd25519Key1Fingerprint);
+            }),
+          );
+          return client;
+        },
+      );
+      final ctrl1 = TransportPoolController(
+        knownHostStore: store1,
+        gateway: InProcessTransportGateway(clientFactory: factory1),
+      );
+      final p1 = _profile();
+      final ch1Future = ctrl1.hostKeyChallenges.first;
+      ctrl1.connectMachine(p1, bufferUntilSyncComplete: false);
+      final ch1 = await ch1Future;
+      ctrl1.disconnectMachine(p1.id);
+      await Future<void>.delayed(Duration.zero);
+      await ctrl1.respondToHostKeyChallenge(
+        correlationId: p1.id,
+        handshakeId: ch1.handshakeId,
+        trust: true,
+        fallbackChallenge: ch1,
+      );
+      expect(await store1.getPin(p1.hostPortKey), isNull);
+      expect(attempts1, 1);
+      await ctrl1.dispose();
+    });
+
+    test('Round 2 #2: pin replacement while paused disconnects awaitingAuthCheck until resumed', () async {
+      final store2 = InMemoryKnownHostStore();
+      final p1 = _profile();
+      final pinA = await store2.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var connectCalls2 = 0;
+      var holdBanner2 = true;
+      final factory2 = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          connectCalls2++;
+          final fp = connectCalls2 == 1
+              ? testEd25519Key1Fingerprint
+              : testEd25519Key2Fingerprint;
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecute = (ch) {
+            ch.onStdinLine = (line) {
+              final map = jsonDecode(line) as Map<String, dynamic>;
+              final id = map['id'] as String;
+              final method = map['method'] as String;
+              if (method == 'ping') {
+                ch.emitStdout('{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n');
+                ch.completeRemote();
+              } else if (method == 'events.subscribe') {
+                ch.emitStdout('{"id":"$id","result":{"type":"subscription_started"}}\n');
+              }
+            };
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey('ssh-ed25519', fp)) {
+                if (holdBanner2) {
+                  c.triggerBanner('Visit https://login.tailscale.com/a/paused-tok');
+                } else {
+                  c.completeAuth();
+                }
+              }
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrl2 = TransportPoolController(
+        knownHostStore: store2,
+        gateway: InProcessTransportGateway(clientFactory: factory2),
+      );
+      final authCheck2 = ctrl2.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.awaitingAuthCheck,
+      );
+      ctrl2.connectMachine(p1, bufferUntilSyncComplete: false);
+      await authCheck2;
+
+      ctrl2.setAppLifecycle(TransportAppLifecycle.paused);
+      final pausedCalls2 = connectCalls2;
+      final newPin2 = await store2.replacePin(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key2Fingerprint,
+        expectedPinVersion: pinA.version,
+        expectedFingerprintSha256: pinA.fingerprintSha256,
+      );
+      final disc2 = ctrl2.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.disconnected,
+      );
+      ctrl2.invalidateHostKey(p1.hostPortKey, replacementPin: newPin2);
+      expect((await disc2).phase, ConnectionPhase.disconnected);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(connectCalls2, pausedCalls2);
+
+      holdBanner2 = false;
+      final resumedConn2 = ctrl2.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl2.setAppLifecycle(TransportAppLifecycle.resumed);
+      expect((await resumedConn2).phase, ConnectionPhase.connected);
+      expect(connectCalls2, pausedCalls2 + 1);
+      await ctrl2.dispose();
+    });
+
+    test('Round 2 #3: stalled execute() on one-shot RPC triggers coupled recovery off connected phase', () async {
+      final store3 = InMemoryKnownHostStore();
+      final p1 = _profile();
+      await store3.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var hangRpcExecute = false;
+      final factory3b = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          var execCount = 0;
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecuteAsync = (cmd) async {
+            execCount++;
+            if (hangRpcExecute && execCount > 2) {
+              return Completer<HerdrSshExecChannel>().future;
+            }
+            final ch = FakeSshExecChannel(command: cmd);
+            c.openedChannels.add(ch);
+            ch.onStdinLine = (line) {
+              final req = jsonDecode(line) as Map<String, dynamic>;
+              final method = req['method'] as String;
+              final id = req['id'] as String;
+              if (method == 'events.subscribe') {
+                ch.emitStdout('{"id":"$id","result":{"type":"subscription_started"}}\n');
+              } else if (method == 'ping') {
+                ch.emitStdout('{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n');
+                ch.completeRemote();
+              }
+            };
+            return ch;
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              final ok = await c.triggerHostKey(
+                'ssh-ed25519',
+                testEd25519Key1Fingerprint,
+              );
+              if (ok) c.completeAuth();
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrl3 = TransportPoolController(
+        knownHostStore: store3,
+        gateway: InProcessTransportGateway(clientFactory: factory3b),
+      );
+      final conn3 = ctrl3.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl3.connectMachine(p1, bufferUntilSyncComplete: false);
+      await conn3;
+      hangRpcExecute = true;
+      final reconnecting3 = ctrl3.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.reconnecting,
+      );
+      await expectLater(
+        ctrl3.sendRpc(
+          p1.id,
+          HerdrRequest(id: '1', method: 'session.list'),
+          timeout: const Duration(milliseconds: 50),
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.timeout,
+          ),
+        ),
+      );
+      expect((await reconnecting3).phase, ConnectionPhase.reconnecting);
+      await ctrl3.dispose();
+    });
+
+    test('Round 2 #4: late Channel 2 execute failure from attempt 1 does not cancel attempt 2 preAckTimer', () async {
+      final store4a = InMemoryKnownHostStore();
+      final p1 = _profile();
+      await store4a.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var connectSeq4a = 0;
+      final ch2Reject1 = Completer<HerdrSshExecChannel>();
+      final attempt1Ch2Entered = Completer<void>();
+      final factory4a = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final attempt = ++connectSeq4a;
+          var execSeq = 0;
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecuteAsync = (cmd) async {
+            execSeq++;
+            if (attempt == 1 && execSeq == 2) {
+              if (!attempt1Ch2Entered.isCompleted) attempt1Ch2Entered.complete();
+              return ch2Reject1.future;
+            }
+            final ch = FakeSshExecChannel(command: cmd);
+            c.openedChannels.add(ch);
+            ch.onStdinLine = (line) {
+              final req = jsonDecode(line) as Map<String, dynamic>;
+              final id = req['id'] as String;
+              final method = req['method'] as String;
+              if (method == 'ping') {
+                ch.emitStdout('{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n');
+                ch.completeRemote();
+              } else if (method == 'events.subscribe') {
+                // Attempt #2 holds ack forever so preAckTimeout fires!
+              }
+            };
+            return ch;
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              final ok = await c.triggerHostKey(
+                'ssh-ed25519',
+                testEd25519Key1Fingerprint,
+              );
+              if (ok) c.completeAuth();
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrl4a = TransportPoolController(
+        knownHostStore: store4a,
+        gateway: InProcessTransportGateway(
+          clientFactory: factory4a,
+          config: const TransportConfig(
+            subscriptionPreAckTimeout: Duration(milliseconds: 60),
+          ),
+        ),
+      );
+      ctrl4a.connectMachine(p1, bufferUntilSyncComplete: false);
+      await attempt1Ch2Entered.future;
+      final err4aFuture = ctrl4a.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.reconnecting,
+      );
+      ctrl4a.retryMachine(p1.id);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      ch2Reject1.completeError(StateError('late failure from attempt 1'));
+      final err4a = await err4aFuture;
+      expect(err4a.error?.kind, HerdrTransportErrorKind.timeout);
+      await ctrl4a.dispose();
+    });
+
+    test('Round 2 #5: deferred rejected banner turns connect timeout into fatal authDenied', () async {
+      final store4 = InMemoryKnownHostStore();
+      final p1 = _profile();
+      await store4.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      final factory4 = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          unawaited(
+            Future<void>.microtask(() async {
+              final ok = await c.triggerHostKey(
+                'ssh-ed25519',
+                testEd25519Key1Fingerprint,
+              );
+              if (ok) {
+                c.triggerBanner('Auth required: http://login.tailscale.com/a/bad\n');
+              }
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrl4 = TransportPoolController(
+        knownHostStore: store4,
+        gateway: InProcessTransportGateway(
+          clientFactory: factory4,
+          config: const TransportConfig(
+            connectTimeout: Duration(milliseconds: 40),
+          ),
+        ),
+      );
+      final err4 = ctrl4.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.error,
+      );
+      ctrl4.connectMachine(p1, bufferUntilSyncComplete: false);
+      final st4 = await err4;
+      expect(st4.error?.kind, HerdrTransportErrorKind.authDenied);
+      expect(st4.error?.isRetryable, isFalse);
+      await ctrl4.dispose();
+    });
+
+    test('Round 2 #6: gateway error latches terminated state and rejects sendRpc', () async {
+      final p1 = _profile();
+      final fakeGateway = _FailingGateway();
+      final ctrl5 = TransportPoolController(
+        knownHostStore: InMemoryKnownHostStore(),
+        gateway: fakeGateway,
+      );
+      ctrl5.connectMachine(p1, bufferUntilSyncComplete: false);
+      final err5Future = ctrl5.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.error,
+      );
+      fakeGateway.triggerCrash('boom');
+      final st5 = await err5Future;
+      expect(st5.error?.kind, HerdrTransportErrorKind.disconnectedInFlight);
+      await expectLater(
+        ctrl5.sendRpc(p1.id, HerdrRequest(id: '1', method: 'ping')),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.disconnectedInFlight,
+          ),
+        ),
+      );
+      await ctrl5.dispose();
+    });
   });
+}
+
+final class _FailingGateway implements TransportIsolateGateway {
+  final StreamController<TransportEvent> _events =
+      StreamController<TransportEvent>.broadcast();
+  bool _terminated = false;
+
+  @override
+  Stream<TransportEvent> get events => _events.stream;
+
+  @override
+  bool get isTerminated => _terminated;
+
+  void triggerCrash(String message) {
+    _terminated = true;
+    _events.addError(StateError(message));
+  }
+
+  @override
+  void send(TransportCommand command) {
+    if (command is ConnectMachine) {
+      _events.add(
+        ConnectionStateChanged(
+          MachineTransportState(
+            machineId: command.profile.id,
+            phase: ConnectionPhase.connecting,
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _events.close();
+  }
 }

@@ -201,6 +201,69 @@ void main() {
       }
     });
 
+    test('python3 bridge continues forwarding stdin after peer write half-close', () async {
+      final tempDir = await Directory.systemTemp.createTemp('bridge_halfclose_');
+      try {
+        final sockPath = '${tempDir.path}/halfclose.sock';
+        final receivedFromBridge = Completer<String>();
+        final peerHalfClosed = Completer<void>();
+        final server = await RawServerSocket.bind(
+          InternetAddress(sockPath, type: InternetAddressType.unix),
+          0,
+        );
+        server.listen((client) {
+          final incoming = <int>[];
+          client.listen((event) {
+            if (event == RawSocketEvent.write) {
+              if (!peerHalfClosed.isCompleted) {
+                client.write(utf8.encode('hello-from-server\n'));
+                client.shutdown(SocketDirection.send);
+                peerHalfClosed.complete();
+              }
+            } else if (event == RawSocketEvent.read) {
+              final chunk = client.read();
+              if (chunk != null) {
+                incoming.addAll(chunk);
+              }
+            } else if (event == RawSocketEvent.readClosed ||
+                event == RawSocketEvent.closed) {
+              if (!receivedFromBridge.isCompleted) {
+                receivedFromBridge.complete(utf8.decode(incoming));
+              }
+              client.close();
+            }
+          });
+        });
+
+        final cmd = buildSocketBridgeCommand(customSocketPath: sockPath);
+        final proc = await Process.start('/bin/sh', ['-c', cmd]);
+        final stdoutTextFuture = utf8.decodeStream(proc.stdout);
+        final stderrLines = proc.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter());
+        final okFuture = stderrLines.firstWhere(
+          (line) => line.startsWith('HERDR_BRIDGE_OK:'),
+        );
+
+        expect(parseBridgeOkLine(await okFuture), isNotNull);
+        await peerHalfClosed.future;
+        // Give bridge loop a tick to process peer EOF and drain out_buf (empty).
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        // Now write to stdin AFTER peer half-closed and close stdin.
+        proc.stdin.write('ping-after-halfclose\n');
+        await proc.stdin.flush();
+        await proc.stdin.close();
+
+        expect(await receivedFromBridge.future, 'ping-after-halfclose\n');
+        expect(await stdoutTextFuture, 'hello-from-server\n');
+        expect(await proc.exitCode, 0);
+        await server.close();
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
     test('reports SOCKET_NOT_FOUND with exit 2 and NO_BRIDGE_TOOL with exit 3', () async {
       final tempDir = await Directory.systemTemp.createTemp('bridge_err_');
       try {

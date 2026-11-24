@@ -137,6 +137,7 @@ final class FakeSshClient implements HerdrSshClient {
   int pingCount = 0;
   Future<void> Function()? onPing;
   void Function(FakeSshExecChannel channel)? onExecute;
+  Future<HerdrSshExecChannel> Function(String command)? onExecuteAsync;
 
   @override
   Future<void> get authenticated => _authenticated.future;
@@ -183,6 +184,9 @@ final class FakeSshClient implements HerdrSshClient {
   @override
   Future<HerdrSshExecChannel> execute(String command) async {
     if (_closed) throw SSHStateError('Client closed');
+    if (onExecuteAsync != null) {
+      return onExecuteAsync!(command);
+    }
     final ch = FakeSshExecChannel(command: command);
     openedChannels.add(ch);
     onExecute?.call(ch);

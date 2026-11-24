@@ -16,6 +16,7 @@ import 'transport_messages.dart';
 /// deterministic fake-clock tests).
 abstract interface class TransportIsolateGateway {
   Stream<TransportEvent> get events;
+  bool get isTerminated;
   void send(TransportCommand command);
   Future<void> dispose();
 }
@@ -70,11 +71,16 @@ final class TransportEngine {
       case RetryMachine():
         final actor = _machines[command.machineId];
         if (actor != null) {
+          if (command.expectedHandshakeId != null &&
+              command.expectedHandshakeId != actor.activeHandshakeId) {
+            return;
+          }
           actor.retry(
             profile: command.profile,
             bufferUntilSyncComplete: command.bufferUntilSyncComplete,
           );
-        } else if (command.profile != null) {
+        } else if (command.profile != null &&
+            command.expectedHandshakeId == null) {
           final created = _machines.putIfAbsent(
             command.machineId,
             () => MachineTransportActor(
@@ -275,6 +281,10 @@ final class TransportIsolate implements TransportIsolateGateway {
   final StreamSubscription<dynamic> _errorSub;
   final StreamController<TransportEvent> _eventsController;
   bool _disposed = false;
+  bool _terminated = false;
+
+  @override
+  bool get isTerminated => _terminated;
 
   /// Spawns the background `TransportIsolate` using [Dartssh2ClientFactory].
   static Future<TransportIsolate> start({
@@ -294,15 +304,22 @@ final class TransportIsolate implements TransportIsolateGateway {
       }
     });
 
-    final errorSub = errorPort.listen((message) {
+    TransportIsolate? instance;
+    late final StreamSubscription<dynamic> errorSub;
+    errorSub = errorPort.listen((message) {
+      final err = HerdrTransportError(
+        kind: HerdrTransportErrorKind.sshError,
+        message: 'Transport isolate terminated unexpectedly: $message',
+        isRetryable: false,
+      );
+      if (!readyCompleter.isCompleted) {
+        readyCompleter.completeError(err);
+      }
+      if (instance != null) {
+        instance._terminated = true;
+      }
       if (!eventsController.isClosed) {
-        eventsController.addError(
-          HerdrTransportError(
-            kind: HerdrTransportErrorKind.sshError,
-            message: 'Transport isolate terminated unexpectedly: $message',
-            isRetryable: false,
-          ),
-        );
+        eventsController.addError(err);
       }
     });
 
@@ -314,8 +331,19 @@ final class TransportIsolate implements TransportIsolateGateway {
       onExit: errorPort.sendPort,
     );
 
-    final commandPort = await readyCompleter.future;
-    return TransportIsolate._(
+    final SendPort commandPort;
+    try {
+      commandPort = await readyCompleter.future;
+    } catch (_) {
+      await sub.cancel();
+      await errorSub.cancel();
+      receivePort.close();
+      errorPort.close();
+      isolate.kill(priority: Isolate.beforeNextEvent);
+      await eventsController.close();
+      rethrow;
+    }
+    instance = TransportIsolate._(
       isolate: isolate,
       receivePort: receivePort,
       errorPort: errorPort,
@@ -324,6 +352,7 @@ final class TransportIsolate implements TransportIsolateGateway {
       errorSub: errorSub,
       eventsController: eventsController,
     );
+    return instance;
   }
 
   @override
@@ -331,7 +360,7 @@ final class TransportIsolate implements TransportIsolateGateway {
 
   @override
   void send(TransportCommand command) {
-    if (_disposed) return;
+    if (_disposed || _terminated) return;
     _commandPort.send(command);
   }
 
@@ -410,6 +439,9 @@ final class InProcessTransportGateway implements TransportIsolateGateway {
 
   @override
   Stream<TransportEvent> get events => _eventsController.stream;
+
+  @override
+  bool get isTerminated => _disposed;
 
   @override
   void send(TransportCommand command) {
