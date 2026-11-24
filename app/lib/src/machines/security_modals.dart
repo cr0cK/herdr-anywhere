@@ -85,8 +85,7 @@ Future<bool> showForgetKeyConfirmModal({
   return showHerdrConfirmModal(
     context: context,
     title: 'Forget Host Key for "$hostPortKey"?',
-    message:
-        'This removes the pinned SHA-256 host key and immediately disconnects all active sessions on this host until you manually reconnect and re-verify TOFU.',
+    message: 'This removes the pinned SHA-256 host key and immediately disconnects all active sessions on this host until you manually reconnect and re-verify TOFU.',
     secondaryDetail: affectedProfiles.isEmpty
         ? null
         : 'Affected saved profiles: $affectedNames',
@@ -345,9 +344,7 @@ class _MachineSecurityModalDialogState
     final launched = await widget.controller.launchAuthUrl(authUrl);
     if (!mounted) return;
     setState(() {
-      _launchError = launched
-          ? null
-          : 'Could not open browser automatically. Tap Copy URL and open it manually.';
+      _launchError = launched ? null : 'Could not open browser automatically. Tap Copy URL and open it manually.';
     });
   }
 
@@ -616,9 +613,7 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
     final launched = await widget.controller.launchAuthUrl(auth.authUrl);
     if (!mounted) return;
     setState(() {
-      _launchError = launched
-          ? null
-          : 'Could not open browser automatically. Tap Copy URL and open it manually.';
+      _launchError = launched ? null : 'Could not open browser automatically. Tap Copy URL and open it manually.';
     });
   }
 
@@ -908,18 +903,12 @@ class _AuthCheckModalView extends StatelessWidget {
           label: 'Open in Browser',
           onPressed: onOpenInBrowser,
         ),
-        HerdrSecondaryButton(
-          label: 'Copy URL',
-          onPressed: onCopyUrl,
-        ),
+        HerdrSecondaryButton(label: 'Copy URL', onPressed: onCopyUrl),
         HerdrPrimaryButton(
           label: "I've Authenticated",
           onPressed: onAuthenticated,
         ),
-        HerdrSecondaryButton(
-          label: 'Cancel',
-          onPressed: onCancel,
-        ),
+        HerdrSecondaryButton(label: 'Cancel', onPressed: onCancel),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -936,8 +925,7 @@ class _AuthCheckModalView extends StatelessWidget {
             const HerdrBanner(
               tone: HerdrTone.warn,
               title: 'Still awaiting Tailscale approval in browser',
-              message:
-                  'Complete verification in your browser, then tap I\'ve Authenticated.',
+              message: 'Complete verification in your browser, then tap I\'ve Authenticated.',
             ),
           ],
           if (launchError != null) ...[
@@ -994,12 +982,7 @@ class _AuthCheckVerifyingModalView extends StatelessWidget {
       badgeLabel: 'Verifying Connection',
       title: 'Completing Tailscale SSH Check…',
       dismissible: false,
-      actions: [
-        HerdrSecondaryButton(
-          label: 'Cancel',
-          onPressed: onCancel,
-        ),
-      ],
+      actions: [HerdrSecondaryButton(label: 'Cancel', onPressed: onCancel)],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

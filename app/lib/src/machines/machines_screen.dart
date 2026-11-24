@@ -20,10 +20,7 @@ import 'security_modals.dart';
 /// Root Machine Management screen displaying configured hosts, storage health
 /// banners, and quick connection controls.
 class MachinesScreen extends StatefulWidget {
-  const MachinesScreen({
-    super.key,
-    required this.controller,
-  });
+  const MachinesScreen({super.key, required this.controller});
 
   final MachineShellController controller;
 
@@ -191,8 +188,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
     final confirmed = await showHerdrConfirmModal(
       context: context,
       title: 'Reset Corrupted Store?',
-      message:
-          'This permanently wipes the unreadable herdr_anywhere.v1.machines blob so you can add machines again. Pinned host keys are unaffected unless cleared separately.',
+      message: 'This permanently wipes the unreadable herdr_anywhere.v1.machines blob so you can add machines again. Pinned host keys are unaffected unless cleared separately.',
       confirmLabel: 'Reset Store',
     );
     if (!mounted) return;
@@ -246,8 +242,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
     final confirmed = await showHerdrConfirmModal(
       context: context,
       title: 'Reset Known Hosts?',
-      message:
-          'This permanently wipes the unreadable herdr_anywhere.v1.known_hosts blob and disconnects active sessions. All hosts will require TOFU verification again on next connect.',
+      message: 'This permanently wipes the unreadable herdr_anywhere.v1.known_hosts blob and disconnects active sessions. All hosts will require TOFU verification again on next connect.',
       confirmLabel: 'Reset Known Hosts',
     );
     if (!mounted) return;
@@ -386,8 +381,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
           HerdrBanner(
             tone: HerdrTone.danger,
             title: 'Saved machine store is corrupted',
-            message:
-                '0 profiles could be decoded from secure storage. Adding machines and connecting are disabled until the unreadable store is reset.',
+            message: '0 profiles could be decoded from secure storage. Adding machines and connecting are disabled until the unreadable store is reset.',
             actions: [
               HerdrDangerButton(
                 label: 'Reset Corrupted Store',
@@ -402,8 +396,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
           HerdrBanner(
             tone: HerdrTone.warn,
             title: 'Secure storage temporarily unavailable',
-            message:
-                'iOS Keychain / Android Keystore could not be unlocked right now. Adding or connecting machines is paused until storage unlocks.',
+            message: 'iOS Keychain / Android Keystore could not be unlocked right now. Adding or connecting machines is paused until storage unlocks.',
             actions: [
               HerdrPrimaryButton(
                 label: 'Retry Read',
@@ -444,8 +437,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
           HerdrBanner(
             tone: HerdrTone.danger,
             title: 'Known hosts store is corrupted',
-            message:
-                'Connections are disabled (fail-closed) until the unreadable herdr_anywhere.v1.known_hosts store is reset.',
+            message: 'Connections are disabled (fail-closed) until the unreadable herdr_anywhere.v1.known_hosts store is reset.',
             actions: [
               HerdrDangerButton(
                 label: 'Reset Known Hosts',
@@ -460,8 +452,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
           HerdrBanner(
             tone: HerdrTone.warn,
             title: 'Known hosts storage temporarily unavailable',
-            message:
-                'Connections are paused (fail-closed) until secure storage unlocks.',
+            message: 'Connections are paused (fail-closed) until secure storage unlocks.',
             actions: [
               HerdrPrimaryButton(
                 label: 'Retry Read',
@@ -612,9 +603,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         ConnectionPhase.error =>
           state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch
               ? 'Host key mismatch detected on reconnect'
-              : redactAuthCheckUrls(
-                  state.error?.message ?? 'Connection error',
-                ),
+              : redactAuthCheckUrls(state.error?.message ?? 'Connection error'),
         ConnectionPhase.disconnected =>
           state.diagnosticsNote == 'hostKeyRejected'
               ? 'Host key verification cancelled'
@@ -664,19 +653,15 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 label: 'Inspect Mismatch',
                 compact: true,
                 expanded: true,
-                onPressed: () => _openSecurityModal(
-                  machine,
-                  openedFromMismatchError: false,
-                ),
+                onPressed: () =>
+                    _openSecurityModal(machine, openedFromMismatchError: false),
               )
             : HerdrPrimaryButton(
                 label: 'Verify Host Key',
                 compact: true,
                 expanded: true,
-                onPressed: () => _openSecurityModal(
-                  machine,
-                  openedFromMismatchError: false,
-                ),
+                onPressed: () =>
+                    _openSecurityModal(machine, openedFromMismatchError: false),
               ),
       ConnectionPhase.awaitingAuthCheck => HerdrPrimaryButton(
         label: 'Tailscale Check',
@@ -691,10 +676,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 label: 'Inspect Mismatch',
                 compact: true,
                 expanded: true,
-                onPressed: () => _openSecurityModal(
-                  machine,
-                  openedFromMismatchError: true,
-                ),
+                onPressed: () =>
+                    _openSecurityModal(machine, openedFromMismatchError: true),
               )
             : HerdrPrimaryButton(
                 label: 'Retry',

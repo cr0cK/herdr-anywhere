@@ -61,7 +61,8 @@ AuthCheckBannerResult inspectUserauthBanner(String banner) {
       message:
           'Tailscale SSH check URL failed origin validation and was rejected.',
       isRetryable: false,
-      diagnostics: 'Rejected non-Tailscale auth check URL: ${redactAuthCheckUrls(firstRaw)}',
+      diagnostics:
+          'Rejected non-Tailscale auth check URL: ${redactAuthCheckUrls(firstRaw)}',
     ),
   );
 }

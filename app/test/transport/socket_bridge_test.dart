@@ -9,9 +9,7 @@ import 'package:herdr_anywhere/src/transport/transport.dart';
 void main() {
   group('Socket bridge command builder', () {
     test('passes user inputs strictly as single-quoted positional args', () {
-      final cmd = buildSocketBridgeCommand(
-        sessionName: 'work_1.dev',
-      );
+      final cmd = buildSocketBridgeCommand(sessionName: 'work_1.dev');
       expect(cmd, startsWith("sh -c '"));
       expect(cmd, endsWith("' _ 'session' 'work_1.dev'"));
 
@@ -33,36 +31,42 @@ void main() {
       );
     });
 
-    test('rejects invalid sessionName (. / ..) and invalid customSocketPath', () {
-      for (final badSession in ['.', '..', 'a/b', 'bad space', '...']) {
-        expect(
-          () => buildSocketBridgeCommand(sessionName: badSession),
-          throwsA(
-            isA<HerdrTransportError>().having(
-              (e) => e.kind,
-              'kind',
-              HerdrTransportErrorKind.invalidConfig,
+    test(
+      'rejects invalid sessionName (. / ..) and invalid customSocketPath',
+      () {
+        for (final badSession in ['.', '..', 'a/b', 'bad space', '...']) {
+          expect(
+            () => buildSocketBridgeCommand(sessionName: badSession),
+            throwsA(
+              isA<HerdrTransportError>().having(
+                (e) => e.kind,
+                'kind',
+                HerdrTransportErrorKind.invalidConfig,
+              ),
             ),
-          ),
-        );
-      }
-      for (final badPath in ['relative/sock', '/tmp/a\nb', '/tmp/a\x00b']) {
-        expect(
-          () => buildSocketBridgeCommand(customSocketPath: badPath),
-          throwsA(
-            isA<HerdrTransportError>().having(
-              (e) => e.kind,
-              'kind',
-              HerdrTransportErrorKind.invalidConfig,
+          );
+        }
+        for (final badPath in ['relative/sock', '/tmp/a\nb', '/tmp/a\x00b']) {
+          expect(
+            () => buildSocketBridgeCommand(customSocketPath: badPath),
+            throwsA(
+              isA<HerdrTransportError>().having(
+                (e) => e.kind,
+                'kind',
+                HerdrTransportErrorKind.invalidConfig,
+              ),
             ),
-          ),
-        );
-      }
-    });
+          );
+        }
+      },
+    );
 
     test('isSocatSafePath rejects [, : ! \\ " \']', () {
       expect(isSocatSafePath('/tmp/herdr.sock'), isTrue);
-      expect(isSocatSafePath('/Users/a/Library/Application Support/herdr.sock'), isTrue);
+      expect(
+        isSocatSafePath('/Users/a/Library/Application Support/herdr.sock'),
+        isTrue,
+      );
       for (final ch in [',', ':', '!', r'\', '"', "'"]) {
         expect(isSocatSafePath('/tmp/a${ch}b.sock'), isFalse);
       }
@@ -82,7 +86,11 @@ void main() {
           client.listen((chunk) {
             final text = utf8.decode(chunk);
             if (text.contains('"ping"')) {
-              client.add(utf8.encode('{"id":"req-1","result":{"type":"pong","version":"0.9.0","protocol":22}}\n'));
+              client.add(
+                utf8.encode(
+                  '{"id":"req-1","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+                ),
+              );
               unawaited(client.flush().then((_) => client.close()));
             }
           }, onDone: () => client.destroy());
@@ -95,26 +103,22 @@ void main() {
         proc.stderr
             .transform(utf8.decoder)
             .transform(const LineSplitter())
-            .listen(
-              stderrLines.add,
-              onDone: stderrDone.complete,
-            );
+            .listen(stderrLines.add, onDone: stderrDone.complete);
         final stdoutLines = <String>[];
         final stdoutDone = Completer<void>();
         proc.stdout
             .transform(utf8.decoder)
             .transform(const LineSplitter())
-            .listen(
-              (line) {
-                stdoutLines.add(line);
-                if (line.startsWith('{')) {
-                  // Close stdin after response arrives (§4).
-                  unawaited(proc.stdin.close());
-                }
-              },
-              onDone: stdoutDone.complete,
-            );
-        proc.stdin.add(utf8.encode('{"id":"req-1","method":"ping","params":{}}\n'));
+            .listen((line) {
+              stdoutLines.add(line);
+              if (line.startsWith('{')) {
+                // Close stdin after response arrives (§4).
+                unawaited(proc.stdin.close());
+              }
+            }, onDone: stdoutDone.complete);
+        proc.stdin.add(
+          utf8.encode('{"id":"req-1","method":"ping","params":{}}\n'),
+        );
         await stdoutDone.future;
         await stderrDone.future;
         final exitCode = await proc.exitCode;
@@ -127,7 +131,10 @@ void main() {
         expect(stdoutLines.length, 1);
         // Also verify peer half-close (SHUT_WR while still reading) does not drop pending stdin
         final halfServer = await ServerSocket.bind(
-          InternetAddress('${tempDir.path}/half.sock', type: InternetAddressType.unix),
+          InternetAddress(
+            '${tempDir.path}/half.sock',
+            type: InternetAddressType.unix,
+          ),
           0,
         );
         final halfReceived = Completer<String>();
@@ -138,9 +145,13 @@ void main() {
             if (!halfReceived.isCompleted) halfReceived.complete(body);
           });
         });
-        final halfCmd = buildSocketBridgeCommand(customSocketPath: '${tempDir.path}/half.sock');
+        final halfCmd = buildSocketBridgeCommand(
+          customSocketPath: '${tempDir.path}/half.sock',
+        );
         final halfProc = await Process.start('/bin/sh', ['-c', halfCmd]);
-        halfProc.stdin.add(utf8.encode('{"id":"req-half","method":"ping","params":{}}\n'));
+        halfProc.stdin.add(
+          utf8.encode('{"id":"req-half","method":"ping","params":{}}\n'),
+        );
         await halfProc.stdin.close();
         expect(await halfReceived.future, contains('"req-half"'));
         expect(await halfProc.exitCode, 0);
@@ -150,119 +161,136 @@ void main() {
       }
     });
 
-    test('resolves ~/ customSocketPath and XDG_CONFIG_HOME session socket', () async {
-      final tempDir = await Directory.systemTemp.createTemp('bridge_xdg_');
-      try {
-        final xdgDir = Directory('${tempDir.path}/xdg/herdr/sessions/my_sess')
-          ..createSync(recursive: true);
-        final sockPath = '${xdgDir.path}/herdr.sock';
-        final server = await ServerSocket.bind(
-          InternetAddress(sockPath, type: InternetAddressType.unix),
-          0,
-        );
-        server.listen((c) => c.close());
+    test(
+      'resolves ~/ customSocketPath and XDG_CONFIG_HOME session socket',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('bridge_xdg_');
+        try {
+          final xdgDir = Directory('${tempDir.path}/xdg/herdr/sessions/my_sess')
+            ..createSync(recursive: true);
+          final sockPath = '${xdgDir.path}/herdr.sock';
+          final server = await ServerSocket.bind(
+            InternetAddress(sockPath, type: InternetAddressType.unix),
+            0,
+          );
+          server.listen((c) => c.close());
 
-        final cmd = buildSocketBridgeCommand(sessionName: 'my_sess');
-        final res = await Process.run(
-          '/bin/sh',
-          ['-c', cmd],
-          environment: {'HOME': tempDir.path, 'XDG_CONFIG_HOME': '${tempDir.path}/xdg'},
-        );
-        expect(res.exitCode, 0, reason: 'stderr=${res.stderr} stdout=${res.stdout}');
-        expect(
-          parseBridgeOkLine((res.stderr as String).trim()),
-          BridgeHandshakeOk(tool: BridgeTool.python3, socketPath: sockPath),
-        );
+          final cmd = buildSocketBridgeCommand(sessionName: 'my_sess');
+          final res = await Process.run(
+            '/bin/sh',
+            ['-c', cmd],
+            environment: {
+              'HOME': tempDir.path,
+              'XDG_CONFIG_HOME': '${tempDir.path}/xdg',
+            },
+          );
+          expect(
+            res.exitCode,
+            0,
+            reason: 'stderr=${res.stderr} stdout=${res.stdout}',
+          );
+          expect(
+            parseBridgeOkLine((res.stderr as String).trim()),
+            BridgeHandshakeOk(tool: BridgeTool.python3, socketPath: sockPath),
+          );
 
-        // Also test ~/ resolution
-        final homeSockDir = Directory('${tempDir.path}/custom')..createSync();
-        final homeSock = '${homeSockDir.path}/h.sock';
-        final s2 = await ServerSocket.bind(
-          InternetAddress(homeSock, type: InternetAddressType.unix),
-          0,
-        );
-        s2.listen((c) => c.close());
-        final cmdHome = buildSocketBridgeCommand(customSocketPath: '~/custom/h.sock');
-        final resHome = await Process.run(
-          '/bin/sh',
-          ['-c', cmdHome],
-          environment: {'HOME': tempDir.path},
-        );
-        expect(resHome.exitCode, 0, reason: 'stderr=${resHome.stderr}');
-        expect(
-          parseBridgeOkLine((resHome.stderr as String).trim()),
-          BridgeHandshakeOk(tool: BridgeTool.python3, socketPath: homeSock),
-        );
+          // Also test ~/ resolution
+          final homeSockDir = Directory('${tempDir.path}/custom')..createSync();
+          final homeSock = '${homeSockDir.path}/h.sock';
+          final s2 = await ServerSocket.bind(
+            InternetAddress(homeSock, type: InternetAddressType.unix),
+            0,
+          );
+          s2.listen((c) => c.close());
+          final cmdHome = buildSocketBridgeCommand(
+            customSocketPath: '~/custom/h.sock',
+          );
+          final resHome = await Process.run(
+            '/bin/sh',
+            ['-c', cmdHome],
+            environment: {'HOME': tempDir.path},
+          );
+          expect(resHome.exitCode, 0, reason: 'stderr=${resHome.stderr}');
+          expect(
+            parseBridgeOkLine((resHome.stderr as String).trim()),
+            BridgeHandshakeOk(tool: BridgeTool.python3, socketPath: homeSock),
+          );
 
-        await server.close();
-        await s2.close();
-      } finally {
-        await tempDir.delete(recursive: true);
-      }
-    });
+          await server.close();
+          await s2.close();
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      },
+    );
 
-    test('python3 bridge continues forwarding stdin after peer write half-close', () async {
-      final tempDir = await Directory.systemTemp.createTemp('bridge_halfclose_');
-      try {
-        final sockPath = '${tempDir.path}/halfclose.sock';
-        final receivedFromBridge = Completer<String>();
-        final peerHalfClosed = Completer<void>();
-        final server = await RawServerSocket.bind(
-          InternetAddress(sockPath, type: InternetAddressType.unix),
-          0,
+    test(
+      'python3 bridge continues forwarding stdin after peer write half-close',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'bridge_halfclose_',
         );
-        server.listen((client) {
-          final incoming = <int>[];
-          client.listen((event) {
-            if (event == RawSocketEvent.write) {
-              if (!peerHalfClosed.isCompleted) {
-                client.write(utf8.encode('hello-from-server\n'));
-                client.shutdown(SocketDirection.send);
-                peerHalfClosed.complete();
+        try {
+          final sockPath = '${tempDir.path}/halfclose.sock';
+          final receivedFromBridge = Completer<String>();
+          final peerHalfClosed = Completer<void>();
+          final server = await RawServerSocket.bind(
+            InternetAddress(sockPath, type: InternetAddressType.unix),
+            0,
+          );
+          server.listen((client) {
+            final incoming = <int>[];
+            client.listen((event) {
+              if (event == RawSocketEvent.write) {
+                if (!peerHalfClosed.isCompleted) {
+                  client.write(utf8.encode('hello-from-server\n'));
+                  client.shutdown(SocketDirection.send);
+                  peerHalfClosed.complete();
+                }
+              } else if (event == RawSocketEvent.read) {
+                final chunk = client.read();
+                if (chunk != null) {
+                  incoming.addAll(chunk);
+                }
+              } else if (event == RawSocketEvent.readClosed ||
+                  event == RawSocketEvent.closed) {
+                if (!receivedFromBridge.isCompleted) {
+                  receivedFromBridge.complete(utf8.decode(incoming));
+                }
+                client.close();
               }
-            } else if (event == RawSocketEvent.read) {
-              final chunk = client.read();
-              if (chunk != null) {
-                incoming.addAll(chunk);
-              }
-            } else if (event == RawSocketEvent.readClosed ||
-                event == RawSocketEvent.closed) {
-              if (!receivedFromBridge.isCompleted) {
-                receivedFromBridge.complete(utf8.decode(incoming));
-              }
-              client.close();
-            }
+            });
           });
-        });
 
-        final cmd = buildSocketBridgeCommand(customSocketPath: sockPath);
-        final proc = await Process.start('/bin/sh', ['-c', cmd]);
-        final stdoutTextFuture = utf8.decodeStream(proc.stdout);
-        final stderrLines = proc.stderr
-            .transform(utf8.decoder)
-            .transform(const LineSplitter());
-        final okFuture = stderrLines.firstWhere(
-          (line) => line.startsWith('HERDR_BRIDGE_OK:'),
-        );
+          final cmd = buildSocketBridgeCommand(customSocketPath: sockPath);
+          final proc = await Process.start('/bin/sh', ['-c', cmd]);
+          final stdoutTextFuture = utf8.decodeStream(proc.stdout);
+          final stderrLines = proc.stderr
+              .transform(utf8.decoder)
+              .transform(const LineSplitter());
+          final okFuture = stderrLines.firstWhere(
+            (line) => line.startsWith('HERDR_BRIDGE_OK:'),
+          );
 
-        expect(parseBridgeOkLine(await okFuture), isNotNull);
-        await peerHalfClosed.future;
-        // Give bridge loop a tick to process peer EOF and drain out_buf (empty).
-        await Future<void>.delayed(const Duration(milliseconds: 25));
+          expect(parseBridgeOkLine(await okFuture), isNotNull);
+          await peerHalfClosed.future;
+          // Give bridge loop a tick to process peer EOF and drain out_buf (empty).
+          await Future<void>.delayed(const Duration(milliseconds: 25));
 
-        // Now write to stdin AFTER peer half-closed and close stdin.
-        proc.stdin.write('ping-after-halfclose\n');
-        await proc.stdin.flush();
-        await proc.stdin.close();
+          // Now write to stdin AFTER peer half-closed and close stdin.
+          proc.stdin.write('ping-after-halfclose\n');
+          await proc.stdin.flush();
+          await proc.stdin.close();
 
-        expect(await receivedFromBridge.future, 'ping-after-halfclose\n');
-        expect(await stdoutTextFuture, 'hello-from-server\n');
-        expect(await proc.exitCode, 0);
-        await server.close();
-      } finally {
-        await tempDir.delete(recursive: true);
-      }
-    });
+          expect(await receivedFromBridge.future, 'ping-after-halfclose\n');
+          expect(await stdoutTextFuture, 'hello-from-server\n');
+          expect(await proc.exitCode, 0);
+          await server.close();
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      },
+    );
 
     test('python3 bridge propagates peer EOF on subscription and RPC even while stdin stays open', () async {
       final tempDir = await Directory.systemTemp.createTemp('bridge_peer_eof_');
@@ -280,16 +308,19 @@ void main() {
               .first;
           final req = jsonDecode(firstLine) as Map<String, dynamic>;
           client.write(
-            '${jsonEncode({'id': req['id'], 'result': {'type': 'subscription_started'}})}\n',
+            '${jsonEncode({
+              'id': req['id'],
+              'result': {'type': 'subscription_started'},
+            })}\n',
           );
           await client.flush();
           await client.close();
         });
 
-        final subProc = await Process.start(
-          '/bin/sh',
-          ['-c', buildSocketBridgeCommand(customSocketPath: subSock)],
-        );
+        final subProc = await Process.start('/bin/sh', [
+          '-c',
+          buildSocketBridgeCommand(customSocketPath: subSock),
+        ]);
         final subOk = subProc.stderr
             .transform(utf8.decoder)
             .transform(const LineSplitter())
@@ -300,10 +331,7 @@ void main() {
         // Deliberately leave subProc.stdin open (Channel 2 contract).
         final subStdout = await utf8.decodeStream(subProc.stdout);
         expect(subStdout, contains('subscription_started'));
-        expect(
-          await subProc.exitCode.timeout(const Duration(seconds: 2)),
-          0,
-        );
+        expect(await subProc.exitCode.timeout(const Duration(seconds: 2)), 0);
         await subProc.stdin.close();
         await subServer.close();
 
@@ -314,17 +342,14 @@ void main() {
           0,
         );
         rpcServer.listen((client) async {
-          await utf8.decoder
-              .bind(client)
-              .transform(const LineSplitter())
-              .first;
+          await utf8.decoder.bind(client).transform(const LineSplitter()).first;
           await client.close();
         });
 
-        final rpcProc = await Process.start(
-          '/bin/sh',
-          ['-c', buildSocketBridgeCommand(customSocketPath: rpcSock)],
-        );
+        final rpcProc = await Process.start('/bin/sh', [
+          '-c',
+          buildSocketBridgeCommand(customSocketPath: rpcSock),
+        ]);
         final rpcOk = rpcProc.stderr
             .transform(utf8.decoder)
             .transform(const LineSplitter())
@@ -335,10 +360,7 @@ void main() {
         // Deliberately leave rpcProc.stdin open until response is read.
         final rpcStdout = await utf8.decodeStream(rpcProc.stdout);
         expect(rpcStdout, isEmpty);
-        expect(
-          await rpcProc.exitCode.timeout(const Duration(seconds: 2)),
-          0,
-        );
+        expect(await rpcProc.exitCode.timeout(const Duration(seconds: 2)), 0);
         await rpcProc.stdin.close();
         await rpcServer.close();
 
@@ -373,7 +395,9 @@ void main() {
               }
             });
           });
-          final bridgeCmd = buildSocketBridgeCommand(customSocketPath: floodSock);
+          final bridgeCmd = buildSocketBridgeCommand(
+            customSocketPath: floodSock,
+          );
           const startMarker = "exec python3 -u -c '\\''\n";
           const endMarker = "\n'\\'' \"\$SOCK\"";
           final startIdx = bridgeCmd.indexOf(startMarker);
@@ -440,9 +464,9 @@ finally:
               .transform(utf8.decoder)
               .transform(const LineSplitter())
               .asBroadcastStream();
-          final stdoutDone = floodProc.stdout
-              .drain<void>()
-              .timeout(const Duration(seconds: 2));
+          final stdoutDone = floodProc.stdout.drain<void>().timeout(
+            const Duration(seconds: 2),
+          );
           final floodOk = stderrLines
               .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'))
               .timeout(const Duration(seconds: 2));
@@ -460,9 +484,7 @@ finally:
             await floodProc.exitCode.timeout(const Duration(seconds: 2)),
             0,
           );
-          final elapsedMs = int.parse(
-            (await halfCloseMsLine).split(':').last,
-          );
+          final elapsedMs = int.parse((await halfCloseMsLine).split(':').last);
           expect(elapsedMs, greaterThanOrEqualTo(220));
           expect(elapsedMs, lessThanOrEqualTo(400));
           expect(utf8.decode(receivedAfterHalfClose), contains('x'));
@@ -490,81 +512,101 @@ finally:
       }
     });
 
-    test('reports SOCKET_NOT_FOUND with exit 2 and NO_BRIDGE_TOOL with exit 3', () async {
-      final tempDir = await Directory.systemTemp.createTemp('bridge_err_');
-      try {
-        final cmdMissing = buildSocketBridgeCommand(
-          customSocketPath: '${tempDir.path}/missing.sock',
-        );
-        final resMissing = await Process.run('sh', ['-c', cmdMissing]);
-        expect(resMissing.exitCode, 2);
-        final errMissing = parseBridgeFailure(
-          stderrText: resMissing.stderr as String,
-          exitCode: resMissing.exitCode,
-        );
-        expect(errMissing?.kind, HerdrTransportErrorKind.socketNotFound);
-        expect(errMissing?.isRetryable, isFalse);
+    test(
+      'reports SOCKET_NOT_FOUND with exit 2 and NO_BRIDGE_TOOL with exit 3',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('bridge_err_');
+        try {
+          final cmdMissing = buildSocketBridgeCommand(
+            customSocketPath: '${tempDir.path}/missing.sock',
+          );
+          final resMissing = await Process.run('sh', ['-c', cmdMissing]);
+          expect(resMissing.exitCode, 2);
+          final errMissing = parseBridgeFailure(
+            stderrText: resMissing.stderr as String,
+            exitCode: resMissing.exitCode,
+          );
+          expect(errMissing?.kind, HerdrTransportErrorKind.socketNotFound);
+          expect(errMissing?.isRetryable, isFalse);
 
-        // Socket exists, but PATH has only sh (no python3/socat/nc)
-        final binDir = Directory('${tempDir.path}/empty_bin')..createSync();
-        Link('${binDir.path}/sh').createSync('/bin/sh');
-        final sockPath = '${tempDir.path}/present.sock';
-        final server = await ServerSocket.bind(
-          InternetAddress(sockPath, type: InternetAddressType.unix),
-          0,
-        );
-        final cmdNoTool = buildSocketBridgeCommand(customSocketPath: sockPath);
-        final resNoTool = await Process.run(
-          '/bin/sh',
-          ['-c', cmdNoTool],
-          environment: {'PATH': binDir.path},
-        );
-        expect(resNoTool.exitCode, 3);
-        final errNoTool = parseBridgeFailure(
-          stderrText: resNoTool.stderr as String,
-          exitCode: resNoTool.exitCode,
-        );
-        expect(errNoTool?.kind, HerdrTransportErrorKind.noBridgeTool);
-        expect(errNoTool?.isRetryable, isFalse);
-        await server.close();
-      } finally {
-        await tempDir.delete(recursive: true);
-      }
-    });
+          // Socket exists, but PATH has only sh (no python3/socat/nc)
+          final binDir = Directory('${tempDir.path}/empty_bin')..createSync();
+          Link('${binDir.path}/sh').createSync('/bin/sh');
+          final sockPath = '${tempDir.path}/present.sock';
+          final server = await ServerSocket.bind(
+            InternetAddress(sockPath, type: InternetAddressType.unix),
+            0,
+          );
+          final cmdNoTool = buildSocketBridgeCommand(
+            customSocketPath: sockPath,
+          );
+          final resNoTool = await Process.run(
+            '/bin/sh',
+            ['-c', cmdNoTool],
+            environment: {'PATH': binDir.path},
+          );
+          expect(resNoTool.exitCode, 3);
+          final errNoTool = parseBridgeFailure(
+            stderrText: resNoTool.stderr as String,
+            exitCode: resNoTool.exitCode,
+          );
+          expect(errNoTool?.kind, HerdrTransportErrorKind.noBridgeTool);
+          expect(errNoTool?.isRetryable, isFalse);
+          await server.close();
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      },
+    );
   });
 
   group('Bridge error parsing', () {
-    test('classifies structured markers and socat/nc stderr errors accurately', () {
-      expect(
-        parseBridgeFailure(stderrText: 'HERDR_BRIDGE_ERROR:CONNECT_FAILED:/tmp/s:refused', exitCode: 5)
-            ?.kind,
-        HerdrTransportErrorKind.connectFailed,
-      );
-      expect(
-        parseBridgeFailure(stderrText: 'HERDR_BRIDGE_ERROR:CONNECT_FAILED:/tmp/s', exitCode: 5)
-            ?.isRetryable,
-        isTrue,
-      );
-      expect(
-        parseBridgeFailure(stderrText: 'HERDR_BRIDGE_ERROR:PERMISSION_DENIED:/tmp/s', exitCode: 4)
-            ?.kind,
-        HerdrTransportErrorKind.permissionDenied,
-      );
-      expect(
-        parseBridgeFailure(stderrText: 'socat[123] E connect(): Permission denied', exitCode: 1)
-            ?.kind,
-        HerdrTransportErrorKind.permissionDenied,
-      );
-      expect(
-        parseBridgeFailure(stderrText: 'nc: unix connect failed: Connection refused', exitCode: 1)
-            ?.kind,
-        HerdrTransportErrorKind.connectFailed,
-      );
-      expect(
-        parseBridgeFailure(stderrText: 'nc: unix connect failed: Connection refused', exitCode: 1)
-            ?.isRetryable,
-        isTrue,
-      );
-    });
+    test(
+      'classifies structured markers and socat/nc stderr errors accurately',
+      () {
+        expect(
+          parseBridgeFailure(
+            stderrText: 'HERDR_BRIDGE_ERROR:CONNECT_FAILED:/tmp/s:refused',
+            exitCode: 5,
+          )?.kind,
+          HerdrTransportErrorKind.connectFailed,
+        );
+        expect(
+          parseBridgeFailure(
+            stderrText: 'HERDR_BRIDGE_ERROR:CONNECT_FAILED:/tmp/s',
+            exitCode: 5,
+          )?.isRetryable,
+          isTrue,
+        );
+        expect(
+          parseBridgeFailure(
+            stderrText: 'HERDR_BRIDGE_ERROR:PERMISSION_DENIED:/tmp/s',
+            exitCode: 4,
+          )?.kind,
+          HerdrTransportErrorKind.permissionDenied,
+        );
+        expect(
+          parseBridgeFailure(
+            stderrText: 'socat[123] E connect(): Permission denied',
+            exitCode: 1,
+          )?.kind,
+          HerdrTransportErrorKind.permissionDenied,
+        );
+        expect(
+          parseBridgeFailure(
+            stderrText: 'nc: unix connect failed: Connection refused',
+            exitCode: 1,
+          )?.kind,
+          HerdrTransportErrorKind.connectFailed,
+        );
+        expect(
+          parseBridgeFailure(
+            stderrText: 'nc: unix connect failed: Connection refused',
+            exitCode: 1,
+          )?.isRetryable,
+          isTrue,
+        );
+      },
+    );
   });
 }

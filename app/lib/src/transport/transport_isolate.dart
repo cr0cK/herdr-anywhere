@@ -48,24 +48,21 @@ final class TransportEngine {
     if (_disposed) return;
     switch (command) {
       case ConnectMachine():
-        final actor = _machines.putIfAbsent(
-          command.profile.id,
-          () {
-            final created = MachineTransportActor(
-              profile: command.profile,
-              clientFactory: clientFactory,
-              emit: emit,
-              config: config,
-              now: _now,
-              jitterRandom: _jitterRandom,
-              onUnknownEvent: _onUnknownEvent,
-            );
-            if (_latestLifecycle != TransportAppLifecycle.resumed) {
-              created.handleAppLifecycle(_latestLifecycle);
-            }
-            return created;
-          },
-        );
+        final actor = _machines.putIfAbsent(command.profile.id, () {
+          final created = MachineTransportActor(
+            profile: command.profile,
+            clientFactory: clientFactory,
+            emit: emit,
+            config: config,
+            now: _now,
+            jitterRandom: _jitterRandom,
+            onUnknownEvent: _onUnknownEvent,
+          );
+          if (_latestLifecycle != TransportAppLifecycle.resumed) {
+            created.handleAppLifecycle(_latestLifecycle);
+          }
+          return created;
+        });
         actor.connect(
           profile: command.profile,
           bufferUntilSyncComplete: command.bufferUntilSyncComplete,

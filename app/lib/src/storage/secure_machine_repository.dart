@@ -16,10 +16,8 @@ const int machinesEnvelopeSchemaVersion = 1;
 
 /// Mutex-serialized machine profile repository backed by [SecureKeyValueStore].
 final class SecureMachineRepository implements MachineRepository {
-  SecureMachineRepository({
-    required this.store,
-    AsyncStoreMutex? mutex,
-  }) : _mutex = mutex ?? AsyncStoreMutex();
+  SecureMachineRepository({required this.store, AsyncStoreMutex? mutex})
+    : _mutex = mutex ?? AsyncStoreMutex();
 
   final SecureKeyValueStore store;
   final AsyncStoreMutex _mutex;
@@ -273,10 +271,7 @@ final class SecureMachineRepository implements MachineRepository {
       }
     }
 
-    return _MachinesReady(
-      machines: validMachines,
-      quarantined: quarantined,
-    );
+    return _MachinesReady(machines: validMachines, quarantined: quarantined);
   }
 
   Future<void> _writeEnvelope(
@@ -316,10 +311,7 @@ sealed class _ParsedMachinesEnvelope {
 }
 
 final class _MachinesReady extends _ParsedMachinesEnvelope {
-  const _MachinesReady({
-    required this.machines,
-    required this.quarantined,
-  });
+  const _MachinesReady({required this.machines, required this.quarantined});
 
   final List<MachineProfile> machines;
   final List<Object?> quarantined;

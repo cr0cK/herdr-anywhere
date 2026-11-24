@@ -661,7 +661,9 @@ final class InstalledPluginInfo {
        actions = List<PluginManifestAction>.unmodifiable(actions),
        build = List<PluginManifestBuild>.unmodifiable(build),
        events = List<PluginManifestEventHook>.unmodifiable(events),
-       linkHandlers = List<PluginManifestLinkHandler>.unmodifiable(linkHandlers),
+       linkHandlers = List<PluginManifestLinkHandler>.unmodifiable(
+         linkHandlers,
+       ),
        panes = List<PluginManifestPane>.unmodifiable(panes),
        startup = List<PluginManifestStartup>.unmodifiable(startup),
        warnings = List<String>.unmodifiable(warnings);

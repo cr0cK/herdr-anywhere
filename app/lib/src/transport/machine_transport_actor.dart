@@ -216,10 +216,7 @@ final class MachineTransportActor {
   }
 
   /// Retries immediately, resetting `attempt = 0`.
-  void retry({
-    MachineProfile? profile,
-    bool? bufferUntilSyncComplete,
-  }) {
+  void retry({MachineProfile? profile, bool? bufferUntilSyncComplete}) {
     if (_disposed) return;
     if (profile != null) {
       _profile = profile;
@@ -672,10 +669,7 @@ final class MachineTransportActor {
                 _state.phase == ConnectionPhase.reconnecting)) {
           _backoffTimer?.cancel();
           _backoffTimer = null;
-          _state = _state.copyWith(
-            attempt: 0,
-            nextRetryAt: () => null,
-          );
+          _state = _state.copyWith(attempt: 0, nextRetryAt: () => null);
           _startConnectionAttempt();
         }
     }
@@ -693,7 +687,8 @@ final class MachineTransportActor {
           machineId: _profile.id,
           transportError: const HerdrTransportError(
             kind: HerdrTransportErrorKind.notConnected,
-            message: 'Cannot send RPC while machine transport is not connected.',
+            message:
+                'Cannot send RPC while machine transport is not connected.',
             isRetryable: false,
             isOutcomeUnknown: false,
           ),
@@ -833,8 +828,7 @@ final class MachineTransportActor {
           streamGeneration: command.streamGeneration,
           error: const HerdrTransportError(
             kind: HerdrTransportErrorKind.notConnected,
-            message:
-                'Cannot open pane subscription while transport is not connected.',
+            message: 'Cannot open pane subscription while transport is not connected.',
             isRetryable: false,
           ),
         ),
@@ -1248,7 +1242,8 @@ final class MachineTransportActor {
               gen,
               const HerdrTransportError(
                 kind: HerdrTransportErrorKind.sshError,
-                message: 'Tailscale SSH check handshake closed before completion.',
+                message:
+                    'Tailscale SSH check handshake closed before completion.',
                 isRetryable: true,
               ),
             );
@@ -1306,7 +1301,8 @@ final class MachineTransportActor {
         _OneShotRpcOk(:final response) => response,
         _OneShotRpcError(:final error) => throw HerdrTransportError(
           kind: HerdrTransportErrorKind.invalidFrame,
-          message: 'Server rejected ping handshake: ${error.code}: ${error.message}',
+          message:
+              'Server rejected ping handshake: ${error.code}: ${error.message}',
           isRetryable: false,
         ),
         _OneShotTransportFailure(:final error) => throw error,
@@ -1347,7 +1343,8 @@ final class MachineTransportActor {
           gen,
           HerdrTransportError(
             kind: HerdrTransportErrorKind.sshError,
-            message: 'Connection failed during handshake: ${redactAuthCheckUrls('$e')}',
+            message:
+                'Connection failed during handshake: ${redactAuthCheckUrls('$e')}',
             isRetryable: true,
           ),
         );
@@ -1379,8 +1376,7 @@ final class MachineTransportActor {
         ackCompleter.completeError(
           const HerdrTransportError(
             kind: HerdrTransportErrorKind.timeout,
-            message:
-                'Timed out waiting for Channel 2 subscription_started acknowledgement.',
+            message: 'Timed out waiting for Channel 2 subscription_started acknowledgement.',
             isRetryable: true,
           ),
         );
@@ -1523,8 +1519,7 @@ final class MachineTransportActor {
               bridgeErr ??
                   const HerdrTransportError(
                     kind: HerdrTransportErrorKind.unexpectedEof,
-                    message:
-                        'Channel 2 closed before subscription_started acknowledgement.',
+                    message: 'Channel 2 closed before subscription_started acknowledgement.',
                     isRetryable: true,
                   ),
             );
@@ -1601,7 +1596,8 @@ final class MachineTransportActor {
     if (error is HerdrRpcError) {
       return HerdrTransportError(
         kind: HerdrTransportErrorKind.subscriptionRejected,
-        message: 'Server rejected global events.subscribe: ${error.code}: ${error.message}',
+        message:
+            'Server rejected global events.subscribe: ${error.code}: ${error.message}',
         isRetryable: false,
       );
     }
@@ -1714,8 +1710,7 @@ final class MachineTransportActor {
                   gen,
                   const HerdrTransportError(
                     kind: HerdrTransportErrorKind.sshError,
-                    message:
-                        'SSH keepalive failed after 3 consecutive missed probes.',
+                    message: 'SSH keepalive failed after 3 consecutive missed probes.',
                     isRetryable: true,
                   ),
                 );
@@ -2012,11 +2007,7 @@ final class MachineTransportActor {
     _inFlightRpcs.remove(call);
     _publishRpcCounts();
     emit(
-      RpcResponse(
-        callId: call.callId,
-        machineId: _profile.id,
-        rpcError: error,
-      ),
+      RpcResponse(callId: call.callId, machineId: _profile.id, rpcError: error),
     );
   }
 
@@ -2101,8 +2092,7 @@ final class MachineTransportActor {
           entry,
           const HerdrTransportError(
             kind: HerdrTransportErrorKind.timeout,
-            message:
-                'Timed out waiting for pane subscription_started acknowledgement.',
+            message: 'Timed out waiting for pane subscription_started acknowledgement.',
             isRetryable: true,
           ),
         );
@@ -2140,88 +2130,90 @@ final class MachineTransportActor {
 
       var sawJsonOrStarted = false;
       var settledTerminal = false;
-      entry.frameSub = decoder.bindByteStream(channel.stdout).listen(
-        (frame) {
-          if (isClosedOrStale()) return;
-          switch (frame) {
-            case EventStreamStartedFrame():
-              sawJsonOrStarted = true;
-              entry.acknowledged = true;
+      entry.frameSub = decoder
+          .bindByteStream(channel.stdout)
+          .listen(
+            (frame) {
+              if (isClosedOrStale()) return;
+              switch (frame) {
+                case EventStreamStartedFrame():
+                  sawJsonOrStarted = true;
+                  entry.acknowledged = true;
+                  entry.preAckTimer?.cancel();
+                  entry.preAckTimer = null;
+                  emit(
+                    PaneSubscriptionEventNotification(
+                      PaneSubscriptionStarted(
+                        machineId: _profile.id,
+                        streamGeneration: entry.streamGeneration,
+                      ),
+                    ),
+                  );
+                case EventStreamPaneFrame(:final envelope):
+                  emit(
+                    PaneSubscriptionEventNotification(
+                      PaneSubscriptionData(
+                        machineId: _profile.id,
+                        streamGeneration: entry.streamGeneration,
+                        envelope: envelope,
+                      ),
+                    ),
+                  );
+                case EventStreamGlobalFrame():
+                  break;
+              }
+            },
+            onError: (Object error) async {
+              if (settledTerminal) return;
+              settledTerminal = true;
               entry.preAckTimer?.cancel();
               entry.preAckTimer = null;
-              emit(
-                PaneSubscriptionEventNotification(
-                  PaneSubscriptionStarted(
-                    machineId: _profile.id,
-                    streamGeneration: entry.streamGeneration,
-                  ),
-                ),
-              );
-            case EventStreamPaneFrame(:final envelope):
-              emit(
-                PaneSubscriptionEventNotification(
-                  PaneSubscriptionData(
-                    machineId: _profile.id,
-                    streamGeneration: entry.streamGeneration,
-                    envelope: envelope,
-                  ),
-                ),
-              );
-            case EventStreamGlobalFrame():
-              break;
-          }
-        },
-        onError: (Object error) async {
-          if (settledTerminal) return;
-          settledTerminal = true;
-          entry.preAckTimer?.cancel();
-          entry.preAckTimer = null;
-          if (isClosedOrStale()) return;
-          Object mapped = error;
-          final isDecoderProtocolFailure = error is HerdrTransportError &&
-              (error.kind == HerdrTransportErrorKind.frameTooLarge ||
-                  error.kind == HerdrTransportErrorKind.invalidFrame);
-          if (!sawJsonOrStarted &&
-              error is! HerdrRpcError &&
-              !isDecoderProtocolFailure) {
-            final bridgeErr = await _awaitBridgeFailure(
-              channel: channel,
-              stderrDone: stderrDone.future,
-              stderrBuf: stderrBuf,
-            );
-            if (bridgeErr != null) mapped = bridgeErr;
-          }
-          if (!isClosedOrStale()) {
-            _emitPaneErrorAndClose(entry, mapped);
-          }
-        },
-        onDone: () async {
-          if (settledTerminal) return;
-          settledTerminal = true;
-          entry.preAckTimer?.cancel();
-          entry.preAckTimer = null;
-          if (isClosedOrStale()) return;
-          if (!entry.acknowledged) {
-            final bridgeErr = await _awaitBridgeFailure(
-              channel: channel,
-              stderrDone: stderrDone.future,
-              stderrBuf: stderrBuf,
-            );
-            _emitPaneErrorAndClose(
-              entry,
-              bridgeErr ??
-                  const HerdrTransportError(
-                    kind: HerdrTransportErrorKind.unexpectedEof,
-                    message:
-                        'Pane subscription stream closed before subscription_started.',
-                    isRetryable: false,
-                  ),
-            );
-            return;
-          }
-          _closePaneStream(entry.streamGeneration);
-        },
-      );
+              if (isClosedOrStale()) return;
+              Object mapped = error;
+              final isDecoderProtocolFailure =
+                  error is HerdrTransportError &&
+                  (error.kind == HerdrTransportErrorKind.frameTooLarge ||
+                      error.kind == HerdrTransportErrorKind.invalidFrame);
+              if (!sawJsonOrStarted &&
+                  error is! HerdrRpcError &&
+                  !isDecoderProtocolFailure) {
+                final bridgeErr = await _awaitBridgeFailure(
+                  channel: channel,
+                  stderrDone: stderrDone.future,
+                  stderrBuf: stderrBuf,
+                );
+                if (bridgeErr != null) mapped = bridgeErr;
+              }
+              if (!isClosedOrStale()) {
+                _emitPaneErrorAndClose(entry, mapped);
+              }
+            },
+            onDone: () async {
+              if (settledTerminal) return;
+              settledTerminal = true;
+              entry.preAckTimer?.cancel();
+              entry.preAckTimer = null;
+              if (isClosedOrStale()) return;
+              if (!entry.acknowledged) {
+                final bridgeErr = await _awaitBridgeFailure(
+                  channel: channel,
+                  stderrDone: stderrDone.future,
+                  stderrBuf: stderrBuf,
+                );
+                _emitPaneErrorAndClose(
+                  entry,
+                  bridgeErr ??
+                      const HerdrTransportError(
+                        kind: HerdrTransportErrorKind.unexpectedEof,
+                        message: 'Pane subscription stream closed before subscription_started.',
+                        isRetryable: false,
+                      ),
+                );
+                return;
+              }
+              _closePaneStream(entry.streamGeneration);
+            },
+          );
     } catch (e) {
       if (!isClosedOrStale()) {
         _emitPaneErrorAndClose(
@@ -2256,10 +2248,7 @@ final class MachineTransportActor {
     final entry = _paneStreams.remove(streamGeneration);
     if (entry == null || entry.closed) return;
     entry.closed = true;
-    entry.preAckTimer?.cancel();
-    entry.preAckTimer = null;
-    unawaited(entry.frameSub?.cancel());
-    entry.channel?.close();
+    entry.dispose();
     emit(
       PaneSubscriptionEventNotification(
         PaneSubscriptionClosed(
@@ -2279,8 +2268,7 @@ final class MachineTransportActor {
       gen,
       const HerdrTransportError(
         kind: HerdrTransportErrorKind.authCheckExpired,
-        message:
-            'Tailscale SSH browser check expired after 5 minutes. Tap Retry to start a new check.',
+        message: 'Tailscale SSH browser check expired after 5 minutes. Tap Retry to start a new check.',
         isRetryable: false,
       ),
     );
@@ -2289,7 +2277,8 @@ final class MachineTransportActor {
   void _failConnection(int gen, HerdrTransportError error) {
     if (_disposed || gen != _connectionGeneration) return;
 
-    if (error.isRetryable && _state.intent != ConnectionIntent.userDisconnected) {
+    if (error.isRetryable &&
+        _state.intent != ConnectionIntent.userDisconnected) {
       final attempt = _state.attempt;
       final delay = computeBoundedBackoffDelay(
         attempt: attempt,
@@ -2374,11 +2363,7 @@ final class MachineTransportActor {
     _pendingHostKeyDecision = null;
     if (hostKeyCompleter != null && !hostKeyCompleter.isCompleted) {
       hostKeyCompleter.complete(
-        const RespondHostKey(
-          correlationId: '',
-          handshakeId: -1,
-          trust: false,
-        ),
+        const RespondHostKey(correlationId: '', handshakeId: -1, trust: false),
       );
     }
 
@@ -2481,8 +2466,7 @@ final class MachineTransportActor {
     if (isDartssh2AuthFailError(error)) {
       return const HerdrTransportError(
         kind: HerdrTransportErrorKind.authDenied,
-        message:
-            'Tailscale SSH authentication failed. Ensure `tailscale up --ssh` is enabled on the host and your tailnet ACL permits access.',
+        message: 'Tailscale SSH authentication failed. Ensure `tailscale up --ssh` is enabled on the host and your tailnet ACL permits access.',
         isRetryable: false,
       );
     }
@@ -2490,8 +2474,7 @@ final class MachineTransportActor {
       if (hostKeyVerifyDone) {
         return const HerdrTransportError(
           kind: HerdrTransportErrorKind.authDenied,
-          message:
-              'Remote closed SSH connection before authentication completed. Verify `tailscale up --ssh` and tailnet ACL permissions.',
+          message: 'Remote closed SSH connection before authentication completed. Verify `tailscale up --ssh` and tailnet ACL permissions.',
           isRetryable: false,
         );
       }
@@ -2836,6 +2819,14 @@ final class _PaneStreamEntry {
   Timer? preAckTimer;
   HerdrSshExecChannel? channel;
   StreamSubscription<EventStreamFrame>? frameSub;
+
+  void dispose() {
+    preAckTimer?.cancel();
+    preAckTimer = null;
+    unawaited(frameSub?.cancel());
+    frameSub = null;
+    channel?.close();
+  }
 }
 
 /// Isolated `TestConnection` probe actor verifying SSH + TOFU + AUTH-CHECK +
@@ -3113,7 +3104,8 @@ final class TestConnectionActor {
                   _explicitTofuAction == reply.action &&
                   _explicitTofuKeyType == keyType &&
                   _explicitTofuFingerprint == fp &&
-                  _explicitTofuExpectedPinVersion == reply.existingPin?.version &&
+                  _explicitTofuExpectedPinVersion ==
+                      reply.existingPin?.version &&
                   _explicitTofuExpectedPinFingerprint ==
                       reply.existingPin?.fingerprintSha256;
               if (matchesExplicitApproval) {
@@ -3295,8 +3287,7 @@ final class TestConnectionActor {
                   (isDartssh2AuthAbortError(e) && hostKeyVerifyDone)
             ? const HerdrTransportError(
                 kind: HerdrTransportErrorKind.authDenied,
-                message:
-                    'Tailscale SSH authentication failed. Run `tailscale up --ssh` on host and verify tailnet ACLs.',
+                message: 'Tailscale SSH authentication failed. Run `tailscale up --ssh` on host and verify tailnet ACLs.',
                 isRetryable: false,
               )
             : HerdrTransportError(
@@ -3429,62 +3420,63 @@ final class TestConnectionActor {
       );
 
       final decoder = EventStreamDecoder(expectedRequestId: subId);
-      final subStdout = const NdjsonLineSplitter().bind(subChannel.stdout).listen(
-        (line) {
-          if (subCompleter.isCompleted || _cancelled || _finished) return;
-          try {
-            final frame = decoder.decodeLine(line);
-            if (frame is EventStreamStartedFrame) {
-              preAckTimer.cancel();
-              subCompleter.complete(subBridgeOk);
-            }
-          } on HerdrRpcError catch (e) {
-            preAckTimer.cancel();
-            subCompleter.completeError(
-              HerdrTransportError(
-                kind: HerdrTransportErrorKind.subscriptionRejected,
-                message:
-                    'Server rejected events.subscribe: ${e.code}: ${e.message}',
-                isRetryable: false,
-              ),
-            );
-          } on HerdrTransportError catch (e) {
-            preAckTimer.cancel();
-            subCompleter.completeError(e);
-          }
-        },
-        onError: (Object e) {
-          if (!subCompleter.isCompleted) {
-            preAckTimer.cancel();
-            subCompleter.completeError(e);
-          }
-        },
-        onDone: () async {
-          if (subCompleter.isCompleted) return;
-          preAckTimer.cancel();
-          try {
-            await Future.wait([
-              subChannel.done.timeout(const Duration(milliseconds: 250)),
-              stderrDone.future.timeout(const Duration(milliseconds: 250)),
-            ]);
-          } catch (_) {}
-          if (!subCompleter.isCompleted) {
-            final bridgeErr = parseBridgeFailure(
-              stderrText: stderrBuf.toString(),
-              exitCode: subChannel.exitCode,
-            );
-            subCompleter.completeError(
-              bridgeErr ??
-                  const HerdrTransportError(
-                    kind: HerdrTransportErrorKind.unexpectedEof,
+      final subStdout = const NdjsonLineSplitter()
+          .bind(subChannel.stdout)
+          .listen(
+            (line) {
+              if (subCompleter.isCompleted || _cancelled || _finished) return;
+              try {
+                final frame = decoder.decodeLine(line);
+                if (frame is EventStreamStartedFrame) {
+                  preAckTimer.cancel();
+                  subCompleter.complete(subBridgeOk);
+                }
+              } on HerdrRpcError catch (e) {
+                preAckTimer.cancel();
+                subCompleter.completeError(
+                  HerdrTransportError(
+                    kind: HerdrTransportErrorKind.subscriptionRejected,
                     message:
-                        'Channel 2 closed before subscription_started acknowledgement.',
-                    isRetryable: true,
+                        'Server rejected events.subscribe: ${e.code}: ${e.message}',
+                    isRetryable: false,
                   ),
-            );
-          }
-        },
-      );
+                );
+              } on HerdrTransportError catch (e) {
+                preAckTimer.cancel();
+                subCompleter.completeError(e);
+              }
+            },
+            onError: (Object e) {
+              if (!subCompleter.isCompleted) {
+                preAckTimer.cancel();
+                subCompleter.completeError(e);
+              }
+            },
+            onDone: () async {
+              if (subCompleter.isCompleted) return;
+              preAckTimer.cancel();
+              try {
+                await Future.wait([
+                  subChannel.done.timeout(const Duration(milliseconds: 250)),
+                  stderrDone.future.timeout(const Duration(milliseconds: 250)),
+                ]);
+              } catch (_) {}
+              if (!subCompleter.isCompleted) {
+                final bridgeErr = parseBridgeFailure(
+                  stderrText: stderrBuf.toString(),
+                  exitCode: subChannel.exitCode,
+                );
+                subCompleter.completeError(
+                  bridgeErr ??
+                      const HerdrTransportError(
+                        kind: HerdrTransportErrorKind.unexpectedEof,
+                        message: 'Channel 2 closed before subscription_started acknowledgement.',
+                        isRetryable: true,
+                      ),
+                );
+              }
+            },
+          );
 
       subChannel.stdin.add(subBytes);
       final verifiedSubBridge = await subCompleter.future;
@@ -3528,7 +3520,8 @@ final class TestConnectionActor {
         _finishError(
           HerdrTransportError(
             kind: HerdrTransportErrorKind.sshError,
-            message: 'Connection test verification failed: ${redactAuthCheckUrls('$e')}',
+            message:
+                'Connection test verification failed: ${redactAuthCheckUrls('$e')}',
             isRetryable: true,
           ),
         );
@@ -3634,11 +3627,7 @@ final class TestConnectionActor {
     if (_pendingHostKeyDecision != null &&
         !_pendingHostKeyDecision!.isCompleted) {
       _pendingHostKeyDecision!.complete(
-        const RespondHostKey(
-          correlationId: '',
-          handshakeId: -1,
-          trust: false,
-        ),
+        const RespondHostKey(correlationId: '', handshakeId: -1, trust: false),
       );
     }
     final client = _client;

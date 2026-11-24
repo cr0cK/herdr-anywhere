@@ -60,7 +60,10 @@ class HerdrModalDialog extends StatelessWidget {
                 if (badgeTone != null && badgeLabel != null) ...[
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: HerdrStatusPill(tone: badgeTone!, label: badgeLabel!),
+                    child: HerdrStatusPill(
+                      tone: badgeTone!,
+                      label: badgeLabel!,
+                    ),
                   ),
                   const SizedBox(height: HerdrSpacing.space10),
                 ],

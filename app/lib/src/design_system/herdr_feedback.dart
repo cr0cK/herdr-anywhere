@@ -109,11 +109,7 @@ class HerdrBanner extends StatelessWidget {
             const SizedBox(height: HerdrSpacing.space6),
             Text(
               message!,
-              style: TextStyle(
-                color: tokens.fg,
-                fontSize: 12.5,
-                height: 1.45,
-              ),
+              style: TextStyle(color: tokens.fg, fontSize: 12.5, height: 1.45),
             ),
           ],
           if (body != null) ...[

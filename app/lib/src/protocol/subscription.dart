@@ -138,11 +138,7 @@ sealed class HerdrSubscription {
             ),
           ),
           match: OutputMatch.fromJson(
-            requireMap(
-              json,
-              'match',
-              context: 'PaneOutputMatchedSubscription',
-            ),
+            requireMap(json, 'match', context: 'PaneOutputMatchedSubscription'),
           ),
           lines: optionalUint32(
             json,

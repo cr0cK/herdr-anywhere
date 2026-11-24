@@ -53,7 +53,9 @@ String formatServerCapabilities(ServerCapabilities? capabilities) {
     ConnectionPhase.connecting => (tone: HerdrTone.warn, label: 'Connecting'),
     ConnectionPhase.reconnecting => (
       tone: HerdrTone.warn,
-      label: state.attempt > 0 ? 'Reconnecting (#${state.attempt})' : 'Reconnecting',
+      label: state.attempt > 0
+          ? 'Reconnecting (#${state.attempt})'
+          : 'Reconnecting',
     ),
     ConnectionPhase.awaitingHostKey => (
       tone: HerdrTone.warn,

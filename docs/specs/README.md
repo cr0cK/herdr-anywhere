@@ -8,19 +8,14 @@ recorded as stamps in its tracking issue.
 ## Project settings
 
 - **Owner**: `@cr0cK` (GitHub repository maintainer).
-- **Releases**: One minor release series per spec (`v0.1`, `v0.2`, `v0.3`, ...); each spec's
-  `version` field names the series it targets. Releases are cut manually once a spec is `done`.
+- **Releases**: Automated via [release-please](https://github.com/googleapis/release-please)
+  (`.github/workflows/release.yml`, `release-please-config.json`, `.release-please-manifest.json`)
+  starting at `0.1.0` with `bump-minor-pre-major: true`, bumping `app/pubspec.yaml` and `CHANGELOG.md`
+  from Conventional Commits (`v0.1`, `v0.2`, `v0.3`, ...). Do not edit `CHANGELOG.md` by hand.
 - **Commits and PR titles**: Conventional Commits per `CONTRIBUTING.md`; a spec PR is `docs:`, a
   plan PR is `feat:` (or `chore:` / `ci:` when infrastructure-only), and a fix PR is `fix:`. PRs are
   squash-merged.
-- **Checks**: `cd app && flutter analyze` and `cd app && flutter test`. GitHub Actions CI
-  (`.github/workflows/flutter-ci.yml`, added in `SSH-P1`) runs these checks on every
-  `pull_request` to any base branch. Visible UI changes require widget tests covering happy, edge,
-  and error states in both light and dark themes; UI code outside `app/lib/src/design_system/`
-  must use `HerdrThemeTokens` / design-system primitives (enforced by the AST/type-based
-  anti-drift test added in `SSH-P4` — no raw color constructors/palette literals or local
-  `ThemeData`), and spec mockups in `docs/specs/mockups/<CODE>.html` reuse the token palette from
-  `SSH.md` §7.0.
+- **Checks**: `make check` (runs `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze --fatal-infos`, and `flutter test` inside `app/`). Local commits run `pre-commit` (`pre-commit install --install-hooks`). GitHub Actions CI (`.github/workflows/pr-checks.yml` and `.github/workflows/pr-title-lint.yml`) runs these checks, pre-commit hygiene/secret/typo hooks, and Conventional Commits PR-title linting on every `pull_request` to any base branch (and `push` to `main`). Visible UI changes require widget tests covering happy, edge, and error states in both light and dark themes; UI code outside `app/lib/src/design_system/` must use `HerdrThemeTokens` / design-system primitives (enforced by the AST/type-based anti-drift test added in `SSH-P4` — no raw color constructors/palette literals or local `ThemeData`), and spec mockups in `docs/specs/mockups/<CODE>.html` reuse the token palette from `SSH.md` §7.0.
 - **Live stack**: `cd app && flutter run` (iOS Simulator, Android Emulator, or desktop target with
   Flutter hot reload; no backend login required, machine profiles stored locally on-device; stop
   via `q` / process stop).

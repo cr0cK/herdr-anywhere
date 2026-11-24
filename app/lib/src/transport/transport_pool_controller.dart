@@ -97,7 +97,8 @@ final class TransportPoolController {
   bool _disposed = false;
   bool _isolateTerminated = false;
 
-  bool get isActive => !_disposed && !_isolateTerminated && !_gateway.isTerminated;
+  bool get isActive =>
+      !_disposed && !_isolateTerminated && !_gateway.isTerminated;
   AsyncStoreMutex get storeLock => _storeLock;
 
   int _callSeq = 0;
@@ -114,8 +115,8 @@ final class TransportPoolController {
   final Map<String, _PendingRpcEntry> _pendingRpcs = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
   final Map<String, Completer<void>> _pendingPaneOpens = {};
-  final Map<int, StreamController<PaneSubscriptionEvent>> _paneStreamControllers =
-      {};
+  final Map<int, StreamController<PaneSubscriptionEvent>>
+  _paneStreamControllers = {};
   final Map<String, Completer<TestConnectionResult>> _pendingProbes = {};
   final Map<String, int> _activeProbeHandshakes = {};
   final Set<String> _knownProbeIds = {};
@@ -508,10 +509,7 @@ final class TransportPoolController {
         final stillValid = isStillValid();
         _retireChallengesForHost(hostPortKey);
         _gateway.send(
-          InvalidateHostKey(
-            hostPortKey: hostPortKey,
-            replacementPin: newPin,
-          ),
+          InvalidateHostKey(hostPortKey: hostPortKey, replacementPin: newPin),
         );
         if (stillValid && !isRetainedErrorReopen) {
           _gateway.send(
@@ -614,10 +612,7 @@ final class TransportPoolController {
   }) {
     _assertHealthy();
     _gateway.send(
-      CancelAuthCheck(
-        correlationId: correlationId,
-        handshakeId: handshakeId,
-      ),
+      CancelAuthCheck(correlationId: correlationId, handshakeId: handshakeId),
     );
   }
 
@@ -627,10 +622,7 @@ final class TransportPoolController {
   }) {
     _assertHealthy();
     _gateway.send(
-      ResumeAuthCheck(
-        correlationId: correlationId,
-        handshakeId: handshakeId,
-      ),
+      ResumeAuthCheck(correlationId: correlationId, handshakeId: handshakeId),
     );
   }
 
@@ -717,7 +709,8 @@ final class TransportPoolController {
     final callId = 'sub-${++_callSeq}';
     final streamGen = ++_streamSeq;
     final openCompleter = Completer<void>();
-    final streamController = StreamController<PaneSubscriptionEvent>.broadcast();
+    final streamController =
+        StreamController<PaneSubscriptionEvent>.broadcast();
 
     _pendingPaneOpens[callId] = openCompleter;
     _paneStreamControllers[streamGen] = streamController;
@@ -829,10 +822,7 @@ final class TransportPoolController {
     if (_disposed) return;
     _disposed = true;
     await _gatewaySub.cancel();
-    _failAllPending(
-      message: 'Transport pool disposed.',
-      isDispose: true,
-    );
+    _failAllPending(message: 'Transport pool disposed.', isDispose: true);
     for (final ctrl in _paneStreamControllers.values.toList()) {
       await ctrl.close();
     }
@@ -1040,10 +1030,7 @@ final class TransportPoolController {
           );
         }
 
-      case PaneSubscriptionOpenResult(
-        :final callId,
-        :final error,
-      ):
+      case PaneSubscriptionOpenResult(:final callId, :final error):
         final completer = _pendingPaneOpens.remove(callId);
         if (completer == null || completer.isCompleted) return;
         if (error != null) {
@@ -1293,10 +1280,7 @@ final class TransportPoolController {
 }
 
 final class _PendingRpcEntry {
-  const _PendingRpcEntry({
-    required this.completer,
-    required this.isMutating,
-  });
+  const _PendingRpcEntry({required this.completer, required this.isMutating});
 
   final Completer<HerdrSuccessResponse> completer;
   final bool isMutating;

@@ -313,7 +313,12 @@ final class _MockSshConnection {
       case 5:
         final r = _Reader(payload, 1);
         final svc = r.readString();
-        _sendPacket((_Writer()..writeByte(6)..writeString(svc)).toBytes());
+        _sendPacket(
+          (_Writer()
+                ..writeByte(6)
+                ..writeString(svc))
+              .toBytes(),
+        );
       case 50:
         _handleUserauthRequest(payload);
       case 80:
@@ -348,7 +353,10 @@ final class _MockSshConnection {
           if (!ch.closeSent) {
             ch.closeSent = true;
             _sendPacket(
-              (_Writer()..writeByte(97)..writeUint32(ch.remoteId)).toBytes(),
+              (_Writer()
+                    ..writeByte(97)
+                    ..writeUint32(ch.remoteId))
+                  .toBytes(),
             );
           }
         }
@@ -361,7 +369,9 @@ final class _MockSshConnection {
     final e = _decodePositiveBigInt(eBytes);
 
     final rng = Random.secure();
-    final yBytes = Uint8List.fromList(List.generate(32, (_) => rng.nextInt(256)));
+    final yBytes = Uint8List.fromList(
+      List.generate(32, (_) => rng.nextInt(256)),
+    );
     final y = _decodePositiveBigInt(yBytes);
     final f = BigInt.from(2).modPow(y, _dh14Prime);
     final k = e.modPow(y, _dh14Prime);
@@ -490,7 +500,10 @@ final class _MockSshConnection {
       final cmd = r.readString();
       if (wantReply) {
         _sendPacket(
-          (_Writer()..writeByte(99)..writeUint32(ch.remoteId)).toBytes(),
+          (_Writer()
+                ..writeByte(99)
+                ..writeUint32(ch.remoteId))
+              .toBytes(),
         );
       }
       final handler = server.onExec;
@@ -533,10 +546,16 @@ final class _MockSshConnection {
                     .toBytes(),
               );
               _sendPacket(
-                (_Writer()..writeByte(96)..writeUint32(ch.remoteId)).toBytes(),
+                (_Writer()
+                      ..writeByte(96)
+                      ..writeUint32(ch.remoteId))
+                    .toBytes(),
               );
               _sendPacket(
-                (_Writer()..writeByte(97)..writeUint32(ch.remoteId)).toBytes(),
+                (_Writer()
+                      ..writeByte(97)
+                      ..writeUint32(ch.remoteId))
+                    .toBytes(),
               );
             },
           ),
@@ -547,7 +566,10 @@ final class _MockSshConnection {
 
     if (wantReply) {
       _sendPacket(
-        (_Writer()..writeByte(100)..writeUint32(ch.remoteId)).toBytes(),
+        (_Writer()
+              ..writeByte(100)
+              ..writeUint32(ch.remoteId))
+            .toBytes(),
       );
     }
   }
@@ -558,6 +580,8 @@ final class _MockChannel {
   final int remoteId;
   final stdinController = StreamController<Uint8List>();
   bool closeSent = false;
+
+  void close() => unawaited(stdinController.close());
 }
 
 final class _Writer {
@@ -569,11 +593,13 @@ final class _Writer {
     ByteData.sublistView(d).setUint32(0, v);
     _b.add(d);
   }
+
   void writeRaw(Uint8List bytes) => _b.add(bytes);
   void writeBytes(Uint8List bytes) {
     writeUint32(bytes.length);
     _b.add(bytes);
   }
+
   void writeString(String s) => writeBytes(Uint8List.fromList(utf8.encode(s)));
   void writeNameList(List<String> items) => writeString(items.join(','));
   Uint8List toBytes() => _b.toBytes();
@@ -589,12 +615,14 @@ final class _Reader {
     offset += 4;
     return v;
   }
+
   Uint8List readBytes() {
     final len = readUint32();
     final sub = Uint8List.sublistView(bytes, offset, offset + len);
     offset += len;
     return sub;
   }
+
   String readString() => utf8.decode(readBytes());
 }
 

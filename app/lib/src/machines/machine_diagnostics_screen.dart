@@ -10,8 +10,8 @@ import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'machine_formatting.dart';
 import 'machine_form_screen.dart';
+import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
 import 'security_modals.dart';
 
@@ -161,8 +161,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       if (!pong.isSupportedProtocol) {
         throw HerdrTransportError(
           kind: HerdrTransportErrorKind.protocolMismatch,
-          message:
-              'Expected Herdr Protocol 22, got ${pong.protocol}.',
+          message: 'Expected Herdr Protocol 22, got ${pong.protocol}.',
           isRetryable: false,
         );
       }
@@ -239,10 +238,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     );
     if (!mounted) return;
     if (!confirmed) {
-      _maybeOpenFocusedModal(
-        machine,
-        widget.controller.stateFor(machine.id),
-      );
+      _maybeOpenFocusedModal(machine, widget.controller.stateFor(machine.id));
       return;
     }
     setState(() => _actionErrorMessage = null);
@@ -314,8 +310,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     final state = widget.controller.stateFor(machine.id);
     final pill = statusPillForState(state);
     final pin = widget.controller.pinForHostPortKey(machine.hostPortKey);
-    final isQuarantined =
-        widget.controller.isHostPortKeyQuarantined(machine.hostPortKey);
+    final isQuarantined = widget.controller.isHostPortKeyQuarantined(
+      machine.hostPortKey,
+    );
     final hasPinOrQuarantined = pin != null || isQuarantined;
     final connectionsBlocked =
         widget.controller.areAllConnectionsBlockedByKnownHosts;
@@ -325,11 +322,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         title: machine.name,
         subtitle: 'Diagnostics',
         actions: [
-          HerdrStatusPill(
-            tone: pill.tone,
-            label: pill.label,
-            showDot: true,
-          ),
+          HerdrStatusPill(tone: pill.tone, label: pill.label, showDot: true),
         ],
       ),
       body: SingleChildScrollView(
@@ -404,8 +397,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     final tokens = context.herdrTheme;
     final rtt = _lastPingRttOverride ?? state.lastPingRtt;
     final rttLabel = rtt != null ? '${rtt.inMilliseconds} ms' : '—';
-    final bridgeSummary = state.bridgeTool != null &&
-            state.resolvedSocketPath != null
+    final bridgeSummary =
+        state.bridgeTool != null && state.resolvedSocketPath != null
         ? '${state.bridgeTool!.wireValue} -> ${state.resolvedSocketPath}'
         : (state.resolvedSocketPath ?? 'default socket bridge');
     final rpcSummary =
@@ -429,10 +422,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                     ),
                   ),
                 ),
-                const HerdrStatusPill(
-                  tone: HerdrTone.ok,
-                  label: 'Protocol 22',
-                ),
+                const HerdrStatusPill(tone: HerdrTone.ok, label: 'Protocol 22'),
               ],
             ),
             const SizedBox(height: HerdrSpacing.space10),
@@ -701,10 +691,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               child: HerdrDangerButton(
                 label: 'Review Key Change',
                 expanded: true,
-                onPressed: () => _openSecurityModal(
-                  machine,
-                  openedFromMismatchError: true,
-                ),
+                onPressed: () =>
+                    _openSecurityModal(machine, openedFromMismatchError: true),
               ),
             ),
             const SizedBox(width: HerdrSpacing.space8),
@@ -838,25 +826,22 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               ConnectionPhase.connecting => HerdrSecondaryButton(
                 label: 'Cancel',
                 expanded: true,
-                onPressed: () => widget.controller.disconnectMachine(machine.id),
+                onPressed: () =>
+                    widget.controller.disconnectMachine(machine.id),
               ),
               ConnectionPhase.awaitingHostKey => HerdrPrimaryButton(
                 label: state.hostKeyChallenge?.isMismatch == true
                     ? 'Inspect Mismatch'
                     : 'Verify Host Key',
                 expanded: true,
-                onPressed: () => _openSecurityModal(
-                  machine,
-                  openedFromMismatchError: false,
-                ),
+                onPressed: () =>
+                    _openSecurityModal(machine, openedFromMismatchError: false),
               ),
               ConnectionPhase.awaitingAuthCheck => HerdrPrimaryButton(
                 label: 'Tailscale Check',
                 expanded: true,
-                onPressed: () => _openSecurityModal(
-                  machine,
-                  openedFromMismatchError: false,
-                ),
+                onPressed: () =>
+                    _openSecurityModal(machine, openedFromMismatchError: false),
               ),
               ConnectionPhase.connected ||
               ConnectionPhase.reconnecting ||

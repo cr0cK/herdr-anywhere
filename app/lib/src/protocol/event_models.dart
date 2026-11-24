@@ -383,11 +383,7 @@ EventData _parseEventData(EventKind kind, Map<String, dynamic> json) {
           'workspace_id',
           context: 'PaneAgentDetectedEvent',
         ),
-        agent: optionalString(
-          json,
-          'agent',
-          context: 'PaneAgentDetectedEvent',
-        ),
+        agent: optionalString(json, 'agent', context: 'PaneAgentDetectedEvent'),
         finalStatus: finalStatusRaw == null
             ? null
             : AgentStatus.fromJson(finalStatusRaw),
@@ -680,10 +676,7 @@ final class WorkspaceFocusedEvent extends EventData {
 }
 
 final class WorktreeCreatedEvent extends EventData {
-  const WorktreeCreatedEvent({
-    required this.workspace,
-    required this.worktree,
-  });
+  const WorktreeCreatedEvent({required this.workspace, required this.worktree});
 
   final WorkspaceInfo workspace;
   final WorktreeInfo worktree;
@@ -781,7 +774,8 @@ final class WorktreeRemovedEvent extends EventData {
           workspace == other.workspace;
 
   @override
-  int get hashCode => Object.hash(kind, workspaceId, worktree, forced, workspace);
+  int get hashCode =>
+      Object.hash(kind, workspaceId, worktree, forced, workspace);
 }
 
 final class TabCreatedEvent extends EventData {

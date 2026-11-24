@@ -51,9 +51,7 @@ final class HerdrRequest {
     return HerdrRequest(
       id: id,
       method: 'events.subscribe',
-      params: {
-        'subscriptions': subscriptions.map((s) => s.toJson()).toList(),
-      },
+      params: {'subscriptions': subscriptions.map((s) => s.toJson()).toList()},
     );
   }
 
@@ -160,13 +158,17 @@ int _deepHash(Object? root) {
     nodes.add(current);
     if (current is Map) {
       for (final v in current.values) {
-        if (v is Map || v is List) {
+        if (v is Map) {
+          stack.add(v);
+        } else if (v is List) {
           stack.add(v);
         }
       }
     } else if (current is List) {
       for (final v in current) {
-        if (v is Map || v is List) {
+        if (v is Map) {
+          stack.add(v);
+        } else if (v is List) {
           stack.add(v);
         }
       }
@@ -275,7 +277,8 @@ Map<String, dynamic> _freezeJsonMap(Map<String, dynamic> root) {
 /// [maxInboundLineBytes] immediately with [HerdrTransportErrorKind.frameTooLarge]
 /// and flags trailing incomplete bytes on [close] as
 /// [HerdrTransportErrorKind.unexpectedEof].
-final class NdjsonLineSplitter extends StreamTransformerBase<List<int>, String> {
+final class NdjsonLineSplitter
+    extends StreamTransformerBase<List<int>, String> {
   const NdjsonLineSplitter({
     this.maxLineBytes = maxInboundLineBytes,
     this.isOutcomeUnknown = false,
@@ -581,7 +584,8 @@ abstract final class HerdrProtocolCodec {
         if (type is! String || type.isEmpty) {
           throw HerdrTransportError(
             kind: HerdrTransportErrorKind.invalidFrame,
-            message: 'Success response "result" missing non-empty string "type".',
+            message:
+                'Success response "result" missing non-empty string "type".',
             isRetryable: false,
             isOutcomeUnknown: isMutating,
           );
@@ -612,8 +616,7 @@ abstract final class HerdrProtocolCodec {
 
     throw HerdrTransportError(
       kind: HerdrTransportErrorKind.invalidFrame,
-      message:
-          'Response frame must contain exactly one of "result" or "error" object.',
+      message: 'Response frame must contain exactly one of "result" or "error" object.',
       isRetryable: false,
       isOutcomeUnknown: isMutating,
     );
@@ -803,40 +806,40 @@ final class EventStreamDecoder {
     );
 
     if (!_acknowledged) {
-    try {
-      final response = HerdrProtocolCodec.parseResponseMap(
-        map,
-        expectedId: expectedRequestId,
-      );
-      switch (response) {
-        case HerdrErrorResponse(:final error):
-          throw error;
-        case HerdrSuccessResponse(:final result):
-          final type = result['type'];
-          if (type != 'subscription_started') {
-            throw HerdrTransportError(
-              kind: HerdrTransportErrorKind.invalidFrame,
-              message:
-                  'Expected "subscription_started" ack, got "${type ?? 'null'}".',
-              isRetryable: !isTargetedPaneStream,
-            );
-          }
-          _acknowledged = true;
-          return const EventStreamStartedFrame();
-      }
-    } on HerdrTransportError catch (e) {
-      if (e.kind == HerdrTransportErrorKind.invalidFrame &&
-          !isTargetedPaneStream) {
-        throw HerdrTransportError(
-          kind: e.kind,
-          message: e.message,
-          isRetryable: true,
-          isOutcomeUnknown: e.isOutcomeUnknown,
-          diagnostics: e.diagnostics,
+      try {
+        final response = HerdrProtocolCodec.parseResponseMap(
+          map,
+          expectedId: expectedRequestId,
         );
+        switch (response) {
+          case HerdrErrorResponse(:final error):
+            throw error;
+          case HerdrSuccessResponse(:final result):
+            final type = result['type'];
+            if (type != 'subscription_started') {
+              throw HerdrTransportError(
+                kind: HerdrTransportErrorKind.invalidFrame,
+                message:
+                    'Expected "subscription_started" ack, got "${type ?? 'null'}".',
+                isRetryable: !isTargetedPaneStream,
+              );
+            }
+            _acknowledged = true;
+            return const EventStreamStartedFrame();
+        }
+      } on HerdrTransportError catch (e) {
+        if (e.kind == HerdrTransportErrorKind.invalidFrame &&
+            !isTargetedPaneStream) {
+          throw HerdrTransportError(
+            kind: e.kind,
+            message: e.message,
+            isRetryable: true,
+            isOutcomeUnknown: e.isOutcomeUnknown,
+            diagnostics: e.diagnostics,
+          );
+        }
+        rethrow;
       }
-      rethrow;
-    }
     }
 
     try {
@@ -862,11 +865,7 @@ final class EventStreamDecoder {
 }
 
 final class _EventStreamByteSink implements EventSink<List<int>> {
-  _EventStreamByteSink(
-    this._decoder,
-    this._output,
-    this._onCancelUpstream,
-  ) {
+  _EventStreamByteSink(this._decoder, this._output, this._onCancelUpstream) {
     _lineSink = _NdjsonLineSink(
       _LineForwarder(
         onLine: _handleLine,
@@ -954,8 +953,7 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
       _output.addError(
         HerdrTransportError(
           kind: HerdrTransportErrorKind.unexpectedEof,
-          message:
-              'Subscription stream closed before subscription_started acknowledgement.',
+          message: 'Subscription stream closed before subscription_started acknowledgement.',
           isRetryable: !_decoder.isTargetedPaneStream,
         ),
       );

@@ -61,11 +61,7 @@ final class Dartssh2ClientFactory implements HerdrSshClientFactory {
     onVerifyHostKey,
     required void Function(String banner) onUserauthBanner,
   }) async {
-    final socket = await SSHSocket.connect(
-      host,
-      port,
-      timeout: tcpTimeout,
-    );
+    final socket = await SSHSocket.connect(host, port, timeout: tcpTimeout);
     final client = SSHClient(
       socket,
       username: username,

@@ -53,7 +53,11 @@ void main() {
             (r) => r.error,
             'error',
             isA<HerdrTransportError>()
-                .having((e) => e.kind, 'kind', HerdrTransportErrorKind.authDenied)
+                .having(
+                  (e) => e.kind,
+                  'kind',
+                  HerdrTransportErrorKind.authDenied,
+                )
                 .having((e) => e.isRetryable, 'isRetryable', isFalse),
           ),
           reason: 'Should reject $badUrl',

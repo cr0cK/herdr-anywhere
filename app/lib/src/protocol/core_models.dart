@@ -294,13 +294,8 @@ final class WorkspaceWorktreeInfo {
           isLinkedWorktree == other.isLinkedWorktree;
 
   @override
-  int get hashCode => Object.hash(
-    repoKey,
-    repoName,
-    repoRoot,
-    checkoutPath,
-    isLinkedWorktree,
-  );
+  int get hashCode =>
+      Object.hash(repoKey, repoName, repoRoot, checkoutPath, isLinkedWorktree);
 }
 
 /// Workspace descriptor matching `#/schemas/success_response/$defs/WorkspaceInfo`.
@@ -1000,8 +995,17 @@ final class PaneLayoutRect {
     required this.width,
     required this.height,
   }) {
-    if (x < 0 || x > 65535 || y < 0 || y > 65535 || width < 0 || width > 65535 || height < 0 || height > 65535) {
-      throw const FormatException('PaneLayoutRect coordinates must be uint16 (0..65535).');
+    if (x < 0 ||
+        x > 65535 ||
+        y < 0 ||
+        y > 65535 ||
+        width < 0 ||
+        width > 65535 ||
+        height < 0 ||
+        height > 65535) {
+      throw const FormatException(
+        'PaneLayoutRect coordinates must be uint16 (0..65535).',
+      );
     }
   }
 
@@ -1320,8 +1324,7 @@ final class SessionSnapshot {
     'panes': panes.map((e) => e.toJson()).toList(),
     'layouts': layouts.map((e) => e.toJson()).toList(),
     'agents': agents.map((e) => e.toJson()).toList(),
-    if (focusedWorkspaceId != null)
-      'focused_workspace_id': focusedWorkspaceId,
+    if (focusedWorkspaceId != null) 'focused_workspace_id': focusedWorkspaceId,
     if (focusedTabId != null) 'focused_tab_id': focusedTabId,
     if (focusedPaneId != null) 'focused_pane_id': focusedPaneId,
   };

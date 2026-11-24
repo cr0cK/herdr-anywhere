@@ -159,8 +159,9 @@ class _AntiDriftAstVisitor extends RecursiveAstVisitor<void> {
     // like tokens.accent.withValues(...).
     final methodElement = node.methodName.element;
     if (methodElement is ExecutableElement && methodElement.isStatic) {
-      final enclosingBanned =
-          _bannedInterfaceName(methodElement.enclosingElement);
+      final enclosingBanned = _bannedInterfaceName(
+        methodElement.enclosingElement,
+      );
       final returnBanned = _bannedTypeName(node.staticType);
       if (enclosingBanned != null && returnBanned != null) {
         _record(node, 'banned-static-method-$enclosingBanned');
@@ -272,7 +273,9 @@ void main() {
   var overlayStamp = 1;
 
   setUpAll(() {
-    resourceProvider = OverlayResourceProvider(PhysicalResourceProvider.INSTANCE);
+    resourceProvider = OverlayResourceProvider(
+      PhysicalResourceProvider.INSTANCE,
+    );
     collection = AnalysisContextCollection(
       includedPaths: <String>[libRoot],
       resourceProvider: resourceProvider,
@@ -296,27 +299,31 @@ void main() {
     return _scanUnit(collection, virtualFixturePath);
   }
 
-  test('all non-design-system files under app/lib pass anti-drift AST guard', () async {
-    final libFiles = Directory(libRoot)
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((file) => file.path.endsWith('.dart'))
-        .map((file) => file.absolute.path)
-        .where((path) => !path.startsWith(designSystemPrefix))
-        .toList()
-      ..sort();
+  test(
+    'all non-design-system files under app/lib pass anti-drift AST guard',
+    () async {
+      final libFiles =
+          Directory(libRoot)
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((file) => file.path.endsWith('.dart'))
+              .map((file) => file.absolute.path)
+              .where((path) => !path.startsWith(designSystemPrefix))
+              .toList()
+            ..sort();
 
-    expect(libFiles, isNotEmpty);
-    final violations = <AntiDriftViolation>[];
-    for (final path in libFiles) {
-      violations.addAll(await _scanUnit(collection, path));
-    }
-    expect(
-      violations,
-      isEmpty,
-      reason: 'Anti-drift violations found:\n${violations.join('\n')}',
-    );
-  });
+      expect(libFiles, isNotEmpty);
+      final violations = <AntiDriftViolation>[];
+      for (final path in libFiles) {
+        violations.addAll(await _scanUnit(collection, path));
+      }
+      expect(
+        violations,
+        isEmpty,
+        reason: 'Anti-drift violations found:\n${violations.join('\n')}',
+      );
+    },
+  );
 
   test('anti-drift guard ignores comments, string literals, Colors.transparent, and theme tokens', () async {
     const source = '''

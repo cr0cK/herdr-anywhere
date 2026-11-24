@@ -10,10 +10,7 @@ import 'secure_known_host_repository.dart';
 
 /// Combined snapshot of both encrypted stores.
 final class StorageSnapshot {
-  const StorageSnapshot({
-    required this.machines,
-    required this.knownHosts,
-  });
+  const StorageSnapshot({required this.machines, required this.knownHosts});
 
   final MachineLoadResult machines;
   final KnownHostLoadResult knownHosts;
@@ -394,10 +391,7 @@ final class MachineStorageCoordinator {
         }
       }
 
-      return DeleteMachineResult(
-        deleted: target,
-        deletedHostPin: deletedPin,
-      );
+      return DeleteMachineResult(deleted: target, deletedHostPin: deletedPin);
     });
   }
 

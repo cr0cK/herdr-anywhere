@@ -34,7 +34,9 @@ final RegExp _rfc1123LabelRegex = RegExp(
   r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$',
 );
 final RegExp _allDigitsRegex = RegExp(r'^[0-9]+$');
-final RegExp _whitespaceOrControlRegex = RegExp(r'[\s\x00-\x1F\x7F\u0080-\u009F]');
+final RegExp _whitespaceOrControlRegex = RegExp(
+  r'[\s\x00-\x1F\x7F\u0080-\u009F]',
+);
 final RegExp _controlCharsRegex = RegExp(r'[\x00-\x1F\x7F\u0080-\u009F]');
 final RegExp _sessionNameRegex = RegExp(r'^[A-Za-z0-9._-]{1,64}$');
 final RegExp _sessionNameRequiredCharRegex = RegExp(r'[A-Za-z0-9_-]');
@@ -43,11 +45,7 @@ final RegExp _iso8601WithZoneRegex = RegExp(
   r'^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?([Zz]|[+-](\d{2}):?(\d{2}))$',
 );
 
-enum HostKind {
-  hostname,
-  ipv4,
-  ipv6,
-}
+enum HostKind { hostname, ipv4, ipv6 }
 
 /// Validated, normalized host representation.
 final class NormalizedHost {
@@ -275,11 +273,7 @@ String validateName(String rawName) {
   return trimmed;
 }
 
-int validatePort(
-  int port,
-  AuthMode authMode, {
-  bool enforceAuthMode = true,
-}) {
+int validatePort(int port, AuthMode authMode, {bool enforceAuthMode = true}) {
   if (port < 1 || port > 65535) {
     throw const ModelValidationException(
       'port',
@@ -412,10 +406,7 @@ DateTime parseStrictIso8601Utc(String raw, {required String field}) {
     final offHour = int.parse(offHourStr);
     final offMin = int.parse(offMinStr);
     if (offHour > 23 || offMin > 59) {
-      throw ModelValidationException(
-        field,
-        'Invalid UTC offset in "$raw".',
-      );
+      throw ModelValidationException(field, 'Invalid UTC offset in "$raw".');
     }
   }
 
