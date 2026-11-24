@@ -30,7 +30,7 @@ By submitting a pull request, patch, issue comment containing code, or other con
 
 ## Development Setup & Checks
 
-Requires Flutter stable (`>= 3.x`) and [pre-commit](https://pre-commit.com).
+Requires Flutter stable (`>= 3.47.0`, Dart `^3.14.0`) and [pre-commit](https://pre-commit.com).
 
 ```bash
 cd app && flutter pub get && cd ..
@@ -46,3 +46,16 @@ The hooks run `dart format`, `flutter analyze --fatal-infos`, `flutter test`, `g
 2. Keep pull requests focused, small, and tested (`make check` must pass).
 3. Use clear Conventional Commit messages (e.g., `feat(ssh): ...`, `fix(terminal): ...`, `docs: ...`). Pull requests are squash-merged, so the PR title becomes the commit subject and must follow the same format.
 4. Confirm in your pull request description that your changes follow the Clean-Room Policy and Contributor License Agreement above.
+
+## Releases
+
+Releases are automated with [release-please](https://github.com/googleapis/release-please).
+Every merge to `main` updates a release pull request that bumps `app/pubspec.yaml` and
+`CHANGELOG.md` from the Conventional Commits history (`0.x` series while `bump-minor-pre-major`
+is enabled: `feat` bumps the minor version, `fix` / `perf` / `refactor` / `revert` bump the patch
+version, and `docs`, `test`, `build`, `ci`, `chore`, and `style` never trigger a release). Do not
+edit `CHANGELOG.md` or the version line in `app/pubspec.yaml` by hand.
+
+`release-please` runs as a GitHub App (`RELEASE_APP_CLIENT_ID` Actions variable,
+`RELEASE_APP_PRIVATE_KEY` Actions secret) with read and write access to Contents and Pull
+requests on this repository so its release PRs trigger CI checks automatically.

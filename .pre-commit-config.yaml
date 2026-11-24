@@ -19,7 +19,7 @@ repos:
       - id: check-merge-conflict
       - id: check-case-conflict
       - id: check-added-large-files
-        args: [--maxkb=500]
+        args: [--maxkb=500, --enforce-all]
       - id: check-executables-have-shebangs
 
   - repo: https://github.com/gitleaks/gitleaks
@@ -52,14 +52,14 @@ repos:
         name: flutter analyze
         entry: bash -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX && cd app && flutter analyze --fatal-infos'
         language: system
-        files: ^app/(lib|test|pubspec\.yaml|analysis_options\.yaml)
+        files: ^app/(lib|test|pubspec\.(yaml|lock)|analysis_options\.yaml)
         pass_filenames: false
 
       - id: flutter-test
         name: flutter test
         entry: bash -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX && cd app && flutter test'
         language: system
-        files: ^app/(lib|test|pubspec\.yaml)
+        files: ^app/(lib|test|pubspec\.(yaml|lock))
         pass_filenames: false
 
   - repo: https://github.com/compilerla/conventional-pre-commit

@@ -8,8 +8,10 @@ recorded as stamps in its tracking issue.
 ## Project settings
 
 - **Owner**: `@cr0cK` (GitHub repository maintainer).
-- **Releases**: One minor release series per spec (`v0.1`, `v0.2`, `v0.3`, ...); each spec's
-  `version` field names the series it targets. Releases are cut manually once a spec is `done`.
+- **Releases**: Automated via [release-please](https://github.com/googleapis/release-please)
+  (`.github/workflows/release.yml`, `release-please-config.json`, `.release-please-manifest.json`)
+  starting at `0.1.0` with `bump-minor-pre-major: true`, bumping `app/pubspec.yaml` and `CHANGELOG.md`
+  from Conventional Commits (`v0.1`, `v0.2`, `v0.3`, ...). Do not edit `CHANGELOG.md` by hand.
 - **Commits and PR titles**: Conventional Commits per `CONTRIBUTING.md`; a spec PR is `docs:`, a
   plan PR is `feat:` (or `chore:` / `ci:` when infrastructure-only), and a fix PR is `fix:`. PRs are
   squash-merged.

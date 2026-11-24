@@ -6,8 +6,12 @@ Only the latest release receives fixes.
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately through GitHub:
-<https://github.com/cr0cK/herdr-anywhere/security/advisories/new>. Do not open a public issue.
+Do **not** open a public issue.
+
+While this repository is private, report vulnerabilities privately to the maintainer (`@cr0cK`)
+using the contact email listed on <https://github.com/cr0cK>. Once the repository is public,
+please report vulnerabilities privately through GitHub Private Vulnerability Reporting:
+<https://github.com/cr0cK/herdr-anywhere/security/advisories/new>.
 
 Include the app version, the device and OS version, the Herdr server version, the steps to
 reproduce, and the impact you observed. You can expect an acknowledgement within a week.

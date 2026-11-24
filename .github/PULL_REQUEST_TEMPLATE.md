@@ -12,4 +12,4 @@
 
 - [ ] `make check` passes (`dart format`, `flutter analyze --fatal-infos`, `flutter test`)
 - [ ] Confirmed compliance with the Clean-Room Policy and CLA in `CONTRIBUTING.md`
-- [ ] `README.md` and the spec in `docs/specs/` are updated when the user-visible contract changes
+- [ ] `CHANGELOG.md` is left to `release-please`; `README.md` and the spec in `docs/specs/` are updated when the user-visible contract changes
