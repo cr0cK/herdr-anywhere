@@ -64,6 +64,18 @@ final class FakeSshExecChannel implements HerdrSshExecChannel {
     }
   }
 
+  void emitStdoutError(Object error) {
+    if (!closed && !_stdout.isClosed) {
+      _stdout.addError(error);
+    }
+  }
+
+  void closeStdoutOnly() {
+    if (!_stdout.isClosed) {
+      unawaited(_stdout.close());
+    }
+  }
+
   void emitStderr(String text) {
     if (!closed && !_stderr.isClosed) {
       _stderr.add(Uint8List.fromList(utf8.encode(text)));

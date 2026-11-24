@@ -342,52 +342,60 @@ void main() {
         await rpcProc.stdin.close();
         await rpcServer.close();
 
-        // 3. Peer write-half close while draining reads and stdin stays continuously readable
-        // triggers the 250ms half-close deadline cleanly instead of hanging.
+        // 3. Peer write-half close with backpressured socket + continuous stdin backlog
+        // triggers the 250ms half-close deadline cleanly instead of spinning/hanging.
         final floodSock = '${tempDir.path}/flood_eof.sock';
         final halfClosed = Completer<void>();
         final floodServer = await RawServerSocket.bind(
           InternetAddress(floodSock, type: InternetAddressType.unix),
           0,
         );
-        floodServer.listen((client) {
-          client.listen((event) {
-            if (event == RawSocketEvent.write && !halfClosed.isCompleted) {
-              client.shutdown(SocketDirection.send);
-              halfClosed.complete();
-            } else if (event == RawSocketEvent.read) {
-              client.read();
-            } else if (event == RawSocketEvent.readClosed ||
-                event == RawSocketEvent.closed) {
-              client.close();
-            }
+        Timer? floodTimer;
+        Process? floodProc;
+        try {
+          floodServer.listen((client) {
+            client.readEventsEnabled = false;
+            client.listen((event) {
+              if (event == RawSocketEvent.write && !halfClosed.isCompleted) {
+                client.shutdown(SocketDirection.send);
+                halfClosed.complete();
+              }
+            });
           });
-        });
-        final floodProc = await Process.start(
-          '/bin/sh',
-          ['-c', buildSocketBridgeCommand(customSocketPath: floodSock)],
-        );
-        final floodOk = floodProc.stderr
-            .transform(utf8.decoder)
-            .transform(const LineSplitter())
-            .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
-        await floodOk;
-        await halfClosed.future;
-        final sw = Stopwatch()..start();
-        final floodTimer = Timer.periodic(const Duration(milliseconds: 20), (_) {
-          try {
-            floodProc.stdin.write('keep-feeding\n');
-          } catch (_) {}
-        });
-        expect(
-          await floodProc.exitCode.timeout(const Duration(seconds: 2)),
-          0,
-        );
-        sw.stop();
-        floodTimer.cancel();
-        expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(200));
-        expect(sw.elapsedMilliseconds, lessThan(1500));
-        await floodServer.close();
+          floodProc = await Process.start(
+            '/bin/sh',
+            ['-c', buildSocketBridgeCommand(customSocketPath: floodSock)],
+          );
+          floodProc.stdin.done.catchError((Object _) {});
+          final floodOk = floodProc.stderr
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())
+              .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
+          await floodOk;
+          await halfClosed.future;
+          final chunk = List<int>.filled(65536, 0x78); // 64 KiB chunks keep backlog full
+          var exited = false;
+          final sw = Stopwatch()..start();
+          floodProc.stdin.add(chunk);
+          floodTimer = Timer.periodic(const Duration(milliseconds: 5), (_) {
+            if (exited) return;
+            try {
+              floodProc!.stdin.add(chunk);
+            } catch (_) {}
+          });
+          expect(
+            await floodProc.exitCode.timeout(const Duration(seconds: 2)),
+            0,
+          );
+          exited = true;
+          sw.stop();
+          expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(200));
+          expect(sw.elapsedMilliseconds, lessThan(1500));
+        } finally {
+          floodTimer?.cancel();
+          floodProc?.kill();
+          await floodServer.close();
+        }
       } finally {
         await tempDir.delete(recursive: true);
       }

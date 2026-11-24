@@ -2047,73 +2047,94 @@ void main() {
       await ctrlB.dispose();
     });
 
-    test('Round 4: committed replacePin invalidates siblings despite originator disconnect, probe preserved across invalidation, failed forgetPin leaves challenge actionable, and pre-ack size/timer precedence', () async {
-      // 1. Committed replacePin invalidates sibling even if originator disconnects mid-write
-      final slowStore = _QueuedSlowKnownHostStore();
-      final p1 = _profile(id: '11111111-1111-4111-8111-111111111111');
-      final p2 = _profile(id: '22222222-2222-4222-8222-222222222222');
-      await slowStore.trustFirstUse(
-        hostPortKey: p1.hostPortKey,
-        keyType: 'ssh-ed25519',
-        fingerprintSha256: testEd25519Key1Fingerprint,
-      );
-      var keyForP1 = testEd25519Key2Fingerprint;
-      var keyForP2 = testEd25519Key1Fingerprint;
-      final factory1 = FakeSshClientFactory(
-        ({
-          required host,
-          required port,
-          required username,
-          required tcpTimeout,
-          required onVerifyHostKey,
-          required onUserauthBanner,
-        }) async {
-          // Serve key1 to first connected machine (p2), key2 to p1 (mismatch), then key2 after invalidation.
-          final fp = keyForP2 == testEd25519Key1Fingerprint
-              ? testEd25519Key1Fingerprint
-              : testEd25519Key2Fingerprint;
-          return _autoAcceptHandshake(
+    test('Round 4: committed replacePin invalidates siblings despite originator disconnect/retry, probe preserved across invalidation, failed forgetPin leaves challenge actionable, and pre-ack size/timer precedence', () async {
+      // 1. Committed replacePin invalidates sibling & suppresses stale RespondHostKey
+      //    when originator disconnects OR retries mid-write.
+      for (final supersedeWithRetry in [false, true]) {
+        final slowStore = _QueuedSlowKnownHostStore();
+        final p1 = _profile(id: '11111111-1111-4111-8111-111111111111');
+        final p2 = _profile(id: '22222222-2222-4222-8222-222222222222');
+        await slowStore.trustFirstUse(
+          hostPortKey: p1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: testEd25519Key1Fingerprint,
+        );
+        var keyForConn = testEd25519Key1Fingerprint;
+        final factory1 = FakeSshClientFactory(
+          ({
+            required host,
+            required port,
+            required username,
+            required tcpTimeout,
+            required onVerifyHostKey,
+            required onUserauthBanner,
+          }) => _autoAcceptHandshake(
             onVerifyHostKey: onVerifyHostKey,
             onUserauthBanner: onUserauthBanner,
-            fingerprint: fp,
-          );
-        },
-      );
-      // Connect p2 cleanly on key1 first, then switch keyForP2 to key2 and connect p1 to raise mismatch.
-      final ctrl1 = TransportPoolController(
-        knownHostStore: slowStore,
-        gateway: InProcessTransportGateway(clientFactory: factory1),
-      );
-      final p2Connected = ctrl1.stateChanges.firstWhere(
-        (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connected,
-      );
-      ctrl1.connectMachine(p2, bufferUntilSyncComplete: false);
-      await p2Connected;
+            fingerprint: keyForConn,
+          ),
+        );
+        final recordingGw = _RecordingGateway(
+          InProcessTransportGateway(clientFactory: factory1),
+        );
+        final ctrl1 = TransportPoolController(
+          knownHostStore: slowStore,
+          gateway: recordingGw,
+        );
+        final p2Connected = ctrl1.stateChanges.firstWhere(
+          (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connected,
+        );
+        ctrl1.connectMachine(p2, bufferUntilSyncComplete: false);
+        await p2Connected;
 
-      keyForP2 = keyForP1; // now key2
-      final p1MismatchFuture = ctrl1.hostKeyChallenges.firstWhere(
-        (c) => c.correlationId == p1.id && c.isMismatch,
-      );
-      ctrl1.connectMachine(p1, bufferUntilSyncComplete: false);
-      final p1Mismatch = await p1MismatchFuture;
+        keyForConn = testEd25519Key2Fingerprint;
+        final p1MismatchFuture = ctrl1.hostKeyChallenges.firstWhere(
+          (c) => c.correlationId == p1.id && c.isMismatch,
+        );
+        ctrl1.connectMachine(p1, bufferUntilSyncComplete: false);
+        final p1Mismatch = await p1MismatchFuture;
 
-      slowStore.holdNextReplace = true;
-      final replaceFuture = ctrl1.respondToHostKeyChallenge(
-        correlationId: p1.id,
-        handshakeId: p1Mismatch.handshakeId,
-        trust: true,
-      );
-      await slowStore.replaceEntered.future;
-      // Disconnect originator p1 while replacePin is mid-write:
-      ctrl1.disconnectMachine(p1.id);
-      final p2Reconnecting = ctrl1.stateChanges.firstWhere(
-        (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connecting,
-      );
-      slowStore.releaseHeldReplace();
-      await replaceFuture;
-      expect((await p2Reconnecting).phase, ConnectionPhase.connecting);
-      await ctrl1.dispose();
+        slowStore.holdNextReplace = true;
+        final replaceFuture = ctrl1.respondToHostKeyChallenge(
+          correlationId: p1.id,
+          handshakeId: p1Mismatch.handshakeId,
+          trust: true,
+        );
+        await slowStore.replaceEntered.future;
+        recordingGw.recordedCommands.clear();
+        if (supersedeWithRetry) {
+          ctrl1.retryMachine(p1.id);
+        } else {
+          ctrl1.disconnectMachine(p1.id);
+        }
+        final p2Reconnecting = ctrl1.stateChanges.firstWhere(
+          (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connecting,
+        );
+        slowStore.releaseHeldReplace();
+        await replaceFuture;
+        expect((await p2Reconnecting).phase, ConnectionPhase.connecting);
 
+        final invalidations = recordingGw.recordedCommands
+            .whereType<InvalidateHostKey>()
+            .toList();
+        expect(invalidations, hasLength(1));
+        expect(invalidations.single.hostPortKey, p1.hostPortKey);
+        expect(
+          invalidations.single.replacementPin?.fingerprintSha256,
+          testEd25519Key2Fingerprint,
+        );
+        final staleReplies = recordingGw.recordedCommands
+            .whereType<RespondHostKey>()
+            .where(
+              (r) =>
+                  r.correlationId == p1.id &&
+                  r.handshakeId == p1Mismatch.handshakeId,
+            );
+        expect(staleReplies, isEmpty);
+        await ctrl1.dispose();
+      }
+
+      final p1 = _profile(id: '11111111-1111-4111-8111-111111111111');
       // 2. Hold probe getPin across same-host invalidation -> probe still completes (not stranded)
       final probeStore = _QueuedSlowKnownHostStore();
       probeStore.holdNextGetPin = true;
@@ -2178,7 +2199,7 @@ void main() {
       await ctrl3.dispose();
 
       // 4. Pre-ack Channel 2 frameTooLarge stays fatal frameTooLarge despite nonzero bridge exit,
-      //    and pane stream preAckTimer cannot override an earlier error while awaiting diagnostics.
+      //    and pane stream preAckTimer cannot override raw stdout error or clean EOF while awaiting diagnostics.
       final store4 = InMemoryKnownHostStore();
       await store4.trustFirstUse(
         hostPortKey: p1.hostPortKey,
@@ -2186,6 +2207,7 @@ void main() {
         fingerprintSha256: testEd25519Key1Fingerprint,
       );
       var failGlobalOversize = true;
+      var paneMode = 'rawError';
       final factory4 = FakeSshClientFactory(
         ({
           required host,
@@ -2216,9 +2238,13 @@ void main() {
                 final isPane =
                     firstType != null && !firstType.startsWith('workspace.');
                 if (isPane) {
-                  ch.emitStdout('invalid-pane-frame\n');
-                  // Delay remote stderr/close past preAckTimeout (25ms)
-                  // to prove preAckTimer was cancelled synchronously on onError.
+                  if (paneMode == 'rawError') {
+                    ch.emitStdoutError(StateError('raw-stdout-boom'));
+                  } else {
+                    ch.closeStdoutOnly();
+                  }
+                  // Hold stderr & channel.done past preAckTimeout (25ms) so
+                  // preAckTimer would override if not cancelled synchronously.
                   Future<void>.delayed(const Duration(milliseconds: 60), () {
                     ch.completeRemote(exitCode: 0);
                   });
@@ -2269,18 +2295,37 @@ void main() {
       ctrl4.retryMachine(p1.id);
       await conn4Future;
 
-      final hPane4 = await ctrl4.openPaneSubscription(
+      // (a) Raw stdout error while diagnostics pending -> StateError (not timeout)
+      paneMode = 'rawError';
+      final hPaneRaw = await ctrl4.openPaneSubscription(
         p1.id,
         const [PaneScrollChangedSubscription(paneId: '%1')],
       );
-      final pane4Events = await hPane4.events.toList();
-      final pane4Err = pane4Events.whereType<PaneSubscriptionError>().single;
+      final rawEvents = await hPaneRaw.events.toList();
+      final rawErr = rawEvents.whereType<PaneSubscriptionError>().single;
       expect(
-        pane4Err.error,
+        rawErr.error,
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          'raw-stdout-boom',
+        ),
+      );
+
+      // (b) Clean stdout EOF while diagnostics pending -> unexpectedEof (not timeout)
+      paneMode = 'cleanEof';
+      final hPaneEof = await ctrl4.openPaneSubscription(
+        p1.id,
+        const [PaneScrollChangedSubscription(paneId: '%2')],
+      );
+      final eofEvents = await hPaneEof.events.toList();
+      final eofErr = eofEvents.whereType<PaneSubscriptionError>().single;
+      expect(
+        eofErr.error,
         isA<HerdrTransportError>().having(
           (e) => e.kind,
           'kind',
-          HerdrTransportErrorKind.invalidFrame,
+          HerdrTransportErrorKind.unexpectedEof,
         ),
       );
       await ctrl4.dispose();
@@ -2431,4 +2476,26 @@ final class _FailingGateway implements TransportIsolateGateway {
   Future<void> dispose() async {
     await _events.close();
   }
+}
+
+final class _RecordingGateway implements TransportIsolateGateway {
+  _RecordingGateway(this._inner);
+
+  final TransportIsolateGateway _inner;
+  final List<TransportCommand> recordedCommands = [];
+
+  @override
+  Stream<TransportEvent> get events => _inner.events;
+
+  @override
+  bool get isTerminated => _inner.isTerminated;
+
+  @override
+  void send(TransportCommand command) {
+    recordedCommands.add(command);
+    _inner.send(command);
+  }
+
+  @override
+  Future<void> dispose() => _inner.dispose();
 }
