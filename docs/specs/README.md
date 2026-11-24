@@ -30,4 +30,4 @@ recorded as stamps in its tracking issue.
   verification, and machine management UI ([#3](https://github.com/cr0cK/herdr-anywhere/issues/3)).
 - `NAV` (`2026-11-24`): Multi-machine live session reducer, desktop-faithful collapsible horizontal
   navigation, cross-machine `blocked` attention triage, and pane inspector with plain-text preview
-  (tracking pending).
+  ([#17](https://github.com/cr0cK/herdr-anywhere/issues/17)).
