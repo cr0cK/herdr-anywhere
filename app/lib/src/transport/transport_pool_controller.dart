@@ -139,6 +139,11 @@ final class TransportPoolController {
   MachineTransportState stateFor(String machineId) =>
       _states[machineId] ?? MachineTransportState(machineId: machineId);
 
+  /// Returns the last mismatch `handshakeId` retained for [machineId] when
+  /// `phase == ConnectionPhase.error` with `hostKeyMismatch`, or `null`.
+  int? lastMismatchHandshakeIdFor(String machineId) =>
+      _lastMismatchHandshakeIds[machineId];
+
   Stream<MachineTransportState> get stateChanges => _stateController.stream;
   Stream<EventReceived> get events => _eventController.stream;
   Stream<SessionSyncBoundary> get syncBoundaries =>

@@ -1,0 +1,825 @@
+/// Add / Edit Machine screen (`/machines/new`, `/machines/:id/edit`)
+/// per `SSH.md` §5, §6, and §7.2.
+library;
+
+import 'dart:async';
+
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'machine_formatting.dart';
+import 'machine_shell_controller.dart';
+import 'security_modals.dart';
+
+/// Form screen for creating or editing a [MachineProfile] with inline
+/// validation, isolated `Test Connection` probes, staged TOFU trust, and
+/// profile deletion.
+class MachineFormScreen extends StatefulWidget {
+  const MachineFormScreen({
+    super.key,
+    required this.controller,
+    this.existingProfile,
+  });
+
+  final MachineShellController controller;
+  final MachineProfile? existingProfile;
+
+  bool get isEditing => existingProfile != null;
+
+  @override
+  State<MachineFormScreen> createState() => _MachineFormScreenState();
+}
+
+class _MachineFormScreenState extends State<MachineFormScreen> {
+  late final String _draftId =
+      widget.existingProfile?.id ?? MachineProfile.generateUuidV4();
+  late final TextEditingController _nameController;
+  late final TextEditingController _hostController;
+  late final TextEditingController _usernameController;
+  late final TextEditingController _sessionNameController;
+  late final TextEditingController _customSocketController;
+  late bool _autoConnect;
+
+  late bool _advancedExpanded;
+  int _advancedSectionEpoch = 0;
+
+  String? _nameError;
+  String? _hostError;
+  String? _usernameError;
+  String? _sessionNameError;
+  String? _customSocketError;
+  String? _hostWarningHint;
+
+  TestConnectionHandle? _activeProbe;
+  StreamSubscription<HostKeyChallenge>? _probeTofuSub;
+  StreamSubscription<AuthCheckRequired>? _probeAuthSub;
+  bool _probeAuthDialogOpen = false;
+  bool _probeCancelledByUser = false;
+
+  TestConnectionResult? _testResult;
+  HerdrTransportError? _testError;
+  String? _saveErrorMessage;
+  bool _isSaving = false;
+
+  bool get _isTesting => _activeProbe != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingProfile;
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _hostController = TextEditingController(text: existing?.host ?? '');
+    _usernameController = TextEditingController(text: existing?.username ?? '');
+    _sessionNameController = TextEditingController(
+      text: existing?.sessionName ?? '',
+    );
+    _customSocketController = TextEditingController(
+      text: existing?.customSocketPath ?? '',
+    );
+    _autoConnect = existing?.autoConnect ?? true;
+    _advancedExpanded = existing?.customSocketPath?.isNotEmpty ?? false;
+    _updateHostWarningHint(_hostController.text);
+    widget.controller.addListener(_onControllerChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    _abortInFlightProbe(markUserCancelled: true);
+    _nameController.dispose();
+    _hostController.dispose();
+    _usernameController.dispose();
+    _sessionNameController.dispose();
+    _customSocketController.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _updateHostWarningHint(String rawHost) {
+    try {
+      final normalized = parseAndValidateHost(rawHost);
+      _hostWarningHint = normalized.warningHint;
+    } on ModelValidationException {
+      _hostWarningHint = null;
+    }
+  }
+
+  void _onHostChanged(String value) {
+    String? nextHostPortKey;
+    try {
+      nextHostPortKey = parseAndValidateHost(value).formatHostPortKey(22);
+    } on ModelValidationException {
+      nextHostPortKey = null;
+    }
+
+    setState(() {
+      _hostError = null;
+      _saveErrorMessage = null;
+      _updateHostWarningHint(value);
+      if (_testResult != null && nextHostPortKey != _testResult!.hostPortKey) {
+        // §7.2: changing host immediately discards staged TOFU trust.
+        _testResult = null;
+      }
+    });
+  }
+
+  MachineProfile? _validateAndBuildProfile() {
+    String? nameErr;
+    String? hostErr;
+    String? usernameErr;
+    String? sessionErr;
+    String? socketErr;
+
+    String? validName;
+    NormalizedHost? validHost;
+    String? validUsername;
+    String? validSessionName;
+    String? validSocketPath;
+
+    try {
+      validName = validateName(_nameController.text);
+    } on ModelValidationException catch (e) {
+      nameErr = e.message;
+    }
+
+    try {
+      validHost = parseAndValidateHost(_hostController.text);
+    } on ModelValidationException catch (e) {
+      hostErr = e.message;
+    }
+
+    try {
+      validUsername = validateUsername(_usernameController.text);
+    } on ModelValidationException catch (e) {
+      usernameErr = e.message;
+    }
+
+    try {
+      validSessionName = validateSessionName(_sessionNameController.text);
+    } on ModelValidationException catch (e) {
+      sessionErr = e.message;
+    }
+
+    try {
+      validSocketPath = validateCustomSocketPath(_customSocketController.text);
+    } on ModelValidationException catch (e) {
+      socketErr = e.message;
+    }
+
+    final shouldExpandAdvanced = socketErr != null && !_advancedExpanded;
+    setState(() {
+      _nameError = nameErr;
+      _hostError = hostErr;
+      _usernameError = usernameErr;
+      _sessionNameError = sessionErr;
+      _customSocketError = socketErr;
+      _saveErrorMessage = null;
+      if (shouldExpandAdvanced) {
+        _advancedExpanded = true;
+        _advancedSectionEpoch++;
+      }
+    });
+
+    if (nameErr != null ||
+        hostErr != null ||
+        usernameErr != null ||
+        sessionErr != null ||
+        socketErr != null ||
+        validName == null ||
+        validHost == null ||
+        validUsername == null) {
+      return null;
+    }
+
+    return MachineProfile.validated(
+      id: _draftId,
+      name: validName,
+      host: validHost.host,
+      port: 22,
+      username: validUsername,
+      authMode: AuthMode.tailscaleSsh,
+      sessionName: validSessionName,
+      customSocketPath: validSocketPath,
+      autoConnect: _autoConnect,
+      createdAt: widget.existingProfile?.createdAt ?? widget.controller.now(),
+      lastConnectedAt: widget.existingProfile?.lastConnectedAt,
+    );
+  }
+
+  void _abortInFlightProbe({required bool markUserCancelled}) {
+    final probe = _activeProbe;
+    if (probe != null) {
+      if (markUserCancelled) {
+        _probeCancelledByUser = true;
+      }
+      probe.cancel();
+    }
+    _activeProbe = null;
+    unawaited(_probeTofuSub?.cancel());
+    _probeTofuSub = null;
+    unawaited(_probeAuthSub?.cancel());
+    _probeAuthSub = null;
+    _probeAuthDialogOpen = false;
+  }
+
+  Future<void> _onTestConnection() async {
+    if (_isTesting || _isSaving) return;
+    final candidate = _validateAndBuildProfile();
+    if (candidate == null) return;
+
+    if (!widget.controller.transportPool.isActive) {
+      setState(() {
+        _testResult = null;
+        _testError = const HerdrTransportError(
+          kind: HerdrTransportErrorKind.disconnectedInFlight,
+          message: 'Transport pool is unavailable.',
+          isRetryable: false,
+        );
+      });
+      return;
+    }
+
+    final handle = widget.controller.transportPool.startTestConnection(
+      candidate,
+    );
+    setState(() {
+      _activeProbe = handle;
+      _probeCancelledByUser = false;
+      _probeAuthDialogOpen = false;
+      _testResult = null;
+      _testError = null;
+      _saveErrorMessage = null;
+    });
+
+    _probeTofuSub = widget.controller.transportPool.hostKeyChallenges.listen((
+      challenge,
+    ) {
+      if (!mounted ||
+          _activeProbe?.probeId != handle.probeId ||
+          challenge.correlationId != handle.probeId ||
+          challenge.handshakeId != handle.handshakeId) {
+        return;
+      }
+      unawaited(
+        showProbeTofuModal(
+          context: context,
+          controller: widget.controller,
+          candidateProfile: candidate,
+          challenge: challenge,
+          probeFuture: handle.future,
+        ),
+      );
+    });
+
+    _probeAuthSub = widget.controller.transportPool.authCheckChallenges.listen((
+      authChallenge,
+    ) {
+      if (!mounted ||
+          _activeProbe?.probeId != handle.probeId ||
+          authChallenge.correlationId != handle.probeId ||
+          authChallenge.handshakeId != handle.handshakeId) {
+        return;
+      }
+      if (_probeAuthDialogOpen) return;
+      _probeAuthDialogOpen = true;
+      unawaited(
+        showProbeAuthCheckModal(
+          context: context,
+          controller: widget.controller,
+          host: candidate.host,
+          initialChallenge: authChallenge,
+          probeFuture: handle.future,
+          onCancelProbe: () {
+            _abortInFlightProbe(markUserCancelled: true);
+            if (mounted) {
+              setState(() {
+                _testResult = null;
+                _testError = null;
+              });
+            }
+          },
+        ).whenComplete(() {
+          _probeAuthDialogOpen = false;
+        }),
+      );
+    });
+
+    try {
+      final result = await handle.future;
+      if (!mounted || _activeProbe?.probeId != handle.probeId) return;
+      unawaited(_probeTofuSub?.cancel());
+      unawaited(_probeAuthSub?.cancel());
+      _probeTofuSub = null;
+      _probeAuthSub = null;
+      setState(() {
+        _activeProbe = null;
+        _testResult = result;
+        _testError = null;
+      });
+    } on HerdrTransportError catch (e) {
+      if (!mounted || _activeProbe?.probeId != handle.probeId) return;
+      unawaited(_probeTofuSub?.cancel());
+      unawaited(_probeAuthSub?.cancel());
+      _probeTofuSub = null;
+      _probeAuthSub = null;
+      setState(() {
+        _activeProbe = null;
+        _testResult = null;
+        _testError = _probeCancelledByUser ? null : e;
+      });
+    } catch (e) {
+      if (!mounted || _activeProbe?.probeId != handle.probeId) return;
+      unawaited(_probeTofuSub?.cancel());
+      unawaited(_probeAuthSub?.cancel());
+      _probeTofuSub = null;
+      _probeAuthSub = null;
+      setState(() {
+        _activeProbe = null;
+        _testResult = null;
+        _testError = _probeCancelledByUser
+            ? null
+            : HerdrTransportError(
+                kind: HerdrTransportErrorKind.sshError,
+                message: 'Connection test failed: $e',
+                isRetryable: true,
+              );
+      });
+    }
+  }
+
+  void _onCancelTest() {
+    if (!_isTesting) return;
+    _abortInFlightProbe(markUserCancelled: true);
+    setState(() {
+      _testResult = null;
+      _testError = null;
+    });
+  }
+
+  Future<void> _onSave() async {
+    if (_isTesting || _isSaving) return;
+    final candidate = _validateAndBuildProfile();
+    if (candidate == null) return;
+
+    final staged =
+        _testResult != null &&
+            _testResult!.hostPortKey == candidate.hostPortKey
+        ? _testResult
+        : null;
+
+    setState(() {
+      _isSaving = true;
+      _saveErrorMessage = null;
+    });
+    try {
+      await widget.controller.saveMachine(
+        candidate,
+        stagedTestResult: staged,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(false);
+    } on StorageCorruptException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = e.message;
+      });
+    } on StorageUnavailableException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = e.message;
+      });
+    } on KnownHostStoreCorruptException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = e.message;
+      });
+    } on KnownHostStoreUnavailableException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = 'Failed to save machine profile: $e';
+      });
+    }
+  }
+
+  Future<void> _onForgetHostKey(String hostPortKey) async {
+    final sharingAll = widget.controller.profilesSharingHostPortKey(
+      hostPortKey,
+    );
+    final sharingOthers = widget.controller.profilesSharingHostPortKey(
+      hostPortKey,
+      excludeMachineId: widget.existingProfile?.id,
+    );
+    final confirmed = await showForgetKeyConfirmModal(
+      context: context,
+      hostPortKey: hostPortKey,
+      affectedProfiles: sharingOthers.isNotEmpty ? sharingAll : const [],
+    );
+    if (!confirmed || !mounted) return;
+    await widget.controller.forgetHostKey(hostPortKey);
+  }
+
+  Future<void> _onDeleteMachine() async {
+    final existing = widget.existingProfile;
+    if (existing == null || _isTesting || _isSaving) return;
+
+    final otherProfiles = widget.controller.profilesSharingHostPortKey(
+      existing.hostPortKey,
+      excludeMachineId: existing.id,
+    );
+    final pinNote = otherProfiles.isEmpty
+        ? 'This disconnects any active session and removes the saved profile. Its pinned TOFU host key will also be removed because no other machine uses ${existing.hostPortKey}.'
+        : 'This disconnects any active session and removes the saved profile. The pinned TOFU host key for ${existing.hostPortKey} will be kept because ${otherProfiles.map((m) => m.name).join(', ')} still uses it.';
+
+    final confirmed = await showHerdrConfirmModal(
+      context: context,
+      title: 'Delete "${existing.name}"?',
+      message: pinNote,
+      confirmLabel: 'Delete',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() {
+      _isSaving = true;
+      _saveErrorMessage = null;
+    });
+    try {
+      await widget.controller.deleteMachine(existing.id);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = 'Failed to delete machine: $e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final existing = widget.existingProfile;
+    final pin = existing != null
+        ? widget.controller.pinForHostPortKey(existing.hostPortKey)
+        : null;
+    final isPinQuarantined =
+        existing != null &&
+        widget.controller.isHostPortKeyQuarantined(existing.hostPortKey);
+
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && _isTesting) {
+          _abortInFlightProbe(markUserCancelled: true);
+        }
+      },
+      child: HerdrScaffold(
+        appBar: HerdrAppBar(
+          title: widget.isEditing ? 'Edit Machine' : 'Add Machine',
+          leading: HerdrIconButton(
+            icon: Icons.chevron_left,
+            tooltip: 'Back',
+            onPressed: () {
+              if (_isTesting) {
+                _abortInFlightProbe(markUserCancelled: true);
+              }
+              Navigator.of(context).maybePop();
+            },
+          ),
+          actions: [
+            HerdrPrimaryButton(
+              label: 'Save',
+              compact: true,
+              onPressed: (_isTesting || _isSaving) ? null : _onSave,
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            HerdrSpacing.space16,
+            HerdrSpacing.space14,
+            HerdrSpacing.space16,
+            HerdrSpacing.space20,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_saveErrorMessage != null) ...[
+                HerdrBanner(
+                  tone: HerdrTone.danger,
+                  title: 'Unable to save machine',
+                  message: _saveErrorMessage,
+                ),
+                const SizedBox(height: HerdrSpacing.space12),
+              ],
+              if (_testResult != null) ...[
+                _buildTestSuccessBanner(context, _testResult!),
+                const SizedBox(height: HerdrSpacing.space12),
+              ],
+              if (_testError != null) ...[
+                _buildTestErrorBanner(context, _testError!),
+                const SizedBox(height: HerdrSpacing.space12),
+              ],
+              HerdrTextField(
+                label: 'Display Name',
+                controller: _nameController,
+                hintText: 'Mac Studio',
+                errorText: _nameError,
+                onChanged: (_) {
+                  if (_nameError != null) {
+                    setState(() => _nameError = null);
+                  }
+                },
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
+              HerdrTextField(
+                label: 'Tailscale Host (MagicDNS or 100.x.y.z)',
+                controller: _hostController,
+                hintText: 'mac-studio.tail91a.ts.net',
+                errorText: _hostError,
+                keyboardType: TextInputType.url,
+                onChanged: _onHostChanged,
+              ),
+              if (_hostWarningHint != null && _hostError == null) ...[
+                const SizedBox(height: HerdrSpacing.space6),
+                Text(
+                  _hostWarningHint!,
+                  style: TextStyle(
+                    color: tokens.warn,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              const SizedBox(height: HerdrSpacing.space12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: HerdrTextField(
+                      label: 'SSH Username',
+                      controller: _usernameController,
+                      hintText: 'alexis',
+                      errorText: _usernameError,
+                      onChanged: (_) {
+                        if (_usernameError != null) {
+                          setState(() => _usernameError = null);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: HerdrSpacing.space10),
+                  const Expanded(
+                    flex: 1,
+                    child: HerdrTextField(
+                      label: 'Port (locked)',
+                      initialValue: '22',
+                      readOnly: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
+              const HerdrReadOnlyBadge(
+                fieldLabel: 'Authentication Mode',
+                label: 'Tailscale SSH (Keyless)',
+                badgeText: 'V1',
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
+              HerdrTextField(
+                label: 'Herdr Session Name (optional)',
+                controller: _sessionNameController,
+                hintText: 'default (~/.config/herdr/herdr.sock)',
+                errorText: _sessionNameError,
+                onChanged: (_) {
+                  if (_sessionNameError != null) {
+                    setState(() => _sessionNameError = null);
+                  }
+                },
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
+              HerdrCollapsibleSection(
+                key: ValueKey<String>('advanced-$_advancedSectionEpoch'),
+                title: 'Advanced (Custom Socket Path)',
+                initiallyExpanded: _advancedExpanded,
+                onExpansionChanged: (expanded) {
+                  _advancedExpanded = expanded;
+                },
+                child: HerdrTextField(
+                  label: 'Custom Socket Path (optional override)',
+                  controller: _customSocketController,
+                  hintText: '/run/user/1000/herdr.sock',
+                  errorText: _customSocketError,
+                  onChanged: (_) {
+                    if (_customSocketError != null) {
+                      setState(() => _customSocketError = null);
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
+              HerdrSwitch(
+                title: 'Auto-connect on launch',
+                subtitle: 'Connect automatically when app opens or resumes',
+                value: _autoConnect,
+                onChanged: (value) {
+                  setState(() => _autoConnect = value);
+                },
+              ),
+              if (existing != null && (pin != null || isPinQuarantined)) ...[
+                const SizedBox(height: HerdrSpacing.space12),
+                HerdrCard(
+                  variant: HerdrCardVariant.muted,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Pinned Host Key',
+                              style: TextStyle(
+                                color: tokens.fg,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          HerdrStatusPill(
+                            tone: isPinQuarantined
+                                ? HerdrTone.danger
+                                : HerdrTone.ok,
+                            label: isPinQuarantined ? 'Corrupt Pin' : 'Trusted',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: HerdrSpacing.space8),
+                      Text(
+                        isPinQuarantined
+                            ? 'Corrupt pin quarantined for ${existing.hostPortKey}.'
+                            : '${pin!.keyType} • ${pin.fingerprintSha256}',
+                        style: tokens.monoBody.copyWith(color: tokens.muted),
+                      ),
+                      const SizedBox(height: HerdrSpacing.space10),
+                      HerdrSecondaryButton(
+                        label: 'Forget Host Key',
+                        compact: true,
+                        expanded: true,
+                        onPressed: _isTesting
+                            ? null
+                            : () => _onForgetHostKey(existing.hostPortKey),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: HerdrSpacing.space14),
+              if (_isTesting) ...[
+                HerdrCard(
+                  variant: HerdrCardVariant.muted,
+                  child: Row(
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(width: HerdrSpacing.space12),
+                      Expanded(
+                        child: Text(
+                          'Testing SSH, Protocol 22 ping, and event stream…',
+                          style: TextStyle(color: tokens.muted, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: HerdrSpacing.space10),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: HerdrSecondaryButton(
+                        label: 'Test Connection',
+                        expanded: true,
+                        onPressed: null,
+                      ),
+                    ),
+                    const SizedBox(width: HerdrSpacing.space8),
+                    Expanded(
+                      child: HerdrSecondaryButton(
+                        label: 'Cancel Test',
+                        expanded: true,
+                        onPressed: _onCancelTest,
+                      ),
+                    ),
+                  ],
+                ),
+              ] else
+                HerdrSecondaryButton(
+                  label: 'Test Connection',
+                  expanded: true,
+                  onPressed: _isSaving ? null : _onTestConnection,
+                ),
+              if (widget.isEditing) ...[
+                const SizedBox(height: HerdrSpacing.space10),
+                HerdrDangerOutlineButton(
+                  label: 'Delete Machine',
+                  expanded: true,
+                  onPressed: (_isTesting || _isSaving)
+                      ? null
+                      : _onDeleteMachine,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTestSuccessBanner(
+    BuildContext context,
+    TestConnectionResult result,
+  ) {
+    final pinNote = switch (result.pinStatus) {
+      TestConnectionPinStatus.matched => 'matched pinned key',
+      TestConnectionPinStatus.stagedFirstUse => 'staged until Save',
+      TestConnectionPinStatus.stagedReplacement => 'replacement staged until Save',
+    };
+
+    return HerdrBanner(
+      tone: HerdrTone.ok,
+      title: 'Connection verified (RPC + Events)',
+      body: HerdrKeyValueList(
+        rows: [
+          HerdrKeyValueRow(
+            label: 'Herdr',
+            value:
+                '${result.serverVersion} (Protocol ${result.protocolVersion})',
+          ),
+          const HerdrKeyValueRow(
+            label: 'Events',
+            value: 'subscription_started (24 kinds)',
+          ),
+          HerdrKeyValueRow(
+            label: 'Host key',
+            value: '${result.fingerprintSha256} ($pinNote)',
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
+            label: 'Bridge',
+            value:
+                '${result.bridgeTool.wireValue} -> ${result.resolvedSocketPath}',
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
+            label: 'Latency',
+            value: '${result.pingRtt.inMilliseconds} ms',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTestErrorBanner(
+    BuildContext context,
+    HerdrTransportError error,
+  ) {
+    final tokens = context.herdrTheme;
+    final hints = troubleshootingHintsForError(error);
+
+    return HerdrBanner(
+      tone: HerdrTone.danger,
+      title: formatTransportErrorTitle(error),
+      message: '${redactAuthCheckUrls(error.message)} Staged TOFU trust cleared.',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final hint in hints)
+            Padding(
+              padding: const EdgeInsets.only(top: HerdrSpacing.space4),
+              child: Text(
+                '• $hint',
+                style: TextStyle(color: tokens.muted, fontSize: 12),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

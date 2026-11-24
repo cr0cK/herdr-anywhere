@@ -1,0 +1,694 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/storage/storage.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'test_harness.dart';
+
+const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
+const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
+
+MachineProfile _machine({
+  required String id,
+  required String name,
+  required String host,
+  String username = 'alexis',
+  String? sessionName,
+  String? customSocketPath,
+  bool autoConnect = false,
+}) {
+  return MachineProfile(
+    id: id,
+    name: name,
+    host: host,
+    port: 22,
+    username: username,
+    sessionName: sessionName,
+    customSocketPath: customSocketPath,
+    autoConnect: autoConnect,
+    createdAt: DateTime.utc(2026, 11, 22),
+  );
+}
+
+String _encodeMachines(
+  List<MachineProfile> machines, {
+  List<Object?> quarantined = const <Object?>[],
+}) {
+  return jsonEncode({
+    'schemaVersion': 1,
+    'machines': machines.map((m) => m.toJson()).toList(),
+    'quarantined': quarantined,
+  });
+}
+
+String _encodeKnownHosts({
+  int nextPinRevision = 2,
+  List<KnownHostPin> pins = const <KnownHostPin>[],
+  List<Object?> quarantined = const <Object?>[],
+}) {
+  return jsonEncode({
+    'schemaVersion': 1,
+    'nextPinRevision': nextPinRevision,
+    'pins': pins.map((p) => p.toJson()).toList(),
+    'quarantined': quarantined,
+  });
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    final themeLabel = brightness.name;
+
+    group('MachinesScreen ($themeLabel theme)', () {
+      testWidgets('renders MACHINES-EMPTY and navigates to FORM-NEW via >=48dp CTAs', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+        expect(find.text('No saved hosts'), findsOneWidget);
+        expect(find.text('Connect to your Herdr machines'), findsOneWidget);
+        expect(find.text('Add Machine'), findsOneWidget);
+        expect(find.text('Reconnect All'), findsNothing);
+
+        final addBtn = find.widgetWithText(FilledButton, 'Add Machine');
+        final plusBtn = find.byTooltip('Add Machine');
+        expectAtLeast48DpHitBox(tester, addBtn);
+        expectAtLeast48DpHitBox(tester, plusBtn);
+
+        await tapBottomRightEdge(tester, plusBtn);
+        expect(find.text('Add Machine'), findsOneWidget);
+        expect(find.text('Display Name'), findsOneWidget);
+      });
+
+      testWidgets('renders MACHINES-LIST with uniform footers, card tap, and custom onOpenConnectedMachine hook', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'MacBook Pro M3',
+          host: 'mbp-m3.tail91a.ts.net',
+        );
+        final m2 = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Workstation Linux',
+          host: 'devbox.tail91a.ts.net',
+        );
+        final m3 = _machine(
+          id: '33333333-3333-4333-8333-333333333333',
+          name: 'Build Rig',
+          host: '100.88.14.9',
+          sessionName: 'ci',
+        );
+
+        MachineProfile? openedConnected;
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1, m2, m3]),
+          },
+          onOpenConnectedMachine: (m) => openedConnected = m,
+        );
+        addTearDown(harness.dispose);
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            intent: ConnectionIntent.manualActive,
+            serverVersion: '0.9.0',
+            lastPingRtt: const Duration(milliseconds: 14),
+          ),
+        );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m2.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            authCheck: AuthCheckState(
+              handshakeId: 2,
+              authUrl: 'https://login.tailscale.com/a/abc123',
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m3.id,
+            phase: ConnectionPhase.error,
+            intent: ConnectionIntent.manualActive,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.hostKeyMismatch,
+              message: 'Mismatch',
+              isRetryable: false,
+            ),
+            mismatchDetails: HostKeyMismatchDetails(
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp2,
+              expectedPinVersion: 1,
+              hostPortKey: m3.hostPortKey,
+              previousKeyType: 'ssh-ed25519',
+              previousFingerprintSha256: _fp1,
+              previousTrustedAt: DateTime.utc(2026, 11, 18),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('3 hosts • 1 connected'), findsOneWidget);
+        expect(find.text('MacBook Pro M3'), findsOneWidget);
+        expect(find.text('Connected'), findsOneWidget);
+        expect(find.text('Diagnostics'), findsOneWidget);
+        expect(find.text('Workstation Linux'), findsOneWidget);
+        expect(find.text('Action Required'), findsOneWidget);
+        expect(find.text('Tailscale Check'), findsOneWidget);
+        expect(find.text('Build Rig'), findsOneWidget);
+        expect(find.text('Inspect Mismatch'), findsOneWidget);
+        expect(find.text('Edit'), findsNWidgets(3));
+
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(OutlinedButton, 'Reconnect All'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(FilledButton, 'Diagnostics'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(OutlinedButton, 'Edit').first,
+        );
+
+        // Tapping connected machine card invokes custom onOpenConnectedMachine hook.
+        await tester.tap(find.text('MacBook Pro M3'));
+        await tester.pumpAndSettle();
+        expect(openedConnected?.id, m1.id);
+      });
+
+      testWidgets('renders MACHINES-ERROR partial quarantine banner with Dismiss only (no reset)', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final valid = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Valid Host',
+          host: 'valid.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: jsonEncode({
+              'schemaVersion': 1,
+              'machines': [
+                valid.toJson(),
+                {'id': 'bad-id', 'name': 'Broken'},
+              ],
+            }),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+        expect(find.text('1 invalid machine record skipped'), findsOneWidget);
+        expect(find.text('Valid Host'), findsOneWidget);
+        expect(find.text('Dismiss'), findsOneWidget);
+        expect(find.text('Reset Corrupted Store'), findsNothing);
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Dismiss'));
+        await tester.pumpAndSettle();
+        expect(find.text('1 invalid machine record skipped'), findsNothing);
+        expect(find.text('Valid Host'), findsOneWidget);
+      });
+
+      testWidgets('renders MACHINES-CORRUPT, disables +/Reconnect All, and gates reset via RESET-STORE-CONFIRM', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final harness = MachineUiHarness(
+          initialKv: {machinesStorageKey: '{not valid json'},
+        );
+        addTearDown(harness.dispose);
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+        expect(find.text('Saved machine store is corrupted'), findsOneWidget);
+        final plusBtn = tester.widget<IconButton>(find.byType(IconButton));
+        expect(plusBtn.onPressed, isNull);
+        final reconnectAllBtn = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, 'Reconnect All'),
+        );
+        expect(reconnectAllBtn.onPressed, isNull);
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Reset Corrupted Store'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Reset Corrupted Store?'), findsOneWidget);
+
+        // Cancel returns to corrupt banner.
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved machine store is corrupted'), findsOneWidget);
+
+        // Confirm resets to MACHINES-EMPTY.
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Reset Corrupted Store'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Reset Store'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No saved hosts'), findsOneWidget);
+      });
+
+      testWidgets('renders MACHINES-LOCKED, disables +/Reconnect All, and retries read non-destructively', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Locked Host',
+          host: 'locked.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {machinesStorageKey: _encodeMachines([m1])},
+        );
+        addTearDown(harness.dispose);
+        harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+        expect(
+          find.text('Secure storage temporarily unavailable'),
+          findsOneWidget,
+        );
+        expect(find.text('Reset Corrupted Store'), findsNothing);
+        expect(
+          tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Reconnect All'),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        // Unlock storage and tap Retry Read.
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Locked Host'), findsOneWidget);
+      });
+
+      testWidgets('renders known_hosts fail-closed banners (partial Clear Corrupt Pin, corrupt Reset Known Hosts, locked Retry Read)', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Valid Host',
+          host: 'valid.tail91a.ts.net',
+        );
+        final m2 = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Bad Pin Host',
+          host: 'badpin.tail91a.ts.net',
+        );
+
+        // 1. Partial quarantine
+        final partialHarness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1, m2]),
+            knownHostsStorageKey: _encodeKnownHosts(
+              pins: [
+                KnownHostPin(
+                  hostPortKey: m1.hostPortKey,
+                  keyType: 'ssh-ed25519',
+                  fingerprintSha256: _fp1,
+                  version: 1,
+                  trustedAt: DateTime.utc(2026, 11, 20),
+                ),
+              ],
+              quarantined: [
+                {'hostPortKey': m2.hostPortKey, 'fingerprintSha256': 'bad'},
+              ],
+            ),
+          },
+        );
+        addTearDown(partialHarness.dispose);
+
+        await pumpAppWithBrightness(
+          tester,
+          partialHarness.buildApp(),
+          brightness,
+        );
+
+        expect(
+          find.text('Corrupt host key pin quarantined (${m2.hostPortKey})'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Clear Corrupt Pin'),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Clear Corrupt Pin for "${m2.hostPortKey}"?'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Clear Corrupt Pin').last,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Corrupt host key pin quarantined (${m2.hostPortKey})'),
+          findsNothing,
+        );
+
+        // 2. Whole-blob corrupt known_hosts disables connections + gates reset
+        final corruptKhHarness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+            knownHostsStorageKey: '{corrupt known hosts',
+          },
+        );
+        addTearDown(corruptKhHarness.dispose);
+
+        await pumpAppWithBrightness(
+          tester,
+          corruptKhHarness.buildApp(key: UniqueKey()),
+          brightness,
+        );
+
+        expect(find.text('Known hosts store is corrupted'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Connect'),
+              )
+              .onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Reconnect All'),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Reset Known Hosts'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Reset Known Hosts?'), findsOneWidget);
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Reset Known Hosts').last,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Known hosts store is corrupted'), findsNothing);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Connect'),
+              )
+              .onPressed,
+          isNotNull,
+        );
+
+        // 3. Locked known_hosts disables connections + exposes Retry Read
+        final lockedKhHarness = MachineUiHarness(
+          initialKv: {machinesStorageKey: _encodeMachines([m1])},
+        );
+        addTearDown(lockedKhHarness.dispose);
+        lockedKhHarness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+
+        await pumpAppWithBrightness(
+          tester,
+          lockedKhHarness.buildApp(key: UniqueKey()),
+          brightness,
+        );
+
+        expect(
+          find.text('Known hosts storage temporarily unavailable'),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Connect'),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        lockedKhHarness.kvStore.simulatedKeyReadErrors.clear();
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Known hosts storage temporarily unavailable'),
+          findsNothing,
+        );
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Connect'),
+              )
+              .onPressed,
+          isNotNull,
+        );
+      });
+    });
+  }
+
+  group('MachinesScreen behavioral rules', () {
+    testWidgets('Reconnect All filters eligible machines and never steals modal focus', (
+      WidgetTester tester,
+    ) async {
+      final connected = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Connected',
+        host: 'c.ts.net',
+      );
+      final reconnecting = _machine(
+        id: '22222222-2222-4222-8222-222222222222',
+        name: 'Reconnecting',
+        host: 'r.ts.net',
+      );
+      final disconnectedOk = _machine(
+        id: '33333333-3333-4333-8333-333333333333',
+        name: 'Disconnected',
+        host: 'd.ts.net',
+      );
+      final disconnectedRejected = _machine(
+        id: '44444444-4444-4444-8444-444444444444',
+        name: 'Rejected',
+        host: 'rej.ts.net',
+      );
+      final errorMismatch = _machine(
+        id: '55555555-5555-4555-8555-555555555555',
+        name: 'Mismatch',
+        host: 'mis.ts.net',
+      );
+      final errorRetryable = _machine(
+        id: '66666666-6666-4666-8666-666666666666',
+        name: 'NetError',
+        host: 'err.ts.net',
+      );
+      final awaitingAuth = _machine(
+        id: '77777777-7777-4777-8777-777777777777',
+        name: 'AuthCheck',
+        host: 'auth.ts.net',
+      );
+
+      final harness = MachineUiHarness(
+        initialKv: {
+          machinesStorageKey: _encodeMachines([
+            connected,
+            reconnecting,
+            disconnectedOk,
+            disconnectedRejected,
+            errorMismatch,
+            errorRetryable,
+            awaitingAuth,
+          ]),
+        },
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: connected.id,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: reconnecting.id,
+          phase: ConnectionPhase.reconnecting,
+          attempt: 3,
+        ),
+      );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: disconnectedOk.id,
+          phase: ConnectionPhase.disconnected,
+        ),
+      );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: disconnectedRejected.id,
+          phase: ConnectionPhase.disconnected,
+          diagnosticsNote: 'hostKeyRejected',
+        ),
+      );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: errorMismatch.id,
+          phase: ConnectionPhase.error,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.hostKeyMismatch,
+            message: 'Mismatch',
+            isRetryable: false,
+          ),
+        ),
+      );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: errorRetryable.id,
+          phase: ConnectionPhase.error,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.authDenied,
+            message: 'Auth denied',
+            isRetryable: false,
+          ),
+        ),
+      );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: awaitingAuth.id,
+          phase: ConnectionPhase.awaitingAuthCheck,
+          authCheck: AuthCheckState(
+            handshakeId: 9,
+            authUrl: 'https://login.tailscale.com/a/123',
+            startedAt: DateTime.utc(2026, 11, 24),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      harness.gateway.sentCommands.clear();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Reconnect All'));
+      await tester.pumpAndSettle();
+
+      final retriedIds = harness.gateway.sentCommands
+          .whereType<RetryMachine>()
+          .map((c) => c.machineId)
+          .toSet();
+      expect(retriedIds, {
+        reconnecting.id,
+        disconnectedOk.id,
+        errorRetryable.id,
+      });
+
+      // Even if a retried machine hits awaitingHostKey, Reconnect All never steals focus.
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: disconnectedOk.id,
+          phase: ConnectionPhase.awaitingHostKey,
+          hostKeyChallenge: HostKeyChallenge(
+            correlationId: disconnectedOk.id,
+            handshakeId: 12,
+            hostPortKey: disconnectedOk.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trust "Disconnected"?'), findsNothing);
+    });
+
+    testWidgets('default connected tap opens Diagnostics and AppLifecycleState forwards to pool', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Primary Mac',
+        host: 'primary.tail91a.ts.net',
+        autoConnect: true,
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      // AutoConnect sent ConnectMachine on initialize.
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>().length,
+        1,
+      );
+
+      // Lifecycle pause & resume forwarded cleanly.
+      harness.gateway.sentCommands.clear();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      final lifecycles = harness.gateway.sentCommands
+          .whereType<SetAppLifecycle>()
+          .map((c) => c.lifecycle)
+          .toList();
+      expect(lifecycles, [
+        TransportAppLifecycle.paused,
+        TransportAppLifecycle.resumed,
+      ]);
+
+      // Connected machine tap opens Diagnostics by default when hook is null.
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+          serverVersion: '0.9.0',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Primary Mac'));
+      await tester.pumpAndSettle();
+      expect(find.text('Protocol & Server'), findsOneWidget);
+      expect(find.text('Multiplexed Channels'), findsOneWidget);
+    });
+  });
+}

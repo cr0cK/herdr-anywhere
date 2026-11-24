@@ -1,0 +1,856 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/storage/storage.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'test_harness.dart';
+
+const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
+const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
+
+MachineProfile _machine({
+  required String id,
+  required String name,
+  required String host,
+  String username = 'alexis',
+  String? sessionName,
+}) {
+  return MachineProfile(
+    id: id,
+    name: name,
+    host: host,
+    port: 22,
+    username: username,
+    sessionName: sessionName,
+    autoConnect: false,
+    createdAt: DateTime.utc(2026, 11, 22),
+  );
+}
+
+String _encodeMachines(List<MachineProfile> machines) => jsonEncode({
+  'schemaVersion': 1,
+  'machines': machines.map((m) => m.toJson()).toList(),
+});
+
+String _encodeKnownHosts({
+  List<KnownHostPin> pins = const <KnownHostPin>[],
+  List<Object?> quarantined = const <Object?>[],
+}) => jsonEncode({
+  'schemaVersion': 1,
+  'nextPinRevision': pins.length + 2,
+  'pins': pins.map((p) => p.toJson()).toList(),
+  'quarantined': quarantined,
+});
+
+void main() {
+  for (final brightness in Brightness.values) {
+    final themeLabel = brightness.name;
+
+    group('Security modals & Diagnostics ($themeLabel theme)', () {
+      testWidgets('TOFU-FIRST-USE is non-dismissible, returns to caller on Trust/Cancel, and keeps >=48dp buttons', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Workstation Linux',
+          host: 'devbox.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {machinesStorageKey: _encodeMachines([m1])},
+        );
+        addTearDown(harness.dispose);
+
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is ConnectMachine) {
+            final challenge = HostKeyChallenge(
+              correlationId: cmd.profile.id,
+              handshakeId: 10,
+              hostPortKey: cmd.profile.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp2,
+              isMismatch: false,
+            );
+            gw.emit(challenge);
+            gw.emitState(
+              MachineTransportState(
+                machineId: cmd.profile.id,
+                phase: ConnectionPhase.awaitingHostKey,
+                intent: ConnectionIntent.manualActive,
+                hostKeyChallenge: challenge,
+              ),
+            );
+          } else if (cmd is RespondHostKey && cmd.trust) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: cmd.correlationId,
+                phase: ConnectionPhase.connected,
+                intent: ConnectionIntent.manualActive,
+                serverVersion: '0.9.0',
+                lastPingRtt: const Duration(milliseconds: 11),
+              ),
+            );
+          }
+        };
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Trust "Workstation Linux"?'), findsOneWidget);
+        expect(find.text('New SSH Host Key'), findsOneWidget);
+        expect(find.text(_fp2), findsOneWidget);
+
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(FilledButton, 'Trust & Connect'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(OutlinedButton, 'Cancel'),
+        );
+
+        // Barrier scrim tap & system back do NOT dismiss TOFU-FIRST-USE.
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Workstation Linux"?'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Workstation Linux"?'), findsOneWidget);
+
+        // Trust & Connect persists pin and returns to Machines (not Diagnostics).
+        await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Machines'), findsOneWidget);
+        expect(find.text('Connected'), findsOneWidget);
+        final pin = await harness.knownHostRepo.getPin(m1.hostPortKey);
+        expect(pin?.fingerprintSha256, _fp2);
+      });
+
+      testWidgets('TOFU-MISMATCH lists shared profiles, supports Cancel -> DIAG-ERROR -> Review Key Change -> Replace & Invalidate', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Build Rig',
+          host: '100.88.14.9',
+          sessionName: 'ci',
+        );
+        final m2 = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Build Rig Default',
+          host: '100.88.14.9',
+          sessionName: 'default',
+        );
+        final oldPin = KnownHostPin(
+          hostPortKey: m1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp1,
+          version: 1,
+          trustedAt: DateTime.utc(2026, 11, 18),
+        );
+
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1, m2]),
+            knownHostsStorageKey: _encodeKnownHosts(pins: [oldPin]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is ConnectMachine) {
+            final challenge = HostKeyChallenge(
+              correlationId: cmd.profile.id,
+              handshakeId: 42,
+              hostPortKey: cmd.profile.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp2,
+              isMismatch: true,
+              previousPin: oldPin,
+            );
+            gw.emit(challenge);
+            gw.emitState(
+              MachineTransportState(
+                machineId: cmd.profile.id,
+                phase: ConnectionPhase.awaitingHostKey,
+                intent: ConnectionIntent.manualActive,
+                hostKeyChallenge: challenge,
+                mismatchDetails: HostKeyMismatchDetails(
+                  keyType: 'ssh-ed25519',
+                  fingerprintSha256: _fp2,
+                  expectedPinVersion: 1,
+                  hostPortKey: cmd.profile.hostPortKey,
+                  previousKeyType: oldPin.keyType,
+                  previousFingerprintSha256: oldPin.fingerprintSha256,
+                  previousTrustedAt: oldPin.trustedAt,
+                ),
+              ),
+            );
+          } else if (cmd is RespondHostKey && !cmd.trust) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: cmd.correlationId,
+                phase: ConnectionPhase.error,
+                intent: ConnectionIntent.manualActive,
+                error: const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.hostKeyMismatch,
+                  message: 'Host key mismatch.',
+                  isRetryable: false,
+                ),
+                mismatchDetails: HostKeyMismatchDetails(
+                  keyType: 'ssh-ed25519',
+                  fingerprintSha256: _fp2,
+                  expectedPinVersion: 1,
+                  hostPortKey: m1.hostPortKey,
+                  previousKeyType: oldPin.keyType,
+                  previousFingerprintSha256: oldPin.fingerprintSha256,
+                  previousTrustedAt: oldPin.trustedAt,
+                ),
+              ),
+            );
+          } else if (cmd is InvalidateHostKey && cmd.replacementPin != null) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.connected,
+                intent: ConnectionIntent.manualActive,
+                serverVersion: '0.9.0',
+              ),
+            );
+          }
+        };
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        await tester.tap(find.widgetWithText(FilledButton, 'Connect').first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Remote Host Key Changed!'), findsOneWidget);
+        expect(find.text('Previously trusted (2026-11-18)'), findsOneWidget);
+        expect(
+          find.text('Also affects saved profiles: Build Rig Default'),
+          findsOneWidget,
+        );
+
+        // Non-dismissible barrier on TOFU-MISMATCH.
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.text('Remote Host Key Changed!'), findsOneWidget);
+
+        // Cancel keeps existing pin and transitions to error(hostKeyMismatch).
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Cancel (Keep Existing Pin)'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Inspect Mismatch'), findsOneWidget);
+        expect(
+          (await harness.knownHostRepo.getPin(m1.hostPortKey))
+              ?.fingerprintSha256,
+          _fp1,
+        );
+
+        // Open Diagnostics -> DIAG-ERROR shows hostKeyMismatch hints referencing tailscale status & /etc/ssh.
+        await tester.tap(find.text('Build Rig').first);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Fatal: Host key mismatch (hostKeyMismatch)'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('tailscale status'), findsOneWidget);
+        expect(find.textContaining('/etc/ssh'), findsOneWidget);
+
+        // Reopen TOFU-MISMATCH via Review Key Change and replace pin.
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, 'Review Key Change'),
+        );
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Review Key Change'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Remote Host Key Changed!'), findsOneWidget);
+
+        await tester.tap(
+          find.widgetWithText(OutlinedButton, 'Replace & Trust New Key'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          (await harness.knownHostRepo.getPin(m1.hostPortKey))
+              ?.fingerprintSha256,
+          _fp2,
+        );
+        expect(
+          harness.gateway.sentCommands.whereType<InvalidateHostKey>().any(
+            (c) =>
+                c.hostPortKey == m1.hostPortKey &&
+                c.replacementPin?.fingerprintSha256 == _fp2,
+          ),
+          isTrue,
+        );
+        expect(find.text('Protocol & Server'), findsOneWidget);
+      });
+
+      testWidgets('AUTH-CHECK & AUTH-CHECK-VERIFYING support Open in Browser fallback, Copy URL, 2s still-pending hint, subStage progression, and Cancel', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Workstation Linux',
+          host: 'devbox.tail91a.ts.net',
+        );
+        final launchedUris = <Uri>[];
+        var launchShouldSucceed = false;
+
+        final harness = MachineUiHarness(
+          initialKv: {machinesStorageKey: _encodeMachines([m1])},
+          launchExternalUrl: (uri) async {
+            launchedUris.add(uri);
+            return launchShouldSucceed;
+          },
+        );
+        addTearDown(harness.dispose);
+
+        const authUrl = 'https://login.tailscale.com/a/0123456789abcdef';
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is ConnectMachine) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.awaitingAuthCheck,
+                intent: ConnectionIntent.manualActive,
+                authCheck: AuthCheckState(
+                  handshakeId: 77,
+                  authUrl: authUrl,
+                  startedAt: DateTime.utc(2026, 11, 24),
+                ),
+              ),
+            );
+          }
+        };
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Tailnet Re-authentication Required'), findsOneWidget);
+        expect(find.text(authUrl), findsOneWidget);
+
+        // Non-dismissible barrier & Back on AUTH-CHECK.
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.text('Tailnet Re-authentication Required'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Tailnet Re-authentication Required'), findsOneWidget);
+
+        // Open in Browser failure shows inline Copy URL guidance.
+        await tester.tap(find.widgetWithText(FilledButton, 'Open in Browser'));
+        await tester.pumpAndSettle();
+        expect(launchedUris.single.toString(), authUrl);
+        expect(find.text('Unable to open browser'), findsOneWidget);
+
+        // Open in Browser success clears error.
+        launchShouldSucceed = true;
+        await tester.tap(find.widgetWithText(FilledButton, 'Open in Browser'));
+        await tester.pumpAndSettle();
+        expect(find.text('Unable to open browser'), findsNothing);
+
+        // Copy URL writes to clipboard and displays confirmation.
+        String? copiedText;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copiedText = (call.arguments as Map)['text'] as String?;
+            }
+            return null;
+          },
+        );
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          );
+        });
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Copy URL'));
+        await tester.pumpAndSettle();
+        expect(copiedText, authUrl);
+        expect(
+          find.text('Verification URL copied to clipboard'),
+          findsOneWidget,
+        );
+
+        // Tap I've Authenticated -> AUTH-CHECK-VERIFYING driven by ConnectionSubStage.
+        await tester.tap(
+          find.widgetWithText(FilledButton, "I've Authenticated"),
+        );
+        await tester.pump();
+        expect(
+          harness.gateway.sentCommands.whereType<ResumeAuthCheck>().length,
+          1,
+        );
+
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            subStage: ConnectionSubStage.sshHandshake,
+            authCheck: AuthCheckState(
+              handshakeId: 77,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
+        expect(find.text('Checking…'), findsOneWidget);
+
+        // Non-dismissible barrier on AUTH-CHECK-VERIFYING.
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pump();
+        expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
+
+        // Simulated 2s return to AUTH-CHECK with stillPendingHint.
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            subStage: null,
+            authCheck: AuthCheckState(
+              handshakeId: 77,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+              stillPendingHint: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Still awaiting Tailscale approval in browser'),
+          findsOneWidget,
+        );
+
+        // Resume again and progress through protocolPing -> eventSubscription, then Cancel.
+        await tester.tap(
+          find.widgetWithText(FilledButton, "I've Authenticated"),
+        );
+        await tester.pump();
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            subStage: ConnectionSubStage.protocolPing,
+            authCheck: AuthCheckState(
+              handshakeId: 77,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Resumed'), findsOneWidget);
+        expect(find.text('Checking…'), findsOneWidget);
+
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            subStage: ConnectionSubStage.eventSubscription,
+            authCheck: AuthCheckState(
+              handshakeId: 77,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Verified'), findsOneWidget);
+        expect(find.text('Subscribing…'), findsOneWidget);
+
+        // Cancel during AUTH-CHECK-VERIFYING aborts handshake/ping/subscription.
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<CancelAuthCheck>().any(
+            (c) => c.correlationId == m1.id && c.handshakeId == 77,
+          ),
+          isTrue,
+        );
+      });
+
+      testWidgets('DIAG-CONNECTED Ping Now (ok + inline error), Disconnect -> DIAG-DISCONNECTED, FORGET-KEY-CONFIRM, and quarantined pin Forget in DIAG-ERROR', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'MacBook Pro M3',
+          host: 'mbp-m3.tail91a.ts.net',
+        );
+        final m2 = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'MacBook Pro CI',
+          host: 'mbp-m3.tail91a.ts.net',
+          sessionName: 'ci',
+        );
+        final m3 = _machine(
+          id: '33333333-3333-4333-8333-333333333333',
+          name: 'Quarantined Host',
+          host: 'bad.tail91a.ts.net',
+        );
+        final pin1 = KnownHostPin(
+          hostPortKey: m1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp1,
+          version: 1,
+          trustedAt: DateTime.utc(2026, 11, 20),
+        );
+
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1, m2, m3]),
+            knownHostsStorageKey: _encodeKnownHosts(
+              pins: [pin1],
+              quarantined: [
+                {'hostPortKey': m3.hostPortKey, 'fingerprintSha256': 'corrupt'},
+              ],
+            ),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        var pingFail = false;
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is SendRpc && cmd.request.method == 'ping') {
+            if (pingFail) {
+              gw.emit(
+                RpcResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  transportError: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.timeout,
+                    message: 'Ping timed out after 10s.',
+                    isRetryable: true,
+                  ),
+                ),
+              );
+            } else {
+              gw.emit(
+                RpcResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  success: HerdrSuccessResponse(
+                    id: cmd.request.id,
+                    result: const <String, dynamic>{
+                      'type': 'pong',
+                      'version': '0.9.0',
+                      'protocol': 22,
+                    },
+                  ),
+                ),
+              );
+            }
+          } else if (cmd is DisconnectMachine) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: cmd.machineId,
+                phase: ConnectionPhase.disconnected,
+                intent: ConnectionIntent.userDisconnected,
+              ),
+            );
+          } else if (cmd is InvalidateHostKey && cmd.replacementPin == null) {
+            for (final m in [m1, m2, m3]) {
+              if (m.hostPortKey == cmd.hostPortKey) {
+                gw.emitState(
+                  MachineTransportState(
+                    machineId: m.id,
+                    phase: ConnectionPhase.disconnected,
+                    intent: ConnectionIntent.userDisconnected,
+                  ),
+                );
+              }
+            }
+          }
+        };
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            intent: ConnectionIntent.manualActive,
+            serverVersion: '0.9.0',
+            capabilities: const ServerCapabilities(
+              liveHandoff: true,
+              surfaceInterest: true,
+              healthCheck: true,
+            ),
+            lastPingRtt: const Duration(milliseconds: 14),
+            bridgeTool: BridgeTool.python3,
+            resolvedSocketPath: '~/.config/herdr/herdr.sock',
+          ),
+        );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m3.id,
+            phase: ConnectionPhase.error,
+            intent: ConnectionIntent.manualActive,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
+              message:
+                  'Failed for https://login.tailscale.com/a/secret12345',
+              isRetryable: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Open DIAG-CONNECTED.
+        await tester.tap(find.widgetWithText(FilledButton, 'Diagnostics'));
+        await tester.pumpAndSettle();
+
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(FilledButton, 'Ping Now'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(OutlinedButton, 'Edit Profile'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(OutlinedButton, 'Disconnect'),
+        );
+
+        expect(find.text('Protocol & Server'), findsOneWidget);
+        expect(find.text('Protocol 22'), findsOneWidget);
+        expect(find.text('Subscribed • 24 global kinds'), findsOneWidget);
+        expect(
+          find.text('python3 -> ~/.config/herdr/herdr.sock'),
+          findsOneWidget,
+        );
+        expect(find.text('14 ms'), findsOneWidget);
+
+        // Ping Now succeeds.
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, 'Ping Now'),
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+        await tester.pumpAndSettle();
+        expect(find.text('Protocol & Server'), findsOneWidget);
+
+        // Ping Now failure shows inline error next to Last Ping RTT without tearing down session.
+        pingFail = true;
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, 'Ping Now'),
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Ping failed:'), findsOneWidget);
+        expect(find.text('Connected'), findsOneWidget);
+
+        // Forget Host Key shows FORGET-KEY-CONFIRM listing shared profiles and disconnects in place.
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+        );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Forget Host Key'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Forget Host Key for "${m1.hostPortKey}"?'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Affected saved profiles: MacBook Pro M3, MacBook Pro CI'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Forget & Disconnect'),
+        );
+        await tester.pumpAndSettle();
+
+        // Stays on Diagnostics in DIAG-DISCONNECTED!
+        expect(find.text('Target Summary'), findsOneWidget);
+        expect(
+          find.text('userDisconnected (manual connect required)'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Not pinned (will prompt TOFU on connect)'),
+          findsOneWidget,
+        );
+        expect(await harness.knownHostRepo.getPin(m1.hostPortKey), isNull);
+
+        // Return to Machines, open Quarantined Host Diagnostics -> DIAG-ERROR redacts URL and enables Forget Host Key.
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Quarantined Host'));
+        await tester.tap(find.text('Quarantined Host'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('/a/[REDACTED]'), findsOneWidget);
+        expect(find.textContaining('secret12345'), findsNothing);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+        );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Forget Host Key'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Forget & Disconnect'),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          await harness.knownHostRepo.hasPinOrQuarantined(m3.hostPortKey),
+          isFalse,
+        );
+      });
+    });
+  }
+
+  testWidgets('Disconnect from DIAG-CONNECTED stays in DIAG-DISCONNECTED', (
+    WidgetTester tester,
+  ) async {
+    final m1 = _machine(
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Direct Mac',
+      host: 'direct.tail91a.ts.net',
+    );
+    final harness = MachineUiHarness(
+      initialKv: {machinesStorageKey: _encodeMachines([m1])},
+    );
+    addTearDown(harness.dispose);
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is DisconnectMachine) {
+        gw.emitState(
+          MachineTransportState(
+            machineId: cmd.machineId,
+            phase: ConnectionPhase.disconnected,
+            intent: ConnectionIntent.userDisconnected,
+          ),
+        );
+      }
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.connected,
+        serverVersion: '0.9.0',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Diagnostics'));
+    await tester.pumpAndSettle();
+    expect(find.text('Protocol & Server'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Disconnect'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Disconnect'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Target Summary'), findsOneWidget);
+    expect(find.text('Disconnected'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Connect'), findsOneWidget);
+  });
+
+  testWidgets('TestConnection probe AUTH-CHECK -> AUTH-CHECK-VERIFYING -> 2s return -> Cancel aborts probe', (
+    WidgetTester tester,
+  ) async {
+    final harness = MachineUiHarness();
+    addTearDown(harness.dispose);
+    const authUrl = 'https://login.tailscale.com/a/probe999';
+
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is TestConnection) {
+        gw.emit(
+          AuthCheckRequired(
+            correlationId: cmd.probeId,
+            handshakeId: cmd.handshakeId,
+            authUrl: authUrl,
+            startedAt: DateTime.utc(2026, 11, 24),
+          ),
+        );
+      } else if (cmd is ResumeAuthCheck) {
+        Future<void>.delayed(const Duration(seconds: 2), () {
+          if (!gw.isTerminated) {
+            gw.emit(
+              AuthCheckRequired(
+                correlationId: cmd.correlationId,
+                handshakeId: cmd.handshakeId,
+                authUrl: authUrl,
+                startedAt: DateTime.utc(2026, 11, 24),
+                stillPendingHint: true,
+              ),
+            );
+          }
+        });
+      }
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add Machine'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Probe Auth');
+    await tester.enterText(fields.at(1), 'probe-auth.tail91a.ts.net');
+    await tester.enterText(fields.at(2), 'alexis');
+
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Test Connection'),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Tailnet Re-authentication Required'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, "I've Authenticated"));
+    await tester.pump();
+    expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.text('Still awaiting Tailscale approval in browser'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(
+      harness.gateway.sentCommands.whereType<CancelAuthCheck>().length,
+      1,
+    );
+    expect(
+      harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
+      1,
+    );
+  });
+}
