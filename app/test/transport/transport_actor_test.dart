@@ -2666,6 +2666,167 @@ void main() {
       final afterCancel = await cancelledDisconnected;
       expect(afterCancel.intent, ConnectionIntent.userDisconnected);
     });
+
+    test('Round 4 #1 & #6: stale cancelAuthCheck ignores newer connected session and restarted probe rechecks known_hosts', () async {
+      final store = InMemoryKnownHostStore();
+      final p = _profile(autoConnect: false);
+      var attempt = 0;
+      late FakeSshClientFactory factory;
+      factory = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        attempt++;
+        final c = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        c.onExecute = (ch) {
+          ch.onStdinLine = (line) {
+            final map = jsonDecode(line) as Map<String, dynamic>;
+            final id = map['id'] as String;
+            final method = map['method'] as String;
+            if (method == 'ping') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+              );
+              ch.completeRemote();
+            } else if (method == 'events.subscribe') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"subscription_started"}}\n',
+              );
+            }
+          };
+        };
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await c.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              if (attempt == 1) {
+                c.triggerBanner(
+                  'Visit https://login.tailscale.com/a/stale-session',
+                );
+              } else {
+                c.completeAuth();
+              }
+            }
+          }),
+        );
+        return c;
+      });
+
+      final ctrl = TransportPoolController(
+        knownHostStore: store,
+        gateway: InProcessTransportGateway(clientFactory: factory),
+      );
+      addTearDown(ctrl.dispose);
+
+      // Saved machine goes through TOFU -> AUTH-CHECK -> socket drop -> replacement connected.
+      final tofuFuture = ctrl.hostKeyChallenges.first;
+      ctrl.connectMachine(p, bufferUntilSyncComplete: false);
+      final tofu = await tofuFuture;
+      final authWait = ctrl.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == p.id &&
+            s.phase == ConnectionPhase.awaitingAuthCheck,
+      );
+      await ctrl.respondToHostKeyChallenge(
+        correlationId: p.id,
+        handshakeId: tofu.handshakeId,
+        trust: true,
+      );
+      final authState = await authWait;
+      final retiredHsId = authState.authCheck!.handshakeId;
+
+      ctrl.setAppLifecycle(TransportAppLifecycle.paused);
+      factory.clients.last.dropTransport();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final connectedFuture = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl.setAppLifecycle(TransportAppLifecycle.resumed);
+      await connectedFuture;
+
+      // Now stale cancelAuthCheck using retiredHsId MUST NOT disconnect connected session!
+      ctrl.cancelAuthCheck(correlationId: p.id, handshakeId: retiredHsId);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ctrl.stateFor(p.id).phase, ConnectionPhase.connected);
+
+      // Part 2 (#6): Restarted probe rechecks known_hosts and fails closed if locked on resume!
+      final probeStore = _QueuedSlowKnownHostStore();
+      await probeStore.trustFirstUse(
+        hostPortKey: p.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var probeAttempt = 0;
+      late FakeSshClientFactory probeFactory;
+      probeFactory = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        probeAttempt++;
+        final c = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await c.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              if (probeAttempt == 1) {
+                c.triggerBanner(
+                  'Visit https://login.tailscale.com/a/probe-kh-lock',
+                );
+              } else {
+                c.completeAuth();
+              }
+            }
+          }),
+        );
+        return c;
+      });
+      final ctrlProbe = TransportPoolController(
+        knownHostStore: probeStore,
+        gateway: InProcessTransportGateway(clientFactory: probeFactory),
+      );
+      addTearDown(ctrlProbe.dispose);
+
+      final probeAuth = ctrlProbe.authCheckChallenges.first;
+      final probeHandle = ctrlProbe.startTestConnection(p);
+      await probeAuth;
+
+      ctrlProbe.setAppLifecycle(TransportAppLifecycle.paused);
+      probeFactory.clients.last.dropTransport();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      probeStore.throwLockedOnGetPin = true;
+      final expectErr = expectLater(
+        probeHandle.future,
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.storageUnavailable,
+          ),
+        ),
+      );
+      ctrlProbe.setAppLifecycle(TransportAppLifecycle.resumed);
+      await expectErr;
+    });
   });
 }
 
@@ -2674,6 +2835,7 @@ final class _QueuedSlowKnownHostStore implements KnownHostStore {
   bool holdNextWrite = false;
   bool holdNextReplace = false;
   bool holdNextGetPin = false;
+  bool throwLockedOnGetPin = false;
   bool throwOnForgetPin = false;
   final Completer<void> writeEntered = Completer<void>();
   final Completer<void> replaceEntered = Completer<void>();
@@ -2707,6 +2869,9 @@ final class _QueuedSlowKnownHostStore implements KnownHostStore {
 
   @override
   Future<KnownHostPin?> getPin(String hostPortKey) async {
+    if (throwLockedOnGetPin) {
+      throw const KnownHostStoreUnavailableException('locked');
+    }
     if (holdNextGetPin) {
       holdNextGetPin = false;
       _getPinGate = Completer<void>();

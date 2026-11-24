@@ -131,6 +131,7 @@ final class MachineTransportActor {
   bool _authCheckCompletedInBackground = false;
   bool _authCheckSocketDropped = false;
   int? _supersededAuthCheckHandshakeId;
+  int? _supersededReplacementHandshakeId;
   Timer? _authCheckVerifyTimer;
   HerdrTransportError? _pendingRejectedBannerError;
 
@@ -153,6 +154,12 @@ final class MachineTransportActor {
 
   void _setState(MachineTransportState next) {
     _state = next;
+    if (next.phase == ConnectionPhase.connected ||
+        next.phase == ConnectionPhase.disconnected ||
+        next.phase == ConnectionPhase.error) {
+      _supersededAuthCheckHandshakeId = null;
+      _supersededReplacementHandshakeId = null;
+    }
     if (!_disposed) {
       emit(ConnectionStateChanged(next));
     }
@@ -192,6 +199,7 @@ final class MachineTransportActor {
     _backoffTimer?.cancel();
     _backoffTimer = null;
     _supersededAuthCheckHandshakeId = null;
+    _supersededReplacementHandshakeId = null;
     final nextState = _state.copyWith(
       intent: nextIntent,
       attempt: 0,
@@ -222,6 +230,7 @@ final class MachineTransportActor {
     _backoffTimer?.cancel();
     _backoffTimer = null;
     _supersededAuthCheckHandshakeId = null;
+    _supersededReplacementHandshakeId = null;
     final nextIntent = _profile.autoConnect
         ? ConnectionIntent.auto
         : ConnectionIntent.manualActive;
@@ -253,6 +262,7 @@ final class MachineTransportActor {
     _backoffTimer?.cancel();
     _backoffTimer = null;
     _supersededAuthCheckHandshakeId = null;
+    _supersededReplacementHandshakeId = null;
     _teardownSession(
       nextPhase: ConnectionPhase.disconnected,
       nextIntent: ConnectionIntent.userDisconnected,
@@ -450,6 +460,7 @@ final class MachineTransportActor {
     if (handshakeId == _handshakeId ||
         handshakeId == _supersededAuthCheckHandshakeId) {
       _supersededAuthCheckHandshakeId = null;
+      _supersededReplacementHandshakeId = null;
       disconnect();
     }
   }
@@ -473,8 +484,10 @@ final class MachineTransportActor {
       if (client != null && !client.isClosed) {
         unawaited(_continuePostAuth(gen, handshakeId, client));
       } else {
-        _supersededAuthCheckHandshakeId = handshakeId;
+        _supersededReplacementHandshakeId = null;
         _startConnectionAttempt();
+        _supersededAuthCheckHandshakeId = handshakeId;
+        _supersededReplacementHandshakeId = _handshakeId;
       }
       return;
     }
@@ -488,8 +501,10 @@ final class MachineTransportActor {
         clearMismatchDetails: true,
         clearError: true,
       );
-      _supersededAuthCheckHandshakeId = handshakeId;
+      _supersededReplacementHandshakeId = null;
       _startConnectionAttempt();
+      _supersededAuthCheckHandshakeId = handshakeId;
+      _supersededReplacementHandshakeId = _handshakeId;
       return;
     }
 
@@ -606,8 +621,10 @@ final class MachineTransportActor {
               clearMismatchDetails: true,
               clearError: true,
             );
-            _supersededAuthCheckHandshakeId = retiredHandshakeId;
+            _supersededReplacementHandshakeId = null;
             _startConnectionAttempt();
+            _supersededAuthCheckHandshakeId = retiredHandshakeId;
+            _supersededReplacementHandshakeId = _handshakeId;
           }
           return;
         }
@@ -872,6 +889,11 @@ final class MachineTransportActor {
     if (_disposed || _appPaused) return;
     final gen = ++_connectionGeneration;
     final hsId = ++_handshakeId;
+    if (_supersededReplacementHandshakeId != null &&
+        hsId > _supersededReplacementHandshakeId!) {
+      _supersededAuthCheckHandshakeId = null;
+      _supersededReplacementHandshakeId = null;
+    }
     _reqIds = HerdrRequestIdGenerator();
     _verifiedKeyType = null;
     _verifiedFingerprintSha256 = null;
@@ -2684,6 +2706,12 @@ final class TestConnectionActor {
   String? _stagedExpectedFingerprintSha256;
   String? _verifiedKeyType;
   String? _verifiedFingerprintSha256;
+  bool _explicitTofuApproved = false;
+  VerifyHostKeyAction? _explicitTofuAction;
+  String? _explicitTofuKeyType;
+  String? _explicitTofuFingerprint;
+  int? _explicitTofuExpectedPinVersion;
+  String? _explicitTofuExpectedPinFingerprint;
 
   void start() {
     if (_cancelled || _finished) return;
@@ -2866,13 +2894,6 @@ final class TestConnectionActor {
             return false;
           }
 
-          if (_verifiedKeyType == keyType &&
-              _verifiedFingerprintSha256 == fp) {
-            hostKeyVerifyDone = true;
-            _resumeTimer();
-            return true;
-          }
-
           final verifyCompleter = Completer<VerifyHostKeyReply>();
           _pendingVerifyReply = verifyCompleter;
           emit(
@@ -2909,6 +2930,21 @@ final class TestConnectionActor {
             case VerifyHostKeyAction.challengeMismatch:
               final isMismatch =
                   reply.action == VerifyHostKeyAction.challengeMismatch;
+              final matchesExplicitApproval =
+                  _explicitTofuApproved &&
+                  _explicitTofuAction == reply.action &&
+                  _explicitTofuKeyType == keyType &&
+                  _explicitTofuFingerprint == fp &&
+                  _explicitTofuExpectedPinVersion == reply.existingPin?.version &&
+                  _explicitTofuExpectedPinFingerprint ==
+                      reply.existingPin?.fingerprintSha256;
+              if (matchesExplicitApproval) {
+                _verifiedKeyType = keyType;
+                _verifiedFingerprintSha256 = fp;
+                hostKeyVerifyDone = true;
+                _resumeTimer();
+                return true;
+              }
               final decisionCompleter = Completer<RespondHostKey>();
               _pendingHostKeyDecision = decisionCompleter;
               _awaitingHostKey = true;
@@ -2953,6 +2989,13 @@ final class TestConnectionActor {
                   : null;
               _verifiedKeyType = keyType;
               _verifiedFingerprintSha256 = fp;
+              _explicitTofuApproved = true;
+              _explicitTofuAction = reply.action;
+              _explicitTofuKeyType = keyType;
+              _explicitTofuFingerprint = fp;
+              _explicitTofuExpectedPinVersion = reply.existingPin?.version;
+              _explicitTofuExpectedPinFingerprint =
+                  reply.existingPin?.fingerprintSha256;
               if (_latchedSocketClosed) {
                 scheduleMicrotask(() {
                   if (!isStale()) start();

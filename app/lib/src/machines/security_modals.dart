@@ -242,7 +242,8 @@ class _MachineSecurityModalDialogState
     }
     if (_wasInAuthCheck &&
         !_userCancelledAuthCheck &&
-        state.phase == ConnectionPhase.connecting) {
+        (state.phase == ConnectionPhase.connecting ||
+            state.phase == ConnectionPhase.reconnecting)) {
       return true;
     }
     if (state.phase == ConnectionPhase.awaitingHostKey &&
@@ -281,12 +282,13 @@ class _MachineSecurityModalDialogState
       return;
     }
 
-    // §7.3: if held socket dropped and ResumeAuthCheck initiated a fresh
-    // handshake (`connecting`), keep modal open in AUTH-CHECK-VERIFYING until
-    // a new AuthCheckRequired arrives or connection resolves/errors.
+    // §7.3: if held socket dropped or Channel 2 verification hit retryable
+    // backoff (`connecting` / `reconnecting`), keep AUTH-CHECK-VERIFYING open
+    // until a new AuthCheckRequired arrives or connection settles/errors.
     if (_wasInAuthCheck &&
         !_userCancelledAuthCheck &&
-        state.phase == ConnectionPhase.connecting) {
+        (state.phase == ConnectionPhase.connecting ||
+            state.phase == ConnectionPhase.reconnecting)) {
       setState(() {});
       return;
     }
@@ -360,16 +362,10 @@ class _MachineSecurityModalDialogState
 
   void _cancelAuthCheck(int handshakeId) {
     _userCancelledAuthCheck = true;
-    final currentPhase = widget.controller.stateFor(widget.machine.id).phase;
     widget.controller.cancelAuthCheck(
       correlationId: widget.machine.id,
       handshakeId: handshakeId,
     );
-    // If held socket dropped and actor already restarted a fresh handshake with
-    // a new handshakeId (`connecting`), ensure the restarted attempt also aborts.
-    if (_wasInAuthCheck && currentPhase == ConnectionPhase.connecting) {
-      widget.controller.disconnectMachine(widget.machine.id);
-    }
     _popSafely();
   }
 
@@ -449,7 +445,8 @@ class _MachineSecurityModalDialogState
 
     if (_wasInAuthCheck &&
         !_userCancelledAuthCheck &&
-        state.phase == ConnectionPhase.connecting) {
+        (state.phase == ConnectionPhase.connecting ||
+            state.phase == ConnectionPhase.reconnecting)) {
       final hsId = _lastAuthHandshakeId ?? 0;
       return _AuthCheckVerifyingModalView(
         subStage: state.subStage ?? ConnectionSubStage.sshHandshake,
@@ -516,6 +513,7 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
   late ProbeModalSnapshot _snapshot = widget.bridge.snapshot;
   late String? _lastAuthUrl = _snapshot.auth?.authUrl;
   bool _busy = false;
+  bool _trustCommitted = false;
   bool _copiedUrl = false;
   String? _launchError;
   bool _popped = false;
@@ -562,6 +560,7 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
       if (next.auth != null ||
           (next.tofu != null && !identical(next.tofu, _snapshot.tofu))) {
         _busy = false;
+        _trustCommitted = false;
       }
       _snapshot = next;
     });
@@ -579,8 +578,15 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
   }
 
   Future<void> _respondTofu(bool trust) async {
+    if (!trust && _trustCommitted) {
+      // User already responded Trust; Cancel now aborts the in-flight probe
+      // itself and discards any staged trust.
+      widget.onCancelProbe();
+      _popSafely();
+      return;
+    }
     final c = _snapshot.tofu;
-    if (_busy || c == null) return;
+    if (_busy || (trust && _trustCommitted) || c == null) return;
     setState(() => _busy = true);
     var failed = false;
     try {
@@ -589,16 +595,18 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
         handshakeId: c.handshakeId,
         trust: trust,
       );
+      if (trust) {
+        _trustCommitted = true;
+      }
     } catch (_) {
       failed = true;
       rethrow;
     } finally {
       if (!trust || failed) {
         _popSafely();
+      } else if (mounted && !_popped) {
+        setState(() => _busy = false);
       }
-      // When trust == true succeeds, keep _busy = true so neither Trust nor
-      // Cancel can fire a duplicate/ignored RespondHostKey before probeFuture
-      // finishes or AUTH-CHECK takes over.
     }
   }
 
@@ -683,7 +691,8 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
           hostPortKey: tofu.hostPortKey,
           keyType: tofu.keyType,
           fingerprintSha256: tofu.fingerprintSha256,
-          busy: _busy,
+          busy: _busy || _trustCommitted,
+          cancelBusy: _busy,
           onCancel: () => _respondTofu(false),
           onTrust: () => _respondTofu(true),
         );
@@ -696,7 +705,8 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
         presentedKeyType: tofu.keyType,
         presentedFingerprintSha256: tofu.fingerprintSha256,
         affectedProfiles: widget.affectedProfiles,
-        busy: _busy,
+        busy: _busy || _trustCommitted,
+        cancelBusy: _busy,
         onCancel: () => _respondTofu(false),
         onReplace: () => _respondTofu(true),
       );
@@ -716,6 +726,7 @@ class _TofuFirstUseModalView extends StatelessWidget {
     required this.keyType,
     required this.fingerprintSha256,
     required this.busy,
+    this.cancelBusy,
     required this.onCancel,
     required this.onTrust,
   });
@@ -725,6 +736,7 @@ class _TofuFirstUseModalView extends StatelessWidget {
   final String keyType;
   final String fingerprintSha256;
   final bool busy;
+  final bool? cancelBusy;
   final VoidCallback onCancel;
   final VoidCallback onTrust;
 
@@ -739,7 +751,7 @@ class _TofuFirstUseModalView extends StatelessWidget {
       actions: [
         HerdrSecondaryButton(
           label: 'Cancel',
-          onPressed: busy ? null : onCancel,
+          onPressed: (cancelBusy ?? busy) ? null : onCancel,
         ),
         HerdrPrimaryButton(
           label: 'Trust & Connect',
@@ -782,6 +794,7 @@ class _TofuMismatchModalView extends StatelessWidget {
     required this.presentedFingerprintSha256,
     required this.affectedProfiles,
     required this.busy,
+    this.cancelBusy,
     required this.onCancel,
     required this.onReplace,
   });
@@ -794,6 +807,7 @@ class _TofuMismatchModalView extends StatelessWidget {
   final String presentedFingerprintSha256;
   final List<MachineProfile> affectedProfiles;
   final bool busy;
+  final bool? cancelBusy;
   final VoidCallback onCancel;
   final VoidCallback onReplace;
 
@@ -816,7 +830,7 @@ class _TofuMismatchModalView extends StatelessWidget {
       actions: [
         HerdrPrimaryButton(
           label: 'Cancel (Keep Existing Pin)',
-          onPressed: busy ? null : onCancel,
+          onPressed: (cancelBusy ?? busy) ? null : onCancel,
         ),
         HerdrDangerOutlineButton(
           label: 'Replace & Trust New Key',

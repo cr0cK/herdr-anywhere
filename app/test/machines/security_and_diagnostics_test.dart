@@ -818,10 +818,10 @@ void main() {
                 subStage: ConnectionSubStage.sshHandshake,
               ),
             );
-          } else if (cmd is DisconnectMachine) {
+          } else if (cmd is CancelAuthCheck) {
             gw.emitState(
               MachineTransportState(
-                machineId: cmd.machineId,
+                machineId: cmd.correlationId,
                 phase: ConnectionPhase.disconnected,
                 intent: ConnectionIntent.userDisconnected,
               ),
@@ -849,10 +849,14 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          harness.gateway.sentCommands.whereType<DisconnectMachine>().any(
-            (c) => c.machineId == m1.id,
+          harness.gateway.sentCommands.whereType<CancelAuthCheck>().any(
+            (c) => c.correlationId == m1.id && c.handshakeId == 19,
           ),
           isTrue,
+        );
+        expect(
+          harness.gateway.sentCommands.whereType<DisconnectMachine>(),
+          isEmpty,
         );
         expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
         expect(find.text('Disconnected'), findsWidgets);
@@ -1488,7 +1492,7 @@ void main() {
     expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
   });
 
-  testWidgets('TOFU-only probe keeps Cancel disabled after Trust & ignores non-auth subStage updates', (
+  testWidgets('TOFU-only probe keeps Cancel active after Trust (cancelling discards trust) & ignores non-auth subStages', (
     WidgetTester tester,
   ) async {
     final harness = MachineUiHarness();
@@ -1537,8 +1541,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // After Trust is committed, Cancel & Trust stay disabled so Cancel cannot
-    // race past Trust or leave a staged pin after cancelling.
+    // After Trust is committed, duplicate Trust is disabled while Cancel
+    // remains active so user can still abort the post-TOFU verification.
     final cancelBtn = tester.widget<OutlinedButton>(
       find.descendant(
         of: find.byType(Dialog),
@@ -1548,7 +1552,7 @@ void main() {
     final trustBtn = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Trust & Connect'),
     );
-    expect(cancelBtn.onPressed, isNull);
+    expect(cancelBtn.onPressed, isNotNull);
     expect(trustBtn.onPressed, isNull);
 
     // _verifyAfterAuth subStages on a TOFU-only probe must NOT switch into AUTH-CHECK-VERIFYING.
@@ -1571,33 +1575,113 @@ void main() {
     expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
     expect(find.text('Trust "TOFU Only Probe"?'), findsOneWidget);
 
-    harness.gateway.emit(
-      TestConnectionCompleted(
-        probeId: probeId,
-        handshakeId: handshakeId,
-        result: TestConnectionResult(
-          probeId: probeId,
-          handshakeId: handshakeId,
-          serverVersion: '0.9.0',
-          protocolVersion: 22,
-          capabilities: const ServerCapabilities(liveHandoff: true),
-          pingRtt: const Duration(milliseconds: 10),
-          bridgeTool: BridgeTool.python3,
-          resolvedSocketPath: '~/.config/herdr/herdr.sock',
-          hostPortKey: 'tofu-only.tail91a.ts.net:22',
-          keyType: 'ssh-ed25519',
-          fingerprintSha256: _fp1,
-          pinStatus: TestConnectionPinStatus.stagedFirstUse,
-        ),
+    // Tapping Cancel after Trust aborts the probe via CancelTestConnection
+    // without sending a second RespondHostKey or leaving staged trust.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.widgetWithText(OutlinedButton, 'Cancel'),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(Dialog), findsNothing);
-    expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+    expect(find.text('Connection verified (RPC + Events)'), findsNothing);
     expect(
       harness.gateway.sentCommands.whereType<RespondHostKey>().length,
       1,
+    );
+    expect(
+      harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
+      1,
+    );
+  });
+
+  testWidgets('saved-machine AUTH-CHECK-VERIFYING stays open across reconnecting backoff until cancelled or connected', (
+    WidgetTester tester,
+  ) async {
+    final m1 = _machine(
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Auth Reconnect Host',
+      host: 'auth-reconn.tail91a.ts.net',
+    );
+    final harness = MachineUiHarness(
+      initialKv: {machinesStorageKey: _encodeMachines([m1])},
+    );
+    addTearDown(harness.dispose);
+    const authUrl = 'https://login.tailscale.com/a/reconnverify1';
+
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is ConnectMachine) {
+        gw.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            authCheck: AuthCheckState(
+              handshakeId: 28,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+      } else if (cmd is ResumeAuthCheck) {
+        gw.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            subStage: ConnectionSubStage.eventSubscription,
+            authCheck: AuthCheckState(
+              handshakeId: 28,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+      }
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, "I've Authenticated"));
+    await tester.pump();
+    expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
+
+    // Simulate Channel 2 ack timeout moving transport into reconnecting backoff.
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.reconnecting,
+        intent: ConnectionIntent.manualActive,
+        attempt: 1,
+        error: const HerdrTransportError(
+          kind: HerdrTransportErrorKind.timeout,
+          message: 'Subscription ack timed out.',
+          isRetryable: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.widgetWithText(OutlinedButton, 'Cancel'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(
+      harness.gateway.sentCommands.whereType<CancelAuthCheck>().any(
+        (c) => c.correlationId == m1.id && c.handshakeId == 28,
+      ),
+      isTrue,
     );
   });
 }

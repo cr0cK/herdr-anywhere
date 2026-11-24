@@ -1183,6 +1183,182 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Trust "Focus Host"?'), findsOneWidget);
     });
+
+    testWidgets('focused TOFU challenge arriving during Clear Corrupt Pin confirmation surfaces on close', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Focus Under Confirm',
+        host: 'focus-confirm.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {
+          machinesStorageKey: _encodeMachines([m1]),
+          knownHostsStorageKey: jsonEncode({
+            'schemaVersion': 1,
+            'nextPinRevision': 2,
+            'pins': [],
+            'quarantined': [
+              {'hostPortKey': 'bad-other.tail91a.ts.net:22'},
+            ],
+          }),
+        },
+      );
+      addTearDown(harness.dispose);
+
+      harness.gateway.onCommand = (cmd, gw) {
+        if (cmd is ConnectMachine) {
+          gw.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.connecting,
+              intent: ConnectionIntent.manualActive,
+            ),
+          );
+        }
+      };
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Clear Corrupt Pin'));
+      await tester.pumpAndSettle();
+
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.awaitingHostKey,
+          intent: ConnectionIntent.manualActive,
+          hostKeyChallenge: HostKeyChallenge(
+            correlationId: m1.id,
+            handshakeId: 71,
+            hostPortKey: m1.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trust "Focus Under Confirm"?'), findsNothing);
+
+      // Cancelling Clear Corrupt Pin surfaces the focused TOFU modal immediately.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.widgetWithText(OutlinedButton, 'Cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trust "Focus Under Confirm"?'), findsOneWidget);
+    });
+
+    testWidgets('saving autoConnect profile or edit while known_hosts locked defers SSH until Retry Read', (
+      WidgetTester tester,
+    ) async {
+      final existing = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Existing Active',
+        host: 'existing.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([existing])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: existing.id,
+          phase: ConnectionPhase.connected,
+          intent: ConnectionIntent.manualActive,
+          serverVersion: '0.9.0',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Lock known_hosts after startup.
+      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: existing.id,
+          phase: ConnectionPhase.reconnecting,
+          intent: ConnectionIntent.manualActive,
+          attempt: 1,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.storageUnavailable,
+            message: 'Locked',
+            isRetryable: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Edit existing username while locked -> updateProfile must NOT trigger reconnect yet.
+      harness.gateway.sentCommands.clear();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(2), 'bob');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final updatesWhileLocked = harness.gateway.sentCommands
+          .whereType<UpdateMachineProfile>()
+          .toList();
+      expect(updatesWhileLocked.single.reconnectIfActive, isFalse);
+
+      // Unlock storage and tap Retry Read -> deferred reconnect fires!
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      harness.gateway.sentCommands.clear();
+      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<UpdateMachineProfile>().any(
+          (c) => c.profile.id == existing.id && c.reconnectIfActive,
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('MyApp registers documented named routes /machines/new, /machines/:id/edit, and /machines/:id/diagnostics', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Routed Host',
+        host: 'routed.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(nav.pushNamed('/machines/new'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add Machine'), findsOneWidget);
+      nav.pop();
+      await tester.pumpAndSettle();
+
+      unawaited(nav.pushNamed('/machines/${m1.id}/edit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Machine'), findsOneWidget);
+      nav.pop();
+      await tester.pumpAndSettle();
+
+      unawaited(nav.pushNamed('/machines/${m1.id}/diagnostics'));
+      await tester.pumpAndSettle();
+      expect(find.text('Diagnostics'), findsOneWidget);
+    });
   });
 }
 

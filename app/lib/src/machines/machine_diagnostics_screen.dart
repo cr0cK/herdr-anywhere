@@ -197,6 +197,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   Future<void> _openEdit(MachineProfile machine) async {
     final deleted = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
+        settings: RouteSettings(name: '/machines/${machine.id}/edit'),
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
           existingProfile: machine,

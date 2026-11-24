@@ -66,6 +66,7 @@ final class MachineShellController {
   final Set<String> _dismissedQuarantinedPins = <String>{};
   String? _focusedMachineId;
   bool _startupAutoConnectCompleted = false;
+  final Map<String, bool> _deferredConnectIsNewProfile = <String, bool>{};
 
   MachineLoadResult get machineLoad => _machineLoad;
   KnownHostLoadResult get knownHostLoad => _knownHostLoad;
@@ -144,15 +145,43 @@ final class MachineShellController {
 
     final shouldAutoConnect =
         connectAuto || (connectAutoIfPending && !_startupAutoConnectCompleted);
-    if (shouldAutoConnect &&
-        !_machineLoad.isBlocked &&
+    if (!_machineLoad.isBlocked &&
         !areAllConnectionsBlockedByKnownHosts &&
         transportPool.isActive) {
-      _startupAutoConnectCompleted = true;
-      transportPool.connectAutoMachines(
-        _machineLoad.machines,
-        bufferUntilSyncComplete: bufferUntilSyncComplete,
-      );
+      if (shouldAutoConnect) {
+        _startupAutoConnectCompleted = true;
+        _deferredConnectIsNewProfile.clear();
+        transportPool.connectAutoMachines(
+          _machineLoad.machines,
+          bufferUntilSyncComplete: bufferUntilSyncComplete,
+        );
+      } else if (_deferredConnectIsNewProfile.isNotEmpty) {
+        final deferred = Map<String, bool>.of(_deferredConnectIsNewProfile);
+        _deferredConnectIsNewProfile.clear();
+        for (final entry in deferred.entries) {
+          final machine = machineById(entry.key);
+          if (machine == null) continue;
+          final current = stateFor(machine.id);
+          if (current.phase == ConnectionPhase.disconnected &&
+              current.intent == ConnectionIntent.userDisconnected) {
+            continue;
+          }
+          if (entry.value) {
+            if (machine.autoConnect) {
+              transportPool.connectMachine(
+                machine,
+                bufferUntilSyncComplete: bufferUntilSyncComplete,
+                isAutoConnect: true,
+              );
+            }
+          } else {
+            transportPool.updateMachineProfile(
+              machine,
+              reconnectIfActive: true,
+            );
+          }
+        }
+      }
     }
     _notify();
   }
@@ -283,6 +312,7 @@ final class MachineShellController {
   }
 
   void disconnectMachine(String machineId) {
+    _deferredConnectIsNewProfile.remove(machineId);
     if (_focusedMachineId == machineId) {
       _focusedMachineId = null;
     }
@@ -362,11 +392,17 @@ final class MachineShellController {
       stagedTestResult: stagedTestResult,
       bufferUntilSyncComplete: bufferUntilSyncComplete,
     );
+    if (result.deferredConnect) {
+      _deferredConnectIsNewProfile[result.saved.id] = result.previous == null;
+    } else {
+      _deferredConnectIsNewProfile.remove(result.saved.id);
+    }
     await reloadStores(connectAuto: false, resetDismissals: false);
     return result;
   }
 
   Future<DeleteMachineResult> deleteMachine(String machineId) async {
+    _deferredConnectIsNewProfile.remove(machineId);
     if (_focusedMachineId == machineId) {
       _focusedMachineId = null;
     }

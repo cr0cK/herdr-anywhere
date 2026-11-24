@@ -134,6 +134,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   Future<void> _openAddMachine() async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
+        settings: const RouteSettings(name: '/machines/new'),
         builder: (_) => MachineFormScreen(controller: widget.controller),
       ),
     );
@@ -143,6 +144,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   Future<void> _openEditMachine(MachineProfile machine) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
+        settings: RouteSettings(name: '/machines/${machine.id}/edit'),
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
           existingProfile: machine,
@@ -155,6 +157,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   Future<void> _openDiagnostics(MachineProfile machine) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
+        settings: RouteSettings(name: '/machines/${machine.id}/diagnostics'),
         builder: (_) => MachineDiagnosticsScreen(
           controller: widget.controller,
           machineId: machine.id,
@@ -192,7 +195,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
           'This permanently wipes the unreadable herdr_anywhere.v1.machines blob so you can add machines again. Pinned host keys are unaffected unless cleared separately.',
       confirmLabel: 'Reset Store',
     );
-    if (!confirmed || !mounted) return;
+    if (!mounted) return;
+    if (!confirmed) {
+      _maybeOpenFocusedModal();
+      return;
+    }
     setState(() => _recoveryErrorMessage = null);
     try {
       await widget.controller.resetCorruptedMachines();
@@ -202,6 +209,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
         _recoveryErrorMessage =
             'Failed to reset machines store: ${redactAuthCheckUrls('$e')}';
       });
+    } finally {
+      if (mounted) _maybeOpenFocusedModal();
     }
   }
 
@@ -213,7 +222,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
           'This removes the unreadable known_hosts entry for $hostPortKey and disconnects any active session for that host so the next connection runs clean TOFU verification.',
       confirmLabel: 'Clear Corrupt Pin',
     );
-    if (!confirmed || !mounted) return;
+    if (!mounted) return;
+    if (!confirmed) {
+      _maybeOpenFocusedModal();
+      return;
+    }
     setState(() => _recoveryErrorMessage = null);
     try {
       await widget.controller.clearCorruptPin(hostPortKey);
@@ -224,6 +237,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
             'Failed to clear corrupt pin for $hostPortKey: ${redactAuthCheckUrls('$e')}';
       });
       await widget.controller.refreshKnownHostsOnly();
+    } finally {
+      if (mounted) _maybeOpenFocusedModal();
     }
   }
 
@@ -235,7 +250,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
           'This permanently wipes the unreadable herdr_anywhere.v1.known_hosts blob and disconnects active sessions. All hosts will require TOFU verification again on next connect.',
       confirmLabel: 'Reset Known Hosts',
     );
-    if (!confirmed || !mounted) return;
+    if (!mounted) return;
+    if (!confirmed) {
+      _maybeOpenFocusedModal();
+      return;
+    }
     setState(() => _recoveryErrorMessage = null);
     try {
       await widget.controller.resetCorruptedKnownHosts();
@@ -246,6 +265,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
             'Failed to reset known_hosts store: ${redactAuthCheckUrls('$e')}';
       });
       await widget.controller.refreshKnownHostsOnly();
+    } finally {
+      if (mounted) _maybeOpenFocusedModal();
     }
   }
 

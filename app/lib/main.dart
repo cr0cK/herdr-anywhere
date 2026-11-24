@@ -49,6 +49,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   TransportPoolController? _ownedPool;
   Object? _initError;
   bool _disposed = false;
+  final ValueNotifier<int> _bootstrapVersion = ValueNotifier<int>(0);
   late TransportAppLifecycle _latestTransportLifecycle =
       _mapLifecycle(WidgetsBinding.instance.lifecycleState) ??
       TransportAppLifecycle.resumed;
@@ -124,6 +125,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       setState(() {
         _controller = controller;
       });
+      _bootstrapVersion.value++;
       if (_latestTransportLifecycle != TransportAppLifecycle.resumed) {
         controller.setAppLifecycle(_latestTransportLifecycle);
       }
@@ -133,6 +135,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         setState(() {
           _initError = e;
         });
+        _bootstrapVersion.value++;
       }
     }
   }
@@ -158,6 +161,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void dispose() {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    _bootstrapVersion.dispose();
     unawaited(_controller?.dispose());
     unawaited(_ownedPool?.dispose());
     super.dispose();
@@ -171,7 +175,63 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       darkTheme: HerdrTheme.dark(),
       themeMode: ThemeMode.system,
       themeAnimationDuration: Duration.zero,
-      home: _buildHome(),
+      initialRoute: '/machines',
+      onGenerateRoute: _onGenerateRoute,
+    );
+  }
+
+  Route<dynamic> _onGenerateRoute(RouteSettings settings) {
+    final name = settings.name ?? '/machines';
+    if (name == '/' || name == '/machines') {
+      return MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/machines'),
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _bootstrapVersion,
+          builder: (context, _, _) => _buildHome(),
+        ),
+      );
+    }
+
+    final controller = _controller;
+    if (controller != null) {
+      if (name == '/machines/new') {
+        return MaterialPageRoute<bool>(
+          settings: settings,
+          builder: (_) => MachineFormScreen(controller: controller),
+        );
+      }
+      final editMatch = RegExp(r'^/machines/([^/]+)/edit$').firstMatch(name);
+      if (editMatch != null) {
+        final machineId = Uri.decodeComponent(editMatch.group(1)!);
+        return MaterialPageRoute<bool>(
+          settings: settings,
+          builder: (_) => MachineFormScreen(
+            controller: controller,
+            existingProfile: controller.machineById(machineId),
+          ),
+        );
+      }
+      final diagMatch = RegExp(
+        r'^/machines/([^/]+)/diagnostics$',
+      ).firstMatch(name);
+      if (diagMatch != null) {
+        final machineId = Uri.decodeComponent(diagMatch.group(1)!);
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => MachineDiagnosticsScreen(
+            controller: controller,
+            machineId: machineId,
+          ),
+        );
+      }
+    }
+
+    return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/machines'),
+      builder: (_) => ValueListenableBuilder<int>(
+        valueListenable: _bootstrapVersion,
+        builder: (context, _, _) => _buildHome(),
+      ),
     );
   }
 

@@ -54,7 +54,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   String? _hostWarningHint;
 
   TestConnectionHandle? _activeProbe;
-  String? _probeTargetHostPortKey;
+  String? _probeTargetSettingsKey;
+  String? _testedSettingsKey;
   StreamSubscription<HostKeyChallenge>? _probeTofuSub;
   StreamSubscription<AuthCheckRequired>? _probeAuthSub;
   StreamSubscription<TestConnectionSubStageChanged>? _probeSubStageSub;
@@ -115,31 +116,51 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     }
   }
 
-  void _onHostChanged(String value) {
-    String? nextHostPortKey;
-    try {
-      nextHostPortKey = parseAndValidateHost(value).formatHostPortKey(22);
-    } on ModelValidationException {
-      nextHostPortKey = null;
-    }
+  static String _settingsKeyForProfile(MachineProfile p) =>
+      '${p.hostPortKey}\n${p.username}\n${p.sessionName ?? ''}\n${p.customSocketPath ?? ''}';
 
-    if (_isTesting && nextHostPortKey != _probeTargetHostPortKey) {
-      // §7.2: abort in-flight probe if host changes mid-test (prevents A -> B -> A leak).
+  String? _currentSettingsKey() {
+    try {
+      final host = parseAndValidateHost(
+        _hostController.text,
+      ).formatHostPortKey(22);
+      final username = validateUsername(_usernameController.text);
+      final session = validateSessionName(_sessionNameController.text) ?? '';
+      final socket =
+          validateCustomSocketPath(_customSocketController.text) ?? '';
+      return '$host\n$username\n$session\n$socket';
+    } on ModelValidationException {
+      return null;
+    }
+  }
+
+  void _onConnectionSettingsChanged({bool clearHostHint = false}) {
+    final nextSettingsKey = _currentSettingsKey();
+
+    if (_isTesting && nextSettingsKey != _probeTargetSettingsKey) {
+      // §7.2: abort in-flight probe if target connection settings change mid-test.
       _abortInFlightProbe(markUserCancelled: true);
     }
 
     setState(() {
-      _hostError = null;
-      _saveErrorMessage = null;
-      _updateHostWarningHint(value);
-      if (_testResult != null && nextHostPortKey != _testResult!.hostPortKey) {
-        // §7.2: changing host immediately discards staged TOFU trust.
-        _testResult = null;
+      if (clearHostHint) {
+        _hostError = null;
+        _updateHostWarningHint(_hostController.text);
       }
-      if (_isTesting == false && _probeTargetHostPortKey != null) {
-        _probeTargetHostPortKey = null;
+      _saveErrorMessage = null;
+      if (_testResult != null && nextSettingsKey != _testedSettingsKey) {
+        // §7.2: changing connection settings immediately discards staged result.
+        _testResult = null;
+        _testedSettingsKey = null;
+      }
+      if (!_isTesting && _probeTargetSettingsKey != null) {
+        _probeTargetSettingsKey = null;
       }
     });
+  }
+
+  void _onHostChanged(String value) {
+    _onConnectionSettingsChanged(clearHostHint: true);
   }
 
   MachineProfile? _validateAndBuildProfile() {
@@ -234,7 +255,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       probe.cancel();
     }
     _activeProbe = null;
-    _probeTargetHostPortKey = null;
+    _probeTargetSettingsKey = null;
     unawaited(_probeTofuSub?.cancel());
     _probeTofuSub = null;
     unawaited(_probeAuthSub?.cancel());
@@ -295,12 +316,14 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     final handle = widget.controller.transportPool.startTestConnection(
       candidate,
     );
+    final targetSettingsKey = _settingsKeyForProfile(candidate);
     setState(() {
       _activeProbe = handle;
-      _probeTargetHostPortKey = candidate.hostPortKey;
+      _probeTargetSettingsKey = targetSettingsKey;
       _probeCancelledByUser = false;
       _probeModalOpen = false;
       _testResult = null;
+      _testedSettingsKey = null;
       _testError = null;
       _saveErrorMessage = null;
     });
@@ -370,7 +393,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       final result = await handle.future;
       if (!mounted ||
           _activeProbe?.probeId != handle.probeId ||
-          _probeTargetHostPortKey != candidate.hostPortKey) {
+          _currentSettingsKey() != targetSettingsKey) {
         return;
       }
       unawaited(_probeTofuSub?.cancel());
@@ -381,8 +404,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _probeSubStageSub = null;
       setState(() {
         _activeProbe = null;
-        _probeTargetHostPortKey = null;
+        _probeTargetSettingsKey = null;
         _testResult = result;
+        _testedSettingsKey = targetSettingsKey;
         _testError = null;
       });
     } on HerdrTransportError catch (e) {
@@ -395,8 +419,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _probeSubStageSub = null;
       setState(() {
         _activeProbe = null;
-        _probeTargetHostPortKey = null;
+        _probeTargetSettingsKey = null;
         _testResult = null;
+        _testedSettingsKey = null;
         _testError = _probeCancelledByUser ? null : e;
       });
       if (e.kind == HerdrTransportErrorKind.knownHostStoreCorrupt ||
@@ -413,8 +438,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _probeSubStageSub = null;
       setState(() {
         _activeProbe = null;
-        _probeTargetHostPortKey = null;
+        _probeTargetSettingsKey = null;
         _testResult = null;
+        _testedSettingsKey = null;
         _testError = _probeCancelledByUser
             ? null
             : HerdrTransportError(
@@ -442,7 +468,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
     final staged =
         _testResult != null &&
-            _testResult!.hostPortKey == candidate.hostPortKey
+            _testedSettingsKey == _settingsKeyForProfile(candidate)
         ? _testResult
         : null;
 
@@ -689,6 +715,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                         if (_usernameError != null) {
                           setState(() => _usernameError = null);
                         }
+                        _onConnectionSettingsChanged();
                       },
                     ),
                   ),
@@ -719,6 +746,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   if (_sessionNameError != null) {
                     setState(() => _sessionNameError = null);
                   }
+                  _onConnectionSettingsChanged();
                 },
               ),
               const SizedBox(height: HerdrSpacing.space12),
@@ -738,6 +766,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                     if (_customSocketError != null) {
                       setState(() => _customSocketError = null);
                     }
+                    _onConnectionSettingsChanged();
                   },
                 ),
               ),

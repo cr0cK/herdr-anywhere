@@ -544,6 +544,62 @@ void main() {
       );
       await tester.pump();
       expect(find.widgetWithText(OutlinedButton, 'Cancel Test'), findsNothing);
+
+      // Editing SSH username or session name discards verified result & staged TOFU trust.
+      harness.gateway.sentCommands.clear();
+      harness.gateway.onCommand = (cmd, gw) {
+        if (cmd is TestConnection) {
+          gw.emit(
+            HostKeyChallenge(
+              correlationId: cmd.probeId,
+              handshakeId: cmd.handshakeId,
+              hostPortKey: cmd.profile.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+            ),
+          );
+        } else if (cmd is RespondHostKey && cmd.trust) {
+          gw.emit(
+            TestConnectionCompleted(
+              probeId: cmd.correlationId,
+              handshakeId: cmd.handshakeId,
+              result: TestConnectionResult(
+                probeId: cmd.correlationId,
+                handshakeId: cmd.handshakeId,
+                serverVersion: '0.9.0',
+                protocolVersion: 22,
+                capabilities: const ServerCapabilities(liveHandoff: true),
+                pingRtt: const Duration(milliseconds: 9),
+                bridgeTool: BridgeTool.python3,
+                resolvedSocketPath: '~/.config/herdr/herdr.sock',
+                hostPortKey: 'alpha.tail91a.ts.net:22',
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                pinStatus: TestConnectionPinStatus.stagedFirstUse,
+              ),
+            ),
+          );
+        }
+      };
+
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+      await tester.pumpAndSettle();
+      expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+
+      await tester.enterText(_fieldInputByLabel('SSH Username'), 'bob');
+      await tester.pumpAndSettle();
+      expect(find.text('Connection verified (RPC + Events)'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(await harness.knownHostRepo.listPins(), isEmpty);
     });
   });
 }
