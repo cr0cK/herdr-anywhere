@@ -936,6 +936,24 @@ void main() {
         ),
       );
       await splitterCtrl.close();
+
+      // Standalone NdjsonLineSplitter preserves broadcast streams.
+      final broadcastBytes = StreamController<List<int>>.broadcast();
+      final broadcastLines = broadcastBytes.stream.transform(
+        const NdjsonLineSplitter(),
+      );
+      expect(broadcastLines.isBroadcast, isTrue);
+      final outA = <String>[];
+      final outB = <String>[];
+      final subA = broadcastLines.listen(outA.add);
+      final subB = broadcastLines.listen(outB.add);
+      broadcastBytes.add(utf8.encode('{"n":1}\n'));
+      await Future<void>.delayed(Duration.zero);
+      expect(outA, ['{"n":1}']);
+      expect(outB, ['{"n":1}']);
+      await subA.cancel();
+      await subB.cancel();
+      await broadcastBytes.close();
     });
   });
 

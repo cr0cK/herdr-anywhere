@@ -221,6 +221,17 @@ void main() {
         );
         expect(MachineProfile.fromJson(edgeProfile.toJson()), edgeProfile);
       }
+      // Lowercase 't' RFC 3339 separator is normalized and parsed cleanly.
+      final lowerT = MachineProfile.fromJson({
+        'id': '550e8400-e29b-41d4-a716-446655440000',
+        'name': 'Test',
+        'host': 'macbook.ts.net',
+        'port': 22,
+        'username': 'dev',
+        'authMode': 'tailscaleSsh',
+        'createdAt': '2026-11-22t12:00:00z',
+      });
+      expect(lowerT.createdAt, DateTime.utc(2026, 11, 22, 12));
       expect(
         () => KnownHostPin(
           hostPortKey: 'macbook.ts.net:22',

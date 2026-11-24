@@ -288,40 +288,57 @@ final class NdjsonLineSplitter extends StreamTransformerBase<List<int>, String> 
   Stream<String> bind(Stream<List<int>> stream) {
     late StreamController<String> controller;
     StreamSubscription<List<int>>? subscription;
-    late _NdjsonLineSink lineSink;
-    controller = StreamController<String>(
-      sync: true,
-      onListen: () {
-        lineSink = _NdjsonLineSink(
-          controller,
-          maxLineBytes,
-          isOutcomeUnknown,
-          null,
-          () => _ignoreCancelError(subscription?.cancel()),
+    _NdjsonLineSink? lineSink;
+
+    void startListening() {
+      final sink = _NdjsonLineSink(
+        controller,
+        maxLineBytes,
+        isOutcomeUnknown,
+        null,
+        () => _ignoreCancelError(subscription?.cancel()),
+      );
+      lineSink = sink;
+      try {
+        subscription = stream.listen(
+          sink.add,
+          onError: sink.addError,
+          onDone: sink.close,
+          cancelOnError: false,
         );
-        try {
-          subscription = stream.listen(
-            lineSink.add,
-            onError: lineSink.addError,
-            onDone: lineSink.close,
-            cancelOnError: false,
-          );
-          if (lineSink._failed) {
-            _ignoreCancelError(subscription?.cancel());
-          }
-        } catch (e, st) {
-          lineSink._failed = true;
-          controller.addError(e, st);
-          controller.close();
+        if (sink._failed) {
+          _ignoreCancelError(subscription?.cancel());
         }
-      },
-      onPause: () => subscription?.pause(),
-      onResume: () => subscription?.resume(),
-      onCancel: () {
-        lineSink._failed = true;
-        return _ignoreCancelError(subscription?.cancel());
-      },
-    );
+      } catch (e, st) {
+        sink._failed = true;
+        controller.addError(e, st);
+        controller.close();
+      }
+    }
+
+    Future<void>? stopListening() {
+      lineSink?._failed = true;
+      lineSink = null;
+      final sub = subscription;
+      subscription = null;
+      return _ignoreCancelError(sub?.cancel());
+    }
+
+    if (stream.isBroadcast) {
+      controller = StreamController<String>.broadcast(
+        sync: true,
+        onListen: startListening,
+        onCancel: stopListening,
+      );
+    } else {
+      controller = StreamController<String>(
+        sync: true,
+        onListen: startListening,
+        onPause: () => subscription?.pause(),
+        onResume: () => subscription?.resume(),
+        onCancel: stopListening,
+      );
+    }
     return controller.stream;
   }
 }

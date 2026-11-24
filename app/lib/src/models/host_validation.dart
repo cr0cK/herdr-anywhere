@@ -431,5 +431,8 @@ DateTime parseStrictIso8601Utc(String raw, {required String field}) {
       'Invalid calendar date or time in "$raw".',
     );
   }
-  return validateUtcTimestamp(DateTime.parse(raw), field: field);
+  return validateUtcTimestamp(
+    DateTime.parse(raw.replaceFirst('t', 'T')),
+    field: field,
+  );
 }

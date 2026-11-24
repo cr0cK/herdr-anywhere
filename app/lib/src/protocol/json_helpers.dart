@@ -196,7 +196,13 @@ double requireDouble(
 }) {
   final value = json[key];
   if (value is num) {
-    return value.toDouble();
+    final result = value.toDouble();
+    if (!result.isFinite) {
+      throw FormatException(
+        'Expected finite number for "$key" in $context, got $value.',
+      );
+    }
+    return result;
   }
   throw FormatException('Expected number for "$key" in $context.');
 }

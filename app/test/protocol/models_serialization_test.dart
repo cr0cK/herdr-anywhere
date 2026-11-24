@@ -213,6 +213,24 @@ void main() {
         }),
         throwsFormatException,
       );
+      expect(
+        () => PaneLayoutSplit.fromJson({
+          'direction': 'horizontal',
+          'ratio': double.infinity,
+          'first': {'pane_id': 'p1'},
+          'second': {'pane_id': 'p2'},
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => PaneLayoutSplit.fromJson({
+          'direction': 'horizontal',
+          'ratio': double.nan,
+          'first': {'pane_id': 'p1'},
+          'second': {'pane_id': 'p2'},
+        }),
+        throwsFormatException,
+      );
     });
 
     test('parses SessionSnapshot preserving tokens, nullable worktree, and unknown props', () {
@@ -831,6 +849,24 @@ void main() {
         }).toJson(),
         schemas['subscription_event'] as Map<String, dynamic>,
       );
+
+      final workspaceSchema = <String, dynamic>{
+        r'$ref': r'#/schemas/success_response/$defs/WorkspaceInfo',
+      };
+      expect(
+        validator.isValid({
+          ...sampleWorkspaceJson,
+          'tokens': {'bad key': '1'},
+        }, workspaceSchema),
+        isFalse,
+      );
+      expect(
+        validator.isValid({
+          ...sampleWorkspaceJson,
+          'tokens': {for (var i = 0; i < 33; i++) 'k$i': 'v'},
+        }, workspaceSchema),
+        isFalse,
+      );
     });
   });
 }
@@ -894,6 +930,16 @@ final class _MiniJsonSchemaValidator {
           }
         }
       }
+      final maxProperties = schema['maxProperties'] as int?;
+      if (maxProperties != null && value.length > maxProperties) return false;
+      final propNames = schema['propertyNames'] as Map<String, dynamic>?;
+      final keyPattern = propNames?['pattern'] as String?;
+      if (keyPattern != null) {
+        final regex = RegExp(keyPattern);
+        for (final key in value.keys) {
+          if (!regex.hasMatch(key)) return false;
+        }
+      }
       final addProps = schema['additionalProperties'];
       if (addProps is Map<String, dynamic>) {
         for (final v in value.values) {
@@ -920,6 +966,9 @@ final class _MiniJsonSchemaValidator {
     'object' => value is Map<String, dynamic>,
     _ => true,
   };
+
+  bool isValid(Object? value, Map<String, dynamic> schema) =>
+      _matches(value, schema);
 
   void assertValid(Object? value, Map<String, dynamic> schema) {
     expect(_matches(value, schema), isTrue, reason: 'Failed schema: $schema');
