@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
@@ -517,6 +518,29 @@ void main() {
         expect(_contrastRatio(outlineFg!, tokens.surface), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(outlineFg, tokens.bg), greaterThanOrEqualTo(4.5));
 
+        // Verify pressed/hovered overlay state contrast stays >= 4.5:1.
+        for (final button in <ButtonStyleButton>[
+          primaryButton,
+          secondaryButton,
+          dangerButton,
+        ]) {
+          final bg = button.style!.backgroundColor!.resolve({WidgetState.pressed})!;
+          final fg = button.style!.foregroundColor!.resolve({WidgetState.pressed})!;
+          final overlay = button.style!.overlayColor!.resolve({WidgetState.pressed})!;
+          final compositedBg = Color.alphaBlend(overlay, bg);
+          expect(_contrastRatio(fg, compositedBg), greaterThanOrEqualTo(4.5));
+        }
+        final outlinePressedOverlay = outlineButton.style!.overlayColor!.resolve({
+          WidgetState.pressed,
+        })!;
+        expect(
+          _contrastRatio(
+            outlineFg,
+            Color.alphaBlend(outlinePressedOverlay, tokens.surface),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
         await tester.tap(find.byKey(const Key('btn-primary')));
         await tester.tap(find.byKey(const Key('btn-secondary')));
         await tester.tap(find.byKey(const Key('btn-danger')));
@@ -529,11 +553,78 @@ void main() {
         expect(iconCalls, 1);
       });
 
+      testWidgets('Desktop platform density still preserves >=48x48dp compact button targets', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            theme,
+            Wrap(
+              children: [
+                HerdrPrimaryButton(
+                  key: const Key('desk-primary'),
+                  label: 'Ok',
+                  compact: true,
+                  onPressed: () {},
+                ),
+                HerdrSecondaryButton(
+                  key: const Key('desk-secondary'),
+                  label: 'Edit',
+                  compact: true,
+                  onPressed: () {},
+                ),
+                HerdrDangerButton(
+                  key: const Key('desk-danger'),
+                  label: 'Del',
+                  compact: true,
+                  onPressed: () {},
+                ),
+                HerdrDangerOutlineButton(
+                  key: const Key('desk-outline'),
+                  label: 'Out',
+                  compact: true,
+                  onPressed: () {},
+                ),
+                HerdrIconButton(
+                  key: const Key('desk-icon'),
+                  icon: Icons.add,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        );
+
+        for (final key in [
+          'desk-primary',
+          'desk-secondary',
+          'desk-danger',
+          'desk-outline',
+          'desk-icon',
+        ]) {
+          final buttonWidgetFinder = find
+              .descendant(
+                of: find.byKey(Key(key)),
+                matching: find.byWidgetPredicate(
+                  (w) => w is ButtonStyleButton || w is IconButton,
+                ),
+              )
+              .first;
+          final size = tester.getSize(buttonWidgetFinder);
+          expect(size.width, greaterThanOrEqualTo(48));
+          expect(size.height, greaterThanOrEqualTo(48));
+        }
+      });
+
       testWidgets('HerdrTextField, HerdrReadOnlyBadge, HerdrSwitch, and HerdrCollapsibleSection behave properly', (
         tester,
       ) async {
         var switchValue = false;
         var lastText = '';
+        final formKey = GlobalKey<FormState>();
 
         await tester.pumpWidget(
           _wrapWithTheme(
@@ -541,32 +632,42 @@ void main() {
             StatefulBuilder(
               builder: (context, setState) {
                 return SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      HerdrTextField(
-                        label: 'Display Name',
-                        hintText: 'Mac Studio',
-                        errorText: 'Name is required',
-                        onChanged: (value) => lastText = value,
-                      ),
-                      const HerdrReadOnlyBadge(
-                        fieldLabel: 'Authentication Mode',
-                        label: 'Tailscale SSH (Keyless)',
-                        badgeText: 'V1',
-                      ),
-                      HerdrSwitch(
-                        key: const Key('auto-connect-switch'),
-                        title: 'Auto-connect on launch',
-                        subtitle: 'Connect automatically when app opens',
-                        value: switchValue,
-                        onChanged: (value) => setState(() => switchValue = value),
-                      ),
-                      const HerdrCollapsibleSection(
-                        key: Key('advanced-section'),
-                        title: 'Advanced (Custom Socket Path)',
-                        child: Text('Custom socket content'),
-                      ),
-                    ],
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      children: [
+                        HerdrTextField(
+                          key: const Key('name-field'),
+                          label: 'Display Name',
+                          hintText: 'Mac Studio',
+                          errorText: 'Name is required',
+                          onChanged: (value) => lastText = value,
+                        ),
+                        const HerdrReadOnlyBadge(
+                          fieldLabel: 'Authentication Mode',
+                          label: 'Tailscale SSH (Keyless)',
+                          badgeText: 'V1',
+                        ),
+                        HerdrSwitch(
+                          key: const Key('auto-connect-switch'),
+                          title: 'Auto-connect on launch',
+                          subtitle: 'Connect automatically when app opens',
+                          value: switchValue,
+                          onChanged: (value) => setState(() => switchValue = value),
+                        ),
+                        HerdrCollapsibleSection(
+                          key: const Key('advanced-section'),
+                          title: 'Advanced (Custom Socket Path)',
+                          child: HerdrTextField(
+                            key: const Key('socket-field'),
+                            label: 'Custom Socket Path',
+                            initialValue: '/tmp/initial.sock',
+                            validator: (v) =>
+                                v != null && v.startsWith('/') ? null : 'Bad',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -576,14 +677,23 @@ void main() {
 
         expect(find.text('Display Name'), findsOneWidget);
         expect(find.text('Name is required'), findsOneWidget);
-        await tester.enterText(find.byType(TextFormField), 'Devbox');
+        final nameSemantics = tester.getSemantics(find.byKey(const Key('name-field')));
+        expect(nameSemantics.label, contains('Display Name'));
+
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(const Key('name-field')),
+            matching: find.byType(TextFormField),
+          ),
+          'Devbox',
+        );
         expect(lastText, 'Devbox');
 
         expect(find.text('Authentication Mode'), findsOneWidget);
         expect(find.text('Tailscale SSH (Keyless)'), findsOneWidget);
         expect(find.text('V1'), findsOneWidget);
 
-        // Switch touch target >= 48x48dp on both row InkWell and Switch.
+        // Switch touch target >= 48x48dp and single focus stop.
         final switchRowInkWell = find.descendant(
           of: find.byKey(const Key('auto-connect-switch')),
           matching: find.byType(InkWell),
@@ -595,13 +705,17 @@ void main() {
         expect(tester.getSize(switchRowInkWell).height, greaterThanOrEqualTo(48));
         expect(tester.getSize(switchWidget).height, greaterThanOrEqualTo(48));
         expect(tester.getSize(switchWidget).width, greaterThanOrEqualTo(48));
+        expect(
+          tester.widget<InkWell>(switchRowInkWell).canRequestFocus,
+          isFalse,
+        );
 
         await tester.tap(switchRowInkWell);
         await tester.pump();
         expect(switchValue, isTrue);
 
-        // Collapsible section header >= 48x48dp and toggles body.
-        expect(find.text('Custom socket content'), findsNothing);
+        // Collapsible section header >= 48x48dp, preserves field state & validation.
+        expect(find.text('Custom Socket Path'), findsNothing);
         final headerInkWell = find.descendant(
           of: find.byKey(const Key('advanced-section')),
           matching: find.byType(InkWell),
@@ -610,14 +724,35 @@ void main() {
         expect(headerSize.width, greaterThanOrEqualTo(48));
         expect(headerSize.height, greaterThanOrEqualTo(48));
 
+        // Expand, edit invalid value, collapse, confirm Form.validate fails & text persists.
         await tester.tap(headerInkWell);
         await tester.pumpAndSettle();
-        expect(find.text('Custom socket content'), findsOneWidget);
+        expect(find.text('Custom Socket Path'), findsOneWidget);
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(const Key('socket-field')),
+            matching: find.byType(TextFormField),
+          ),
+          'relative/herdr.sock',
+        );
+        await tester.tap(headerInkWell);
+        await tester.pumpAndSettle();
+        expect(find.text('Custom Socket Path'), findsNothing);
+        expect(formKey.currentState!.validate(), isFalse);
+
+        await tester.tap(headerInkWell);
+        await tester.pumpAndSettle();
+        expect(find.text('relative/herdr.sock'), findsOneWidget);
       });
 
-      testWidgets('HerdrModalDialog enforces non-dismissible barrier and PopScope when dismissible=false', (
+      testWidgets('HerdrModalDialog enforces non-dismissible barrier and lays out 4 actions in 2-column rows >=48dp', (
         tester,
       ) async {
+        tester.view.physicalSize = const Size(260, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
         await tester.pumpWidget(
           MaterialApp(
             theme: theme,
@@ -631,12 +766,38 @@ void main() {
                         HerdrModalDialog.show<void>(
                           context: context,
                           barrierDismissible: false,
-                          builder: (_) => const HerdrModalDialog(
+                          builder: (_) => HerdrModalDialog(
                             title: 'Trust Host?',
                             badgeTone: HerdrTone.warn,
                             badgeLabel: 'New SSH Host Key',
                             dismissible: false,
-                            child: Text('SHA256:test'),
+                            actions: [
+                              HerdrPrimaryButton(
+                                key: const Key('act-1'),
+                                label: 'Open',
+                                compact: true,
+                                onPressed: () {},
+                              ),
+                              HerdrSecondaryButton(
+                                key: const Key('act-2'),
+                                label: 'Copy',
+                                compact: true,
+                                onPressed: () {},
+                              ),
+                              HerdrPrimaryButton(
+                                key: const Key('act-3'),
+                                label: 'Verify',
+                                compact: true,
+                                onPressed: () {},
+                              ),
+                              HerdrSecondaryButton(
+                                key: const Key('act-4'),
+                                label: 'Cancel',
+                                compact: true,
+                                onPressed: () {},
+                              ),
+                            ],
+                            child: const Text('SHA256:test'),
                           ),
                         );
                       },
@@ -653,6 +814,12 @@ void main() {
 
         expect(find.text('Trust Host?'), findsOneWidget);
         expect(find.text('New SSH Host Key'), findsOneWidget);
+
+        for (final key in ['act-1', 'act-2', 'act-3', 'act-4']) {
+          final size = tester.getSize(find.byKey(Key(key)));
+          expect(size.width, greaterThanOrEqualTo(48));
+          expect(size.height, greaterThanOrEqualTo(48));
+        }
 
         final dialog = tester.widget<Dialog>(find.byType(Dialog));
         expect(dialog.backgroundColor, tokens.surface);

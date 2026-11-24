@@ -76,20 +76,46 @@ class HerdrModalDialog extends StatelessWidget {
                 child,
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: HerdrSpacing.space16),
-                  Row(
-                    children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(width: HerdrSpacing.space8),
-                        Expanded(child: actions[i]),
-                      ],
-                    ],
-                  ),
+                  _DialogActionsGrid(actions: actions),
                 ],
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DialogActionsGrid extends StatelessWidget {
+  const _DialogActionsGrid({required this.actions});
+
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < actions.length; i += 2) {
+      final hasSecond = i + 1 < actions.length;
+      if (i > 0) {
+        rows.add(const SizedBox(height: HerdrSpacing.space8));
+      }
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: actions[i]),
+            if (hasSecond) ...[
+              const SizedBox(width: HerdrSpacing.space8),
+              Expanded(child: actions[i + 1]),
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
     );
   }
 }

@@ -23,6 +23,7 @@ ButtonStyle _sharedButtonStyle({
   return ButtonStyle(
     minimumSize: const WidgetStatePropertyAll<Size>(Size(48, 48)),
     tapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
     padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(padding),
     backgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
       if (states.contains(WidgetState.disabled)) {
@@ -35,6 +36,16 @@ ButtonStyle _sharedButtonStyle({
         return foregroundColor.withValues(alpha: 0.55);
       }
       return foregroundColor;
+    }),
+    overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+      if (states.contains(WidgetState.pressed)) {
+        return foregroundColor.withValues(alpha: 0.06);
+      }
+      if (states.contains(WidgetState.hovered) ||
+          states.contains(WidgetState.focused)) {
+        return foregroundColor.withValues(alpha: 0.04);
+      }
+      return null;
     }),
     side: borderColor == null
         ? null
@@ -244,6 +255,7 @@ class HerdrIconButton extends StatelessWidget {
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
+        visualDensity: VisualDensity.standard,
         backgroundColor: tokens.surfaceElevated,
         foregroundColor: tokens.fg,
         disabledBackgroundColor: tokens.surfaceElevated.withValues(alpha: 0.45),

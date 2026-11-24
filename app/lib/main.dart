@@ -22,6 +22,7 @@ class MyApp extends StatelessWidget {
       theme: HerdrTheme.light(),
       darkTheme: HerdrTheme.dark(),
       themeMode: ThemeMode.system,
+      themeAnimationDuration: Duration.zero,
       home: const _DesignSystemPlaceholderScreen(),
     );
   }

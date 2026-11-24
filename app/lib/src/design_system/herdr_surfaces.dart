@@ -130,8 +130,10 @@ class _HerdrCollapsibleSectionState extends State<HerdrCollapsibleSection> {
               ),
             ),
           ),
-          if (_expanded)
-            Padding(
+          Visibility(
+            visible: _expanded,
+            maintainState: true,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 HerdrSpacing.space12,
                 0,
@@ -140,6 +142,7 @@ class _HerdrCollapsibleSectionState extends State<HerdrCollapsibleSection> {
               ),
               child: widget.child,
             ),
+          ),
         ],
       ),
     );

@@ -56,17 +56,22 @@ bool _isColorsClassElement(Element? element) {
   return _isFlutterOrMaterialLibrary(element.library);
 }
 
-String? _bannedTypeName(DartType? type) {
-  if (type is! InterfaceType) return null;
-  final name = type.element.name;
+String? _bannedInterfaceName(Element? element) {
+  if (element is! InterfaceElement) return null;
+  final name = element.name;
   if (name == null) return null;
-  if (!_isFlutterOrMaterialLibrary(type.element.library)) {
+  if (!_isFlutterOrMaterialLibrary(element.library)) {
     return null;
   }
   if (_bannedColorTypes.contains(name) || _bannedThemeTypes.contains(name)) {
     return name;
   }
   return null;
+}
+
+String? _bannedTypeName(DartType? type) {
+  if (type is! InterfaceType) return null;
+  return _bannedInterfaceName(type.element);
 }
 
 class _AntiDriftAstVisitor extends RecursiveAstVisitor<void> {
@@ -96,6 +101,26 @@ class _AntiDriftAstVisitor extends RecursiveAstVisitor<void> {
       _record(node, 'banned-constructor-$banned');
     }
     super.visitInstanceCreationExpression(node);
+  }
+
+  @override
+  void visitConstructorReference(ConstructorReference node) {
+    final banned =
+        _bannedTypeName(node.constructorName.type.type) ??
+        _bannedInterfaceName(node.constructorName.element?.enclosingElement);
+    if (banned != null) {
+      _record(node, 'banned-constructor-tearoff-$banned');
+    }
+    super.visitConstructorReference(node);
+  }
+
+  @override
+  void visitSuperConstructorInvocation(SuperConstructorInvocation node) {
+    final banned = _bannedInterfaceName(node.element?.enclosingElement);
+    if (banned != null) {
+      _record(node, 'banned-super-constructor-$banned');
+    }
+    super.visitSuperConstructorInvocation(node);
   }
 
   @override
@@ -129,26 +154,16 @@ class _AntiDriftAstVisitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    // Flag static factory/creator methods called directly on Color/HSVColor/
-    // HSLColor/ThemeData (e.g. Color.alphaBlend, Color.lerp, ThemeData.lerp)
-    // while allowing instance methods like tokens.accent.withValues(...).
-    final target = node.realTarget;
-    Element? targetElement;
-    if (target is Identifier) {
-      targetElement = target.element;
-    } else if (target is PropertyAccess) {
-      targetElement = target.propertyName.element;
-    }
-    if (targetElement is InterfaceElement &&
-        _isFlutterOrMaterialLibrary(targetElement.library)) {
-      final className = targetElement.name;
-      if (className != null &&
-          (_bannedColorTypes.contains(className) ||
-              _bannedThemeTypes.contains(className))) {
-        final returnBanned = _bannedTypeName(node.staticType);
-        if (returnBanned != null) {
-          _record(node, 'banned-static-method-$className');
-        }
+    // Flag static factory/creator methods on Color/HSVColor/HSLColor/ThemeData
+    // (including via typedef or import aliases) while allowing instance methods
+    // like tokens.accent.withValues(...).
+    final methodElement = node.methodName.element;
+    if (methodElement is ExecutableElement && methodElement.isStatic) {
+      final enclosingBanned =
+          _bannedInterfaceName(methodElement.enclosingElement);
+      final returnBanned = _bannedTypeName(node.staticType);
+      if (enclosingBanned != null && returnBanned != null) {
+        _record(node, 'banned-static-method-$enclosingBanned');
       }
     }
     super.visitMethodInvocation(node);
@@ -156,23 +171,30 @@ class _AntiDriftAstVisitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (_isColorsClassElement(node.prefix.element) &&
+    final memberElement = node.identifier.element;
+    final enclosingElement = memberElement?.enclosingElement;
+    if ((_isColorsClassElement(node.prefix.element) ||
+            _isColorsClassElement(enclosingElement)) &&
         node.identifier.name != 'transparent') {
       _record(node, 'banned-palette-Colors');
+    } else if (memberElement is ExecutableElement &&
+        memberElement.isStatic &&
+        memberElement is! PropertyAccessorElement) {
+      final banned = _bannedInterfaceName(enclosingElement);
+      if (banned != null &&
+          node.staticType is FunctionType &&
+          _bannedTypeName((node.staticType as FunctionType).returnType) !=
+              null) {
+        _record(node, 'banned-static-tearoff-$banned');
+      }
     }
     super.visitPrefixedIdentifier(node);
   }
 
   @override
   void visitPropertyAccess(PropertyAccess node) {
-    final target = node.target;
-    Element? targetElement;
-    if (target is PrefixedIdentifier) {
-      targetElement = target.identifier.element;
-    } else if (target is SimpleIdentifier) {
-      targetElement = target.element;
-    }
-    if (_isColorsClassElement(targetElement) &&
+    final enclosingElement = node.propertyName.element?.enclosingElement;
+    if (_isColorsClassElement(enclosingElement) &&
         node.propertyName.name != 'transparent') {
       _record(node, 'banned-palette-Colors');
     }
@@ -302,6 +324,8 @@ import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 
+typedef Palette = Colors;
+
 // Color(0xFF000000) Colors.red ThemeData() HSVColor.fromAHSV(1, 0, 1, 1)
 /* HSLColor.fromAHSL(1, 0, 1, 0.5) Color.fromARGB(255, 1, 2, 3) */
 class PositiveFixture extends StatelessWidget {
@@ -316,11 +340,13 @@ class PositiveFixture extends StatelessWidget {
       color: Colors.transparent,
       decoration: BoxDecoration(
         color: mui.Colors.transparent,
-        border: Border.all(color: tokens.border.withValues(alpha: 0.5)),
+        border: Border.all(color: Palette.transparent),
       ),
       child: Text(
         commentLike,
-        style: theme.textTheme.bodyMedium?.copyWith(color: tokens.fg),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: tokens.fg.withValues(alpha: 0.9),
+        ),
       ),
     );
   }
@@ -353,6 +379,31 @@ Color bad() => const Color.fromRGBO(10, 20, 30, 1.0);
 import 'package:material_ui/material_ui.dart';
 Color bad(Color a, Color b) => Color.alphaBlend(a, b);
 ''',
+      'Color.new tear-off': '''
+import 'package:material_ui/material_ui.dart';
+Color bad() {
+  final make = Color.new;
+  return make(0xFF112233);
+}
+''',
+      'Color.alphaBlend tear-off': '''
+import 'package:material_ui/material_ui.dart';
+Color bad(Color a, Color b) {
+  final blend = Color.alphaBlend;
+  return blend(a, b);
+}
+''',
+      'Color subclass super(...)': '''
+import 'package:material_ui/material_ui.dart';
+class BadColor extends Color {
+  const BadColor() : super(0xFF112233);
+}
+''',
+      'typedef Color static alphaBlend': '''
+import 'package:material_ui/material_ui.dart';
+typedef MyColor = Color;
+Color bad(Color a, Color b) => MyColor.alphaBlend(a, b);
+''',
       'dot-shorthand .new typed as Color': '''
 import 'package:material_ui/material_ui.dart';
 Color bad() => .new(0xFF112233);
@@ -368,6 +419,11 @@ Color bad() => .fromARGB(255, 1, 2, 3);
       'Colors.red': '''
 import 'package:material_ui/material_ui.dart';
 Color bad() => Colors.red;
+''',
+      'typedef Palette = Colors; Palette.red': '''
+import 'package:material_ui/material_ui.dart';
+typedef Palette = Colors;
+Color bad() => Palette.red;
 ''',
       'aliased mui.Colors.deepPurple': '''
 import 'package:material_ui/material_ui.dart' as mui;
@@ -388,6 +444,13 @@ ThemeData bad() => ThemeData();
       'ThemeData.dark()': '''
 import 'package:material_ui/material_ui.dart';
 ThemeData bad() => ThemeData.dark();
+''',
+      'ThemeData.dark tear-off': '''
+import 'package:material_ui/material_ui.dart';
+ThemeData bad() {
+  final makeTheme = ThemeData.dark;
+  return makeTheme();
+}
 ''',
       'dot-shorthand ThemeData .dark()': '''
 import 'package:material_ui/material_ui.dart';

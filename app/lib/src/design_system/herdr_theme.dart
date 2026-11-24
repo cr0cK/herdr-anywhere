@@ -352,6 +352,7 @@ abstract final class HerdrTheme {
 
     return ThemeData(
       useMaterial3: true,
+      visualDensity: VisualDensity.standard,
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: tokens.bg,
