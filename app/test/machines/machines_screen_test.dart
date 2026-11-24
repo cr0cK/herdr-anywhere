@@ -1673,6 +1673,91 @@ void main() {
         isTrue,
       );
     });
+
+    testWidgets('Round 9: refreshKnownHostsOnly during deferred-profile edit connects with fresh username, not stale cache', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Alpha Machine',
+        host: 'alpha.tail91a.ts.net',
+      );
+      final kv = _GatedKvStore({
+        machinesStorageKey: _encodeMachines([m1]),
+      });
+      final storeLock = AsyncStoreMutex();
+      final machineRepo = SecureMachineRepository(store: kv);
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+        machineRepository: machineRepo,
+        storeLock: storeLock,
+      );
+      addTearDown(pool.dispose);
+
+      await tester.pumpWidget(
+        MyApp(
+          machineRepository: machineRepo,
+          knownHostRepository: knownHostRepo,
+          transportPoolFactory: () async => pool,
+          storeLock: storeLock,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Lock known_hosts and create a deferred new profile with username 'alexis'.
+      kv.readErrorForKnownHosts = PlatformException(
+        code: 'errSecInteractionNotAllowed',
+        details: -25308,
+      );
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      final fAdd = find.byType(TextFormField);
+      await tester.enterText(fAdd.at(0), 'Deferred Edit Fresh');
+      await tester.enterText(fAdd.at(1), 'fresh.tail91a.ts.net');
+      await tester.enterText(fAdd.at(2), 'alexis');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      // Edit username to 'updated-bob' while still locked at coordinator.saveMachine,
+      // then unlock & queue refreshKnownHostsOnly ahead of reloadStores on storeLock.
+      final writeGate = Completer<void>();
+      final writeEntered = Completer<void>();
+      kv.machinesWriteGate = writeGate;
+      kv.machinesWriteEntered = writeEntered;
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(2), 'updated-bob');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pump();
+      await writeEntered.future;
+
+      kv.readErrorForKnownHosts = null;
+      gateway.sentCommands.clear();
+      gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+          serverVersion: '0.9.0',
+        ),
+      );
+
+      writeGate.complete();
+      kv.machinesWriteGate = null;
+      kv.machinesWriteEntered = null;
+      await tester.pumpAndSettle();
+
+      final connects = gateway.sentCommands
+          .whereType<ConnectMachine>()
+          .where((c) => c.profile.name == 'Deferred Edit Fresh')
+          .toList();
+      expect(connects.length, 1);
+      expect(connects.single.profile.username, 'updated-bob');
+      expect(connects.single.isAutoConnect, isTrue);
+    });
   });
 }
 

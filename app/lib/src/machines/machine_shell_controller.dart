@@ -170,7 +170,7 @@ final class MachineShellController {
       );
       return;
     }
-    if (_deferredConnectIsNewProfile.isEmpty) return;
+    if (_deferredConnectIsNewProfile.isEmpty || !machinesAreFresh) return;
 
     final deferred = Map<String, bool>.of(_deferredConnectIsNewProfile);
     for (final entry in deferred.entries) {
@@ -206,15 +206,25 @@ final class MachineShellController {
 
   Future<void> refreshKnownHostsOnly() async {
     try {
-      final result = await coordinator.coordinatorLock.run(
-        () => knownHostRepository.load(),
-      );
+      final loaded = await coordinator.coordinatorLock.run(() async {
+        final khLoad = await knownHostRepository.load();
+        final machineLoad = _deferredConnectIsNewProfile.isNotEmpty
+            ? await machineRepository.load()
+            : null;
+        return (khLoad, machineLoad);
+      });
       if (_disposed) return;
-      _knownHostLoad = result;
-      _dismissedQuarantinedPins.retainAll(result.quarantinedHostPortKeys);
+      final (khResult, machineResult) = loaded;
+      _knownHostLoad = khResult;
+      _dismissedQuarantinedPins.retainAll(khResult.quarantinedHostPortKeys);
+      var machinesAreFresh = false;
+      if (machineResult != null && !machineResult.isBlocked) {
+        _machineLoad = machineResult;
+        machinesAreFresh = true;
+      }
       _flushPendingConnectionsIfReady(
         shouldAutoConnect: false,
-        machinesAreFresh: false,
+        machinesAreFresh: machinesAreFresh,
       );
       _notify();
     } catch (_) {

@@ -132,7 +132,7 @@ final class MachineTransportActor {
   bool _authCheckSocketDropped = false;
   int? _supersededAuthCheckHandshakeId;
   bool _reconnectDeferredUntilRecovery = false;
-  int? _stalledPingOpenGeneration;
+  final Set<_PendingRpcCall> _stalledPingOpenCalls = <_PendingRpcCall>{};
   Timer? _authCheckVerifyTimer;
   HerdrTransportError? _pendingRejectedBannerError;
 
@@ -1833,7 +1833,9 @@ final class MachineTransportActor {
     }
 
     if (call.suppressCoupledRecoveryOnStalledOpen &&
-        _stalledPingOpenGeneration == _connectionGeneration) {
+        _stalledPingOpenCalls.any(
+          (c) => c.connectionGeneration == _connectionGeneration,
+        )) {
       _settleRpcTransportError(
         call,
         HerdrTransportError(
@@ -1870,7 +1872,23 @@ final class MachineTransportActor {
           request: wireRequest,
           payloadBytes: payloadBytes,
           timeout: null, // Managed by call.timeoutTimer
+          abortSignal: call.aborted.future,
+          waitForExecuteOnAbort: call.suppressCoupledRecoveryOnStalledOpen,
           onChannelOpened: (ch) => call.channel = ch,
+          onAbortedChannelCloseStuck: () {
+            if (!_disposed &&
+                call.connectionGeneration == _connectionGeneration &&
+                _state.phase == ConnectionPhase.connected) {
+              _failConnection(
+                call.connectionGeneration,
+                const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.sshError,
+                  message: 'Timed-out SSH RPC channel failed to close.',
+                  isRetryable: true,
+                ),
+              );
+            }
+          },
           isStale: () =>
               call.settled ||
               _disposed ||
@@ -1898,10 +1916,7 @@ final class MachineTransportActor {
           );
         }
       } finally {
-        if (call.suppressCoupledRecoveryOnStalledOpen &&
-            _stalledPingOpenGeneration == call.connectionGeneration) {
-          _stalledPingOpenGeneration = null;
-        }
+        _stalledPingOpenCalls.remove(call);
         if (call.dispatched) {
           _releaseRpcSlot(call);
         }
@@ -1947,11 +1962,7 @@ final class MachineTransportActor {
         gen == _connectionGeneration) {
       // Keep slot reserved until client.execute returns so we never exceed
       // maxConcurrentRpcs, and fail fast on duplicate Ping Now attempts.
-      _stalledPingOpenGeneration = gen;
-    } else if (call.dispatched && !stalledChannelOpen) {
-      // Channel opened and local EOF was sent, but remote stdout may stay open
-      // while herdr hangs; release the RPC slot immediately.
-      _releaseRpcSlot(call);
+      _stalledPingOpenCalls.add(call);
     }
   }
 
@@ -1993,6 +2004,9 @@ final class MachineTransportActor {
     call.settled = true;
     call.timeoutTimer?.cancel();
     call.channel?.close();
+    if (!call.aborted.isCompleted) {
+      call.aborted.complete();
+    }
     _inFlightRpcs.remove(call);
     _publishRpcCounts();
     emit(
@@ -2309,6 +2323,7 @@ final class MachineTransportActor {
     _connectionGeneration++;
     _handshakeId++;
     _reservedRpcSlots = 0;
+    _stalledPingOpenCalls.clear();
 
     _connectTimer?.cancel();
     _connectTimer = null;
@@ -2372,6 +2387,9 @@ final class MachineTransportActor {
       call.settled = true;
       call.timeoutTimer?.cancel();
       call.channel?.close();
+      if (!call.aborted.isCompleted) {
+        call.aborted.complete();
+      }
       if (shouldEmitRpc) {
         emit(
           RpcResponse(
@@ -2505,10 +2523,36 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
   required Uint8List payloadBytes,
   required Duration? timeout,
   required bool Function() isStale,
+  Future<void>? abortSignal,
+  bool waitForExecuteOnAbort = false,
   void Function(HerdrSshExecChannel channel)? onChannelOpened,
+  void Function()? onAbortedChannelCloseStuck,
 }) async {
   final completer = Completer<_OneShotRpcOutcome>();
   HerdrSshExecChannel? openedChannel;
+  var abortedBySignal = false;
+
+  if (abortSignal != null) {
+    unawaited(
+      abortSignal.then((_) {
+        abortedBySignal = true;
+        if (!completer.isCompleted) {
+          completer.complete(
+            _OneShotTransportFailure(
+              null,
+              HerdrTransportError(
+                kind: HerdrTransportErrorKind.timeout,
+                message: 'RPC "${request.method}" aborted.',
+                isRetryable: !request.isMutating,
+                isOutcomeUnknown: request.isMutating,
+              ),
+            ),
+          );
+        }
+        openedChannel?.close();
+      }),
+    );
+  }
 
   Timer? timer;
   if (timeout != null) {
@@ -2540,8 +2584,15 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
       ),
     ]);
   } catch (e) {
-    unawaited(executeFuture.then((c) => c.close(), onError: (_) {}));
     timer?.cancel();
+    if (waitForExecuteOnAbort && abortedBySignal) {
+      try {
+        final lateChannel = await executeFuture;
+        lateChannel.close();
+      } catch (_) {}
+    } else {
+      unawaited(executeFuture.then((c) => c.close(), onError: (_) {}));
+    }
     if (completer.isCompleted) {
       return completer.future;
     }
@@ -2561,6 +2612,16 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
   if (isStale() || completer.isCompleted) {
     timer?.cancel();
     channel.close();
+    if (abortedBySignal) {
+      var channelClosed = false;
+      try {
+        await channel.done.timeout(const Duration(milliseconds: 250));
+        channelClosed = true;
+      } catch (_) {}
+      if (!channelClosed) {
+        onAbortedChannelCloseStuck?.call();
+      }
+    }
     if (completer.isCompleted) {
       return completer.future;
     }
@@ -2688,12 +2749,24 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
       );
 
   // Write the request while keeping channel.stdin open until response/EOF (§4).
-  channel.stdin.add(payloadBytes);
+  if (!abortedBySignal && !isStale() && !completer.isCompleted) {
+    channel.stdin.add(payloadBytes);
+  }
 
   final outcome = await completer.future;
   timer?.cancel();
   await stdoutSub.cancel();
   await stderrSub.cancel();
+  if (abortedBySignal) {
+    var channelClosed = false;
+    try {
+      await channel.done.timeout(const Duration(milliseconds: 250));
+      channelClosed = true;
+    } catch (_) {}
+    if (!channelClosed) {
+      onAbortedChannelCloseStuck?.call();
+    }
+  }
   return outcome;
 }
 
@@ -2713,6 +2786,7 @@ final class _PendingRpcCall {
   final Uint8List payloadBytes;
   final bool isMutating;
   final bool suppressCoupledRecoveryOnStalledOpen;
+  final Completer<void> aborted = Completer<void>();
 
   bool dispatched = false;
   bool slotReleased = false;

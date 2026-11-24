@@ -3608,7 +3608,7 @@ void main() {
     );
 
     test(
-      'Round 9: opened RPC channels that hang without closing stdout on timeout still release slots',
+      'Round 9: opened RPC timeouts bound live channels, recover wedged remote closes, and track overlapping stalled Ping Now by identity',
       () async {
         final store = InMemoryKnownHostStore();
         final p1 = _profile(autoConnect: false);
@@ -3618,6 +3618,9 @@ void main() {
           fingerprintSha256: testEd25519Key1Fingerprint,
         );
         var hangOpenedChannels = false;
+        var clientCount = 0;
+        var nextPingStallOnce = false;
+        Completer<HerdrSshExecChannel>? fastPingGate;
         final hungChannels = <FakeSshExecChannel>[];
         final factory = FakeSshClientFactory(({
           required host,
@@ -3627,11 +3630,21 @@ void main() {
           required onVerifyHostKey,
           required onUserauthBanner,
         }) async {
+          clientCount++;
           final c = FakeSshClient(
             onVerifyHostKey: onVerifyHostKey,
             onUserauthBanner: onUserauthBanner,
           );
           c.onExecuteAsync = (cmd) async {
+            if (nextPingStallOnce) {
+              nextPingStallOnce = false;
+              return Completer<HerdrSshExecChannel>().future;
+            }
+            if (fastPingGate != null) {
+              final gate = fastPingGate!;
+              fastPingGate = null;
+              return gate.future;
+            }
             final ch = FakeSshExecChannel(
               command: cmd,
               closeRemoteOnLocalClose: !hangOpenedChannels,
@@ -3691,37 +3704,143 @@ void main() {
         );
         ctrl.connectMachine(p1, bufferUntilSyncComplete: false);
         await connected;
+        expect(clientCount, 1);
 
-        // Open 6 channels that ignore local EOF and keep stdout open on timeout.
+        // 1) Open 6 concurrent channels that stay open briefly after local EOF on timeout.
         hangOpenedChannels = true;
-        for (var i = 0; i < 6; i++) {
-          await expectLater(
-            ctrl.sendRpc(
-              p1.id,
-              HerdrRequest(id: 'hung-$i', method: 'workspace.list'),
-              timeout: const Duration(milliseconds: 25),
-            ),
-            throwsA(
-              isA<HerdrTransportError>().having(
-                (e) => e.kind,
-                'kind',
-                HerdrTransportErrorKind.timeout,
+        final sixTimeouts = <Future<void>>[
+          for (var i = 0; i < 6; i++)
+            expectLater(
+              ctrl.sendRpc(
+                p1.id,
+                HerdrRequest(id: 'async-close-$i', method: 'workspace.list'),
+                timeout: const Duration(milliseconds: 25),
+              ),
+              throwsA(
+                isA<HerdrTransportError>().having(
+                  (e) => e.kind,
+                  'kind',
+                  HerdrTransportErrorKind.timeout,
+                ),
               ),
             ),
-          );
-        }
+        ];
+        await Future.wait(sixTimeouts);
         expect(hungChannels.length, 6);
-        expect(ctrl.stateFor(p1.id).activeRpcCount, 0);
 
-        // Slots MUST have been released: a 7th RPC succeeds immediately.
+        // While remote channel.done is still pending, 7th RPC queues (never exceeding 6 live channels).
         hangOpenedChannels = false;
-        final ok = await ctrl.sendRpc(
+        final seventhFuture = ctrl.sendRpc(
           p1.id,
-          HerdrRequest(id: 'after-hung', method: 'workspace.list'),
+          HerdrRequest(id: 'queued-7th', method: 'workspace.list'),
           timeout: const Duration(seconds: 5),
         );
-        expect(ok.result['type'], 'workspaces');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(ctrl.stateFor(p1.id).queuedRpcCount, 1);
+
+        // Once the 6 channels finish remote close within grace, 7th succeeds on the SAME SSH client.
+        for (final ch in hungChannels) {
+          ch.completeRemote();
+        }
+        hungChannels.clear();
+        final seventhOk = await seventhFuture;
+        expect(seventhOk.result['type'], 'workspaces');
+        expect(clientCount, 1);
         expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
+
+        // 2) Overlapping Ping Now: A stalls in execute(), B starts BEFORE A times out,
+        //    B later completes -> B must NOT clear A's stalled guard!
+        nextPingStallOnce = true;
+        final pingAFuture = expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-overlap-a'),
+            timeout: const Duration(milliseconds: 25),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        final pingBGate = Completer<HerdrSshExecChannel>();
+        fastPingGate = pingBGate;
+        final pingBFuture = ctrl.sendRpc(
+          p1.id,
+          HerdrRequest.ping(id: 'ping-overlap-b'),
+          timeout: const Duration(seconds: 5),
+          suppressCoupledRecoveryOnStalledOpen: true,
+        );
+        await pingAFuture;
+        // Now complete B's channel open & ping reply AFTER A has already timed out.
+        final pingBCh = FakeSshExecChannel(command: 'bridge');
+        pingBCh.onStdinLine = (line) {
+          final map = jsonDecode(line) as Map<String, dynamic>;
+          final id = map['id'] as String;
+          pingBCh.emitStdout(
+            '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+          );
+          pingBCh.completeRemote();
+        };
+        pingBGate.complete(pingBCh);
+        final pingBRes = await pingBFuture;
+        expect(pingBRes.result['type'], 'pong');
+
+        // C must STILL fast-fail because A's stalled execute() guard remains active!
+        final execCountBeforeC = factory.clients.last.openedChannels.length;
+        await expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-overlap-c'),
+            timeout: const Duration(seconds: 5),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        expect(factory.clients.last.openedChannels.length, execCountBeforeC);
+
+        // 3) Truly wedged opened channel (stdout/done refuses to close past 250ms grace)
+        //    triggers coupled recovery onto a clean SSH session so slots never stay deadlocked.
+        hangOpenedChannels = true;
+        final reconnWait = ctrl.stateChanges.firstWhere(
+          (s) => s.machineId == p1.id && s.phase == ConnectionPhase.reconnecting,
+        );
+        await expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest(id: 'wedged-forever', method: 'workspace.list'),
+            timeout: const Duration(milliseconds: 25),
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        await reconnWait;
+        hangOpenedChannels = false;
+        final reconnectedWait = ctrl.stateChanges.firstWhere(
+          (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+        );
+        await reconnectedWait;
+        expect(clientCount, 2);
+        final okAfterReconn = await ctrl.sendRpc(
+          p1.id,
+          HerdrRequest(id: 'post-recovery', method: 'workspace.list'),
+          timeout: const Duration(seconds: 5),
+        );
+        expect(okAfterReconn.result['type'], 'workspaces');
       },
     );
   });
