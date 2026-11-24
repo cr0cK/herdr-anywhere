@@ -37,6 +37,28 @@ final class _DelayedTraceKvStore implements SecureKeyValueStore {
   }
 }
 
+final class _GatedKvStore implements SecureKeyValueStore {
+  _GatedKvStore({
+    required this.inner,
+    required this.onWrite,
+  });
+
+  final SecureKeyValueStore inner;
+  final void Function(String key) onWrite;
+
+  @override
+  Future<String?> read(String key) => inner.read(key);
+
+  @override
+  Future<void> write(String key, String value) {
+    onWrite(key);
+    return inner.write(key, value);
+  }
+
+  @override
+  Future<void> delete(String key) => inner.delete(key);
+}
+
 MachineProfile _profile({
   String id = '11111111-1111-4111-8111-111111111111',
   String name = 'MacBook',
@@ -803,6 +825,124 @@ void main() {
         throwsA(isA<KnownHostStoreUnavailableException>()),
       );
       expect(await machineRepo.listMachines(), [existing]);
+
+      // 4. Edit host A -> B with stagedReplacement on B succeeds, then forgetPin(A)
+      // fails -> machines rolls back to A AND live sibling on B still receives
+      // InvalidateHostKey(B, replacementPin) per §5!
+      kv.simulatedKeyWriteErrors.remove(knownHostsStorageKey);
+      var bFingerprint = testEd25519Key1Fingerprint;
+      final kvSplit = InMemorySecureKeyValueStore();
+      final mRepoSplit = SecureMachineRepository(store: kvSplit);
+      final khRepoSplit = SecureKnownHostRepository(store: kvSplit);
+      final poolSplit = TransportPoolController(
+        knownHostStore: khRepoSplit,
+        machineRepository: mRepoSplit,
+        gateway: InProcessTransportGateway(
+          clientFactory: _scriptedFactory(
+            fingerprintForHost: (_) => bFingerprint,
+          ),
+        ),
+      );
+      addTearDown(poolSplit.dispose);
+
+      // Wrapper store that fails ONLY on the 2nd write to knownHostsStorageKey
+      // (after replacePin(B) commits, during forgetPin(A)).
+      var failOnSecondKhWrite = false;
+      var khWrites = 0;
+      final gatedStore = _GatedKvStore(
+        inner: kvSplit,
+        onWrite: (key) {
+          if (failOnSecondKhWrite && key == knownHostsStorageKey) {
+            khWrites++;
+            if (khWrites == 2) {
+              throw PlatformException(
+                code: 'Unexpected security result code',
+                details: -25308,
+              );
+            }
+          }
+        },
+      );
+      final gatedCoordinator = MachineStorageCoordinator(
+        machineRepository: SecureMachineRepository(store: gatedStore),
+        knownHostRepository: SecureKnownHostRepository(store: gatedStore),
+        transportPool: poolSplit,
+      );
+
+      final hostAMachine = _profile(
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        name: 'A',
+        host: 'a.ts.net',
+        autoConnect: false,
+      );
+      final hostBSibling = _profile(
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        name: 'B Sibling',
+        host: 'b.ts.net',
+        autoConnect: true,
+      );
+      await gatedCoordinator.saveMachine(hostAMachine);
+      await khRepoSplit.trustFirstUse(
+        hostPortKey: hostAMachine.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      await khRepoSplit.trustFirstUse(
+        hostPortKey: hostBSibling.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+
+      final bConnected = poolSplit.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == hostBSibling.id &&
+            s.phase == ConnectionPhase.connected,
+      );
+      poolSplit.connectMachine(hostBSibling, bufferUntilSyncComplete: false);
+      await bConnected;
+
+      // Rotate key on B and stage replacement.
+      bFingerprint = testEd25519Key2Fingerprint;
+      final stagedReplaceB = TestConnectionResult(
+        probeId: 'probe-replace-b',
+        handshakeId: 1,
+        serverVersion: '0.9.0',
+        protocolVersion: 22,
+        capabilities: null,
+        pingRtt: const Duration(milliseconds: 5),
+        bridgeTool: BridgeTool.python3,
+        resolvedSocketPath: '/tmp/herdr.sock',
+        hostPortKey: hostBSibling.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key2Fingerprint,
+        pinStatus: TestConnectionPinStatus.stagedReplacement,
+        stagedExpectedPinVersion: 2,
+        stagedExpectedFingerprintSha256: testEd25519Key1Fingerprint,
+      );
+
+      final bReconnected = poolSplit.stateChanges
+          .where((s) => s.machineId == hostBSibling.id)
+          .skipWhile((s) => s.phase == ConnectionPhase.connected)
+          .firstWhere((s) => s.phase == ConnectionPhase.connected);
+
+      failOnSecondKhWrite = true;
+      await expectLater(
+        () => gatedCoordinator.saveMachine(
+          hostAMachine.copyWith(host: 'b.ts.net'),
+          stagedTestResult: stagedReplaceB,
+        ),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+
+      // Profile A rolled back to a.ts.net, B's replacement pin is persisted,
+      // AND sibling on B invalidated & reconnected with key 2!
+      final restoredA = await mRepoSplit.getMachine(hostAMachine.id);
+      expect(restoredA?.host, 'a.ts.net');
+      expect(
+        (await khRepoSplit.getPin(hostBSibling.hostPortKey))?.fingerprintSha256,
+        testEd25519Key2Fingerprint,
+      );
+      await bReconnected;
     });
 
     test('TransportPoolController respondToHostKeyChallenge surfaces storageUnavailable & knownHostStoreCorrupt on trust/replace write failure', () async {

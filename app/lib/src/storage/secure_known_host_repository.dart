@@ -460,6 +460,13 @@ final class SecureKnownHostRepository implements KnownHostRepository {
       }
     }
 
+    // §6: N > 0 records with 0 valid -> whole-blob corrupt.
+    if (rawPins.isNotEmpty && pinsByHost.isEmpty) {
+      return _KnownHostsCorrupt(
+        'All ${rawPins.length} known-host pin records failed validation.',
+      );
+    }
+
     final effectiveNextRevision = math.max(
       math.max(rawNextRevision, maxPinVersion + 1),
       _highestSeenRevision,

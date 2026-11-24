@@ -298,6 +298,20 @@ void main() {
             {'noHostPortKey': true},
           ],
         }),
+        // §6: N > 0 pin records with 0 valid -> whole-blob corrupt even with parseable hostPortKey.
+        jsonEncode({
+          'schemaVersion': 1,
+          'nextPinRevision': 2,
+          'pins': [
+            {
+              'hostPortKey': 'bad.ts.net:22',
+              'keyType': 'ssh-ed25519',
+              'fingerprintSha256': 'invalid',
+              'version': 1,
+              'trustedAt': '2026-11-22T00:00:00.000Z',
+            },
+          ],
+        }),
       ];
 
       for (final payload in corruptPayloads) {

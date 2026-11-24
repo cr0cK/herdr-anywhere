@@ -350,6 +350,18 @@ void main() {
         ),
         StoragePlatformErrorKind.corrupt,
       );
+      expect(
+        classifyPlatformException(
+          PlatformException(
+            code: 'Exception encountered',
+            message: 'User authentication required',
+            details:
+                'android.security.keystore.UserNotAuthenticatedException: '
+                'caused by java.security.InvalidKeyException',
+          ),
+        ),
+        StoragePlatformErrorKind.unavailable,
+      );
       for (final marker in const [
         'BadPaddingException',
         'AEADBadTagException',

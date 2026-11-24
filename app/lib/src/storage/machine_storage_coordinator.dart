@@ -214,6 +214,15 @@ final class MachineStorageCoordinator {
             await knownHostRepository.forgetPin(savedProfile.hostPortKey);
           } catch (_) {}
         }
+        if (replacementPinForInvalidation != null) {
+          final pool = transportPool;
+          if (pool != null && pool.isActive) {
+            pool.invalidateHostKey(
+              savedProfile.hostPortKey,
+              replacementPin: replacementPinForInvalidation,
+            );
+          }
+        }
         try {
           if (previous != null) {
             await machineRepository.save(previous);

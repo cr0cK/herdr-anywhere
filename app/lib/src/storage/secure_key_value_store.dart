@@ -35,6 +35,26 @@ StoragePlatformErrorKind classifyPlatformException(PlatformException error) {
   final combined = '${error.code}\n${error.message ?? ''}\n${details ?? ''}'
       .toLowerCase();
 
+  // Unambiguous transient lock signals checked first (e.g. Android
+  // UserNotAuthenticatedException extends InvalidKeyException).
+  const unambiguousUnavailableMarkers = <String>[
+    '-25308',
+    'errsecinteractionnotallowed',
+    'interaction is not allowed',
+    'usernotauthenticatedexception',
+    'temporarily locked',
+    'keystore locked',
+    'device is locked',
+    'storageunavailable',
+    'errsecnotavailable',
+    '-25291',
+  ];
+  for (final marker in unambiguousUnavailableMarkers) {
+    if (combined.contains(marker)) {
+      return StoragePlatformErrorKind.unavailable;
+    }
+  }
+
   const corruptMarkers = <String>[
     'badpaddingexception',
     'aeadbadtagexception',
@@ -51,23 +71,8 @@ StoragePlatformErrorKind classifyPlatformException(PlatformException error) {
     }
   }
 
-  const unavailableMarkers = <String>[
-    '-25308',
-    'errsecinteractionnotallowed',
-    'interaction is not allowed',
-    'usernotauthenticatedexception',
-    'temporarily locked',
-    'keystore locked',
-    'device is locked',
-    'storageunavailable',
-    'init_failed',
-    'errsecnotavailable',
-    '-25291',
-  ];
-  for (final marker in unavailableMarkers) {
-    if (combined.contains(marker)) {
-      return StoragePlatformErrorKind.unavailable;
-    }
+  if (combined.contains('init_failed')) {
+    return StoragePlatformErrorKind.unavailable;
   }
 
   // Fail safe to transient unavailable on unrecognized platform errors so the
