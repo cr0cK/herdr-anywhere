@@ -132,12 +132,20 @@ final class TransportPoolController {
       StreamController<AuthCheckRequired>.broadcast();
   final StreamController<PaneSubscriptionEvent> _paneEventController =
       StreamController<PaneSubscriptionEvent>.broadcast();
+  final StreamController<TestConnectionSubStageChanged>
+  _probeSubStageController =
+      StreamController<TestConnectionSubStageChanged>.broadcast();
 
   Map<String, MachineTransportState> get states =>
       Map<String, MachineTransportState>.unmodifiable(_states);
 
   MachineTransportState stateFor(String machineId) =>
       _states[machineId] ?? MachineTransportState(machineId: machineId);
+
+  /// Returns the last mismatch `handshakeId` retained for [machineId] when
+  /// `phase == ConnectionPhase.error` with `hostKeyMismatch`, or `null`.
+  int? lastMismatchHandshakeIdFor(String machineId) =>
+      _lastMismatchHandshakeIds[machineId];
 
   Stream<MachineTransportState> get stateChanges => _stateController.stream;
   Stream<EventReceived> get events => _eventController.stream;
@@ -148,6 +156,8 @@ final class TransportPoolController {
       _authCheckController.stream;
   Stream<PaneSubscriptionEvent> get paneSubscriptionEvents =>
       _paneEventController.stream;
+  Stream<TestConnectionSubStageChanged> get probeSubStages =>
+      _probeSubStageController.stream;
 
   void connectMachine(
     MachineProfile profile, {
@@ -629,6 +639,7 @@ final class TransportPoolController {
     String machineId,
     HerdrRequest request, {
     Duration timeout = const Duration(seconds: 10),
+    bool suppressCoupledRecoveryOnStalledOpen = false,
   }) {
     _assertNotDisposed();
     if (_isolateTerminated || _gateway.isTerminated) {
@@ -652,6 +663,8 @@ final class TransportPoolController {
         machineId: machineId,
         request: request,
         timeout: timeout,
+        suppressCoupledRecoveryOnStalledOpen:
+            suppressCoupledRecoveryOnStalledOpen,
       ),
     );
     return completer.future;
@@ -788,15 +801,17 @@ final class TransportPoolController {
   void updateMachineProfile(
     MachineProfile profile, {
     required bool reconnectIfActive,
+    bool teardownActiveWithoutReconnect = false,
   }) {
     _assertHealthy();
-    if (reconnectIfActive) {
+    if (reconnectIfActive || teardownActiveWithoutReconnect) {
       _retireChallengesForMachine(profile.id);
     }
     _gateway.send(
       UpdateMachineProfile(
         profile: profile,
         reconnectIfActive: reconnectIfActive,
+        teardownActiveWithoutReconnect: teardownActiveWithoutReconnect,
       ),
     );
   }
@@ -830,6 +845,7 @@ final class TransportPoolController {
     await _challengeController.close();
     await _authCheckController.close();
     await _paneEventController.close();
+    await _probeSubStageController.close();
   }
 
   void _handleIsolateError(Object error, StackTrace stackTrace) {
@@ -1049,6 +1065,12 @@ final class TransportPoolController {
         if (event is PaneSubscriptionClosed) {
           _paneStreamControllers.remove(event.streamGeneration);
           unawaited(ctrl.close());
+        }
+
+      case TestConnectionSubStageChanged():
+        if (_activeProbeHandshakes[event.probeId] != event.handshakeId) return;
+        if (!_probeSubStageController.isClosed) {
+          _probeSubStageController.add(event);
         }
 
       case TestConnectionCompleted(

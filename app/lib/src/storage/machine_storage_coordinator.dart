@@ -26,12 +26,16 @@ final class SaveMachineResult {
     required this.previous,
     required this.deletedPreviousHostPin,
     required this.persistedStagedPin,
+    this.deferredConnect = false,
+    this.knownHostsBlocked = false,
   });
 
   final MachineProfile saved;
   final MachineProfile? previous;
   final bool deletedPreviousHostPin;
   final KnownHostPin? persistedStagedPin;
+  final bool deferredConnect;
+  final bool knownHostsBlocked;
 }
 
 /// Outcome of [MachineStorageCoordinator.deleteMachine].
@@ -119,19 +123,37 @@ final class MachineStorageCoordinator {
           stagedTestResult != null &&
           stagedTestResult.hostPortKey == validated.hostPortKey &&
           stagedTestResult.pinStatus != TestConnectionPinStatus.matched;
+      final connectionFieldsChanged =
+          previous != null &&
+          (previous.hostPortKey != validated.hostPortKey ||
+              previous.host != validated.host ||
+              previous.port != validated.port ||
+              previous.username != validated.username ||
+              previous.sessionName != validated.sessionName ||
+              previous.customSocketPath != validated.customSocketPath);
 
-      if (needsOldPinCleanup || needsStagedPinWrite) {
+      var knownHostsBlockedForConnect = false;
+      if (needsOldPinCleanup ||
+          needsStagedPinWrite ||
+          (previous == null && validated.autoConnect) ||
+          connectionFieldsChanged) {
         final khLoad = await knownHostRepository.load();
         if (khLoad.isWholeBlobCorrupt) {
-          throw KnownHostStoreCorruptException(
-            khLoad.errorMessage ?? 'Known-hosts store is corrupted.',
-            isWholeBlobCorrupt: true,
-          );
+          knownHostsBlockedForConnect = true;
+          if (needsOldPinCleanup || needsStagedPinWrite) {
+            throw KnownHostStoreCorruptException(
+              khLoad.errorMessage ?? 'Known-hosts store is corrupted.',
+              isWholeBlobCorrupt: true,
+            );
+          }
         }
         if (khLoad.isLocked) {
-          throw KnownHostStoreUnavailableException(
-            khLoad.errorMessage ?? 'Known-hosts store is temporarily locked.',
-          );
+          knownHostsBlockedForConnect = true;
+          if (needsOldPinCleanup || needsStagedPinWrite) {
+            throw KnownHostStoreUnavailableException(
+              khLoad.errorMessage ?? 'Known-hosts store is temporarily locked.',
+            );
+          }
         }
         if (needsStagedPinWrite &&
             khLoad.quarantinedHostPortKeys.contains(validated.hostPortKey)) {
@@ -235,6 +257,7 @@ final class MachineStorageCoordinator {
         rethrow;
       }
 
+      var deferredConnect = false;
       final pool = transportPool;
       if (pool != null && pool.isActive) {
         if (replacementPinForInvalidation != null &&
@@ -247,22 +270,34 @@ final class MachineStorageCoordinator {
 
         if (previous == null) {
           if (savedProfile.autoConnect) {
-            pool.connectMachine(
-              savedProfile,
-              bufferUntilSyncComplete: bufferUntilSyncComplete,
-            );
+            if (!knownHostsBlockedForConnect) {
+              pool.connectMachine(
+                savedProfile,
+                bufferUntilSyncComplete: bufferUntilSyncComplete,
+              );
+            } else {
+              deferredConnect = true;
+            }
           }
         } else {
-          final connectionFieldsChanged =
-              previous.hostPortKey != savedProfile.hostPortKey ||
-              previous.host != savedProfile.host ||
-              previous.port != savedProfile.port ||
-              previous.username != savedProfile.username ||
-              previous.sessionName != savedProfile.sessionName ||
-              previous.customSocketPath != savedProfile.customSocketPath;
+          if (connectionFieldsChanged && knownHostsBlockedForConnect) {
+            final currentState = pool.stateFor(savedProfile.id);
+            final wasUserDisconnected =
+                currentState.phase == ConnectionPhase.disconnected &&
+                currentState.intent == ConnectionIntent.userDisconnected;
+            if (!wasUserDisconnected &&
+                (currentState.phase != ConnectionPhase.disconnected ||
+                    currentState.intent == ConnectionIntent.manualActive ||
+                    savedProfile.autoConnect)) {
+              deferredConnect = true;
+            }
+          }
           pool.updateMachineProfile(
             savedProfile,
-            reconnectIfActive: connectionFieldsChanged,
+            reconnectIfActive:
+                connectionFieldsChanged && !knownHostsBlockedForConnect,
+            teardownActiveWithoutReconnect:
+                connectionFieldsChanged && knownHostsBlockedForConnect,
           );
         }
 
@@ -284,6 +319,8 @@ final class MachineStorageCoordinator {
         previous: previous,
         deletedPreviousHostPin: deletedOldPin,
         persistedStagedPin: persistedStagedPin,
+        deferredConnect: deferredConnect,
+        knownHostsBlocked: knownHostsBlockedForConnect,
       );
     });
   }

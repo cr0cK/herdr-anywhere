@@ -130,6 +130,9 @@ final class MachineTransportActor {
   DateTime? _authCheckStartedAt;
   bool _authCheckCompletedInBackground = false;
   bool _authCheckSocketDropped = false;
+  int? _supersededAuthCheckHandshakeId;
+  bool _reconnectDeferredUntilRecovery = false;
+  final Set<_PendingRpcCall> _stalledPingOpenCalls = <_PendingRpcCall>{};
   Timer? _authCheckVerifyTimer;
   HerdrTransportError? _pendingRejectedBannerError;
 
@@ -152,6 +155,11 @@ final class MachineTransportActor {
 
   void _setState(MachineTransportState next) {
     _state = next;
+    if (next.phase == ConnectionPhase.connected ||
+        next.phase == ConnectionPhase.disconnected ||
+        next.phase == ConnectionPhase.error) {
+      _supersededAuthCheckHandshakeId = null;
+    }
     if (!_disposed) {
       emit(ConnectionStateChanged(next));
     }
@@ -190,15 +198,20 @@ final class MachineTransportActor {
 
     _backoffTimer?.cancel();
     _backoffTimer = null;
-    _setState(
-      _state.copyWith(
-        intent: nextIntent,
-        attempt: 0,
-        nextRetryAt: () => null,
-        error: () => null,
-        diagnosticsNote: () => null,
-      ),
+    _supersededAuthCheckHandshakeId = null;
+    _reconnectDeferredUntilRecovery = false;
+    final nextState = _state.copyWith(
+      intent: nextIntent,
+      attempt: 0,
+      nextRetryAt: () => null,
+      error: () => null,
+      diagnosticsNote: () => null,
     );
+    if (_appPaused) {
+      _setState(nextState);
+    } else {
+      _state = nextState;
+    }
     _startConnectionAttempt();
   }
 
@@ -216,6 +229,8 @@ final class MachineTransportActor {
     }
     _backoffTimer?.cancel();
     _backoffTimer = null;
+    _supersededAuthCheckHandshakeId = null;
+    _reconnectDeferredUntilRecovery = false;
     final nextIntent = _profile.autoConnect
         ? ConnectionIntent.auto
         : ConnectionIntent.manualActive;
@@ -246,6 +261,8 @@ final class MachineTransportActor {
     if (_disposed) return;
     _backoffTimer?.cancel();
     _backoffTimer = null;
+    _supersededAuthCheckHandshakeId = null;
+    _reconnectDeferredUntilRecovery = false;
     _teardownSession(
       nextPhase: ConnectionPhase.disconnected,
       nextIntent: ConnectionIntent.userDisconnected,
@@ -261,14 +278,42 @@ final class MachineTransportActor {
   void updateProfile(
     MachineProfile updated, {
     required bool reconnectIfActive,
+    bool teardownActiveWithoutReconnect = false,
   }) {
     if (_disposed) return;
-    _profile = updated;
-    if (!reconnectIfActive) return;
+    _supersededAuthCheckHandshakeId = null;
+    if (!reconnectIfActive && !teardownActiveWithoutReconnect) {
+      _profile = updated;
+      return;
+    }
 
     final wasUserDisconnected =
         _state.phase == ConnectionPhase.disconnected &&
         _state.intent == ConnectionIntent.userDisconnected;
+    if (!reconnectIfActive && teardownActiveWithoutReconnect) {
+      final preservedIntent = wasUserDisconnected
+          ? ConnectionIntent.userDisconnected
+          : (updated.autoConnect
+                ? ConnectionIntent.auto
+                : ConnectionIntent.manualActive);
+      _reconnectDeferredUntilRecovery = !wasUserDisconnected;
+      if (_state.phase != ConnectionPhase.disconnected ||
+          _state.intent != preservedIntent) {
+        _teardownSession(
+          nextPhase: ConnectionPhase.disconnected,
+          nextIntent: preservedIntent,
+          subStage: null,
+          attempt: 0,
+          clearMismatchDetails: true,
+          clearError: true,
+        );
+      }
+      _profile = updated;
+      return;
+    }
+
+    _reconnectDeferredUntilRecovery = false;
+    _profile = updated;
     if (wasUserDisconnected) return;
 
     _backoffTimer?.cancel();
@@ -438,8 +483,12 @@ final class MachineTransportActor {
   /// including any in-flight `ping` or Channel 2 `events.subscribe` for
   /// [handshakeId] (§3.2).
   void handleCancelAuthCheck(int handshakeId) {
-    if (_disposed || handshakeId != _handshakeId) return;
-    disconnect();
+    if (_disposed) return;
+    if (handshakeId == _handshakeId ||
+        handshakeId == _supersededAuthCheckHandshakeId) {
+      _supersededAuthCheckHandshakeId = null;
+      disconnect();
+    }
   }
 
   /// Handles user tapping **I've Authenticated** (`ResumeAuthCheck`) (§3.2).
@@ -462,6 +511,7 @@ final class MachineTransportActor {
         unawaited(_continuePostAuth(gen, handshakeId, client));
       } else {
         _startConnectionAttempt();
+        _supersededAuthCheckHandshakeId = handshakeId;
       }
       return;
     }
@@ -476,6 +526,7 @@ final class MachineTransportActor {
         clearError: true,
       );
       _startConnectionAttempt();
+      _supersededAuthCheckHandshakeId = handshakeId;
       return;
     }
 
@@ -544,6 +595,21 @@ final class MachineTransportActor {
         if (_state.phase == ConnectionPhase.awaitingHostKey) {
           return;
         }
+        // Per §7.3: if paused while AUTH-CHECK-VERIFYING is still connecting,
+        // keep verification state + Cancel active via reconnecting instead of dismissing.
+        if (_supersededAuthCheckHandshakeId != null &&
+            _state.phase == ConnectionPhase.connecting) {
+          final preservedIntent = _state.intent;
+          _teardownSession(
+            nextPhase: ConnectionPhase.reconnecting,
+            nextIntent: preservedIntent,
+            subStage: ConnectionSubStage.sshHandshake,
+            attempt: _state.attempt,
+            clearMismatchDetails: false,
+            clearError: true,
+          );
+          return;
+        }
         if (_state.phase == ConnectionPhase.connected ||
             _state.phase == ConnectionPhase.connecting) {
           final preservedIntent = _state.intent;
@@ -583,6 +649,7 @@ final class MachineTransportActor {
               _sshClient == null ||
               _sshClient!.isClosed) {
             // Rule #3: OS reclaimed/dropped socket before 5 min -> start fresh handshake.
+            final retiredHandshakeId = _handshakeId;
             _teardownSession(
               nextPhase: ConnectionPhase.connecting,
               nextIntent: _state.intent,
@@ -592,22 +659,22 @@ final class MachineTransportActor {
               clearError: true,
             );
             _startConnectionAttempt();
+            _supersededAuthCheckHandshakeId = retiredHandshakeId;
           }
           return;
         }
 
         // Per §3.4: reconnect active intents in disconnected or reconnecting immediately in parallel.
-        if ((_state.intent == ConnectionIntent.auto ||
+        if (!_reconnectDeferredUntilRecovery &&
+            (_state.intent == ConnectionIntent.auto ||
                 _state.intent == ConnectionIntent.manualActive) &&
             (_state.phase == ConnectionPhase.disconnected ||
                 _state.phase == ConnectionPhase.reconnecting)) {
           _backoffTimer?.cancel();
           _backoffTimer = null;
-          _setState(
-            _state.copyWith(
-              attempt: 0,
-              nextRetryAt: () => null,
-            ),
+          _state = _state.copyWith(
+            attempt: 0,
+            nextRetryAt: () => null,
           );
           _startConnectionAttempt();
         }
@@ -661,6 +728,8 @@ final class MachineTransportActor {
       request: wireRequest,
       payloadBytes: payloadBytes,
       isMutating: wireRequest.isMutating,
+      suppressCoupledRecoveryOnStalledOpen:
+          command.suppressCoupledRecoveryOnStalledOpen,
     );
 
     call.timeoutTimer = Timer(command.timeout, () {
@@ -1077,6 +1146,7 @@ final class MachineTransportActor {
               _stopKeepalive();
               final startedAt = _authCheckStartedAt ?? _now().toUtc();
               _authCheckStartedAt = startedAt;
+              _supersededAuthCheckHandshakeId = hsId;
               _setState(
                 _state.copyWith(
                   phase: ConnectionPhase.awaitingAuthCheck,
@@ -1730,6 +1800,14 @@ final class MachineTransportActor {
   // RPC pool execution
   // ---------------------------------------------------------------------------
 
+  void _releaseRpcSlot(_PendingRpcCall call) {
+    if (call.slotReleased) return;
+    call.slotReleased = true;
+    if (call.connectionGeneration != _connectionGeneration) return;
+    if (_reservedRpcSlots > 0) _reservedRpcSlots--;
+    _pumpRpcQueue();
+  }
+
   void _dispatchRpc(_PendingRpcCall call) {
     if (call.settled) return;
     call.dispatched = true;
@@ -1741,7 +1819,6 @@ final class MachineTransportActor {
     if (client == null ||
         client.isClosed ||
         _state.phase != ConnectionPhase.connected) {
-      _reservedRpcSlots--;
       _settleRpcTransportError(
         call,
         HerdrTransportError(
@@ -1751,6 +1828,24 @@ final class MachineTransportActor {
           isOutcomeUnknown: call.isMutating,
         ),
       );
+      _releaseRpcSlot(call);
+      return;
+    }
+
+    if (call.suppressCoupledRecoveryOnStalledOpen &&
+        _stalledPingOpenCalls.any(
+          (c) => c.connectionGeneration == _connectionGeneration,
+        )) {
+      _settleRpcTransportError(
+        call,
+        HerdrTransportError(
+          kind: HerdrTransportErrorKind.timeout,
+          message:
+              'RPC "${call.request.method}" timed out while previous diagnostic ping channel open is stalled.',
+          isRetryable: true,
+        ),
+      );
+      _releaseRpcSlot(call);
       return;
     }
 
@@ -1761,8 +1856,8 @@ final class MachineTransportActor {
         customSocketPath: _profile.customSocketPath,
       );
     } on HerdrTransportError catch (e) {
-      _reservedRpcSlots--;
       _settleRpcTransportError(call, e);
+      _releaseRpcSlot(call);
       return;
     }
 
@@ -1770,6 +1865,7 @@ final class MachineTransportActor {
     final payloadBytes = call.payloadBytes;
 
     unawaited(() async {
+      var retainSlotUntilChannelDone = false;
       try {
         final outcome = await _runOneShotBridgeRpc(
           client: client,
@@ -1777,7 +1873,44 @@ final class MachineTransportActor {
           request: wireRequest,
           payloadBytes: payloadBytes,
           timeout: null, // Managed by call.timeoutTimer
+          abortSignal: call.aborted.future,
+          waitForExecuteOnAbort: call.suppressCoupledRecoveryOnStalledOpen,
           onChannelOpened: (ch) => call.channel = ch,
+          onAbortedChannelCloseStuck: () {
+            if (call.suppressCoupledRecoveryOnStalledOpen) {
+              // §7.4: Ping Now failures stay inline without tearing down SSH or Channel 2;
+              // keep the 1 slot & stalled guard active until the opened channel closes.
+              final ch = call.channel;
+              if (ch != null &&
+                  !_disposed &&
+                  call.connectionGeneration == _connectionGeneration &&
+                  _state.phase == ConnectionPhase.connected) {
+                retainSlotUntilChannelDone = true;
+                _stalledPingOpenCalls.add(call);
+                unawaited(
+                  ch.done.whenComplete(() {
+                    _stalledPingOpenCalls.remove(call);
+                    if (call.dispatched) {
+                      _releaseRpcSlot(call);
+                    }
+                  }),
+                );
+              }
+              return;
+            }
+            if (!_disposed &&
+                call.connectionGeneration == _connectionGeneration &&
+                _state.phase == ConnectionPhase.connected) {
+              _failConnection(
+                call.connectionGeneration,
+                const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.sshError,
+                  message: 'Timed-out SSH RPC channel failed to close.',
+                  isRetryable: true,
+                ),
+              );
+            }
+          },
           isStale: () =>
               call.settled ||
               _disposed ||
@@ -1805,9 +1938,11 @@ final class MachineTransportActor {
           );
         }
       } finally {
-        if (call.connectionGeneration == _connectionGeneration) {
-          if (_reservedRpcSlots > 0) _reservedRpcSlots--;
-          _pumpRpcQueue();
+        if (!retainSlotUntilChannelDone) {
+          _stalledPingOpenCalls.remove(call);
+          if (call.dispatched) {
+            _releaseRpcSlot(call);
+          }
         }
       }
     }());
@@ -1829,10 +1964,15 @@ final class MachineTransportActor {
         isOutcomeUnknown: call.isMutating && call.dispatched,
       ),
     );
-    if (stalledChannelOpen &&
+    final willTriggerCoupledRecovery =
+        stalledChannelOpen &&
+        !call.suppressCoupledRecoveryOnStalledOpen &&
         !_disposed &&
         gen == _connectionGeneration &&
-        _state.phase == ConnectionPhase.connected) {
+        _state.phase == ConnectionPhase.connected;
+    if (willTriggerCoupledRecovery) {
+      // Tear down the stalled connection BEFORE pumping queued RPCs so waiting
+      // mutations settle cleanly with disconnectedInFlight (outcome known).
       _failConnection(
         gen,
         const HerdrTransportError(
@@ -1841,6 +1981,12 @@ final class MachineTransportActor {
           isRetryable: true,
         ),
       );
+    } else if (call.dispatched &&
+        call.suppressCoupledRecoveryOnStalledOpen &&
+        gen == _connectionGeneration) {
+      // Keep slot & guard active until client.execute / channel.done finishes
+      // so fast repeat Ping Now attempts cannot open duplicate stuck channels.
+      _stalledPingOpenCalls.add(call);
     }
   }
 
@@ -1882,6 +2028,9 @@ final class MachineTransportActor {
     call.settled = true;
     call.timeoutTimer?.cancel();
     call.channel?.close();
+    if (!call.aborted.isCompleted) {
+      call.aborted.complete();
+    }
     _inFlightRpcs.remove(call);
     _publishRpcCounts();
     emit(
@@ -2198,6 +2347,7 @@ final class MachineTransportActor {
     _connectionGeneration++;
     _handshakeId++;
     _reservedRpcSlots = 0;
+    _stalledPingOpenCalls.clear();
 
     _connectTimer?.cancel();
     _connectTimer = null;
@@ -2261,6 +2411,9 @@ final class MachineTransportActor {
       call.settled = true;
       call.timeoutTimer?.cancel();
       call.channel?.close();
+      if (!call.aborted.isCompleted) {
+        call.aborted.complete();
+      }
       if (shouldEmitRpc) {
         emit(
           RpcResponse(
@@ -2394,10 +2547,36 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
   required Uint8List payloadBytes,
   required Duration? timeout,
   required bool Function() isStale,
+  Future<void>? abortSignal,
+  bool waitForExecuteOnAbort = false,
   void Function(HerdrSshExecChannel channel)? onChannelOpened,
+  void Function()? onAbortedChannelCloseStuck,
 }) async {
   final completer = Completer<_OneShotRpcOutcome>();
   HerdrSshExecChannel? openedChannel;
+  var abortedBySignal = false;
+
+  if (abortSignal != null) {
+    unawaited(
+      abortSignal.then((_) {
+        abortedBySignal = true;
+        if (!completer.isCompleted) {
+          completer.complete(
+            _OneShotTransportFailure(
+              null,
+              HerdrTransportError(
+                kind: HerdrTransportErrorKind.timeout,
+                message: 'RPC "${request.method}" aborted.',
+                isRetryable: !request.isMutating,
+                isOutcomeUnknown: request.isMutating,
+              ),
+            ),
+          );
+        }
+        openedChannel?.close();
+      }),
+    );
+  }
 
   Timer? timer;
   if (timeout != null) {
@@ -2429,8 +2608,18 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
       ),
     ]);
   } catch (e) {
-    unawaited(executeFuture.then((c) => c.close(), onError: (_) {}));
     timer?.cancel();
+    if (waitForExecuteOnAbort && abortedBySignal) {
+      try {
+        final lateChannel = await executeFuture;
+        lateChannel.close();
+        try {
+          await lateChannel.done;
+        } catch (_) {}
+      } catch (_) {}
+    } else {
+      unawaited(executeFuture.then((c) => c.close(), onError: (_) {}));
+    }
     if (completer.isCompleted) {
       return completer.future;
     }
@@ -2450,6 +2639,16 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
   if (isStale() || completer.isCompleted) {
     timer?.cancel();
     channel.close();
+    if (abortedBySignal) {
+      var channelClosed = false;
+      try {
+        await channel.done.timeout(const Duration(milliseconds: 250));
+        channelClosed = true;
+      } catch (_) {}
+      if (!channelClosed) {
+        onAbortedChannelCloseStuck?.call();
+      }
+    }
     if (completer.isCompleted) {
       return completer.future;
     }
@@ -2577,12 +2776,24 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
       );
 
   // Write the request while keeping channel.stdin open until response/EOF (§4).
-  channel.stdin.add(payloadBytes);
+  if (!abortedBySignal && !isStale() && !completer.isCompleted) {
+    channel.stdin.add(payloadBytes);
+  }
 
   final outcome = await completer.future;
   timer?.cancel();
   await stdoutSub.cancel();
   await stderrSub.cancel();
+  if (abortedBySignal) {
+    var channelClosed = false;
+    try {
+      await channel.done.timeout(const Duration(milliseconds: 250));
+      channelClosed = true;
+    } catch (_) {}
+    if (!channelClosed) {
+      onAbortedChannelCloseStuck?.call();
+    }
+  }
   return outcome;
 }
 
@@ -2593,6 +2804,7 @@ final class _PendingRpcCall {
     required this.request,
     required this.payloadBytes,
     required this.isMutating,
+    this.suppressCoupledRecoveryOnStalledOpen = false,
   });
 
   final String callId;
@@ -2600,8 +2812,11 @@ final class _PendingRpcCall {
   final HerdrRequest request;
   final Uint8List payloadBytes;
   final bool isMutating;
+  final bool suppressCoupledRecoveryOnStalledOpen;
+  final Completer<void> aborted = Completer<void>();
 
   bool dispatched = false;
+  bool slotReleased = false;
   bool settled = false;
   Timer? timeoutTimer;
   HerdrSshExecChannel? channel;
@@ -2669,6 +2884,12 @@ final class TestConnectionActor {
   String? _stagedExpectedFingerprintSha256;
   String? _verifiedKeyType;
   String? _verifiedFingerprintSha256;
+  bool _explicitTofuApproved = false;
+  VerifyHostKeyAction? _explicitTofuAction;
+  String? _explicitTofuKeyType;
+  String? _explicitTofuFingerprint;
+  int? _explicitTofuExpectedPinVersion;
+  String? _explicitTofuExpectedPinFingerprint;
 
   void start() {
     if (_cancelled || _finished) return;
@@ -2742,10 +2963,24 @@ final class TestConnectionActor {
     }
     if (_authSocketDropped || _client == null || _client!.isClosed) {
       _awaitingAuthCheck = false;
+      emit(
+        TestConnectionSubStageChanged(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          subStage: ConnectionSubStage.sshHandshake,
+        ),
+      );
       start();
       return;
     }
 
+    emit(
+      TestConnectionSubStageChanged(
+        probeId: probeId,
+        handshakeId: handshakeId,
+        subStage: ConnectionSubStage.sshHandshake,
+      ),
+    );
     _authCheckVerifyTimer?.cancel();
     _authCheckVerifyTimer = Timer(config.authCheckVerifyTimeout, () {
       if (_finished || _cancelled || !_awaitingAuthCheck) return;
@@ -2792,6 +3027,13 @@ final class TestConnectionActor {
           }
           if (_authSocketDropped || _client == null || _client!.isClosed) {
             _awaitingAuthCheck = false;
+            emit(
+              TestConnectionSubStageChanged(
+                probeId: probeId,
+                handshakeId: handshakeId,
+                subStage: ConnectionSubStage.sshHandshake,
+              ),
+            );
             start();
           }
         }
@@ -2830,13 +3072,6 @@ final class TestConnectionActor {
             return false;
           }
 
-          if (_verifiedKeyType == keyType &&
-              _verifiedFingerprintSha256 == fp) {
-            hostKeyVerifyDone = true;
-            _resumeTimer();
-            return true;
-          }
-
           final verifyCompleter = Completer<VerifyHostKeyReply>();
           _pendingVerifyReply = verifyCompleter;
           emit(
@@ -2873,6 +3108,30 @@ final class TestConnectionActor {
             case VerifyHostKeyAction.challengeMismatch:
               final isMismatch =
                   reply.action == VerifyHostKeyAction.challengeMismatch;
+              final matchesExplicitApproval =
+                  _explicitTofuApproved &&
+                  _explicitTofuAction == reply.action &&
+                  _explicitTofuKeyType == keyType &&
+                  _explicitTofuFingerprint == fp &&
+                  _explicitTofuExpectedPinVersion == reply.existingPin?.version &&
+                  _explicitTofuExpectedPinFingerprint ==
+                      reply.existingPin?.fingerprintSha256;
+              if (matchesExplicitApproval) {
+                _pinStatus = isMismatch
+                    ? TestConnectionPinStatus.stagedReplacement
+                    : TestConnectionPinStatus.stagedFirstUse;
+                _stagedExpectedPinVersion = isMismatch
+                    ? reply.existingPin?.version
+                    : null;
+                _stagedExpectedFingerprintSha256 = isMismatch
+                    ? reply.existingPin?.fingerprintSha256
+                    : null;
+                _verifiedKeyType = keyType;
+                _verifiedFingerprintSha256 = fp;
+                hostKeyVerifyDone = true;
+                _resumeTimer();
+                return true;
+              }
               final decisionCompleter = Completer<RespondHostKey>();
               _pendingHostKeyDecision = decisionCompleter;
               _awaitingHostKey = true;
@@ -2917,6 +3176,13 @@ final class TestConnectionActor {
                   : null;
               _verifiedKeyType = keyType;
               _verifiedFingerprintSha256 = fp;
+              _explicitTofuApproved = true;
+              _explicitTofuAction = reply.action;
+              _explicitTofuKeyType = keyType;
+              _explicitTofuFingerprint = fp;
+              _explicitTofuExpectedPinVersion = reply.existingPin?.version;
+              _explicitTofuExpectedPinFingerprint =
+                  reply.existingPin?.fingerprintSha256;
               if (_latchedSocketClosed) {
                 scheduleMicrotask(() {
                   if (!isStale()) start();
@@ -3054,6 +3320,13 @@ final class TestConnectionActor {
       final reqIds = HerdrRequestIdGenerator();
 
       // 1. Ping protocol == 22
+      emit(
+        TestConnectionSubStageChanged(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          subStage: ConnectionSubStage.protocolPing,
+        ),
+      );
       final pingReq = HerdrRequest.ping(id: reqIds.next());
       final pingBytes = HerdrProtocolCodec.encodeRequestBytes(pingReq);
       final sw = Stopwatch()..start();
@@ -3081,6 +3354,13 @@ final class TestConnectionActor {
       pong.assertSupportedProtocol();
 
       // 2. Verify Channel 2 `events.subscribe` `subscription_started`
+      emit(
+        TestConnectionSubStageChanged(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          subStage: ConnectionSubStage.eventSubscription,
+        ),
+      );
       final subId = reqIds.next();
       final subReq = HerdrRequest.subscribe(
         id: subId,

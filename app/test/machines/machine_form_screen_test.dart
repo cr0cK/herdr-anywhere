@@ -1,0 +1,605 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/storage/storage.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'test_harness.dart';
+
+const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
+const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
+
+MachineProfile _machine({
+  required String id,
+  required String name,
+  required String host,
+  String username = 'alexis',
+  String? sessionName,
+  String? customSocketPath,
+  bool autoConnect = false,
+}) {
+  return MachineProfile(
+    id: id,
+    name: name,
+    host: host,
+    port: 22,
+    username: username,
+    sessionName: sessionName,
+    customSocketPath: customSocketPath,
+    autoConnect: autoConnect,
+    createdAt: DateTime.utc(2026, 11, 22),
+  );
+}
+
+String _encodeMachines(List<MachineProfile> machines) => jsonEncode({
+  'schemaVersion': 1,
+  'machines': machines.map((m) => m.toJson()).toList(),
+});
+
+String _encodeKnownHosts(List<KnownHostPin> pins) => jsonEncode({
+  'schemaVersion': 1,
+  'nextPinRevision': pins.length + 1,
+  'pins': pins.map((p) => p.toJson()).toList(),
+});
+
+Finder _fieldInputByLabel(String label) => find.descendant(
+  of: find.widgetWithText(HerdrTextField, label),
+  matching: find.byType(TextFormField),
+);
+
+void main() {
+  for (final brightness in Brightness.values) {
+    final themeLabel = brightness.name;
+
+    group('MachineFormScreen ($themeLabel theme)', () {
+      testWidgets('renders FORM-NEW, FORM-VALIDATION, non-blocking Tailscale hint, and >=48dp targets', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Add Machine'), findsOneWidget);
+        expect(find.text('Tailscale SSH (Keyless)'), findsOneWidget);
+        expect(find.text('V1'), findsOneWidget);
+        expect(find.text('22'), findsOneWidget);
+        expect(
+          tester.widget<Switch>(find.byType(Switch)).value,
+          isTrue,
+        );
+
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(FilledButton, 'Save'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(OutlinedButton, 'Test Connection'),
+        );
+        expectAtLeast48DpHitBox(
+          tester,
+          find.widgetWithText(InkWell, 'Advanced (Custom Socket Path)'),
+        );
+        expectAtLeast48DpHitBox(tester, find.byType(HerdrSwitch));
+
+        // Fill valid host outside Tailscale IP range -> non-blocking warning hint.
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          '192.168.1.50',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(tailscaleHostWarningHint), findsOneWidget);
+
+        // Enter invalid fields including customSocketPath inside Advanced.
+        await tester.tap(find.text('Advanced (Custom Socket Path)'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          _fieldInputByLabel('Custom Socket Path (optional override)'),
+          'relative/herdr.sock',
+        );
+        await tester.enterText(
+          _fieldInputByLabel('Herdr Session Name (optional)'),
+          '..',
+        );
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          'bad host name',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Display name must be between 1 and 64 characters.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Host must not contain whitespace or control characters.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('SSH username must be between 1 and 64 characters.'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Session name must match'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Custom socket path must start with / or ~/.'),
+          findsOneWidget,
+        );
+        // Invalid submission preserves user text in fields.
+        expect(find.text('bad host name'), findsOneWidget);
+        expect(find.text('relative/herdr.sock'), findsOneWidget);
+      });
+
+      testWidgets('renders FORM-TEST-OK, stages TOFU until Save, discards staged trust on host change/back, and handles FORM-TEST-ERROR', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is TestConnection) {
+            gw.emit(
+              HostKeyChallenge(
+                correlationId: cmd.probeId,
+                handshakeId: cmd.handshakeId,
+                hostPortKey: cmd.profile.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                isMismatch: false,
+                isProbe: true,
+              ),
+            );
+          } else if (cmd is RespondHostKey) {
+            if (cmd.trust) {
+              gw.emit(
+                TestConnectionCompleted(
+                  probeId: cmd.correlationId,
+                  handshakeId: cmd.handshakeId,
+                  result: TestConnectionResult(
+                    probeId: cmd.correlationId,
+                    handshakeId: cmd.handshakeId,
+                    serverVersion: '0.9.0',
+                    protocolVersion: 22,
+                    capabilities: const ServerCapabilities(liveHandoff: true),
+                    pingRtt: const Duration(milliseconds: 12),
+                    bridgeTool: BridgeTool.python3,
+                    resolvedSocketPath: '~/.config/herdr/herdr.sock',
+                    hostPortKey: 'mac-studio.tail91a.ts.net:22',
+                    keyType: 'ssh-ed25519',
+                    fingerprintSha256: _fp1,
+                    pinStatus: TestConnectionPinStatus.stagedFirstUse,
+                  ),
+                ),
+              );
+            } else {
+              gw.emit(
+                TestConnectionCompleted(
+                  probeId: cmd.correlationId,
+                  handshakeId: cmd.handshakeId,
+                  error: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.socketNotFound,
+                    message: 'Probed ~/.config/herdr/herdr.sock.',
+                    isRetryable: false,
+                  ),
+                ),
+              );
+            }
+          }
+        };
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(_fieldInputByLabel('Display Name'), 'Mac Studio');
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          'mac-studio.tail91a.ts.net',
+        );
+        await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Test Connection'),
+        );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // TOFU-FIRST-USE opens for probe; pin is NOT persisted yet.
+        expect(find.text('Trust "Mac Studio"?'), findsOneWidget);
+        expect(await harness.knownHostRepo.listPins(), isEmpty);
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // FORM-TEST-OK rendered at top of form, still staged until Save!
+        expect(
+          find.text('Connection verified (RPC + Events)'),
+          findsOneWidget,
+        );
+        expect(find.text('0.9.0 (Protocol 22)'), findsOneWidget);
+        expect(find.text('subscription_started (24 kinds)'), findsOneWidget);
+        expect(find.textContaining('staged until Save'), findsOneWidget);
+        expect(await harness.knownHostRepo.listPins(), isEmpty);
+
+        // Changing host immediately discards staged TOFU trust!
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          'other.tail91a.ts.net',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Connection verified (RPC + Events)'), findsNothing);
+
+        // Save with new host does NOT persist the discarded staged pin.
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+        expect(find.text('Mac Studio'), findsOneWidget);
+        expect(await harness.knownHostRepo.listPins(), isEmpty);
+
+        // Now add a second machine, run Test Connection -> TOFU -> Save persists pin.
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        await tester.enterText(_fieldInputByLabel('Display Name'), 'Studio 2');
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          'mac-studio.tail91a.ts.net',
+        );
+        await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Test Connection'),
+        );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('Connection verified (RPC + Events)'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+        final savedPins = await harness.knownHostRepo.listPins();
+        expect(savedPins.length, 1);
+        expect(savedPins.first.hostPortKey, 'mac-studio.tail91a.ts.net:22');
+        expect(savedPins.first.fingerprintSha256, _fp1);
+
+        // Test FORM-TEST-ERROR flow.
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        await tester.enterText(_fieldInputByLabel('Display Name'), 'Broken');
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          'broken.tail91a.ts.net',
+        );
+        await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Test Connection'),
+        );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Socket not found on remote host (socketNotFound)'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Staged TOFU trust cleared'), findsOneWidget);
+      });
+
+      testWidgets('renders FORM-EDIT, DELETE-CONFIRM, conditional pin cleanup on host edit/delete', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'MacBook Pro M3',
+          host: 'mbp-m3.tail91a.ts.net',
+        );
+        final m2 = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Build Rig',
+          host: '100.88.14.9',
+        );
+
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1, m2]),
+            knownHostsStorageKey: _encodeKnownHosts([
+              KnownHostPin(
+                hostPortKey: m1.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                version: 1,
+                trustedAt: DateTime.utc(2026, 11, 20),
+              ),
+              KnownHostPin(
+                hostPortKey: m2.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp2,
+                version: 2,
+                trustedAt: DateTime.utc(2026, 11, 20),
+              ),
+            ]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+        // Open Edit for m1.
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Edit Machine'), findsOneWidget);
+        expect(find.text('Pinned Host Key'), findsOneWidget);
+        expect(find.text('Trusted'), findsOneWidget);
+        expect(find.textContaining(_fp1), findsOneWidget);
+
+        // Delete m1 -> DELETE-CONFIRM -> deletes profile and unreferenced pin.
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Delete Machine'),
+        );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Delete "MacBook Pro M3"?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('MacBook Pro M3'), findsNothing);
+        expect(await harness.knownHostRepo.getPin(m1.hostPortKey), isNull);
+        expect(await harness.knownHostRepo.getPin(m2.hostPortKey), isNotNull);
+
+        // Edit m2 host -> conditional cleanup removes old unreferenced pin & triggers reconnect.
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').first);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          '100.88.14.10',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(await harness.knownHostRepo.getPin(m2.hostPortKey), isNull);
+        expect(
+          harness.gateway.sentCommands.whereType<UpdateMachineProfile>().any(
+            (c) => c.profile.id == m2.id && c.reconnectIfActive,
+          ),
+          isTrue,
+        );
+      });
+    });
+  }
+
+  group('MachineFormScreen probe lock & cancel', () {
+    testWidgets('disables Save/Test Connection while probe is in flight and aborts probe on Back navigation', (
+      WidgetTester tester,
+    ) async {
+      final harness = MachineUiHarness();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_fieldInputByLabel('Display Name'), 'Probe Host');
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'probe.tail91a.ts.net',
+      );
+      await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.pump();
+
+      // In-flight: Save and Test Connection disabled; Cancel Test visible.
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Test Connection'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(find.widgetWithText(OutlinedButton, 'Cancel Test'), findsOneWidget);
+
+      // Navigate Back while probe is in flight -> CancelTestConnection sent.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
+        1,
+      );
+    });
+
+    testWidgets('backing out after FORM-TEST-OK discards staged pin, and A->B->A host edit mid-probe aborts probe', (
+      WidgetTester tester,
+    ) async {
+      final harness = MachineUiHarness();
+      addTearDown(harness.dispose);
+
+      harness.gateway.onCommand = (cmd, gw) {
+        if (cmd is TestConnection) {
+          gw.emit(
+            HostKeyChallenge(
+              correlationId: cmd.probeId,
+              handshakeId: cmd.handshakeId,
+              hostPortKey: cmd.profile.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+              isProbe: true,
+            ),
+          );
+        } else if (cmd is RespondHostKey && cmd.trust) {
+          gw.emit(
+            TestConnectionCompleted(
+              probeId: cmd.correlationId,
+              handshakeId: cmd.handshakeId,
+              result: TestConnectionResult(
+                probeId: cmd.correlationId,
+                handshakeId: cmd.handshakeId,
+                serverVersion: '0.9.0',
+                protocolVersion: 22,
+                capabilities: null,
+                pingRtt: const Duration(milliseconds: 9),
+                bridgeTool: BridgeTool.python3,
+                resolvedSocketPath: '~/.config/herdr/herdr.sock',
+                hostPortKey: 'alpha.tail91a.ts.net:22',
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                pinStatus: TestConnectionPinStatus.stagedFirstUse,
+              ),
+            ),
+          );
+        }
+      };
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha');
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'alpha.tail91a.ts.net',
+      );
+      await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+
+      // Backing out after FORM-TEST-OK never persists profile or staged pin.
+      await tapBottomRightEdge(tester, find.byTooltip('Back'));
+      expect(find.text('No saved hosts'), findsOneWidget);
+      expect(await harness.knownHostRepo.listPins(), isEmpty);
+
+      // A -> B -> A host change while probe is in flight aborts probe immediately.
+      harness.gateway.onCommand = null;
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha 2');
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'alpha.tail91a.ts.net',
+      );
+      await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.pump();
+
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'beta.tail91a.ts.net',
+      );
+      await tester.pump();
+      expect(
+        harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
+        1,
+      );
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'alpha.tail91a.ts.net',
+      );
+      await tester.pump();
+      expect(find.widgetWithText(OutlinedButton, 'Cancel Test'), findsNothing);
+
+      // Editing SSH username or session name discards verified result & staged TOFU trust.
+      harness.gateway.sentCommands.clear();
+      harness.gateway.onCommand = (cmd, gw) {
+        if (cmd is TestConnection) {
+          gw.emit(
+            HostKeyChallenge(
+              correlationId: cmd.probeId,
+              handshakeId: cmd.handshakeId,
+              hostPortKey: cmd.profile.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+            ),
+          );
+        } else if (cmd is RespondHostKey && cmd.trust) {
+          gw.emit(
+            TestConnectionCompleted(
+              probeId: cmd.correlationId,
+              handshakeId: cmd.handshakeId,
+              result: TestConnectionResult(
+                probeId: cmd.correlationId,
+                handshakeId: cmd.handshakeId,
+                serverVersion: '0.9.0',
+                protocolVersion: 22,
+                capabilities: const ServerCapabilities(liveHandoff: true),
+                pingRtt: const Duration(milliseconds: 9),
+                bridgeTool: BridgeTool.python3,
+                resolvedSocketPath: '~/.config/herdr/herdr.sock',
+                hostPortKey: 'alpha.tail91a.ts.net:22',
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                pinStatus: TestConnectionPinStatus.stagedFirstUse,
+              ),
+            ),
+          );
+        }
+      };
+
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+      await tester.pumpAndSettle();
+      expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+
+      await tester.enterText(_fieldInputByLabel('SSH Username'), 'bob');
+      await tester.pumpAndSettle();
+      expect(find.text('Connection verified (RPC + Events)'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(await harness.knownHostRepo.listPins(), isEmpty);
+    });
+  });
+}

@@ -8,9 +8,13 @@ import 'package:herdr_anywhere/src/transport/transport.dart';
 /// Deterministic fake [HerdrSshExecChannel] for unit testing pool, bridge,
 /// framing, and timeout behavior.
 final class FakeSshExecChannel implements HerdrSshExecChannel {
-  FakeSshExecChannel({required this.command});
+  FakeSshExecChannel({
+    required this.command,
+    this.closeRemoteOnLocalClose = true,
+  });
 
   final String command;
+  final bool closeRemoteOnLocalClose;
   final StreamController<Uint8List> _stdout = StreamController<Uint8List>();
   final StreamController<Uint8List> _stderr = StreamController<Uint8List>();
   final StreamController<Uint8List> _stdinIn = StreamController<Uint8List>();
@@ -93,10 +97,13 @@ final class FakeSshExecChannel implements HerdrSshExecChannel {
   void close() {
     if (closed) return;
     closed = true;
-    if (!_stdout.isClosed) unawaited(_stdout.close());
-    if (!_stderr.isClosed) unawaited(_stderr.close());
+    stdinClosed = true;
     if (!_stdinIn.isClosed) unawaited(_stdinIn.close());
-    if (!_done.isCompleted) _done.complete();
+    if (closeRemoteOnLocalClose) {
+      if (!_stdout.isClosed) unawaited(_stdout.close());
+      if (!_stderr.isClosed) unawaited(_stderr.close());
+      if (!_done.isCompleted) _done.complete();
+    }
   }
 }
 
