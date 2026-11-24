@@ -657,11 +657,29 @@ void main() {
       expect(
         () => badEventDecoder.decodeLine('{"event":"workspace_focused"}'),
         throwsA(
-          isA<HerdrTransportError>().having(
-            (e) => e.kind,
-            'kind',
-            HerdrTransportErrorKind.invalidFrame,
-          ),
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isRetryable, 'isRetryable', isTrue),
+        ),
+      );
+      expect(
+        () => badEventDecoder.decodeLine('not-json'),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.invalidFrame)
+              .having((e) => e.isRetryable, 'isRetryable', isTrue),
+        ),
+      );
+      final oversizedChannel2Decoder = EventStreamDecoder(
+        expectedRequestId: 'req-2',
+        maxLineBytes: 64,
+      )..decodeLine('{"id":"req-2","result":{"type":"subscription_started"}}');
+      expect(
+        () => oversizedChannel2Decoder.decodeLine('{"a":"${'x' * 80}"}\n'),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse),
         ),
       );
     });

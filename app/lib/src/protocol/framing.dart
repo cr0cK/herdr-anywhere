@@ -543,7 +543,11 @@ abstract final class HerdrProtocolCodec {
   }
 }
 
-String _stripTrailingLineEnding(String line, {bool isOutcomeUnknown = false}) {
+String _stripTrailingLineEnding(
+  String line, {
+  bool isRetryable = false,
+  bool isOutcomeUnknown = false,
+}) {
   var stripped = line;
   if (stripped.endsWith('\r\n')) {
     stripped = stripped.substring(0, stripped.length - 2);
@@ -554,7 +558,7 @@ String _stripTrailingLineEnding(String line, {bool isOutcomeUnknown = false}) {
     throw HerdrTransportError(
       kind: HerdrTransportErrorKind.invalidFrame,
       message: 'NDJSON frame must be a single line without embedded CR or LF.',
-      isRetryable: false,
+      isRetryable: isRetryable,
       isOutcomeUnknown: isOutcomeUnknown,
     );
   }
@@ -563,6 +567,7 @@ String _stripTrailingLineEnding(String line, {bool isOutcomeUnknown = false}) {
 
 Map<String, dynamic> _decodeJsonObject(
   String line, {
+  bool isRetryable = false,
   bool isOutcomeUnknown = false,
 }) {
   final Object? decoded;
@@ -572,7 +577,7 @@ Map<String, dynamic> _decodeJsonObject(
     throw HerdrTransportError(
       kind: HerdrTransportErrorKind.invalidFrame,
       message: 'Malformed JSON frame: ${e.message}',
-      isRetryable: false,
+      isRetryable: isRetryable,
       isOutcomeUnknown: isOutcomeUnknown,
     );
   }
@@ -585,7 +590,7 @@ Map<String, dynamic> _decodeJsonObject(
   throw HerdrTransportError(
     kind: HerdrTransportErrorKind.invalidFrame,
     message: 'Expected JSON object frame.',
-    isRetryable: false,
+    isRetryable: isRetryable,
     isOutcomeUnknown: isOutcomeUnknown,
   );
 }
@@ -646,7 +651,11 @@ final class EventStreamDecoder {
   /// - [HerdrTransportError] (`frameTooLarge` or `invalidFrame`) on oversized,
   ///   mismatched, or malformed frames.
   EventStreamFrame? decodeLine(String line) {
-    final normalized = _stripTrailingLineEnding(line);
+    final isRetryableGlobalStreamError = _acknowledged && !isTargetedPaneStream;
+    final normalized = _stripTrailingLineEnding(
+      line,
+      isRetryable: isRetryableGlobalStreamError,
+    );
     if (utf8.encode(normalized).length > maxLineBytes) {
       throw HerdrTransportError(
         kind: HerdrTransportErrorKind.frameTooLarge,
@@ -655,7 +664,10 @@ final class EventStreamDecoder {
       );
     }
 
-    final map = _decodeJsonObject(normalized);
+    final map = _decodeJsonObject(
+      normalized,
+      isRetryable: isRetryableGlobalStreamError,
+    );
 
     if (!_acknowledged) {
       final response = HerdrProtocolCodec.parseResponseMap(
@@ -696,7 +708,7 @@ final class EventStreamDecoder {
       throw HerdrTransportError(
         kind: HerdrTransportErrorKind.invalidFrame,
         message: 'Malformed subscription event frame: ${e.message}',
-        isRetryable: false,
+        isRetryable: !isTargetedPaneStream,
       );
     }
   }

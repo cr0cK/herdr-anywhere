@@ -195,6 +195,33 @@ void main() {
         throwsA(isA<ModelValidationException>()),
       );
       expect(
+        () => MachineProfile.validated(
+          name: 'Test',
+          host: 'macbook.ts.net',
+          username: 'dev',
+          lastConnectedAt: DateTime.utc(10000),
+        ),
+        throwsA(isA<ModelValidationException>()),
+      );
+      expect(
+        () => MachineProfile.validated(
+          name: 'Test',
+          host: 'macbook.ts.net',
+          username: 'dev',
+        ).copyWith(lastConnectedAt: () => DateTime.utc(-1)),
+        throwsA(isA<ModelValidationException>()),
+      );
+      for (final edgeUtc in [DateTime.utc(0), DateTime.utc(9999, 12, 31, 23, 59, 59)]) {
+        final edgeProfile = MachineProfile.validated(
+          name: 'Test',
+          host: 'macbook.ts.net',
+          username: 'dev',
+          createdAt: edgeUtc,
+          lastConnectedAt: edgeUtc,
+        );
+        expect(MachineProfile.fromJson(edgeProfile.toJson()), edgeProfile);
+      }
+      expect(
         () => KnownHostPin(
           hostPortKey: 'macbook.ts.net:22',
           keyType: 'ssh-ed25519',
