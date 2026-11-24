@@ -6,9 +6,9 @@ import 'dart:async';
 
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
-import 'package:herdr_anywhere/src/storage/secure_machine_repository.dart';
 
 import 'known_host_store.dart';
+import 'machine_store.dart';
 import 'machine_transport_actor.dart';
 import 'transport_isolate.dart';
 import 'transport_messages.dart';
@@ -398,6 +398,40 @@ final class TransportPoolController {
               ),
             );
           }
+        } on KnownHostStoreCorruptException catch (e) {
+          if (!_isActiveChallengeStillValid(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            expectedEpoch: expectedEpoch,
+          )) {
+            return;
+          }
+          _activeChallenges.remove(correlationId);
+          _gateway.send(
+            RespondHostKey(
+              correlationId: correlationId,
+              handshakeId: handshakeId,
+              trust: false,
+              rejectionError: _mapKnownHostStoreError(e),
+            ),
+          );
+        } on KnownHostStoreUnavailableException catch (e) {
+          if (!_isActiveChallengeStillValid(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            expectedEpoch: expectedEpoch,
+          )) {
+            return;
+          }
+          _activeChallenges.remove(correlationId);
+          _gateway.send(
+            RespondHostKey(
+              correlationId: correlationId,
+              handshakeId: handshakeId,
+              trust: false,
+              rejectionError: _mapKnownHostStoreError(e),
+            ),
+          );
         }
       });
     } else {
@@ -509,6 +543,28 @@ final class TransportPoolController {
             ),
           );
         }
+      } on KnownHostStoreCorruptException catch (e) {
+        if (!isStillValid()) return;
+        _retireChallengesForMachine(machineId);
+        _gateway.send(
+          RespondHostKey(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            trust: false,
+            rejectionError: _mapKnownHostStoreError(e),
+          ),
+        );
+      } on KnownHostStoreUnavailableException catch (e) {
+        if (!isStillValid()) return;
+        _retireChallengesForMachine(machineId);
+        _gateway.send(
+          RespondHostKey(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            trust: false,
+            rejectionError: _mapKnownHostStoreError(e),
+          ),
+        );
       }
     });
   }
@@ -1078,13 +1134,7 @@ final class TransportPoolController {
           correlationId: presented.correlationId,
           handshakeId: presented.handshakeId,
           action: VerifyHostKeyAction.rejectError,
-          rejectionError: HerdrTransportError(
-            kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
-            message:
-                'Known-host storage is corrupted and failed closed: ${e.message}',
-            isRetryable: false,
-            diagnostics: e.affectedHostPortKey,
-          ),
+          rejectionError: _mapKnownHostStoreError(e),
         ),
       );
     } on KnownHostStoreUnavailableException catch (e) {
@@ -1101,14 +1151,34 @@ final class TransportPoolController {
           correlationId: presented.correlationId,
           handshakeId: presented.handshakeId,
           action: VerifyHostKeyAction.rejectError,
-          rejectionError: HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Secure storage temporarily unavailable: ${e.message}',
-            isRetryable: true,
-          ),
+          rejectionError: _mapKnownHostStoreError(e),
         ),
       );
     }
+  }
+
+  HerdrTransportError _mapKnownHostStoreError(Object error) {
+    if (error is KnownHostStoreCorruptException) {
+      return HerdrTransportError(
+        kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
+        message:
+            'Known-host storage is corrupted and failed closed: ${error.message}',
+        isRetryable: false,
+        diagnostics: error.affectedHostPortKey,
+      );
+    }
+    if (error is KnownHostStoreUnavailableException) {
+      return HerdrTransportError(
+        kind: HerdrTransportErrorKind.storageUnavailable,
+        message: 'Secure storage temporarily unavailable: ${error.message}',
+        isRetryable: true,
+      );
+    }
+    return HerdrTransportError(
+      kind: HerdrTransportErrorKind.storageUnavailable,
+      message: 'Secure storage failure: $error',
+      isRetryable: true,
+    );
   }
 
   void _assertNotDisposed() {

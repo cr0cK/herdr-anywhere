@@ -6,9 +6,7 @@ library;
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 
-import 'secure_key_value_store.dart';
 import 'secure_known_host_repository.dart';
-import 'secure_machine_repository.dart';
 
 /// Combined snapshot of both encrypted stores.
 final class StorageSnapshot {
@@ -50,6 +48,10 @@ final class DeleteMachineResult {
 /// Coordinates cross-store mutations between [MachineRepository],
 /// [KnownHostRepository], and an optional [TransportPoolController] using a
 /// single strict-order [AsyncStoreMutex] (`coordinatorLock` -> store mutexes).
+///
+/// When a [TransportPoolController] is used alongside this coordinator, both
+/// must share the same [AsyncStoreMutex] (`transportPool.storeLock` or passing
+/// `coordinatorLock` into `TransportPoolController.create(storeLock: ...)`).
 final class MachineStorageCoordinator {
   MachineStorageCoordinator({
     required this.machineRepository,
@@ -141,108 +143,133 @@ final class MachineStorageCoordinator {
         }
       }
 
-      await machineRepository.save(validated);
+      final saveResult = await machineRepository.save(validated);
+      final savedProfile = saveResult.saved;
 
       var deletedOldPin = false;
-      if (needsOldPinCleanup) {
-        deletedOldPin = await knownHostRepository.forgetPin(
-          previous.hostPortKey,
-        );
-      }
-
       KnownHostPin? persistedStagedPin;
       KnownHostPin? replacementPinForInvalidation;
-      if (needsStagedPinWrite) {
-        switch (stagedTestResult.pinStatus) {
-          case TestConnectionPinStatus.matched:
-            break;
-          case TestConnectionPinStatus.stagedFirstUse:
-            try {
-              persistedStagedPin = await knownHostRepository.trustFirstUse(
-                hostPortKey: validated.hostPortKey,
-                keyType: stagedTestResult.keyType,
-                fingerprintSha256: stagedTestResult.fingerprintSha256,
-              );
-            } on PinVersionConflictException {
-              // §5: Leave existing pin intact if another key was saved meanwhile.
-            }
-          case TestConnectionPinStatus.stagedReplacement:
-            final expectedVersion = stagedTestResult.stagedExpectedPinVersion;
-            final expectedFp =
-                stagedTestResult.stagedExpectedFingerprintSha256;
-            if (expectedVersion != null && expectedFp != null) {
+
+      try {
+        // Persist staged TOFU trust/replacement first so if it fails, old host
+        // pin hasn't been removed yet and machines can roll back cleanly.
+        if (needsStagedPinWrite) {
+          switch (stagedTestResult.pinStatus) {
+            case TestConnectionPinStatus.matched:
+              break;
+            case TestConnectionPinStatus.stagedFirstUse:
               try {
-                final replaced = await knownHostRepository.replacePin(
-                  hostPortKey: validated.hostPortKey,
+                persistedStagedPin = await knownHostRepository.trustFirstUse(
+                  hostPortKey: savedProfile.hostPortKey,
                   keyType: stagedTestResult.keyType,
                   fingerprintSha256: stagedTestResult.fingerprintSha256,
-                  expectedPinVersion: expectedVersion,
-                  expectedFingerprintSha256: expectedFp,
                 );
-                persistedStagedPin = replaced;
-                replacementPinForInvalidation = replaced;
-              } on PinVersionConflictException catch (e) {
-                final current = e.currentPin;
-                if (current != null &&
-                    current.matches(
-                      stagedTestResult.keyType,
-                      stagedTestResult.fingerprintSha256,
-                    )) {
-                  replacementPinForInvalidation = current;
-                }
-                // Else per §5: pin was forgotten or replaced with a different
-                // key meanwhile -> save profile without overwriting the pin.
+              } on PinVersionConflictException {
+                // §5: Leave existing pin intact if another key was saved meanwhile.
               }
-            }
+            case TestConnectionPinStatus.stagedReplacement:
+              final expectedVersion = stagedTestResult.stagedExpectedPinVersion;
+              final expectedFp =
+                  stagedTestResult.stagedExpectedFingerprintSha256;
+              if (expectedVersion != null && expectedFp != null) {
+                try {
+                  final replaced = await knownHostRepository.replacePin(
+                    hostPortKey: savedProfile.hostPortKey,
+                    keyType: stagedTestResult.keyType,
+                    fingerprintSha256: stagedTestResult.fingerprintSha256,
+                    expectedPinVersion: expectedVersion,
+                    expectedFingerprintSha256: expectedFp,
+                  );
+                  persistedStagedPin = replaced;
+                  replacementPinForInvalidation = replaced;
+                } on PinVersionConflictException catch (e) {
+                  final current = e.currentPin;
+                  if (current != null &&
+                      current.matches(
+                        stagedTestResult.keyType,
+                        stagedTestResult.fingerprintSha256,
+                      )) {
+                    replacementPinForInvalidation = current;
+                  }
+                  // Else per §5: pin was forgotten or replaced with a different
+                  // key meanwhile -> save profile without overwriting the pin.
+                }
+              }
+          }
         }
+
+        if (needsOldPinCleanup) {
+          deletedOldPin = await knownHostRepository.forgetPin(
+            previousHostPortKey,
+          );
+        }
+      } catch (_) {
+        // Best-effort rollback of machines store (and newly created staged pin
+        // if old-pin cleanup failed afterwards) so cross-store state stays
+        // consistent when known_hosts write fails.
+        if (persistedStagedPin != null &&
+            stagedTestResult?.pinStatus ==
+                TestConnectionPinStatus.stagedFirstUse) {
+          try {
+            await knownHostRepository.forgetPin(savedProfile.hostPortKey);
+          } catch (_) {}
+        }
+        try {
+          if (previous != null) {
+            await machineRepository.save(previous);
+          } else {
+            await machineRepository.delete(savedProfile.id);
+          }
+        } catch (_) {}
+        rethrow;
       }
 
       final pool = transportPool;
       if (pool != null && pool.isActive) {
         if (replacementPinForInvalidation != null &&
-            previous?.hostPortKey != validated.hostPortKey) {
+            previous?.hostPortKey != savedProfile.hostPortKey) {
           pool.invalidateHostKey(
-            validated.hostPortKey,
+            savedProfile.hostPortKey,
             replacementPin: replacementPinForInvalidation,
           );
         }
 
         if (previous == null) {
-          if (validated.autoConnect) {
+          if (savedProfile.autoConnect) {
             pool.connectMachine(
-              validated,
+              savedProfile,
               bufferUntilSyncComplete: bufferUntilSyncComplete,
             );
           }
         } else {
           final connectionFieldsChanged =
-              previous.hostPortKey != validated.hostPortKey ||
-              previous.host != validated.host ||
-              previous.port != validated.port ||
-              previous.username != validated.username ||
-              previous.sessionName != validated.sessionName ||
-              previous.customSocketPath != validated.customSocketPath;
+              previous.hostPortKey != savedProfile.hostPortKey ||
+              previous.host != savedProfile.host ||
+              previous.port != savedProfile.port ||
+              previous.username != savedProfile.username ||
+              previous.sessionName != savedProfile.sessionName ||
+              previous.customSocketPath != savedProfile.customSocketPath;
           pool.updateMachineProfile(
-            validated,
+            savedProfile,
             reconnectIfActive: connectionFieldsChanged,
           );
         }
 
         if (replacementPinForInvalidation != null &&
-            previous?.hostPortKey == validated.hostPortKey) {
+            previous?.hostPortKey == savedProfile.hostPortKey) {
           pool.invalidateHostKey(
-            validated.hostPortKey,
+            savedProfile.hostPortKey,
             replacementPin: replacementPinForInvalidation,
           );
         }
 
         if (needsOldPinCleanup) {
-          pool.invalidateHostKey(previous.hostPortKey, replacementPin: null);
+          pool.invalidateHostKey(previousHostPortKey, replacementPin: null);
         }
       }
 
       return SaveMachineResult(
-        saved: validated,
+        saved: savedProfile,
         previous: previous,
         deletedPreviousHostPin: deletedOldPin,
         persistedStagedPin: persistedStagedPin,
@@ -297,15 +324,24 @@ final class MachineStorageCoordinator {
       }
 
       await machineRepository.delete(machineId);
-      final pool = transportPool;
-      if (pool != null && pool.isActive) {
-        pool.removeMachine(machineId);
-      }
 
       var deletedPin = false;
       if (!otherSharesHost) {
-        deletedPin = await knownHostRepository.forgetPin(target.hostPortKey);
-        if (pool != null && pool.isActive) {
+        try {
+          deletedPin = await knownHostRepository.forgetPin(target.hostPortKey);
+        } catch (_) {
+          // Best-effort rollback so profile is not removed while pin remains orphaned.
+          try {
+            await machineRepository.save(target);
+          } catch (_) {}
+          rethrow;
+        }
+      }
+
+      final pool = transportPool;
+      if (pool != null && pool.isActive) {
+        pool.removeMachine(machineId);
+        if (!otherSharesHost) {
           pool.invalidateHostKey(target.hostPortKey, replacementPin: null);
         }
       }

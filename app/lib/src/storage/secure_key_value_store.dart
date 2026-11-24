@@ -35,6 +35,22 @@ StoragePlatformErrorKind classifyPlatformException(PlatformException error) {
   final combined = '${error.code}\n${error.message ?? ''}\n${details ?? ''}'
       .toLowerCase();
 
+  const corruptMarkers = <String>[
+    'badpaddingexception',
+    'aeadbadtagexception',
+    'keypermanentlyinvalidatedexception',
+    'invalidkeyexception',
+    'unrecoverablekeyexception',
+    'illegalblocksizeexception',
+    'errsecdecode',
+    '-26275',
+  ];
+  for (final marker in corruptMarkers) {
+    if (combined.contains(marker)) {
+      return StoragePlatformErrorKind.corrupt;
+    }
+  }
+
   const unavailableMarkers = <String>[
     '-25308',
     'errsecinteractionnotallowed',
@@ -51,22 +67,6 @@ StoragePlatformErrorKind classifyPlatformException(PlatformException error) {
   for (final marker in unavailableMarkers) {
     if (combined.contains(marker)) {
       return StoragePlatformErrorKind.unavailable;
-    }
-  }
-
-  const corruptMarkers = <String>[
-    'badpaddingexception',
-    'aeadbadtagexception',
-    'keypermanentlyinvalidatedexception',
-    'invalidkeyexception',
-    'unrecoverablekeyexception',
-    'illegalblocksizeexception',
-    'errsecdecode',
-    '-26275',
-  ];
-  for (final marker in corruptMarkers) {
-    if (combined.contains(marker)) {
-      return StoragePlatformErrorKind.corrupt;
     }
   }
 
@@ -106,27 +106,6 @@ final class FlutterSecureKeyValueStore implements SecureKeyValueStore {
 
   @override
   Future<void> delete(String key) => storage.delete(key: key);
-}
-
-/// Thrown when `machines` storage is corrupted and blocks writes until
-/// confirmed `resetCorruptedStore()` (§6).
-final class StorageCorruptException implements Exception {
-  const StorageCorruptException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'StorageCorruptException($message)';
-}
-
-/// Thrown when `machines` storage is temporarily locked or unavailable (§6).
-final class StorageUnavailableException implements Exception {
-  const StorageUnavailableException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'StorageUnavailableException($message)';
 }
 
 /// In-memory [SecureKeyValueStore] for unit/widget tests with fault injection.

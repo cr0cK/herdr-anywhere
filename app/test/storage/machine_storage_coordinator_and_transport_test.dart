@@ -11,6 +11,32 @@ import 'package:herdr_anywhere/src/transport/transport.dart';
 import '../support/fake_ssh_client.dart';
 import '../support/mock_ssh_server.dart';
 
+final class _DelayedTraceKvStore implements SecureKeyValueStore {
+  final Map<String, String> _entries = <String, String>{};
+  final List<String> trace = <String>[];
+
+  @override
+  Future<String?> read(String key) async {
+    trace.add('read:$key');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return _entries[key];
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    trace.add('write:$key');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    _entries[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    trace.add('delete:$key');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    _entries.remove(key);
+  }
+}
+
 MachineProfile _profile({
   String id = '11111111-1111-4111-8111-111111111111',
   String name = 'MacBook',
@@ -592,13 +618,20 @@ void main() {
       expect(await khRepo.getPin(draft3.hostPortKey), concurrentPin);
     });
 
-    test('cross-store coordinatorLock prevents deleteMachine/saveMachine pin race', () async {
-      final kv = InMemorySecureKeyValueStore();
+    test('cross-store coordinatorLock & shared pool.storeLock serialize delayed deleteMachine/saveMachine and TOFU trust writes without interleaving', () async {
+      final kv = _DelayedTraceKvStore();
       final machineRepo = SecureMachineRepository(store: kv);
       final khRepo = SecureKnownHostRepository(store: kv);
+      final pool = TransportPoolController(
+        knownHostStore: khRepo,
+        machineRepository: machineRepo,
+        gateway: InProcessTransportGateway(clientFactory: _scriptedFactory()),
+      );
+      addTearDown(pool.dispose);
       final coordinator = MachineStorageCoordinator(
         machineRepository: machineRepo,
         knownHostRepository: khRepo,
+        transportPool: pool,
       );
 
       final m1 = _profile(
@@ -621,11 +654,9 @@ void main() {
         fingerprintSha256: testEd25519Key1Fingerprint,
       );
 
-      // Concurrently delete M1 and save M2 (sharing race.ts.net:22).
-      // Because coordinatorLock serializes M1 delete before M2 save, M1 delete
-      // removes the pin, then M2 save completes cleanly (or vice versa, M2 is
-      // saved first so M1 delete preserves the pin). Either way, the invariant
-      // holds: if M2 ends up saved with a staged pin, that pin is NOT deleted!
+      // Verify deleteMachine(m1) and saveMachine(m2) sharing host:port do NOT
+      // interleave their machines and known_hosts I/O across await points.
+      kv.trace.clear();
       final probeForM2 = TestConnectionResult(
         probeId: 'probe-1',
         handshakeId: 1,
@@ -646,11 +677,205 @@ void main() {
         coordinator.saveMachine(m2, stagedTestResult: probeForM2),
       ]);
 
+      // deleteMachine completes its full machines + known_hosts cycle before
+      // saveMachine begins reading machines, so the last write to known_hosts
+      // is saveMachine's trustFirstUse (never clobbered by deleteMachine!).
+      final deleteKnownWriteIdx = kv.trace.indexOf('write:$knownHostsStorageKey');
+      final saveMachineWriteIdx = kv.trace.lastIndexOf('write:$machinesStorageKey');
+      final saveKnownWriteIdx = kv.trace.lastIndexOf('write:$knownHostsStorageKey');
+      expect(deleteKnownWriteIdx, greaterThanOrEqualTo(0));
+      expect(saveMachineWriteIdx, greaterThan(deleteKnownWriteIdx));
+      expect(saveKnownWriteIdx, greaterThan(saveMachineWriteIdx));
+
       final finalMachines = await machineRepo.listMachines();
       expect(finalMachines.map((m) => m.id), [m2.id]);
       final finalPin = await khRepo.getPin(m2.hostPortKey);
       expect(finalPin, isNotNull);
       expect(finalPin!.fingerprintSha256, testEd25519Key1Fingerprint);
+
+      // Also verify pool.respondToHostKeyChallenge shares pool.storeLock with
+      // coordinator.deleteMachine so trustFirstUse and conditional cleanup
+      // execute strictly in sequence.
+      final m3 = _profile(
+        id: '33333333-3333-4333-8333-333333333333',
+        name: 'M3',
+        host: 'poolrace.ts.net',
+        autoConnect: false,
+      );
+      await coordinator.saveMachine(m3);
+      final chFuture = pool.hostKeyChallenges.firstWhere(
+        (c) => c.correlationId == m3.id,
+      );
+      pool.connectMachine(m3, bufferUntilSyncComplete: false);
+      final ch = await chFuture;
+
+      kv.trace.clear();
+      await Future.wait([
+        pool.respondToHostKeyChallenge(
+          correlationId: m3.id,
+          handshakeId: ch.handshakeId,
+          trust: true,
+        ),
+        coordinator.deleteMachine(m2.id),
+      ]);
+      // Pool trustFirstUse finishes writing known_hosts before coordinator.deleteMachine
+      // starts reading machines.
+      final trustWriteIdx = kv.trace.indexOf('write:$knownHostsStorageKey');
+      final delM2ReadIdx = kv.trace.indexOf('read:$machinesStorageKey');
+      expect(trustWriteIdx, greaterThanOrEqualTo(0));
+      expect(delM2ReadIdx, greaterThan(trustWriteIdx));
+    });
+
+    test('coordinator rolls back machines when known_hosts write fails during saveMachine or deleteMachine', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final machineRepo = SecureMachineRepository(store: kv);
+      final khRepo = SecureKnownHostRepository(store: kv);
+      final pool = TransportPoolController(
+        knownHostStore: khRepo,
+        machineRepository: machineRepo,
+        gateway: InProcessTransportGateway(clientFactory: _scriptedFactory()),
+      );
+      addTearDown(pool.dispose);
+      final coordinator = MachineStorageCoordinator(
+        machineRepository: machineRepo,
+        knownHostRepository: khRepo,
+        transportPool: pool,
+      );
+
+      final existing = _profile(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Existing',
+        host: 'old.ts.net',
+        autoConnect: false,
+      );
+      await coordinator.saveMachine(existing);
+      final oldPin = await khRepo.trustFirstUse(
+        hostPortKey: existing.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+
+      // 1. Fail known_hosts write during saveMachine(edit host -> new.ts.net)
+      // after load() passes -> machines must roll back to `existing`.
+      kv.simulatedKeyWriteErrors[knownHostsStorageKey] = PlatformException(
+        code: 'Unexpected security result code',
+        details: -25308,
+      );
+      await expectLater(
+        () => coordinator.saveMachine(existing.copyWith(host: 'new.ts.net')),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+      expect(await machineRepo.listMachines(), [existing]);
+      expect(await khRepo.getPin(existing.hostPortKey), oldPin);
+
+      // 2. Fail known_hosts write during saveMachine(new machine with stagedFirstUse)
+      // -> new machine must be rolled back (not left in machines!).
+      final draft = _profile(
+        id: '22222222-2222-4222-8222-222222222222',
+        name: 'Draft',
+        host: 'draft.ts.net',
+        autoConnect: true,
+      );
+      final stagedProbe = TestConnectionResult(
+        probeId: 'probe-rb',
+        handshakeId: 1,
+        serverVersion: '0.9.0',
+        protocolVersion: 22,
+        capabilities: null,
+        pingRtt: const Duration(milliseconds: 5),
+        bridgeTool: BridgeTool.python3,
+        resolvedSocketPath: '/tmp/herdr.sock',
+        hostPortKey: draft.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key2Fingerprint,
+        pinStatus: TestConnectionPinStatus.stagedFirstUse,
+      );
+      await expectLater(
+        () => coordinator.saveMachine(draft, stagedTestResult: stagedProbe),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+      expect(await machineRepo.listMachines(), [existing]);
+      expect(pool.states.containsKey(draft.id), isFalse);
+
+      // 3. Fail known_hosts write during deleteMachine -> `existing` must be rolled back.
+      await expectLater(
+        () => coordinator.deleteMachine(existing.id),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+      expect(await machineRepo.listMachines(), [existing]);
+    });
+
+    test('TransportPoolController respondToHostKeyChallenge surfaces storageUnavailable & knownHostStoreCorrupt on trust/replace write failure', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final khRepo = SecureKnownHostRepository(store: kv);
+      final pool = TransportPoolController(
+        knownHostStore: khRepo,
+        gateway: InProcessTransportGateway(clientFactory: _scriptedFactory()),
+      );
+      addTearDown(pool.dispose);
+
+      // 1. First-use trustFirstUse write locked -> reconnecting(storageUnavailable)
+      final m1 = _profile(
+        id: '11111111-1111-4111-8111-111111111111',
+        host: 'locktrust.ts.net',
+      );
+      final ch1Future = pool.hostKeyChallenges.firstWhere(
+        (c) => c.correlationId == m1.id && !c.isMismatch,
+      );
+      pool.connectMachine(m1, bufferUntilSyncComplete: false);
+      final ch1 = await ch1Future;
+
+      kv.simulatedKeyWriteErrors[knownHostsStorageKey] = PlatformException(
+        code: 'Unexpected security result code',
+        details: -25308,
+      );
+      final lockedStateFuture = pool.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == m1.id &&
+            s.phase == ConnectionPhase.reconnecting &&
+            s.error?.kind == HerdrTransportErrorKind.storageUnavailable,
+      );
+      await pool.respondToHostKeyChallenge(
+        correlationId: m1.id,
+        handshakeId: ch1.handshakeId,
+        trust: true,
+      );
+      await lockedStateFuture;
+      pool.disconnectMachine(m1.id);
+
+      // 2. Mismatch replacePin write crypto-corrupt -> error(knownHostStoreCorrupt)
+      kv.simulatedKeyWriteErrors.remove(knownHostsStorageKey);
+      final m2 = _profile(
+        id: '22222222-2222-4222-8222-222222222222',
+        host: 'corruptreplace.ts.net',
+      );
+      await khRepo.trustFirstUse(
+        hostPortKey: m2.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key2Fingerprint,
+      );
+      final mismatchFuture = pool.hostKeyChallenges.firstWhere(
+        (c) => c.correlationId == m2.id && c.isMismatch,
+      );
+      pool.connectMachine(m2, bufferUntilSyncComplete: false);
+      final mismatch = await mismatchFuture;
+
+      kv.simulatedKeyWriteErrors[knownHostsStorageKey] = PlatformException(
+        code: 'Exception encountered',
+        details: 'javax.crypto.BadPaddingException',
+      );
+      final corruptStateFuture = pool.stateChanges.firstWhere(
+        (s) =>
+            s.machineId == m2.id &&
+            s.phase == ConnectionPhase.error &&
+            s.error?.kind == HerdrTransportErrorKind.knownHostStoreCorrupt,
+      );
+      await pool.respondToHostKeyChallenge(
+        correlationId: m2.id,
+        handshakeId: mismatch.handshakeId,
+        trust: true,
+      );
+      await corruptStateFuture;
     });
 
     test('handles concurrent TransportPoolController TOFU PinVersionConflictException idempotently vs mismatch re-challenge', () async {

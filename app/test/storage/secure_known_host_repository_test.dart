@@ -136,7 +136,7 @@ void main() {
         throwsA(isA<PinVersionConflictException>()),
       );
 
-      // Missing pin (after forget) fails replacePin even if re-trusted later with different version.
+      // Matching version + fingerprint succeeds and increments revision.
       final replaced = await repo.replacePin(
         hostPortKey: 'mac.ts.net:22',
         keyType: 'ssh-ed25519',
@@ -146,6 +146,50 @@ void main() {
       );
       expect(replaced.version, 2);
       expect(replaced.fingerprintSha256, _fp2);
+
+      // Missing pin (after forget) fails replacePin with currentPin: null.
+      expect(await repo.forgetPin('mac.ts.net:22'), isTrue);
+      await expectLater(
+        () => repo.replacePin(
+          hostPortKey: 'mac.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp3,
+          expectedPinVersion: replaced.version,
+          expectedFingerprintSha256: _fp2,
+        ),
+        throwsA(
+          isA<PinVersionConflictException>().having(
+            (e) => e.currentPin,
+            'currentPin',
+            isNull,
+          ),
+        ),
+      );
+
+      // Re-trusting after forget assigns monotonic version 3; stale replacePin
+      // with version 2 (even with matching fingerprint) fails with version 3!
+      final reTrusted = await repo.trustFirstUse(
+        hostPortKey: 'mac.ts.net:22',
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: _fp2,
+      );
+      expect(reTrusted.version, 3);
+      await expectLater(
+        () => repo.replacePin(
+          hostPortKey: 'mac.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp3,
+          expectedPinVersion: replaced.version,
+          expectedFingerprintSha256: _fp2,
+        ),
+        throwsA(
+          isA<PinVersionConflictException>().having(
+            (e) => e.currentPin,
+            'currentPin',
+            reTrusted,
+          ),
+        ),
+      );
     });
   });
 
@@ -346,6 +390,85 @@ void main() {
 
       kv.simulatedKeyReadErrors.remove(knownHostsStorageKey);
       expect(await repo.getPin('mac.ts.net:22'), pin);
+    });
+
+    test('write-path PlatformExceptions fail closed and failed reset preserves corrupt blob', () async {
+      final goodPin = KnownHostPin(
+        hostPortKey: 'good.ts.net:22',
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: _fp1,
+        version: 1,
+        trustedAt: DateTime.utc(2026, 11, 22),
+      );
+      final corruptPin = <String, dynamic>{
+        'hostPortKey': 'bad.ts.net:22',
+        'keyType': 'ssh-ed25519',
+        'fingerprintSha256': 'invalid',
+        'version': 2,
+        'trustedAt': '2026-11-22T00:00:00.000Z',
+      };
+      final kv = InMemorySecureKeyValueStore({
+        knownHostsStorageKey: jsonEncode({
+          'schemaVersion': 1,
+          'nextPinRevision': 3,
+          'pins': [goodPin.toJson(), corruptPin],
+        }),
+      });
+      final repo = SecureKnownHostRepository(store: kv);
+
+      // Opportunistic quarantine flush write error on load() still quarantines
+      // bad host and lets valid host read cleanly.
+      kv.simulatedKeyWriteErrors[knownHostsStorageKey] = PlatformException(
+        code: 'Unexpected security result code',
+        details: -25308,
+      );
+      final partial = await repo.load();
+      expect(partial.status, KnownHostStoreStatus.partialQuarantine);
+      expect(partial.quarantinedHostPortKeys, {'bad.ts.net:22'});
+      expect(await repo.getPin('good.ts.net:22'), goodPin);
+
+      // Write errors on mutations throw KnownHostStoreUnavailableException.
+      await expectLater(
+        () => repo.trustFirstUse(
+          hostPortKey: 'new.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp2,
+        ),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+      await expectLater(
+        () => repo.replacePin(
+          hostPortKey: 'good.ts.net:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp2,
+          expectedPinVersion: 1,
+          expectedFingerprintSha256: _fp1,
+        ),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+      await expectLater(
+        () => repo.forgetPin('good.ts.net:22'),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+
+      // Failed resetCorruptedKnownHosts does NOT leave store empty/ready.
+      kv.setRawValue(knownHostsStorageKey, '{corrupt');
+      kv.simulatedKeyWriteErrors[knownHostsStorageKey] = PlatformException(
+        code: 'Exception encountered',
+        details: 'javax.crypto.BadPaddingException',
+      );
+      await expectLater(
+        () => repo.resetCorruptedKnownHosts(),
+        throwsA(
+          isA<KnownHostStoreCorruptException>().having(
+            (e) => e.isWholeBlobCorrupt,
+            'isWholeBlobCorrupt',
+            isTrue,
+          ),
+        ),
+      );
+      expect(kv.rawValue(knownHostsStorageKey), '{corrupt');
+      expect((await repo.load()).status, KnownHostStoreStatus.corrupt);
     });
   });
 }

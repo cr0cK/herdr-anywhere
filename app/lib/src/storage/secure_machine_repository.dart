@@ -7,81 +7,12 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/transport/known_host_store.dart';
+import 'package:herdr_anywhere/src/transport/machine_store.dart';
 
 import 'secure_key_value_store.dart';
 
 const String machinesStorageKey = 'herdr_anywhere.v1.machines';
 const int machinesEnvelopeSchemaVersion = 1;
-
-/// Three-way load status for `herdr_anywhere.v1.machines` (§6).
-enum MachineStoreStatus {
-  /// Healthy store with zero quarantined records (`MACHINES-EMPTY` / `MACHINES-LIST`).
-  ready,
-
-  /// Valid machines loaded alongside quarantined invalid entries (`MACHINES-ERROR`).
-  partialError,
-
-  /// Whole-blob JSON/schema/all-invalid corruption or permanent crypto failure (`MACHINES-CORRUPT`).
-  corrupt,
-
-  /// Secure storage temporarily locked or unavailable (`MACHINES-LOCKED`).
-  locked,
-}
-
-/// Snapshot returned by [MachineRepository.load].
-final class MachineLoadResult {
-  const MachineLoadResult({
-    required this.status,
-    this.machines = const <MachineProfile>[],
-    this.quarantined = const <Object?>[],
-    this.errorMessage,
-  });
-
-  final MachineStoreStatus status;
-  final List<MachineProfile> machines;
-  final List<Object?> quarantined;
-  final String? errorMessage;
-
-  bool get isBlocked =>
-      status == MachineStoreStatus.corrupt || status == MachineStoreStatus.locked;
-
-  bool get hasQuarantinedEntries => quarantined.isNotEmpty;
-}
-
-/// Outcome returned by [MachineRepository.save].
-final class MachineSaveResult {
-  const MachineSaveResult({
-    required this.saved,
-    required this.previous,
-    required this.machines,
-  });
-
-  final MachineProfile saved;
-  final MachineProfile? previous;
-  final List<MachineProfile> machines;
-}
-
-/// Outcome returned by [MachineRepository.delete].
-final class MachineDeleteResult {
-  const MachineDeleteResult({
-    required this.deleted,
-    required this.remainingMachines,
-  });
-
-  final MachineProfile? deleted;
-  final List<MachineProfile> remainingMachines;
-}
-
-/// Persistence contract for saved [MachineProfile] records.
-abstract interface class MachineRepository {
-  Future<MachineLoadResult> load();
-  Future<List<MachineProfile>> listMachines();
-  Future<MachineProfile?> getMachine(String machineId);
-  Future<MachineSaveResult> save(MachineProfile profile);
-  Future<void> updateLastConnectedAt(String machineId, DateTime connectedAt);
-  Future<MachineDeleteResult> delete(String machineId);
-  Future<void> resetCorruptedStore();
-}
 
 /// Mutex-serialized machine profile repository backed by [SecureKeyValueStore].
 final class SecureMachineRepository implements MachineRepository {
@@ -153,17 +84,31 @@ final class SecureMachineRepository implements MachineRepository {
 
       final machines = List<MachineProfile>.from(parsed.machines);
       MachineProfile? previous;
+      late final MachineProfile saved;
       final index = machines.indexWhere((m) => m.id == validated.id);
       if (index >= 0) {
         previous = machines[index];
-        machines[index] = validated;
+        final prevLastConnected = previous.lastConnectedAt;
+        final incomingLastConnected = validated.lastConnectedAt;
+        final mergedLastConnected =
+            prevLastConnected != null &&
+                (incomingLastConnected == null ||
+                    prevLastConnected.isAfter(incomingLastConnected))
+            ? prevLastConnected
+            : incomingLastConnected;
+        saved = validated.copyWith(
+          createdAt: previous.createdAt,
+          lastConnectedAt: () => mergedLastConnected,
+        );
+        machines[index] = saved;
       } else {
-        machines.add(validated);
+        saved = validated;
+        machines.add(saved);
       }
 
       await _writeEnvelope(machines, parsed.quarantined);
       return MachineSaveResult(
-        saved: validated,
+        saved: saved,
         previous: previous,
         machines: List<MachineProfile>.unmodifiable(machines),
       );
@@ -210,11 +155,6 @@ final class SecureMachineRepository implements MachineRepository {
   @override
   Future<void> resetCorruptedStore() {
     return _mutex.run(() async {
-      try {
-        await store.delete(machinesStorageKey);
-      } on PlatformException catch (e) {
-        throw _mapPlatformWriteError(e, operation: 'delete');
-      }
       await _writeEnvelope(const <MachineProfile>[], const <Object?>[]);
     });
   }

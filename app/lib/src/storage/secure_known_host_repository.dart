@@ -302,11 +302,6 @@ final class SecureKnownHostRepository implements KnownHostRepository {
   @override
   Future<void> resetCorruptedKnownHosts() {
     return _mutex.run(() async {
-      try {
-        await store.delete(knownHostsStorageKey);
-      } on PlatformException catch (e) {
-        throw _mapPlatformWriteError(e, operation: 'delete');
-      }
       await _writeEnvelope(
         nextPinRevision: _highestSeenRevision,
         pins: const <KnownHostPin>[],

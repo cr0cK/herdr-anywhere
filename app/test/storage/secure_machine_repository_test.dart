@@ -315,5 +315,130 @@ void main() {
       expect(unlocked.status, MachineStoreStatus.ready);
       expect(unlocked.machines, [m]);
     });
+
+    test('classifyPlatformException covers corrupt, locked, unknown default, and corrupt-before-init_failed precedence', () {
+      expect(
+        classifyPlatformException(
+          PlatformException(code: 'Unexpected', details: -25308),
+        ),
+        StoragePlatformErrorKind.unavailable,
+      );
+      expect(
+        classifyPlatformException(
+          PlatformException(code: 'errSecInteractionNotAllowed'),
+        ),
+        StoragePlatformErrorKind.unavailable,
+      );
+      expect(
+        classifyPlatformException(
+          PlatformException(code: 'INIT_FAILED', message: 'No context'),
+        ),
+        StoragePlatformErrorKind.unavailable,
+      );
+      expect(
+        classifyPlatformException(
+          PlatformException(code: 'UNKNOWN_TRANSIENT', message: 'weird glitch'),
+        ),
+        StoragePlatformErrorKind.unavailable,
+      );
+      expect(
+        classifyPlatformException(
+          PlatformException(
+            code: 'INIT_FAILED',
+            message: 'KeyPermanentlyInvalidatedException',
+          ),
+        ),
+        StoragePlatformErrorKind.corrupt,
+      );
+      for (final marker in const [
+        'BadPaddingException',
+        'AEADBadTagException',
+        'KeyPermanentlyInvalidatedException',
+        'InvalidKeyException',
+        'UnrecoverableKeyException',
+        'IllegalBlockSizeException',
+        'errSecDecode',
+        '-26275',
+      ]) {
+        expect(
+          classifyPlatformException(
+            PlatformException(code: 'Exception encountered', details: marker),
+          ),
+          StoragePlatformErrorKind.corrupt,
+          reason: 'Expected $marker to map to corrupt',
+        );
+      }
+    });
+
+    test('write-path PlatformExceptions surface typed errors, reset preserves corrupt blob on failure, and quarantine migration write failure is non-fatal', () async {
+      final valid = _machine();
+      final bad = <String, dynamic>{'id': 'bad', 'name': ''};
+      final kv = InMemorySecureKeyValueStore({
+        machinesStorageKey: jsonEncode({
+          'schemaVersion': 1,
+          'machines': [valid.toJson(), bad],
+          'quarantined': <Object?>[],
+        }),
+      });
+      final repo = SecureMachineRepository(store: kv);
+
+      // Transient write error during opportunistic quarantine migration on load()
+      // still returns valid machines & quarantined entries in memory.
+      kv.simulatedKeyWriteErrors[machinesStorageKey] = PlatformException(
+        code: 'errSecInteractionNotAllowed',
+      );
+      final partial = await repo.load();
+      expect(partial.status, MachineStoreStatus.partialError);
+      expect(partial.machines, [valid]);
+      expect(partial.quarantined, [bad]);
+
+      // Write errors on save / updateLastConnectedAt / delete throw StorageUnavailableException.
+      await expectLater(
+        () => repo.save(valid.copyWith(name: 'Updated')),
+        throwsA(isA<StorageUnavailableException>()),
+      );
+      await expectLater(
+        () => repo.updateLastConnectedAt(valid.id, DateTime.utc(2026, 11, 24)),
+        throwsA(isA<StorageUnavailableException>()),
+      );
+      await expectLater(
+        () => repo.delete(valid.id),
+        throwsA(isA<StorageUnavailableException>()),
+      );
+
+      // Failed resetCorruptedStore does NOT wipe corrupt blob to ready/empty.
+      kv.setRawValue(machinesStorageKey, '{corrupt');
+      kv.simulatedKeyWriteErrors[machinesStorageKey] = PlatformException(
+        code: 'Exception encountered',
+        details: 'javax.crypto.AEADBadTagException',
+      );
+      await expectLater(
+        () => repo.resetCorruptedStore(),
+        throwsA(isA<StorageCorruptException>()),
+      );
+      expect(kv.rawValue(machinesStorageKey), '{corrupt');
+      expect((await repo.load()).status, MachineStoreStatus.corrupt);
+    });
+
+    test('save preserves newer lastConnectedAt and original createdAt across concurrent edits', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final repo = SecureMachineRepository(store: kv);
+
+      final initial = _machine();
+      await repo.save(initial);
+
+      // Form captured stale copy before pool connected and updated lastConnectedAt.
+      final staleFormDraft = initial.copyWith(
+        name: 'Edited Name',
+        createdAt: DateTime.utc(2099, 1, 1),
+      );
+      final newerConnectedAt = DateTime.utc(2026, 11, 24, 15, 0);
+      await repo.updateLastConnectedAt(initial.id, newerConnectedAt);
+
+      final res = await repo.save(staleFormDraft);
+      expect(res.saved.name, 'Edited Name');
+      expect(res.saved.createdAt, initial.createdAt);
+      expect(res.saved.lastConnectedAt, newerConnectedAt);
+    });
   });
 }
