@@ -1520,6 +1520,11 @@ final class MachineTransportActor {
         isRetryable: false,
       );
     }
+    if (error is HerdrTransportError &&
+        (error.kind == HerdrTransportErrorKind.frameTooLarge ||
+            error.kind == HerdrTransportErrorKind.invalidFrame)) {
+      return error;
+    }
     if (!sawJsonOrStarted) {
       final bridgeErr = await _awaitBridgeFailure(
         channel: channel,
@@ -2005,9 +2010,16 @@ final class MachineTransportActor {
         onError: (Object error) async {
           if (settledTerminal) return;
           settledTerminal = true;
+          entry.preAckTimer?.cancel();
+          entry.preAckTimer = null;
           if (isClosedOrStale()) return;
           Object mapped = error;
-          if (!sawJsonOrStarted && error is! HerdrRpcError) {
+          final isDecoderProtocolFailure = error is HerdrTransportError &&
+              (error.kind == HerdrTransportErrorKind.frameTooLarge ||
+                  error.kind == HerdrTransportErrorKind.invalidFrame);
+          if (!sawJsonOrStarted &&
+              error is! HerdrRpcError &&
+              !isDecoderProtocolFailure) {
             final bridgeErr = await _awaitBridgeFailure(
               channel: channel,
               stderrDone: stderrDone.future,
@@ -2022,6 +2034,8 @@ final class MachineTransportActor {
         onDone: () async {
           if (settledTerminal) return;
           settledTerminal = true;
+          entry.preAckTimer?.cancel();
+          entry.preAckTimer = null;
           if (isClosedOrStale()) return;
           if (!entry.acknowledged) {
             final bridgeErr = await _awaitBridgeFailure(

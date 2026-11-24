@@ -442,17 +442,18 @@ final class TransportPoolController {
           expectedPinVersion: expectedPinVersion,
           expectedFingerprintSha256: expectedFingerprintSha256,
         );
-        if (!isStillValid()) return;
+        if (_disposed || _isolateTerminated || _gateway.isTerminated) return;
+        // Always invalidate siblings sharing hostPortKey once replacePin has
+        // committed, even if the originating machine detached/retried mid-write.
+        final stillValid = isStillValid();
         _retireChallengesForHost(hostPortKey);
-        // On retained error reopen, InvalidateHostKey handles reconnecting the
-        // machine (and any siblings sharing hostPortKey) cleanly via one command.
         _gateway.send(
           InvalidateHostKey(
             hostPortKey: hostPortKey,
             replacementPin: newPin,
           ),
         );
-        if (!isRetainedErrorReopen) {
+        if (stillValid && !isRetainedErrorReopen) {
           _gateway.send(
             RespondHostKey(
               correlationId: machineId,

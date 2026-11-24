@@ -342,14 +342,26 @@ void main() {
         await rpcProc.stdin.close();
         await rpcServer.close();
 
-        // 3. Even if stdin keeps receiving continuous chunks after peer EOF, bridge exits at 250ms deadline
+        // 3. Peer write-half close while draining reads and stdin stays continuously readable
+        // triggers the 250ms half-close deadline cleanly instead of hanging.
         final floodSock = '${tempDir.path}/flood_eof.sock';
-        final floodServer = await ServerSocket.bind(
+        final halfClosed = Completer<void>();
+        final floodServer = await RawServerSocket.bind(
           InternetAddress(floodSock, type: InternetAddressType.unix),
           0,
         );
-        floodServer.listen((client) async {
-          await client.close();
+        floodServer.listen((client) {
+          client.listen((event) {
+            if (event == RawSocketEvent.write && !halfClosed.isCompleted) {
+              client.shutdown(SocketDirection.send);
+              halfClosed.complete();
+            } else if (event == RawSocketEvent.read) {
+              client.read();
+            } else if (event == RawSocketEvent.readClosed ||
+                event == RawSocketEvent.closed) {
+              client.close();
+            }
+          });
         });
         final floodProc = await Process.start(
           '/bin/sh',
@@ -360,6 +372,8 @@ void main() {
             .transform(const LineSplitter())
             .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
         await floodOk;
+        await halfClosed.future;
+        final sw = Stopwatch()..start();
         final floodTimer = Timer.periodic(const Duration(milliseconds: 20), (_) {
           try {
             floodProc.stdin.write('keep-feeding\n');
@@ -369,7 +383,10 @@ void main() {
           await floodProc.exitCode.timeout(const Duration(seconds: 2)),
           0,
         );
+        sw.stop();
         floodTimer.cancel();
+        expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(200));
+        expect(sw.elapsedMilliseconds, lessThan(1500));
         await floodServer.close();
       } finally {
         await tempDir.delete(recursive: true);

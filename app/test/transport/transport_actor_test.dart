@@ -2046,25 +2046,294 @@ void main() {
       expect(errB.error?.kind, HerdrTransportErrorKind.authDenied);
       await ctrlB.dispose();
     });
+
+    test('Round 4: committed replacePin invalidates siblings despite originator disconnect, probe preserved across invalidation, failed forgetPin leaves challenge actionable, and pre-ack size/timer precedence', () async {
+      // 1. Committed replacePin invalidates sibling even if originator disconnects mid-write
+      final slowStore = _QueuedSlowKnownHostStore();
+      final p1 = _profile(id: '11111111-1111-4111-8111-111111111111');
+      final p2 = _profile(id: '22222222-2222-4222-8222-222222222222');
+      await slowStore.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var keyForP1 = testEd25519Key2Fingerprint;
+      var keyForP2 = testEd25519Key1Fingerprint;
+      final factory1 = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          // Serve key1 to first connected machine (p2), key2 to p1 (mismatch), then key2 after invalidation.
+          final fp = keyForP2 == testEd25519Key1Fingerprint
+              ? testEd25519Key1Fingerprint
+              : testEd25519Key2Fingerprint;
+          return _autoAcceptHandshake(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+            fingerprint: fp,
+          );
+        },
+      );
+      // Connect p2 cleanly on key1 first, then switch keyForP2 to key2 and connect p1 to raise mismatch.
+      final ctrl1 = TransportPoolController(
+        knownHostStore: slowStore,
+        gateway: InProcessTransportGateway(clientFactory: factory1),
+      );
+      final p2Connected = ctrl1.stateChanges.firstWhere(
+        (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl1.connectMachine(p2, bufferUntilSyncComplete: false);
+      await p2Connected;
+
+      keyForP2 = keyForP1; // now key2
+      final p1MismatchFuture = ctrl1.hostKeyChallenges.firstWhere(
+        (c) => c.correlationId == p1.id && c.isMismatch,
+      );
+      ctrl1.connectMachine(p1, bufferUntilSyncComplete: false);
+      final p1Mismatch = await p1MismatchFuture;
+
+      slowStore.holdNextReplace = true;
+      final replaceFuture = ctrl1.respondToHostKeyChallenge(
+        correlationId: p1.id,
+        handshakeId: p1Mismatch.handshakeId,
+        trust: true,
+      );
+      await slowStore.replaceEntered.future;
+      // Disconnect originator p1 while replacePin is mid-write:
+      ctrl1.disconnectMachine(p1.id);
+      final p2Reconnecting = ctrl1.stateChanges.firstWhere(
+        (s) => s.machineId == p2.id && s.phase == ConnectionPhase.connecting,
+      );
+      slowStore.releaseHeldReplace();
+      await replaceFuture;
+      expect((await p2Reconnecting).phase, ConnectionPhase.connecting);
+      await ctrl1.dispose();
+
+      // 2. Hold probe getPin across same-host invalidation -> probe still completes (not stranded)
+      final probeStore = _QueuedSlowKnownHostStore();
+      probeStore.holdNextGetPin = true;
+      final probeFactory = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) => _autoAcceptHandshake(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+          fingerprint: testEd25519Key1Fingerprint,
+        ),
+      );
+      final ctrl2 = TransportPoolController(
+        knownHostStore: probeStore,
+        gateway: InProcessTransportGateway(clientFactory: probeFactory),
+      );
+      final probeChFuture = ctrl2.hostKeyChallenges.firstWhere((c) => c.isProbe);
+      final probe = ctrl2.startTestConnection(p1);
+      await probeStore.getPinEntered.future;
+      ctrl2.invalidateHostKey(p1.hostPortKey);
+      probeStore.releaseHeldGetPin();
+      final probeCh = await probeChFuture;
+      await ctrl2.respondToHostKeyChallenge(
+        correlationId: probeCh.correlationId,
+        handshakeId: probeCh.handshakeId,
+        trust: true,
+      );
+      final probeResult = await probe.future;
+      expect(probeResult.protocolVersion, 22);
+      await ctrl2.dispose();
+
+      // 3. Failed forgetPin preserves existing machine challenge and leaves write queue healthy
+      final failForgetStore = _QueuedSlowKnownHostStore()..throwOnForgetPin = true;
+      final ctrl3 = TransportPoolController(
+        knownHostStore: failForgetStore,
+        gateway: InProcessTransportGateway(clientFactory: probeFactory),
+      );
+      final ch3Future = ctrl3.hostKeyChallenges.firstWhere(
+        (c) => c.correlationId == p1.id,
+      );
+      ctrl3.connectMachine(p1, bufferUntilSyncComplete: false);
+      final ch3 = await ch3Future;
+      await expectLater(
+        ctrl3.forgetHostKey(p1.hostPortKey),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+      final conn3Future = ctrl3.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      await ctrl3.respondToHostKeyChallenge(
+        correlationId: p1.id,
+        handshakeId: ch3.handshakeId,
+        trust: true,
+      );
+      expect((await conn3Future).phase, ConnectionPhase.connected);
+      expect(await failForgetStore.getPin(p1.hostPortKey), isNotNull);
+      await ctrl3.dispose();
+
+      // 4. Pre-ack Channel 2 frameTooLarge stays fatal frameTooLarge despite nonzero bridge exit,
+      //    and pane stream preAckTimer cannot override an earlier error while awaiting diagnostics.
+      final store4 = InMemoryKnownHostStore();
+      await store4.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var failGlobalOversize = true;
+      final factory4 = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecute = (ch) {
+            ch.onStdinLine = (line) {
+              final req = jsonDecode(line) as Map<String, dynamic>;
+              final id = req['id'] as String;
+              final method = req['method'] as String;
+              final params = req['params'] as Map<String, dynamic>?;
+              if (method == 'ping') {
+                ch.emitStdout('{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n');
+                ch.completeRemote();
+              } else if (method == 'events.subscribe') {
+                final subs = params?['subscriptions'] as List<dynamic>?;
+                final firstType =
+                    (subs?.firstOrNull as Map<String, dynamic>?)?['type']
+                        as String?;
+                final isPane =
+                    firstType != null && !firstType.startsWith('workspace.');
+                if (isPane) {
+                  ch.emitStdout('invalid-pane-frame\n');
+                  // Delay remote stderr/close past preAckTimeout (25ms)
+                  // to prove preAckTimer was cancelled synchronously on onError.
+                  Future<void>.delayed(const Duration(milliseconds: 60), () {
+                    ch.completeRemote(exitCode: 0);
+                  });
+                } else if (failGlobalOversize) {
+                  ch.emitStdoutBytes(
+                    Uint8List.fromList(
+                      List<int>.filled(maxInboundLineBytes + 5, 0x61),
+                    ),
+                  );
+                  ch.emitStderr('HERDR_BRIDGE_ERROR:CONNECT_FAILED:/tmp/s\n');
+                  ch.completeRemote(exitCode: 5);
+                } else {
+                  ch.emitStdout('{"id":"$id","result":{"type":"subscription_started"}}\n');
+                }
+              }
+            };
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey('ssh-ed25519', testEd25519Key1Fingerprint)) {
+                c.completeAuth();
+              }
+            }),
+          );
+          return c;
+        },
+      );
+      final ctrl4 = TransportPoolController(
+        knownHostStore: store4,
+        gateway: InProcessTransportGateway(
+          clientFactory: factory4,
+          config: const TransportConfig(
+            subscriptionPreAckTimeout: Duration(milliseconds: 25),
+          ),
+        ),
+      );
+      final err4Future = ctrl4.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.error,
+      );
+      ctrl4.connectMachine(p1, bufferUntilSyncComplete: false);
+      final err4 = await err4Future;
+      expect(err4.error?.kind, HerdrTransportErrorKind.frameTooLarge);
+
+      failGlobalOversize = false;
+      final conn4Future = ctrl4.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl4.retryMachine(p1.id);
+      await conn4Future;
+
+      final hPane4 = await ctrl4.openPaneSubscription(
+        p1.id,
+        const [PaneScrollChangedSubscription(paneId: '%1')],
+      );
+      final pane4Events = await hPane4.events.toList();
+      final pane4Err = pane4Events.whereType<PaneSubscriptionError>().single;
+      expect(
+        pane4Err.error,
+        isA<HerdrTransportError>().having(
+          (e) => e.kind,
+          'kind',
+          HerdrTransportErrorKind.invalidFrame,
+        ),
+      );
+      await ctrl4.dispose();
+    });
   });
 }
 
 final class _QueuedSlowKnownHostStore implements KnownHostStore {
   final InMemoryKnownHostStore _inner = InMemoryKnownHostStore();
   bool holdNextWrite = false;
+  bool holdNextReplace = false;
+  bool holdNextGetPin = false;
+  bool throwOnForgetPin = false;
   final Completer<void> writeEntered = Completer<void>();
+  final Completer<void> replaceEntered = Completer<void>();
+  final Completer<void> getPinEntered = Completer<void>();
   Completer<void>? _gate;
+  Completer<void>? _replaceGate;
+  Completer<void>? _getPinGate;
 
   void releaseHeldWrite() {
     _gate?.complete();
     _gate = null;
   }
 
-  @override
-  Future<bool> forgetPin(String hostPortKey) => _inner.forgetPin(hostPortKey);
+  void releaseHeldReplace() {
+    _replaceGate?.complete();
+    _replaceGate = null;
+  }
+
+  void releaseHeldGetPin() {
+    _getPinGate?.complete();
+    _getPinGate = null;
+  }
 
   @override
-  Future<KnownHostPin?> getPin(String hostPortKey) => _inner.getPin(hostPortKey);
+  Future<bool> forgetPin(String hostPortKey) async {
+    if (throwOnForgetPin) {
+      throw const KnownHostStoreUnavailableException('locked');
+    }
+    return _inner.forgetPin(hostPortKey);
+  }
+
+  @override
+  Future<KnownHostPin?> getPin(String hostPortKey) async {
+    if (holdNextGetPin) {
+      holdNextGetPin = false;
+      _getPinGate = Completer<void>();
+      if (!getPinEntered.isCompleted) getPinEntered.complete();
+      await _getPinGate!.future;
+    }
+    return _inner.getPin(hostPortKey);
+  }
 
   @override
   Future<List<KnownHostPin>> listPins() => _inner.listPins();
@@ -2077,14 +2346,22 @@ final class _QueuedSlowKnownHostStore implements KnownHostStore {
     required int expectedPinVersion,
     required String expectedFingerprintSha256,
     DateTime? trustedAt,
-  }) => _inner.replacePin(
-    hostPortKey: hostPortKey,
-    keyType: keyType,
-    fingerprintSha256: fingerprintSha256,
-    expectedPinVersion: expectedPinVersion,
-    expectedFingerprintSha256: expectedFingerprintSha256,
-    trustedAt: trustedAt,
-  );
+  }) async {
+    if (holdNextReplace) {
+      holdNextReplace = false;
+      _replaceGate = Completer<void>();
+      if (!replaceEntered.isCompleted) replaceEntered.complete();
+      await _replaceGate!.future;
+    }
+    return _inner.replacePin(
+      hostPortKey: hostPortKey,
+      keyType: keyType,
+      fingerprintSha256: fingerprintSha256,
+      expectedPinVersion: expectedPinVersion,
+      expectedFingerprintSha256: expectedFingerprintSha256,
+      trustedAt: trustedAt,
+    );
+  }
 
   @override
   Future<KnownHostPin> trustFirstUse({
