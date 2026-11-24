@@ -215,13 +215,15 @@ final class MachineStorageCoordinator {
           } catch (_) {}
         }
         if (replacementPinForInvalidation != null) {
-          final pool = transportPool;
-          if (pool != null && pool.isActive) {
-            pool.invalidateHostKey(
-              savedProfile.hostPortKey,
-              replacementPin: replacementPinForInvalidation,
-            );
-          }
+          try {
+            final pool = transportPool;
+            if (pool != null && pool.isActive) {
+              pool.invalidateHostKey(
+                savedProfile.hostPortKey,
+                replacementPin: replacementPinForInvalidation,
+              );
+            }
+          } catch (_) {}
         }
         try {
           if (previous != null) {

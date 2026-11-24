@@ -831,24 +831,11 @@ void main() {
       // InvalidateHostKey(B, replacementPin) per §5!
       kv.simulatedKeyWriteErrors.remove(knownHostsStorageKey);
       var bFingerprint = testEd25519Key1Fingerprint;
-      final kvSplit = InMemorySecureKeyValueStore();
-      final mRepoSplit = SecureMachineRepository(store: kvSplit);
-      final khRepoSplit = SecureKnownHostRepository(store: kvSplit);
-      final poolSplit = TransportPoolController(
-        knownHostStore: khRepoSplit,
-        machineRepository: mRepoSplit,
-        gateway: InProcessTransportGateway(
-          clientFactory: _scriptedFactory(
-            fingerprintForHost: (_) => bFingerprint,
-          ),
-        ),
-      );
-      addTearDown(poolSplit.dispose);
-
       // Wrapper store that fails ONLY on the 2nd write to knownHostsStorageKey
       // (after replacePin(B) commits, during forgetPin(A)).
       var failOnSecondKhWrite = false;
       var khWrites = 0;
+      final kvSplit = InMemorySecureKeyValueStore();
       final gatedStore = _GatedKvStore(
         inner: kvSplit,
         onWrite: (key) {
@@ -863,9 +850,21 @@ void main() {
           }
         },
       );
+      final mRepoSplit = SecureMachineRepository(store: gatedStore);
+      final khRepoSplit = SecureKnownHostRepository(store: gatedStore);
+      final poolSplit = TransportPoolController(
+        knownHostStore: khRepoSplit,
+        machineRepository: mRepoSplit,
+        gateway: InProcessTransportGateway(
+          clientFactory: _scriptedFactory(
+            fingerprintForHost: (_) => bFingerprint,
+          ),
+        ),
+      );
+      addTearDown(poolSplit.dispose);
       final gatedCoordinator = MachineStorageCoordinator(
-        machineRepository: SecureMachineRepository(store: gatedStore),
-        knownHostRepository: SecureKnownHostRepository(store: gatedStore),
+        machineRepository: mRepoSplit,
+        knownHostRepository: khRepoSplit,
         transportPool: poolSplit,
       );
 
@@ -942,7 +941,12 @@ void main() {
         (await khRepoSplit.getPin(hostBSibling.hostPortKey))?.fingerprintSha256,
         testEd25519Key2Fingerprint,
       );
-      await bReconnected;
+      await bReconnected.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => throw TimeoutException(
+          'Expected sibling on B to receive InvalidateHostKey and reconnect',
+        ),
+      );
     });
 
     test('TransportPoolController respondToHostKeyChallenge surfaces storageUnavailable & knownHostStoreCorrupt on trust/replace write failure', () async {
