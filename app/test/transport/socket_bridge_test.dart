@@ -380,57 +380,89 @@ void main() {
             '-u',
             '-c',
             r'''
-import os, selectors, sys
+import os, selectors, sys, time
 body, sock_path = sys.argv[1], sys.argv[2]
 real_cls = selectors.DefaultSelector
 real_read = os.read
+real_close = os.close
+stdout_fd_ref = [None]
+eof_at = [None]
 
 class ContinuousStdinSelector(real_cls):
     def select(self, timeout=None):
         if timeout is not None:
-            in_key = next((k for k in self.get_map().values() if k.data == "in"), None)
-            if in_key is not None:
-                return [(in_key, selectors.EVENT_READ)]
+            time.sleep(0.005)
+            events = super().select(0)
+            if not any(k.data == "in" for k, _ in events):
+                in_key = next((k for k in self.get_map().values() if k.data == "in"), None)
+                if in_key is not None:
+                    events = list(events) + [(in_key, selectors.EVENT_READ)]
+            return events
         return super().select(timeout)
 
 def fake_read(fd, n):
     if fd == sys.stdin.buffer.fileno():
-        raise BlockingIOError()
+        return b"x"
     return real_read(fd, n)
+
+def fake_close(fd):
+    if stdout_fd_ref[0] is None:
+        stdout_fd_ref[0] = sys.stdout.buffer.fileno()
+    if fd == stdout_fd_ref[0] and eof_at[0] is None:
+        eof_at[0] = time.monotonic()
+    return real_close(fd)
 
 selectors.DefaultSelector = ContinuousStdinSelector
 os.read = fake_read
+os.close = fake_close
 sys.argv = ["bridge", sock_path]
-exec(compile(body, "socket_bridge.py", "exec"), {"__name__": "__main__"})
+try:
+    exec(compile(body, "socket_bridge.py", "exec"), {"__name__": "__main__"})
+finally:
+    if eof_at[0] is not None:
+        ms = round((time.monotonic() - eof_at[0]) * 1000)
+        sys.stderr.write(f"BRIDGE_HALFCLOSE_MS:{ms}\n")
+        sys.stderr.flush()
 ''',
             pythonBody,
             floodSock,
           ]);
-          final stdoutEofSw = Stopwatch();
-          final stdoutDone = floodProc.stdout
-              .drain<void>()
-              .whenComplete(stdoutEofSw.start)
-              .timeout(const Duration(seconds: 2));
-          final floodOk = floodProc.stderr
+          final stderrLines = floodProc.stderr
               .transform(utf8.decoder)
               .transform(const LineSplitter())
+              .asBroadcastStream();
+          final stdoutDone = floodProc.stdout
+              .drain<void>()
+              .timeout(const Duration(seconds: 2));
+          final floodOk = stderrLines
               .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'))
               .timeout(const Duration(seconds: 2));
-          // Observe all futures eagerly so early failure never leaves an unhandled async error.
+          final halfCloseMsLine = stderrLines
+              .firstWhere((l) => l.startsWith('BRIDGE_HALFCLOSE_MS:'))
+              .timeout(const Duration(seconds: 2));
           await Future.wait([
             floodOk,
             halfClosed.future.timeout(const Duration(seconds: 2)),
             stdoutDone,
-          ]);
+            halfCloseMsLine,
+          ], eagerError: true);
           expect(
             await floodProc.exitCode.timeout(const Duration(seconds: 2)),
             0,
           );
-          stdoutEofSw.stop();
-          expect(stdoutEofSw.elapsedMilliseconds, greaterThanOrEqualTo(180));
-          expect(stdoutEofSw.elapsedMilliseconds, lessThanOrEqualTo(550));
+          final elapsedMs = int.parse(
+            (await halfCloseMsLine).split(':').last,
+          );
+          expect(elapsedMs, greaterThanOrEqualTo(220));
+          expect(elapsedMs, lessThanOrEqualTo(400));
         } finally {
-          floodProc?.kill(ProcessSignal.sigkill);
+          if (floodProc != null) {
+            floodProc.kill(ProcessSignal.sigkill);
+            await floodProc.exitCode.timeout(
+              const Duration(seconds: 2),
+              onTimeout: () => -1,
+            );
+          }
           await acceptedClient?.close();
           await floodServer.close();
         }
