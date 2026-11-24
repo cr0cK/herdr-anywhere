@@ -1,0 +1,888 @@
+/// UI-Isolate transport pool controller owning [KnownHostStore], challenge
+/// coordination, RPC futures, pane stream handles, and lifecycle routing.
+library;
+
+import 'dart:async';
+
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+
+import 'known_host_store.dart';
+import 'machine_transport_actor.dart';
+import 'transport_isolate.dart';
+import 'transport_messages.dart';
+
+/// Handle returned by [TransportPoolController.startTestConnection] allowing
+/// the UI to await the result or cancel an in-flight probe (including held
+/// `AUTH-CHECK` handshakes).
+final class TestConnectionHandle {
+  const TestConnectionHandle({
+    required this.probeId,
+    required this.handshakeId,
+    required this.future,
+    required this.cancel,
+  });
+
+  final String probeId;
+  final int handshakeId;
+  final Future<TestConnectionResult> future;
+  final void Function() cancel;
+}
+
+/// Handle returned by [TransportPoolController.openPaneSubscription].
+final class PaneSubscriptionHandle {
+  const PaneSubscriptionHandle({
+    required this.machineId,
+    required this.streamGeneration,
+    required this.events,
+    required this.close,
+  });
+
+  final String machineId;
+  final int streamGeneration;
+  final Stream<PaneSubscriptionEvent> events;
+  final void Function() close;
+}
+
+/// Coordinates all machine transport sessions from the UI Isolate while
+/// delegating socket I/O, KEX, keepalives, and NDJSON parsing to
+/// [TransportIsolateGateway].
+final class TransportPoolController {
+  TransportPoolController({
+    required this.knownHostStore,
+    required this._gateway,
+    this._onMachineConnected,
+  }) {
+    _gatewaySub = _gateway.events.listen(_handleIsolateEvent);
+  }
+
+  /// Creates a production [TransportPoolController] backed by a spawned
+  /// background `TransportIsolate`.
+  static Future<TransportPoolController> create({
+    required KnownHostStore knownHostStore,
+    TransportConfig config = const TransportConfig(),
+    void Function(String machineId, DateTime connectedAt)? onMachineConnected,
+  }) async {
+    final isolate = await TransportIsolate.start(config: config);
+    return TransportPoolController(
+      knownHostStore: knownHostStore,
+      gateway: isolate,
+      onMachineConnected: onMachineConnected,
+    );
+  }
+
+  final KnownHostStore knownHostStore;
+  final TransportIsolateGateway _gateway;
+  final void Function(String machineId, DateTime connectedAt)?
+  _onMachineConnected;
+
+  late final StreamSubscription<TransportEvent> _gatewaySub;
+  bool _disposed = false;
+
+  int _callSeq = 0;
+  int _streamSeq = 0;
+  int _probeSeq = 0;
+
+  final Map<String, MachineTransportState> _states = {};
+  final Map<String, HostKeyChallenge> _activeChallenges = {};
+  final Map<String, Completer<HerdrSuccessResponse>> _pendingRpcs = {};
+  final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
+  final Map<String, Completer<void>> _pendingPaneOpens = {};
+  final Map<int, StreamController<PaneSubscriptionEvent>> _paneStreamControllers =
+      {};
+  final Map<String, Completer<TestConnectionResult>> _pendingProbes = {};
+  final Map<String, int> _activeProbeHandshakes = {};
+
+  final StreamController<MachineTransportState> _stateController =
+      StreamController<MachineTransportState>.broadcast();
+  final StreamController<EventReceived> _eventController =
+      StreamController<EventReceived>.broadcast();
+  final StreamController<SessionSyncBoundary> _syncBoundaryController =
+      StreamController<SessionSyncBoundary>.broadcast();
+  final StreamController<HostKeyChallenge> _challengeController =
+      StreamController<HostKeyChallenge>.broadcast();
+  final StreamController<AuthCheckRequired> _authCheckController =
+      StreamController<AuthCheckRequired>.broadcast();
+  final StreamController<PaneSubscriptionEvent> _paneEventController =
+      StreamController<PaneSubscriptionEvent>.broadcast();
+
+  Map<String, MachineTransportState> get states =>
+      Map<String, MachineTransportState>.unmodifiable(_states);
+
+  MachineTransportState stateFor(String machineId) =>
+      _states[machineId] ?? MachineTransportState(machineId: machineId);
+
+  Stream<MachineTransportState> get stateChanges => _stateController.stream;
+  Stream<EventReceived> get events => _eventController.stream;
+  Stream<SessionSyncBoundary> get syncBoundaries =>
+      _syncBoundaryController.stream;
+  Stream<HostKeyChallenge> get hostKeyChallenges => _challengeController.stream;
+  Stream<AuthCheckRequired> get authCheckChallenges =>
+      _authCheckController.stream;
+  Stream<PaneSubscriptionEvent> get paneSubscriptionEvents =>
+      _paneEventController.stream;
+
+  void connectMachine(
+    MachineProfile profile, {
+    bool bufferUntilSyncComplete = true,
+    bool isAutoConnect = false,
+  }) {
+    _assertNotDisposed();
+    _states.putIfAbsent(
+      profile.id,
+      () => MachineTransportState(machineId: profile.id),
+    );
+    _gateway.send(
+      ConnectMachine(
+        profile: profile,
+        bufferUntilSyncComplete: bufferUntilSyncComplete,
+        isAutoConnect: isAutoConnect,
+      ),
+    );
+  }
+
+  /// Launches all `autoConnect == true` profiles in parallel on app launch (§3.4).
+  void connectAutoMachines(
+    Iterable<MachineProfile> profiles, {
+    bool bufferUntilSyncComplete = true,
+  }) {
+    _assertNotDisposed();
+    for (final profile in profiles) {
+      if (profile.autoConnect) {
+        connectMachine(
+          profile,
+          bufferUntilSyncComplete: bufferUntilSyncComplete,
+          isAutoConnect: true,
+        );
+      }
+    }
+  }
+
+  void disconnectMachine(String machineId) {
+    _assertNotDisposed();
+    _gateway.send(DisconnectMachine(machineId: machineId));
+  }
+
+  void retryMachine(
+    String machineId, {
+    MachineProfile? profile,
+    bool? bufferUntilSyncComplete,
+  }) {
+    _assertNotDisposed();
+    _gateway.send(
+      RetryMachine(
+        machineId: machineId,
+        profile: profile,
+        bufferUntilSyncComplete: bufferUntilSyncComplete,
+      ),
+    );
+  }
+
+  /// Restarts eligible machines per `SSH.md` §7.1 `Reconnect All` filter.
+  void reconnectAll(
+    Iterable<MachineProfile> profiles, {
+    bool bufferUntilSyncComplete = true,
+  }) {
+    _assertNotDisposed();
+    for (final profile in profiles) {
+      final st = stateFor(profile.id);
+      switch (st.phase) {
+        case ConnectionPhase.connected:
+        case ConnectionPhase.connecting:
+        case ConnectionPhase.awaitingHostKey:
+        case ConnectionPhase.awaitingAuthCheck:
+          continue;
+        case ConnectionPhase.reconnecting:
+          retryMachine(
+            profile.id,
+            profile: profile,
+            bufferUntilSyncComplete: bufferUntilSyncComplete,
+          );
+        case ConnectionPhase.disconnected:
+          if (st.diagnosticsNote == 'hostKeyRejected') continue;
+          retryMachine(
+            profile.id,
+            profile: profile,
+            bufferUntilSyncComplete: bufferUntilSyncComplete,
+          );
+        case ConnectionPhase.error:
+          final kind = st.error?.kind;
+          if (kind == HerdrTransportErrorKind.hostKeyMismatch ||
+              kind == HerdrTransportErrorKind.hostKeyRejected) {
+            continue;
+          }
+          retryMachine(
+            profile.id,
+            profile: profile,
+            bufferUntilSyncComplete: bufferUntilSyncComplete,
+          );
+      }
+    }
+  }
+
+  /// Responds to a pending TOFU first-use or key-mismatch challenge (§5).
+  Future<void> respondToHostKeyChallenge({
+    required String correlationId,
+    required int handshakeId,
+    required bool trust,
+    HostKeyChallenge? fallbackChallenge,
+  }) async {
+    _assertNotDisposed();
+    final challenge =
+        _activeChallenges[correlationId] ??
+        fallbackChallenge ??
+        _states[correlationId]?.hostKeyChallenge;
+
+    if (!trust) {
+      _activeChallenges.remove(correlationId);
+      _gateway.send(
+        RespondHostKey(
+          correlationId: correlationId,
+          handshakeId: handshakeId,
+          trust: false,
+        ),
+      );
+      return;
+    }
+
+    if (challenge == null || challenge.handshakeId != handshakeId) {
+      // Check if reopening from retained error(hostKeyMismatch) state.
+      final st = _states[correlationId];
+      if (st != null &&
+          st.phase == ConnectionPhase.error &&
+          st.error?.kind == HerdrTransportErrorKind.hostKeyMismatch &&
+          st.mismatchDetails != null) {
+        final md = st.mismatchDetails!;
+        final hostPortKey = md.hostPortKey;
+        if (hostPortKey != null &&
+            md.previousFingerprintSha256 != null) {
+          await _replaceSavedPinAndReconnect(
+            machineId: correlationId,
+            handshakeId: handshakeId,
+            hostPortKey: hostPortKey,
+            keyType: md.keyType,
+            fingerprintSha256: md.fingerprintSha256,
+            expectedPinVersion: md.expectedPinVersion,
+            expectedFingerprintSha256: md.previousFingerprintSha256!,
+          );
+        }
+      }
+      return;
+    }
+
+    // Isolated TestConnection probe stages trust in memory without persisting.
+    if (_activeProbeHandshakes[correlationId] == handshakeId) {
+      _activeChallenges.remove(correlationId);
+      _gateway.send(
+        RespondHostKey(
+          correlationId: correlationId,
+          handshakeId: handshakeId,
+          trust: true,
+        ),
+      );
+      return;
+    }
+
+    if (!challenge.isMismatch) {
+      try {
+        final pin = await knownHostStore.trustFirstUse(
+          hostPortKey: challenge.hostPortKey,
+          keyType: challenge.keyType,
+          fingerprintSha256: challenge.fingerprintSha256,
+        );
+        _activeChallenges.remove(correlationId);
+        _gateway.send(
+          RespondHostKey(
+            correlationId: correlationId,
+            handshakeId: handshakeId,
+            trust: true,
+            verifiedPin: pin,
+          ),
+        );
+      } on PinVersionConflictException catch (e) {
+        final current = e.currentPin;
+        if (current != null &&
+            current.matches(challenge.keyType, challenge.fingerprintSha256)) {
+          _activeChallenges.remove(correlationId);
+          _gateway.send(
+            RespondHostKey(
+              correlationId: correlationId,
+              handshakeId: handshakeId,
+              trust: true,
+              verifiedPin: current,
+            ),
+          );
+        } else {
+          // Conflicting pin written concurrently: abort stale handshake and
+          // emit fresh HostKeyChallenge carrying updated pin (§5).
+          _gateway.send(
+            RespondHostKey(
+              correlationId: correlationId,
+              handshakeId: handshakeId,
+              trust: false,
+            ),
+          );
+          if (current != null && !_challengeController.isClosed) {
+            final fresh = HostKeyChallenge(
+              correlationId: correlationId,
+              handshakeId: handshakeId,
+              hostPortKey: challenge.hostPortKey,
+              keyType: challenge.keyType,
+              fingerprintSha256: challenge.fingerprintSha256,
+              isMismatch: true,
+              previousPin: current,
+            );
+            _activeChallenges[correlationId] = fresh;
+            _challengeController.add(fresh);
+          }
+        }
+      }
+    } else {
+      final previousPin = challenge.previousPin;
+      if (previousPin == null) return;
+      await _replaceSavedPinAndReconnect(
+        machineId: correlationId,
+        handshakeId: handshakeId,
+        hostPortKey: challenge.hostPortKey,
+        keyType: challenge.keyType,
+        fingerprintSha256: challenge.fingerprintSha256,
+        expectedPinVersion: previousPin.version,
+        expectedFingerprintSha256: previousPin.fingerprintSha256,
+      );
+    }
+  }
+
+  Future<void> _replaceSavedPinAndReconnect({
+    required String machineId,
+    required int handshakeId,
+    required String hostPortKey,
+    required String keyType,
+    required String fingerprintSha256,
+    required int expectedPinVersion,
+    required String expectedFingerprintSha256,
+  }) async {
+    try {
+      final newPin = await knownHostStore.replacePin(
+        hostPortKey: hostPortKey,
+        keyType: keyType,
+        fingerprintSha256: fingerprintSha256,
+        expectedPinVersion: expectedPinVersion,
+        expectedFingerprintSha256: expectedFingerprintSha256,
+      );
+      _activeChallenges.remove(machineId);
+      _gateway.send(
+        InvalidateHostKey(
+          hostPortKey: hostPortKey,
+          replacementPin: newPin,
+        ),
+      );
+      final st = _states[machineId];
+      if (st != null && st.phase == ConnectionPhase.error) {
+        _gateway.send(RetryMachine(machineId: machineId));
+      } else {
+        _gateway.send(
+          RespondHostKey(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            trust: true,
+            verifiedPin: newPin,
+          ),
+        );
+      }
+    } on PinVersionConflictException catch (e) {
+      final current = e.currentPin;
+      if (current != null && current.matches(keyType, fingerprintSha256)) {
+        _activeChallenges.remove(machineId);
+        _gateway.send(
+          InvalidateHostKey(
+            hostPortKey: hostPortKey,
+            replacementPin: current,
+          ),
+        );
+        _gateway.send(
+          RespondHostKey(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            trust: true,
+            verifiedPin: current,
+          ),
+        );
+      } else {
+        _gateway.send(
+          RespondHostKey(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            trust: false,
+          ),
+        );
+        if (!_challengeController.isClosed) {
+          final fresh = HostKeyChallenge(
+            correlationId: machineId,
+            handshakeId: handshakeId,
+            hostPortKey: hostPortKey,
+            keyType: keyType,
+            fingerprintSha256: fingerprintSha256,
+            isMismatch: current != null,
+            previousPin: current,
+          );
+          _activeChallenges[machineId] = fresh;
+          _challengeController.add(fresh);
+        }
+      }
+    }
+  }
+
+  /// Deletes the pin for [hostPortKey] and disconnects all live/connecting/
+  /// reconnecting sessions sharing `host:port` with `userDisconnected` (§5).
+  Future<bool> forgetHostKey(String hostPortKey) async {
+    _assertNotDisposed();
+    final removed = await knownHostStore.forgetPin(hostPortKey);
+    _gateway.send(
+      InvalidateHostKey(hostPortKey: hostPortKey, replacementPin: null),
+    );
+    return removed;
+  }
+
+  /// Notifies active sessions sharing [hostPortKey] when a pin was replaced or
+  /// removed externally (e.g. saving a `TestConnection`-staged replacement).
+  void invalidateHostKey(String hostPortKey, {KnownHostPin? replacementPin}) {
+    _assertNotDisposed();
+    _gateway.send(
+      InvalidateHostKey(
+        hostPortKey: hostPortKey,
+        replacementPin: replacementPin,
+      ),
+    );
+  }
+
+  void cancelAuthCheck({
+    required String correlationId,
+    required int handshakeId,
+  }) {
+    _assertNotDisposed();
+    _gateway.send(
+      CancelAuthCheck(
+        correlationId: correlationId,
+        handshakeId: handshakeId,
+      ),
+    );
+  }
+
+  void resumeAuthCheck({
+    required String correlationId,
+    required int handshakeId,
+  }) {
+    _assertNotDisposed();
+    _gateway.send(
+      ResumeAuthCheck(
+        correlationId: correlationId,
+        handshakeId: handshakeId,
+      ),
+    );
+  }
+
+  /// Sends an ordinary Protocol 22 RPC over the machine's 6-slot channel pool.
+  Future<HerdrSuccessResponse> sendRpc(
+    String machineId,
+    HerdrRequest request, {
+    Duration timeout = const Duration(seconds: 10),
+  }) {
+    _assertNotDisposed();
+    final callId = 'rpc-${++_callSeq}';
+    final completer = Completer<HerdrSuccessResponse>();
+    _pendingRpcs[callId] = completer;
+    _gateway.send(
+      SendRpc(
+        callId: callId,
+        machineId: machineId,
+        request: request,
+        timeout: timeout,
+      ),
+    );
+    return completer.future;
+  }
+
+  Future<CompleteSessionSyncResult> completeSessionSync(
+    String machineId,
+    int connectionGeneration,
+  ) {
+    _assertNotDisposed();
+    final callId = 'sync-${++_callSeq}';
+    final completer = Completer<CompleteSessionSyncResult>();
+    _pendingSyncs[callId] = completer;
+    _gateway.send(
+      CompleteSessionSync(
+        callId: callId,
+        machineId: machineId,
+        connectionGeneration: connectionGeneration,
+      ),
+    );
+    return completer.future;
+  }
+
+  void resetSessionSyncBuffer(String machineId, int connectionGeneration) {
+    _assertNotDisposed();
+    _gateway.send(
+      ResetSessionSyncBuffer(
+        machineId: machineId,
+        connectionGeneration: connectionGeneration,
+      ),
+    );
+  }
+
+  /// Opens a targeted pane subscription stream (`max 2` concurrent per machine).
+  Future<PaneSubscriptionHandle> openPaneSubscription(
+    String machineId,
+    List<HerdrSubscription> subscriptions, {
+    int? replacesGeneration,
+  }) async {
+    _assertNotDisposed();
+    final callId = 'sub-${++_callSeq}';
+    final streamGen = ++_streamSeq;
+    final openCompleter = Completer<void>();
+    final streamController = StreamController<PaneSubscriptionEvent>.broadcast();
+
+    _pendingPaneOpens[callId] = openCompleter;
+    _paneStreamControllers[streamGen] = streamController;
+
+    _gateway.send(
+      OpenPaneSubscription(
+        callId: callId,
+        machineId: machineId,
+        streamGeneration: streamGen,
+        subscriptions: subscriptions,
+        replacesGeneration: replacesGeneration,
+      ),
+    );
+
+    try {
+      await openCompleter.future;
+    } catch (_) {
+      _paneStreamControllers.remove(streamGen);
+      await streamController.close();
+      rethrow;
+    }
+
+    return PaneSubscriptionHandle(
+      machineId: machineId,
+      streamGeneration: streamGen,
+      events: streamController.stream,
+      close: () => closePaneSubscription(machineId, streamGen),
+    );
+  }
+
+  void closePaneSubscription(String machineId, int streamGeneration) {
+    if (_disposed) return;
+    _gateway.send(
+      ClosePaneSubscription(
+        machineId: machineId,
+        streamGeneration: streamGeneration,
+      ),
+    );
+  }
+
+  /// Runs an isolated `TestConnection` probe without mutating saved machine
+  /// state or persisting orphan TOFU pins (§3.1, §7.2).
+  TestConnectionHandle startTestConnection(MachineProfile profile) {
+    _assertNotDisposed();
+    final seq = ++_probeSeq;
+    final probeId = 'probe-$seq';
+    final handshakeId = seq;
+    final completer = Completer<TestConnectionResult>();
+    _pendingProbes[probeId] = completer;
+    _activeProbeHandshakes[probeId] = handshakeId;
+
+    _gateway.send(
+      TestConnection(
+        probeId: probeId,
+        handshakeId: handshakeId,
+        profile: profile,
+      ),
+    );
+
+    return TestConnectionHandle(
+      probeId: probeId,
+      handshakeId: handshakeId,
+      future: completer.future,
+      cancel: () {
+        if (!_disposed) {
+          _activeChallenges.remove(probeId);
+          _gateway.send(
+            CancelTestConnection(probeId: probeId, handshakeId: handshakeId),
+          );
+        }
+      },
+    );
+  }
+
+  void setAppLifecycle(TransportAppLifecycle lifecycle) {
+    if (_disposed) return;
+    _gateway.send(SetAppLifecycle(lifecycle));
+  }
+
+  void updateMachineProfile(
+    MachineProfile profile, {
+    required bool reconnectIfActive,
+  }) {
+    _assertNotDisposed();
+    _gateway.send(
+      UpdateMachineProfile(
+        profile: profile,
+        reconnectIfActive: reconnectIfActive,
+      ),
+    );
+  }
+
+  void removeMachine(String machineId) {
+    if (_disposed) return;
+    _states.remove(machineId);
+    _activeChallenges.remove(machineId);
+    _gateway.send(RemoveMachine(machineId: machineId));
+  }
+
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    await _gatewaySub.cancel();
+    for (final c in _pendingRpcs.values) {
+      if (!c.isCompleted) {
+        c.completeError(
+          const HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: 'Transport pool disposed.',
+            isRetryable: false,
+          ),
+        );
+      }
+    }
+    _pendingRpcs.clear();
+    for (final c in _pendingSyncs.values) {
+      if (!c.isCompleted) {
+        c.completeError(StateError('Transport pool disposed.'));
+      }
+    }
+    _pendingSyncs.clear();
+    for (final c in _pendingPaneOpens.values) {
+      if (!c.isCompleted) {
+        c.completeError(
+          const HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: 'Transport pool disposed.',
+            isRetryable: false,
+          ),
+        );
+      }
+    }
+    _pendingPaneOpens.clear();
+    for (final ctrl in _paneStreamControllers.values) {
+      await ctrl.close();
+    }
+    _paneStreamControllers.clear();
+    for (final c in _pendingProbes.values) {
+      if (!c.isCompleted) {
+        c.completeError(
+          const HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: 'Transport pool disposed.',
+            isRetryable: false,
+          ),
+        );
+      }
+    }
+    _pendingProbes.clear();
+    _activeProbeHandshakes.clear();
+    await _gateway.dispose();
+    await _stateController.close();
+    await _eventController.close();
+    await _syncBoundaryController.close();
+    await _challengeController.close();
+    await _authCheckController.close();
+    await _paneEventController.close();
+  }
+
+  void _handleIsolateEvent(TransportEvent event) {
+    if (_disposed) return;
+    switch (event) {
+      case ConnectionStateChanged(:final state):
+        final prev = _states[state.machineId];
+        _states[state.machineId] = state;
+        if (state.phase != ConnectionPhase.awaitingHostKey) {
+          _activeChallenges.remove(state.machineId);
+        }
+        if (state.phase == ConnectionPhase.connected &&
+            prev?.phase != ConnectionPhase.connected &&
+            state.lastConnectedAt != null) {
+          _onMachineConnected?.call(state.machineId, state.lastConnectedAt!);
+        }
+        if (!_stateController.isClosed) {
+          _stateController.add(state);
+        }
+
+      case HostKeyPresented():
+        unawaited(_verifyPresentedHostKey(event));
+
+      case HostKeyChallenge():
+        _activeChallenges[event.correlationId] = event;
+        if (!_challengeController.isClosed) {
+          _challengeController.add(event);
+        }
+
+      case AuthCheckRequired():
+        if (!_authCheckController.isClosed) {
+          _authCheckController.add(event);
+        }
+
+      case EventReceived():
+        if (!_eventController.isClosed) {
+          _eventController.add(event);
+        }
+
+      case SessionSyncBoundary():
+        if (!_syncBoundaryController.isClosed) {
+          _syncBoundaryController.add(event);
+        }
+
+      case SessionSyncCompleted(:final callId, :final result):
+        _pendingSyncs.remove(callId)?.complete(result);
+
+      case RpcResponse(:final callId):
+        final completer = _pendingRpcs.remove(callId);
+        if (completer == null || completer.isCompleted) return;
+        if (event.success != null) {
+          completer.complete(event.success!);
+        } else if (event.rpcError != null) {
+          completer.completeError(event.rpcError!);
+        } else {
+          completer.completeError(
+            event.transportError ??
+                const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.sshError,
+                  message: 'Unknown RPC failure.',
+                  isRetryable: false,
+                ),
+          );
+        }
+
+      case PaneSubscriptionOpenResult(
+        :final callId,
+        :final error,
+      ):
+        final completer = _pendingPaneOpens.remove(callId);
+        if (completer == null || completer.isCompleted) return;
+        if (error != null) {
+          completer.completeError(error);
+        } else {
+          completer.complete();
+        }
+
+      case PaneSubscriptionEventNotification(:final event):
+        final ctrl = _paneStreamControllers[event.streamGeneration];
+        if (ctrl == null || ctrl.isClosed) {
+          // Drop stale pushes for superseded/closed streamGeneration tokens (§3.3).
+          return;
+        }
+        ctrl.add(event);
+        if (!_paneEventController.isClosed) {
+          _paneEventController.add(event);
+        }
+        if (event is PaneSubscriptionClosed) {
+          _paneStreamControllers.remove(event.streamGeneration);
+          unawaited(ctrl.close());
+        }
+
+      case TestConnectionCompleted(
+        :final probeId,
+        :final handshakeId,
+        :final result,
+        :final error,
+      ):
+        if (_activeProbeHandshakes[probeId] != handshakeId) return;
+        _activeProbeHandshakes.remove(probeId);
+        _activeChallenges.remove(probeId);
+        final completer = _pendingProbes.remove(probeId);
+        if (completer == null || completer.isCompleted) return;
+        if (result != null) {
+          completer.complete(result);
+        } else {
+          completer.completeError(
+            error ??
+                const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.sshError,
+                  message: 'Connection test failed.',
+                  isRetryable: false,
+                ),
+          );
+        }
+    }
+  }
+
+  Future<void> _verifyPresentedHostKey(HostKeyPresented presented) async {
+    try {
+      final pin = await knownHostStore.getPin(presented.hostPortKey);
+      if (_disposed) return;
+      if (pin == null) {
+        _gateway.send(
+          VerifyHostKeyReply(
+            correlationId: presented.correlationId,
+            handshakeId: presented.handshakeId,
+            action: VerifyHostKeyAction.challengeFirstUse,
+          ),
+        );
+      } else if (pin.matches(presented.keyType, presented.fingerprintSha256)) {
+        _gateway.send(
+          VerifyHostKeyReply(
+            correlationId: presented.correlationId,
+            handshakeId: presented.handshakeId,
+            action: VerifyHostKeyAction.allow,
+            existingPin: pin,
+          ),
+        );
+      } else {
+        _gateway.send(
+          VerifyHostKeyReply(
+            correlationId: presented.correlationId,
+            handshakeId: presented.handshakeId,
+            action: VerifyHostKeyAction.challengeMismatch,
+            existingPin: pin,
+          ),
+        );
+      }
+    } on KnownHostStoreCorruptException catch (e) {
+      if (_disposed) return;
+      _gateway.send(
+        VerifyHostKeyReply(
+          correlationId: presented.correlationId,
+          handshakeId: presented.handshakeId,
+          action: VerifyHostKeyAction.rejectError,
+          rejectionError: HerdrTransportError(
+            kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
+            message:
+                'Known-host storage is corrupted and failed closed: ${e.message}',
+            isRetryable: false,
+            diagnostics: e.affectedHostPortKey,
+          ),
+        ),
+      );
+    } on KnownHostStoreUnavailableException catch (e) {
+      if (_disposed) return;
+      _gateway.send(
+        VerifyHostKeyReply(
+          correlationId: presented.correlationId,
+          handshakeId: presented.handshakeId,
+          action: VerifyHostKeyAction.rejectError,
+          rejectionError: HerdrTransportError(
+            kind: HerdrTransportErrorKind.storageUnavailable,
+            message: 'Secure storage temporarily unavailable: ${e.message}',
+            isRetryable: true,
+          ),
+        ),
+      );
+    }
+  }
+
+  void _assertNotDisposed() {
+    if (_disposed) {
+      throw StateError('TransportPoolController has been disposed.');
+    }
+  }
+}
