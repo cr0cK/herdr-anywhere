@@ -1,0 +1,7 @@
+/// Encrypted local storage for machine profiles and TOFU known hosts (`SSH.md` §6).
+library;
+
+export 'machine_storage_coordinator.dart';
+export 'secure_key_value_store.dart';
+export 'secure_known_host_repository.dart';
+export 'secure_machine_repository.dart';
