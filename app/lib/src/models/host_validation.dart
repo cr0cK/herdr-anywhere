@@ -40,7 +40,7 @@ final RegExp _sessionNameRegex = RegExp(r'^[A-Za-z0-9._-]{1,64}$');
 final RegExp _sessionNameRequiredCharRegex = RegExp(r'[A-Za-z0-9_-]');
 final RegExp _sha256FingerprintRegex = RegExp(r'^SHA256:[A-Za-z0-9+/]{43}$');
 final RegExp _iso8601WithZoneRegex = RegExp(
-  r'^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-]\d{2}:?\d{2})$',
+  r'^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?([Zz]|[+-](\d{2}):?(\d{2}))$',
 );
 
 enum HostKind {
@@ -383,6 +383,18 @@ DateTime parseStrictIso8601Utc(String raw, {required String field}) {
   final hour = int.parse(match.group(4)!);
   final minute = int.parse(match.group(5)!);
   final second = int.parse(match.group(6)!);
+  final offHourStr = match.group(8);
+  final offMinStr = match.group(9);
+  if (offHourStr != null && offMinStr != null) {
+    final offHour = int.parse(offHourStr);
+    final offMin = int.parse(offMinStr);
+    if (offHour > 23 || offMin > 59) {
+      throw ModelValidationException(
+        field,
+        'Invalid UTC offset in "$raw".',
+      );
+    }
+  }
 
   final calendarCheck = DateTime.utc(year, month, day, hour, minute, second);
   if (calendarCheck.year != year ||
@@ -396,5 +408,12 @@ DateTime parseStrictIso8601Utc(String raw, {required String field}) {
       'Invalid calendar date or time in "$raw".',
     );
   }
-  return DateTime.parse(raw).toUtc();
+  final parsedUtc = DateTime.parse(raw).toUtc();
+  if (parsedUtc.year < 0 || parsedUtc.year > 9999) {
+    throw ModelValidationException(
+      field,
+      'UTC year out of 4-digit ISO-8601 range in "$raw".',
+    );
+  }
+  return parsedUtc;
 }

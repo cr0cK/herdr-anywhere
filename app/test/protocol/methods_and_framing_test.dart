@@ -479,6 +479,24 @@ void main() {
       );
       expect(HerdrProtocolCodec.encodeRequestLine(validReq), contains('pane.output_matched'));
 
+      // Schema permits empty string pane_id on targeted selectors.
+      final emptyPaneIdReq = HerdrRequest.subscribe(
+        id: 'req-3a',
+        subscriptions: [
+          PaneOutputMatchedSubscription(
+            paneId: '',
+            source: ReadSource.visible,
+            match: const SubstringOutputMatch('x'),
+          ),
+          const PaneAgentStatusChangedSubscription(paneId: ''),
+          const PaneScrollChangedSubscription(paneId: ''),
+        ],
+      );
+      expect(
+        HerdrProtocolCodec.encodeRequestLine(emptyPaneIdReq),
+        contains('"pane_id":""'),
+      );
+
       final outOfRangeLinesReq = HerdrRequest(
         id: 'req-3b',
         method: 'events.subscribe',

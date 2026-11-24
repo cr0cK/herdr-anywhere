@@ -128,9 +128,6 @@ sealed class HerdrSubscription {
           'pane_id',
           context: 'PaneOutputMatchedSubscription',
         );
-        if (paneId.isEmpty) {
-          throw const FormatException('pane_id must be non-empty.');
-        }
         return PaneOutputMatchedSubscription(
           paneId: paneId,
           source: ReadSource.fromJson(
@@ -165,9 +162,6 @@ sealed class HerdrSubscription {
           'pane_id',
           context: 'PaneAgentStatusChangedSubscription',
         );
-        if (paneId.isEmpty) {
-          throw const FormatException('pane_id must be non-empty.');
-        }
         final statusRaw = optionalString(
           json,
           'agent_status',
@@ -185,9 +179,6 @@ sealed class HerdrSubscription {
           'pane_id',
           context: 'PaneScrollChangedSubscription',
         );
-        if (paneId.isEmpty) {
-          throw const FormatException('pane_id must be non-empty.');
-        }
         return PaneScrollChangedSubscription(paneId: paneId);
       default:
         throw FormatException('Unsupported Subscription type: "$type".');
@@ -258,9 +249,6 @@ final class PaneOutputMatchedSubscription extends HerdrSubscription {
     this.lines,
     this.stripAnsi = true,
   }) {
-    if (paneId.isEmpty) {
-      throw const FormatException('pane_id must be non-empty.');
-    }
     if (lines != null && (lines! < 0 || lines! > 4294967295)) {
       throw const FormatException('lines must be uint32 (0..4294967295).');
     }
