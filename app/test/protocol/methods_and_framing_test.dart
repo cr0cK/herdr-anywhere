@@ -988,13 +988,17 @@ void main() {
           onError: errs1.add,
           onDone: done1.complete,
         );
-        errStream.listen(
+        final sub2 = errStream.listen(
           (_) {},
           onError: errs2.add,
           onDone: done2.complete,
         );
+        // Pause one listener so `done` is deferred and immediate upstream cancel
+        // is isolated from broadcast last-listener cleanup.
+        sub2.pause();
         errCtrl.add(scenario.payload);
         expect(errCancelCount, 1);
+        sub2.resume();
         await Future.wait([done1.future, done2.future]);
         expect(
           errs1.single,
