@@ -393,7 +393,20 @@ final class _NdjsonLineSink implements EventSink<List<int>> {
   @override
   void close() {
     if (!_failed && _buffer.isNotEmpty) {
+      final bufferedLen = _buffer.length;
       _buffer.clear();
+      if (bufferedLen > _maxLineBytes) {
+        _fail(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.frameTooLarge,
+            message:
+                'Inbound NDJSON line exceeded $_maxLineBytes bytes ($bufferedLen bytes at EOF).',
+            isRetryable: false,
+            isOutcomeUnknown: _isOutcomeUnknown,
+          ),
+        );
+        return;
+      }
       _output.addError(
         HerdrTransportError(
           kind: HerdrTransportErrorKind.unexpectedEof,
@@ -676,12 +689,18 @@ final class EventStreamDecoder {
       sync: true,
       onListen: () {
         byteSink = _EventStreamByteSink(this, controller);
-        subscription = byteStream.listen(
-          byteSink.add,
-          onError: byteSink.addError,
-          onDone: byteSink.close,
-          cancelOnError: false,
-        );
+        try {
+          subscription = byteStream.listen(
+            byteSink.add,
+            onError: byteSink.addError,
+            onDone: byteSink.close,
+            cancelOnError: false,
+          );
+        } catch (e, st) {
+          byteSink._closed = true;
+          controller.addError(e, st);
+          controller.close();
+        }
       },
       onPause: () => subscription?.pause(),
       onResume: () => subscription?.resume(),
@@ -776,7 +795,7 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
       _LineForwarder(
         onLine: _handleLine,
         onError: _handleError,
-        onClose: _output.close,
+        onClose: _handleClose,
       ),
       _decoder.maxLineBytes,
       false,
@@ -824,6 +843,7 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
 
   void _handleError(Object error, [StackTrace? stackTrace]) {
     if (_closed) return;
+    _closed = true;
     if (error is HerdrTransportError &&
         error.kind == HerdrTransportErrorKind.unexpectedEof &&
         _decoder.isAcknowledged &&
@@ -837,9 +857,27 @@ final class _EventStreamByteSink implements EventSink<List<int>> {
         ),
         stackTrace,
       );
+      _output.close();
       return;
     }
     _output.addError(error, stackTrace);
+    _output.close();
+  }
+
+  void _handleClose() {
+    if (_closed) return;
+    _closed = true;
+    if (!_decoder.isAcknowledged) {
+      _output.addError(
+        HerdrTransportError(
+          kind: HerdrTransportErrorKind.unexpectedEof,
+          message:
+              'Subscription stream closed before subscription_started acknowledgement.',
+          isRetryable: !_decoder.isTargetedPaneStream,
+        ),
+      );
+    }
+    _output.close();
   }
 }
 

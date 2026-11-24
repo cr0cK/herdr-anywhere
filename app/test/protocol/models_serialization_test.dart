@@ -600,6 +600,17 @@ void main() {
       final movedWithWsData = movedWithWorkspaceClose.data as PaneMovedEvent;
       expect(movedWithWsData.closedWorkspaceId, 'ws-0');
       expect(movedWithWsData.createdTab?.tabId, 'tab-1');
+      final movedWithWsJson = movedWithWorkspaceClose.toJson();
+      expect(
+        (movedWithWsJson['data'] as Map<String, dynamic>)['closed_workspace_id'],
+        'ws-0',
+      );
+      expect(
+        ((movedWithWsJson['data'] as Map<String, dynamic>)['created_tab']
+            as Map<String, dynamic>)['tab_id'],
+        'tab-1',
+      );
+      expect(EventEnvelope.fromJson(movedWithWsJson), movedWithWorkspaceClose);
 
       final detectedEvent = EventEnvelope.fromJson(fixtures[23]);
       final detectedData = detectedEvent.data as PaneAgentDetectedEvent;

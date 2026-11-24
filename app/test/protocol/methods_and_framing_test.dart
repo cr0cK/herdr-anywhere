@@ -149,6 +149,22 @@ void main() {
       ]).transform(const NdjsonLineSplitter()).toList();
       expect(crlfLines.single.length, maxInboundLineBytes);
 
+      // Exact limit followed by CR and EOF must emit frameTooLarge (not unexpectedEof).
+      final crAtCap = Uint8List(51)
+        ..fillRange(0, 50, 0x61)
+        ..[50] = 0x0D;
+      await expectLater(
+        Stream<List<int>>.fromIterable([crAtCap])
+            .transform(const NdjsonLineSplitter(maxLineBytes: 50))
+            .toList(),
+        throwsA(
+          isA<HerdrTransportError>()
+              .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
+              .having((e) => e.isRetryable, 'isRetryable', isFalse)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isFalse),
+        ),
+      );
+
       // Even without a trailing newline, 16 MiB + 1 byte triggers frameTooLarge.
       final oversizedNoNewline = Uint8List(maxInboundLineBytes + 1)
         ..fillRange(0, maxInboundLineBytes + 1, 0x61);
@@ -723,7 +739,7 @@ void main() {
       expect(terminalError?.isRetryable, isTrue);
 
       // Oversize on Channel 2 byte stream must remain non-retryable frameTooLarge,
-      // and binding a second time or listening twice on a broadcast stream fails.
+      // and binding a second time, listening twice on broadcast, or empty EOF pre-ack fail cleanly.
       final ch2Oversize = EventStreamDecoder(
         expectedRequestId: 'req-2',
         maxLineBytes: 64,
@@ -740,13 +756,51 @@ void main() {
         throwsA(
           isA<HerdrTransportError>()
               .having((e) => e.kind, 'kind', HerdrTransportErrorKind.frameTooLarge)
-              .having((e) => e.isRetryable, 'isRetryable', isFalse),
+              .having((e) => e.isRetryable, 'isRetryable', isFalse)
+              .having((e) => e.isOutcomeUnknown, 'isOutcomeUnknown', isFalse),
         ),
       );
       expect(
         () => ch2Oversize.bindByteStream(const Stream<List<int>>.empty()),
         throwsStateError,
       );
+
+      // Broadcast source yields a single-subscription stream (2nd listen throws StateError).
+      final broadcastSrc = StreamController<List<int>>.broadcast();
+      final singleSubFromBroadcast = EventStreamDecoder(
+        expectedRequestId: 'req-2',
+      ).bindByteStream(broadcastSrc.stream);
+      expect(singleSubFromBroadcast.isBroadcast, isFalse);
+      final firstSub = singleSubFromBroadcast.listen((_) {});
+      expect(() => singleSubFromBroadcast.listen((_) {}), throwsStateError);
+      await firstSub.cancel();
+      await broadcastSrc.close();
+
+      // Empty EOF before subscription_started emits unexpectedEof.
+      await expectLater(
+        EventStreamDecoder(expectedRequestId: 'req-2')
+            .bindByteStream(const Stream<List<int>>.empty())
+            .toList(),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.unexpectedEof,
+          ),
+        ),
+      );
+
+      // Already-listened single-subscription source surfaces StateError to the bound stream.
+      final singleCtrl = StreamController<List<int>>();
+      final origSub = singleCtrl.stream.listen((_) {});
+      await expectLater(
+        EventStreamDecoder(expectedRequestId: 'req-2')
+            .bindByteStream(singleCtrl.stream)
+            .toList(),
+        throwsStateError,
+      );
+      await origSub.cancel();
+      await singleCtrl.close();
     });
   });
 

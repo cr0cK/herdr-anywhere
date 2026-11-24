@@ -77,6 +77,12 @@ final class NormalizedHost {
 
 /// Strips optional `[...]` brackets on an IPv6 literal and trims whitespace.
 String normalizeHostInput(String raw) {
+  if (_controlCharsRegex.hasMatch(raw)) {
+    throw const ModelValidationException(
+      'host',
+      'Host must not contain control characters.',
+    );
+  }
   final trimmed = raw.trim();
   if (trimmed.length >= 2 && trimmed.startsWith('[') && trimmed.endsWith(']')) {
     final inner = trimmed.substring(1, trimmed.length - 1);
@@ -253,17 +259,17 @@ String formatHostPortKey(String host, int port) {
 }
 
 String validateName(String rawName) {
+  if (_controlCharsRegex.hasMatch(rawName)) {
+    throw const ModelValidationException(
+      'name',
+      'Display name must not contain control characters.',
+    );
+  }
   final trimmed = rawName.trim();
   if (trimmed.isEmpty || trimmed.length > 64) {
     throw const ModelValidationException(
       'name',
       'Display name must be between 1 and 64 characters.',
-    );
-  }
-  if (_controlCharsRegex.hasMatch(trimmed)) {
-    throw const ModelValidationException(
-      'name',
-      'Display name must not contain control characters.',
     );
   }
   return trimmed;
@@ -290,6 +296,12 @@ int validatePort(
 }
 
 String validateUsername(String rawUsername) {
+  if (_controlCharsRegex.hasMatch(rawUsername)) {
+    throw const ModelValidationException(
+      'username',
+      'SSH username must not contain control characters.',
+    );
+  }
   final trimmed = rawUsername.trim();
   if (trimmed.isEmpty || trimmed.length > 64) {
     throw const ModelValidationException(

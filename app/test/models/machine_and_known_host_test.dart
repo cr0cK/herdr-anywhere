@@ -376,11 +376,27 @@ void main() {
         () => MachineProfile.validated(name: 'Box', host: 'box', username: 'bad user'),
         throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'username')),
       );
-      for (final badUser in ['bad\u0085user', 'bad\u009Buser', 'bad\x00user']) {
+      for (final badUser in [
+        'bad\u0085user',
+        'bad\u009Buser',
+        'bad\x00user',
+        '\u0085user',
+        'user\u0085',
+      ]) {
         expect(
           () => MachineProfile.validated(name: 'Box', host: 'box', username: badUser),
           throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'username')),
           reason: 'Username with control char should be rejected',
+        );
+      }
+      for (final edgeChar in ['\u0085', '\u009B']) {
+        expect(
+          () => MachineProfile.validated(name: '${edgeChar}Box', host: 'box', username: 'dev'),
+          throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'name')),
+        );
+        expect(
+          () => MachineProfile.validated(name: 'Box', host: 'box$edgeChar', username: 'dev'),
+          throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'host')),
         );
       }
     });
