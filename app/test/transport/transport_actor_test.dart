@@ -1816,6 +1816,7 @@ void main() {
         fingerprintSha256: testEd25519Key1Fingerprint,
       );
       var failGlobalCh2 = true;
+      late FakeSshExecChannel globalCh2;
       final factory = FakeSshClientFactory(
         ({
           required host,
@@ -1852,6 +1853,7 @@ void main() {
                   ch.emitStdout('not-valid-json\n');
                   ch.completeRemote();
                 } else {
+                  globalCh2 = ch;
                   ch.emitStdout('{"id":"$id","result":{"type":"subscription_started"}}\n');
                 }
               }
@@ -1881,7 +1883,8 @@ void main() {
       final errState = await errFuture;
       expect(errState.error?.kind, HerdrTransportErrorKind.invalidFrame);
 
-      // Now allow global Channel 2 to succeed and verify targeted pane stream also settles cleanly once.
+      // Now allow global Channel 2 to succeed and verify targeted pane stream also settles cleanly once
+      // without tearing down Channel 2.
       failGlobalCh2 = false;
       final connFuture = ctrl.stateChanges.firstWhere(
         (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
@@ -1902,6 +1905,22 @@ void main() {
           (e) => e.kind,
           'kind',
           HerdrTransportErrorKind.invalidFrame,
+        ),
+      );
+
+      // Global Channel 2 must still be connected and delivering events!
+      expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
+      final globalEvFuture = ctrl.events.first;
+      globalCh2.emitStdout(
+        '{"event":"workspace_focused","data":{"type":"workspace_focused","workspace_id":"w-ok"}}\n',
+      );
+      final ev = await globalEvFuture;
+      expect(
+        ev.envelope.data,
+        isA<WorkspaceFocusedEvent>().having(
+          (e) => e.workspaceId,
+          'workspaceId',
+          'w-ok',
         ),
       );
       await ctrl.dispose();

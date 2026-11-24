@@ -500,10 +500,9 @@ final class TransportPoolController {
   /// reconnecting sessions sharing `host:port` with `userDisconnected` (§5).
   Future<bool> forgetHostKey(String hostPortKey) async {
     _assertHealthy();
-    _retireChallengesForHost(hostPortKey);
     return _enqueueStoreWrite(() async {
-      _retireChallengesForHost(hostPortKey);
       final removed = await knownHostStore.forgetPin(hostPortKey);
+      _retireChallengesForHost(hostPortKey);
       if (!_disposed && !_isolateTerminated && !_gateway.isTerminated) {
         _gateway.send(
           InvalidateHostKey(hostPortKey: hostPortKey, replacementPin: null),
@@ -1119,20 +1118,23 @@ final class TransportPoolController {
 
   void _retireChallengesForHost(String hostPortKey) {
     final toRetire = <String>{};
+    bool isProbeId(String id) =>
+        _knownProbeIds.contains(id) || _activeProbeHandshakes.containsKey(id);
     for (final entry in _activeChallenges.entries) {
-      if (entry.value.hostPortKey == hostPortKey) {
+      if (!isProbeId(entry.key) && entry.value.hostPortKey == hostPortKey) {
         toRetire.add(entry.key);
       }
     }
     for (final entry in _pendingVerifications.entries) {
-      if (entry.value.hostPortKey == hostPortKey) {
+      if (!isProbeId(entry.key) && entry.value.hostPortKey == hostPortKey) {
         toRetire.add(entry.key);
       }
     }
     for (final entry in _states.entries) {
       final st = entry.value;
-      if (st.hostKeyChallenge?.hostPortKey == hostPortKey ||
-          st.mismatchDetails?.hostPortKey == hostPortKey) {
+      if (!isProbeId(entry.key) &&
+          (st.hostKeyChallenge?.hostPortKey == hostPortKey ||
+              st.mismatchDetails?.hostPortKey == hostPortKey)) {
         toRetire.add(entry.key);
       }
     }

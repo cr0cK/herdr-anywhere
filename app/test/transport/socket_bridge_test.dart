@@ -341,6 +341,36 @@ void main() {
         );
         await rpcProc.stdin.close();
         await rpcServer.close();
+
+        // 3. Even if stdin keeps receiving continuous chunks after peer EOF, bridge exits at 250ms deadline
+        final floodSock = '${tempDir.path}/flood_eof.sock';
+        final floodServer = await ServerSocket.bind(
+          InternetAddress(floodSock, type: InternetAddressType.unix),
+          0,
+        );
+        floodServer.listen((client) async {
+          await client.close();
+        });
+        final floodProc = await Process.start(
+          '/bin/sh',
+          ['-c', buildSocketBridgeCommand(customSocketPath: floodSock)],
+        );
+        final floodOk = floodProc.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .firstWhere((l) => l.startsWith('HERDR_BRIDGE_OK:'));
+        await floodOk;
+        final floodTimer = Timer.periodic(const Duration(milliseconds: 20), (_) {
+          try {
+            floodProc.stdin.write('keep-feeding\n');
+          } catch (_) {}
+        });
+        expect(
+          await floodProc.exitCode.timeout(const Duration(seconds: 2)),
+          0,
+        );
+        floodTimer.cancel();
+        await floodServer.close();
       } finally {
         await tempDir.delete(recursive: true);
       }
