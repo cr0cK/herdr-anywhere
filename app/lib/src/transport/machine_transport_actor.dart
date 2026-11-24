@@ -1981,11 +1981,11 @@ final class MachineTransportActor {
           isRetryable: true,
         ),
       );
-    } else if (stalledChannelOpen &&
+    } else if (call.dispatched &&
         call.suppressCoupledRecoveryOnStalledOpen &&
         gen == _connectionGeneration) {
-      // Keep slot reserved until client.execute returns so we never exceed
-      // maxConcurrentRpcs, and fail fast on duplicate Ping Now attempts.
+      // Keep slot & guard active until client.execute / channel.done finishes
+      // so fast repeat Ping Now attempts cannot open duplicate stuck channels.
       _stalledPingOpenCalls.add(call);
     }
   }

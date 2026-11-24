@@ -3860,11 +3860,28 @@ void main() {
             ),
           ),
         );
+        final openCountWhilePingStuck = factory.clients.last.openedChannels.length;
+        // Immediate retry (even inside 250ms close grace) MUST fast-fail without opening a second channel.
+        await expectLater(
+          ctrl.sendRpc(
+            p1.id,
+            HerdrRequest.ping(id: 'ping-fast-fail-immediate'),
+            timeout: const Duration(seconds: 5),
+            suppressCoupledRecoveryOnStalledOpen: true,
+          ),
+          throwsA(
+            isA<HerdrTransportError>().having(
+              (e) => e.kind,
+              'kind',
+              HerdrTransportErrorKind.timeout,
+            ),
+          ),
+        );
+        expect(factory.clients.last.openedChannels.length, openCountWhilePingStuck);
         await Future<void>.delayed(const Duration(milliseconds: 300));
         expect(clientCount, 2);
         expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
         final stuckPingCh = hungChannels.removeLast();
-        final openCountWhilePingStuck = factory.clients.last.openedChannels.length;
         await expectLater(
           ctrl.sendRpc(
             p1.id,
