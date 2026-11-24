@@ -216,8 +216,8 @@
     padding-bottom: 2px;
   }
   .ws-card {
-    min-width: 176px;
-    max-width: 210px;
+    min-width: 198px;
+    max-width: 240px;
     flex-shrink: 0;
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -230,6 +230,11 @@
     min-height: 48px;
     align-items: stretch;
     justify-content: flex-start;
+  }
+  .ws-card .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .ws-card.selected {
     border: 2px solid var(--accent);
@@ -331,7 +336,8 @@
     background: var(--border);
     margin: 0 auto 2px;
   }
-  .seg-row { display: flex; gap: 6px; overflow-x: auto; }
+  .sheet > * { flex-shrink: 0; }
+  .seg-row { display: flex; gap: 6px; overflow-x: auto; flex-shrink: 0; padding-bottom: 2px; }
   .seg-chip {
     min-height: 48px;
     padding: 6px 12px;
