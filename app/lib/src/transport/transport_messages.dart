@@ -626,6 +626,18 @@ final class PaneSubscriptionOpenResult extends TransportEvent {
   final HerdrTransportError? error;
 }
 
+final class TestConnectionSubStageChanged extends TransportEvent {
+  const TestConnectionSubStageChanged({
+    required this.probeId,
+    required this.handshakeId,
+    required this.subStage,
+  });
+
+  final String probeId;
+  final int handshakeId;
+  final ConnectionSubStage subStage;
+}
+
 final class TestConnectionCompleted extends TransportEvent {
   const TestConnectionCompleted({
     required this.probeId,

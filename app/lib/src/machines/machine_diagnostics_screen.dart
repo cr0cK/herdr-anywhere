@@ -36,19 +36,40 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   int _pingSeq = 0;
   Duration? _lastPingRttOverride;
   String? _pingErrorMessage;
+  String? _actionErrorMessage;
   bool _modalOpen = false;
   int? _lastPromptedHandshakeId;
+  Timer? _countdownTimer;
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    _syncCountdownTimer();
   }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
     widget.controller.removeListener(_onControllerChanged);
     super.dispose();
+  }
+
+  void _syncCountdownTimer() {
+    final state = widget.controller.stateFor(widget.machineId);
+    final needsTicker =
+        state.phase == ConnectionPhase.reconnecting &&
+        state.nextRetryAt != null;
+    if (needsTicker && _countdownTimer == null) {
+      _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {});
+      });
+    } else if (!needsTicker && _countdownTimer != null) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+    }
   }
 
   void _onControllerChanged() {
@@ -65,6 +86,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       _pingErrorMessage = null;
       _isPinging = false;
     }
+    _syncCountdownTimer();
     setState(() {});
     _maybeOpenFocusedModal(machine, state);
   }
@@ -151,13 +173,15 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       if (!mounted) return;
       setState(() {
         _isPinging = false;
-        _pingErrorMessage = 'Ping rejected (${e.code}): ${e.message}';
+        _pingErrorMessage = redactAuthCheckUrls(
+          'Ping rejected (${e.code}): ${e.message}',
+        );
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isPinging = false;
-        _pingErrorMessage = 'Ping failed: $e';
+        _pingErrorMessage = 'Ping failed: ${redactAuthCheckUrls('$e')}';
       });
     }
   }
@@ -190,7 +214,17 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       affectedProfiles: sharingOthers.isNotEmpty ? sharingAll : const [],
     );
     if (!confirmed || !mounted) return;
-    await widget.controller.forgetHostKey(machine.hostPortKey);
+    setState(() => _actionErrorMessage = null);
+    try {
+      await widget.controller.forgetHostKey(machine.hostPortKey);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _actionErrorMessage =
+            'Failed to forget host key: ${redactAuthCheckUrls('$e')}';
+      });
+      await widget.controller.refreshKnownHostsOnly();
+    }
   }
 
   @override
@@ -234,6 +268,21 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_actionErrorMessage != null) ...[
+              HerdrBanner(
+                tone: HerdrTone.danger,
+                title: 'Action failed',
+                message: _actionErrorMessage,
+                actions: [
+                  HerdrSecondaryButton(
+                    label: 'Dismiss',
+                    compact: true,
+                    onPressed: () => setState(() => _actionErrorMessage = null),
+                  ),
+                ],
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
+            ],
             if (state.phase == ConnectionPhase.connected)
               ..._buildConnectedContent(
                 context,

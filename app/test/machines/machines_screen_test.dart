@@ -690,5 +690,156 @@ void main() {
       expect(find.text('Protocol & Server'), findsOneWidget);
       expect(find.text('Multiplexed Channels'), findsOneWidget);
     });
+
+    testWidgets('360px narrow phone connected card with 64-char sessionName does not overflow and supports bottom-right edge taps', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 760);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final longSession = 'a' * 64;
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Narrow Phone Host',
+        host: 'narrow.tail91a.ts.net',
+        sessionName: longSession,
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+          serverVersion: '0.9.0',
+          lastPingRtt: const Duration(milliseconds: 14),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('herdr 0.9.0 • p22 • 14 ms'), findsOneWidget);
+
+      await tapBottomRightEdge(
+        tester,
+        find.widgetWithText(FilledButton, 'Diagnostics'),
+      );
+      expect(find.text('Protocol & Server'), findsOneWidget);
+    });
+
+    testWidgets('Retry Read preserves manual disconnect after startup, surfaces recovery write error, and ticks reconnecting countdown', (
+      WidgetTester tester,
+    ) async {
+      var now = DateTime.utc(2026, 11, 24, 12, 0, 0);
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Auto Host',
+        host: 'auto.tail91a.ts.net',
+        autoConnect: true,
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+        now: () => now,
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+      expect(
+        harness.gateway.sentCommands.whereType<ConnectMachine>().length,
+        1,
+      );
+
+      // User manually disconnects, then known_hosts locks temporarily.
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.disconnected,
+          intent: ConnectionIntent.userDisconnected,
+        ),
+      );
+      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+          PlatformException(
+            code: 'errSecInteractionNotAllowed',
+            details: -25308,
+          );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.error,
+          intent: ConnectionIntent.manualActive,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.storageUnavailable,
+            message: 'Locked',
+            isRetryable: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Known hosts storage temporarily unavailable'),
+        findsOneWidget,
+      );
+
+      // Unlock storage and tap Retry Read -> must NOT auto-reconnect userDisconnected m1.
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      harness.gateway.sentCommands.clear();
+      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+      await tester.pumpAndSettle();
+      expect(harness.gateway.sentCommands.whereType<ConnectMachine>(), isEmpty);
+
+      // Ticking countdown updates reconnecting text as controlled clock advances.
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.reconnecting,
+          attempt: 1,
+          nextRetryAt: now.add(const Duration(seconds: 10)),
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.timeout,
+            message: 'Timed out',
+            isRetryable: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('retrying in 10 s'), findsOneWidget);
+      now = now.add(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.textContaining('retrying in 7 s'), findsOneWidget);
+
+      // Recovery write error surfaces an error banner.
+      harness.kvStore.setRawValue(knownHostsStorageKey, '{corrupt');
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.error,
+          intent: ConnectionIntent.manualActive,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
+            message: 'Corrupt',
+            isRetryable: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      harness.kvStore.simulatedKeyWriteErrors[knownHostsStorageKey] =
+          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
+      await tester.tap(find.widgetWithText(FilledButton, 'Reset Known Hosts'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Reset Known Hosts').last,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Storage action failed'), findsOneWidget);
+    });
   });
 }

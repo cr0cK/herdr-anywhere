@@ -132,6 +132,9 @@ final class TransportPoolController {
       StreamController<AuthCheckRequired>.broadcast();
   final StreamController<PaneSubscriptionEvent> _paneEventController =
       StreamController<PaneSubscriptionEvent>.broadcast();
+  final StreamController<TestConnectionSubStageChanged>
+  _probeSubStageController =
+      StreamController<TestConnectionSubStageChanged>.broadcast();
 
   Map<String, MachineTransportState> get states =>
       Map<String, MachineTransportState>.unmodifiable(_states);
@@ -153,6 +156,8 @@ final class TransportPoolController {
       _authCheckController.stream;
   Stream<PaneSubscriptionEvent> get paneSubscriptionEvents =>
       _paneEventController.stream;
+  Stream<TestConnectionSubStageChanged> get probeSubStages =>
+      _probeSubStageController.stream;
 
   void connectMachine(
     MachineProfile profile, {
@@ -835,6 +840,7 @@ final class TransportPoolController {
     await _challengeController.close();
     await _authCheckController.close();
     await _paneEventController.close();
+    await _probeSubStageController.close();
   }
 
   void _handleIsolateError(Object error, StackTrace stackTrace) {
@@ -1054,6 +1060,12 @@ final class TransportPoolController {
         if (event is PaneSubscriptionClosed) {
           _paneStreamControllers.remove(event.streamGeneration);
           unawaited(ctrl.close());
+        }
+
+      case TestConnectionSubStageChanged():
+        if (_activeProbeHandshakes[event.probeId] != event.handshakeId) return;
+        if (!_probeSubStageController.isClosed) {
+          _probeSubStageController.add(event);
         }
 
       case TestConnectionCompleted(

@@ -35,23 +35,45 @@ class _MachinesScreenState extends State<MachinesScreen> {
   bool _modalOpen = false;
   int? _lastPromptedHandshakeId;
   String? _lastPromptedMachineId;
+  String? _recoveryErrorMessage;
+  Timer? _countdownTimer;
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    _syncCountdownTimer();
   }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
     widget.controller.removeListener(_onControllerChanged);
     super.dispose();
   }
 
   void _onControllerChanged() {
     if (!mounted) return;
+    _syncCountdownTimer();
     setState(() {});
     _maybeOpenFocusedModal();
+  }
+
+  void _syncCountdownTimer() {
+    final needsTicker = widget.controller.machines.any((m) {
+      final st = widget.controller.stateFor(m.id);
+      return st.phase == ConnectionPhase.reconnecting && st.nextRetryAt != null;
+    });
+    if (needsTicker && _countdownTimer == null) {
+      _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {});
+      });
+    } else if (!needsTicker && _countdownTimer != null) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+    }
   }
 
   void _maybeOpenFocusedModal() {
@@ -168,7 +190,16 @@ class _MachinesScreenState extends State<MachinesScreen> {
       confirmLabel: 'Reset Store',
     );
     if (!confirmed || !mounted) return;
-    await widget.controller.resetCorruptedMachines();
+    setState(() => _recoveryErrorMessage = null);
+    try {
+      await widget.controller.resetCorruptedMachines();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _recoveryErrorMessage =
+            'Failed to reset machines store: ${redactAuthCheckUrls('$e')}';
+      });
+    }
   }
 
   Future<void> _confirmClearCorruptPin(String hostPortKey) async {
@@ -180,7 +211,17 @@ class _MachinesScreenState extends State<MachinesScreen> {
       confirmLabel: 'Clear Corrupt Pin',
     );
     if (!confirmed || !mounted) return;
-    await widget.controller.clearCorruptPin(hostPortKey);
+    setState(() => _recoveryErrorMessage = null);
+    try {
+      await widget.controller.clearCorruptPin(hostPortKey);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _recoveryErrorMessage =
+            'Failed to clear corrupt pin for $hostPortKey: ${redactAuthCheckUrls('$e')}';
+      });
+      await widget.controller.refreshKnownHostsOnly();
+    }
   }
 
   Future<void> _confirmResetKnownHosts() async {
@@ -192,7 +233,17 @@ class _MachinesScreenState extends State<MachinesScreen> {
       confirmLabel: 'Reset Known Hosts',
     );
     if (!confirmed || !mounted) return;
-    await widget.controller.resetCorruptedKnownHosts();
+    setState(() => _recoveryErrorMessage = null);
+    try {
+      await widget.controller.resetCorruptedKnownHosts();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _recoveryErrorMessage =
+            'Failed to reset known_hosts store: ${redactAuthCheckUrls('$e')}';
+      });
+      await widget.controller.refreshKnownHostsOnly();
+    }
   }
 
   @override
@@ -258,6 +309,23 @@ class _MachinesScreenState extends State<MachinesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_recoveryErrorMessage != null) ...[
+                    HerdrBanner(
+                      tone: HerdrTone.danger,
+                      title: 'Storage action failed',
+                      message: _recoveryErrorMessage,
+                      actions: [
+                        HerdrSecondaryButton(
+                          label: 'Dismiss',
+                          compact: true,
+                          onPressed: () {
+                            setState(() => _recoveryErrorMessage = null);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: HerdrSpacing.space10),
+                  ],
                   ..._buildStorageBanners(
                     context,
                     machineLoad: machineLoad,
@@ -316,8 +384,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
               HerdrPrimaryButton(
                 label: 'Retry Read',
                 compact: true,
-                onPressed: () =>
-                    widget.controller.reloadStores(connectAuto: true),
+                onPressed: widget.controller.retryBlockedRead,
               ),
             ],
           ),
@@ -375,8 +442,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
               HerdrPrimaryButton(
                 label: 'Retry Read',
                 compact: true,
-                onPressed: () =>
-                    widget.controller.reloadStores(connectAuto: true),
+                onPressed: widget.controller.retryBlockedRead,
               ),
             ],
           ),
@@ -499,9 +565,13 @@ class _MachinesScreenState extends State<MachinesScreen> {
             ),
           ),
           const SizedBox(width: HerdrSpacing.space8),
-          Text(
-            socketLabel,
-            style: TextStyle(color: tokens.muted, fontSize: 12),
+          Flexible(
+            child: Text(
+              socketLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: tokens.muted, fontSize: 12),
+            ),
           ),
         ],
       );

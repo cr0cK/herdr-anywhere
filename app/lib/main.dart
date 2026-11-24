@@ -46,6 +46,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   TransportPoolController? _ownedPool;
   Object? _initError;
   bool _disposed = false;
+  late AppLifecycleState _latestLifecycle =
+      WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
 
   @override
   void initState() {
@@ -111,6 +113,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       setState(() {
         _controller = controller;
       });
+      final mapped = _mapLifecycle(_latestLifecycle);
+      if (mapped != null && mapped != TransportAppLifecycle.resumed) {
+        controller.setAppLifecycle(mapped);
+      }
       await controller.initialize();
     } catch (e) {
       if (!_disposed && mounted) {
@@ -121,20 +127,23 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
   }
 
+  TransportAppLifecycle? _mapLifecycle(AppLifecycleState state) {
+    return switch (state) {
+      AppLifecycleState.resumed => TransportAppLifecycle.resumed,
+      AppLifecycleState.paused => TransportAppLifecycle.paused,
+      AppLifecycleState.detached => TransportAppLifecycle.detached,
+      AppLifecycleState.inactive || AppLifecycleState.hidden => null,
+    };
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _latestLifecycle = state;
     final controller = _controller;
     if (controller == null) return;
-    switch (state) {
-      case AppLifecycleState.resumed:
-        controller.setAppLifecycle(TransportAppLifecycle.resumed);
-      case AppLifecycleState.paused:
-        controller.setAppLifecycle(TransportAppLifecycle.paused);
-      case AppLifecycleState.detached:
-        controller.setAppLifecycle(TransportAppLifecycle.detached);
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.hidden:
-        break;
+    final mapped = _mapLifecycle(state);
+    if (mapped != null) {
+      controller.setAppLifecycle(mapped);
     }
   }
 

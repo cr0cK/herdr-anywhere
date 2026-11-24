@@ -54,6 +54,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   String? _hostWarningHint;
 
   TestConnectionHandle? _activeProbe;
+  String? _probeTargetHostPortKey;
   StreamSubscription<HostKeyChallenge>? _probeTofuSub;
   StreamSubscription<AuthCheckRequired>? _probeAuthSub;
   bool _probeAuthDialogOpen = false;
@@ -63,8 +64,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   HerdrTransportError? _testError;
   String? _saveErrorMessage;
   bool _isSaving = false;
+  bool _isMutatingPin = false;
 
   bool get _isTesting => _activeProbe != null;
+  bool get _isBusy => _isTesting || _isSaving || _isMutatingPin;
 
   @override
   void initState() {
@@ -119,6 +122,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       nextHostPortKey = null;
     }
 
+    if (_isTesting && nextHostPortKey != _probeTargetHostPortKey) {
+      // §7.2: abort in-flight probe if host changes mid-test (prevents A -> B -> A leak).
+      _abortInFlightProbe(markUserCancelled: true);
+    }
+
     setState(() {
       _hostError = null;
       _saveErrorMessage = null;
@@ -126,6 +134,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       if (_testResult != null && nextHostPortKey != _testResult!.hostPortKey) {
         // §7.2: changing host immediately discards staged TOFU trust.
         _testResult = null;
+      }
+      if (_isTesting == false && _probeTargetHostPortKey != null) {
+        _probeTargetHostPortKey = null;
       }
     });
   }
@@ -222,6 +233,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       probe.cancel();
     }
     _activeProbe = null;
+    _probeTargetHostPortKey = null;
     unawaited(_probeTofuSub?.cancel());
     _probeTofuSub = null;
     unawaited(_probeAuthSub?.cancel());
@@ -230,7 +242,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   Future<void> _onTestConnection() async {
-    if (_isTesting || _isSaving) return;
+    if (_isBusy || widget.controller.areAllConnectionsBlockedByKnownHosts) {
+      return;
+    }
     final candidate = _validateAndBuildProfile();
     if (candidate == null) return;
 
@@ -251,6 +265,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     );
     setState(() {
       _activeProbe = handle;
+      _probeTargetHostPortKey = candidate.hostPortKey;
       _probeCancelledByUser = false;
       _probeAuthDialogOpen = false;
       _testResult = null;
@@ -313,13 +328,18 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
     try {
       final result = await handle.future;
-      if (!mounted || _activeProbe?.probeId != handle.probeId) return;
+      if (!mounted ||
+          _activeProbe?.probeId != handle.probeId ||
+          _probeTargetHostPortKey != candidate.hostPortKey) {
+        return;
+      }
       unawaited(_probeTofuSub?.cancel());
       unawaited(_probeAuthSub?.cancel());
       _probeTofuSub = null;
       _probeAuthSub = null;
       setState(() {
         _activeProbe = null;
+        _probeTargetHostPortKey = null;
         _testResult = result;
         _testError = null;
       });
@@ -331,9 +351,14 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _probeAuthSub = null;
       setState(() {
         _activeProbe = null;
+        _probeTargetHostPortKey = null;
         _testResult = null;
         _testError = _probeCancelledByUser ? null : e;
       });
+      if (e.kind == HerdrTransportErrorKind.knownHostStoreCorrupt ||
+          e.kind == HerdrTransportErrorKind.storageUnavailable) {
+        unawaited(widget.controller.refreshKnownHostsOnly());
+      }
     } catch (e) {
       if (!mounted || _activeProbe?.probeId != handle.probeId) return;
       unawaited(_probeTofuSub?.cancel());
@@ -342,6 +367,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _probeAuthSub = null;
       setState(() {
         _activeProbe = null;
+        _probeTargetHostPortKey = null;
         _testResult = null;
         _testError = _probeCancelledByUser
             ? null
@@ -364,7 +390,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   Future<void> _onSave() async {
-    if (_isTesting || _isSaving) return;
+    if (_isBusy) return;
     final candidate = _validateAndBuildProfile();
     if (candidate == null) return;
 
@@ -374,6 +400,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         ? _testResult
         : null;
 
+    final route = ModalRoute.of(context);
     setState(() {
       _isSaving = true;
       _saveErrorMessage = null;
@@ -384,7 +411,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         stagedTestResult: staged,
       );
       if (!mounted) return;
-      Navigator.of(context).pop(false);
+      if (route == null || route.isCurrent) {
+        Navigator.of(context).pop(false);
+      } else {
+        Navigator.of(context).removeRoute(route);
+      }
     } on StorageCorruptException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -419,26 +450,43 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   Future<void> _onForgetHostKey(String hostPortKey) async {
-    final sharingAll = widget.controller.profilesSharingHostPortKey(
-      hostPortKey,
-    );
-    final sharingOthers = widget.controller.profilesSharingHostPortKey(
-      hostPortKey,
-      excludeMachineId: widget.existingProfile?.id,
-    );
-    final confirmed = await showForgetKeyConfirmModal(
-      context: context,
-      hostPortKey: hostPortKey,
-      affectedProfiles: sharingOthers.isNotEmpty ? sharingAll : const [],
-    );
-    if (!confirmed || !mounted) return;
-    await widget.controller.forgetHostKey(hostPortKey);
+    if (_isBusy) return;
+    setState(() {
+      _isMutatingPin = true;
+      _saveErrorMessage = null;
+    });
+    try {
+      final sharingAll = widget.controller.profilesSharingHostPortKey(
+        hostPortKey,
+      );
+      final sharingOthers = widget.controller.profilesSharingHostPortKey(
+        hostPortKey,
+        excludeMachineId: widget.existingProfile?.id,
+      );
+      final confirmed = await showForgetKeyConfirmModal(
+        context: context,
+        hostPortKey: hostPortKey,
+        affectedProfiles: sharingOthers.isNotEmpty ? sharingAll : const [],
+      );
+      if (!confirmed || !mounted) return;
+      await widget.controller.forgetHostKey(hostPortKey);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saveErrorMessage = 'Failed to forget host key: $e';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isMutatingPin = false);
+      }
+    }
   }
 
   Future<void> _onDeleteMachine() async {
     final existing = widget.existingProfile;
-    if (existing == null || _isTesting || _isSaving) return;
+    if (existing == null || _isBusy) return;
 
+    final route = ModalRoute.of(context);
     final otherProfiles = widget.controller.profilesSharingHostPortKey(
       existing.hostPortKey,
       excludeMachineId: existing.id,
@@ -447,22 +495,29 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         ? 'This disconnects any active session and removes the saved profile. Its pinned TOFU host key will also be removed because no other machine uses ${existing.hostPortKey}.'
         : 'This disconnects any active session and removes the saved profile. The pinned TOFU host key for ${existing.hostPortKey} will be kept because ${otherProfiles.map((m) => m.name).join(', ')} still uses it.';
 
-    final confirmed = await showHerdrConfirmModal(
-      context: context,
-      title: 'Delete "${existing.name}"?',
-      message: pinNote,
-      confirmLabel: 'Delete',
-    );
-    if (!confirmed || !mounted) return;
-
     setState(() {
       _isSaving = true;
       _saveErrorMessage = null;
     });
     try {
+      final confirmed = await showHerdrConfirmModal(
+        context: context,
+        title: 'Delete "${existing.name}"?',
+        message: pinNote,
+        confirmLabel: 'Delete',
+      );
+      if (!confirmed || !mounted) {
+        if (mounted) setState(() => _isSaving = false);
+        return;
+      }
+
       await widget.controller.deleteMachine(existing.id);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      if (route == null || route.isCurrent) {
+        Navigator.of(context).pop(true);
+      } else {
+        Navigator.of(context).removeRoute(route);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -507,7 +562,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             HerdrPrimaryButton(
               label: 'Save',
               compact: true,
-              onPressed: (_isTesting || _isSaving) ? null : _onSave,
+              onPressed: _isBusy ? null : _onSave,
             ),
           ],
         ),
@@ -683,12 +738,21 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                         label: 'Forget Host Key',
                         compact: true,
                         expanded: true,
-                        onPressed: _isTesting
+                        onPressed: _isBusy
                             ? null
                             : () => _onForgetHostKey(existing.hostPortKey),
                       ),
                     ],
                   ),
+                ),
+              ],
+              if (widget.controller.areAllConnectionsBlockedByKnownHosts) ...[
+                const SizedBox(height: HerdrSpacing.space12),
+                const HerdrBanner(
+                  tone: HerdrTone.warn,
+                  title: 'Test Connection paused (known_hosts unavailable)',
+                  message:
+                      'Resolve the known_hosts storage banner on the Machines screen before testing connections.',
                 ),
               ],
               const SizedBox(height: HerdrSpacing.space14),
@@ -732,16 +796,18 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 HerdrSecondaryButton(
                   label: 'Test Connection',
                   expanded: true,
-                  onPressed: _isSaving ? null : _onTestConnection,
+                  onPressed:
+                      (_isBusy ||
+                          widget.controller.areAllConnectionsBlockedByKnownHosts)
+                      ? null
+                      : _onTestConnection,
                 ),
               if (widget.isEditing) ...[
                 const SizedBox(height: HerdrSpacing.space10),
                 HerdrDangerOutlineButton(
                   label: 'Delete Machine',
                   expanded: true,
-                  onPressed: (_isTesting || _isSaving)
-                      ? null
-                      : _onDeleteMachine,
+                  onPressed: _isBusy ? null : _onDeleteMachine,
                 ),
               ],
             ],

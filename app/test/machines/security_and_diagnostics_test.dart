@@ -441,11 +441,24 @@ void main() {
           findsOneWidget,
         );
 
-        // Resume again and progress through protocolPing -> eventSubscription, then Cancel.
+        // Resume again (simulating held socket drop -> connecting fresh handshake) -> modal stays open!
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, "I've Authenticated"),
+        );
         await tester.tap(
           find.widgetWithText(FilledButton, "I've Authenticated"),
         );
         await tester.pump();
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connecting,
+            intent: ConnectionIntent.manualActive,
+            subStage: ConnectionSubStage.sshHandshake,
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
         harness.gateway.emitState(
           MachineTransportState(
             machineId: m1.id,
@@ -656,7 +669,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Protocol & Server'), findsOneWidget);
 
-        // Ping Now failure shows inline error next to Last Ping RTT without tearing down session.
+        // Ping Now RPC rejection redacts any auth check URL token.
         pingFail = true;
         await tester.ensureVisible(
           find.widgetWithText(FilledButton, 'Ping Now'),
@@ -665,6 +678,42 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('Ping failed:'), findsOneWidget);
         expect(find.text('Connected'), findsOneWidget);
+
+        // Also verify HerdrRpcError branch redacts auth tokens.
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is SendRpc && cmd.request.method == 'ping') {
+            gw.emit(
+              RpcResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                rpcError: const HerdrRpcError(
+                  code: 'auth_failed',
+                  message:
+                      'Check https://login.tailscale.com/a/tokensecret999',
+                ),
+              ),
+            );
+          } else if (cmd is InvalidateHostKey && cmd.replacementPin == null) {
+            for (final m in [m1, m2, m3]) {
+              if (m.hostPortKey == cmd.hostPortKey) {
+                gw.emitState(
+                  MachineTransportState(
+                    machineId: m.id,
+                    phase: ConnectionPhase.disconnected,
+                    intent: ConnectionIntent.userDisconnected,
+                  ),
+                );
+              }
+            }
+          }
+        };
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, 'Ping Now'),
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('/a/[REDACTED]'), findsOneWidget);
+        expect(find.textContaining('tokensecret999'), findsNothing);
 
         // Forget Host Key shows FORGET-KEY-CONFIRM listing shared profiles and disconnects in place.
         await tester.ensureVisible(
@@ -834,6 +883,29 @@ void main() {
     await tester.pump();
     expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
 
+    // Probe subStage progression updates AUTH-CHECK-VERIFYING live.
+    harness.gateway.emit(
+      const TestConnectionSubStageChanged(
+        probeId: 'probe-1',
+        handshakeId: 1,
+        subStage: ConnectionSubStage.protocolPing,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Resumed'), findsOneWidget);
+    expect(find.text('Checking…'), findsOneWidget);
+
+    harness.gateway.emit(
+      const TestConnectionSubStageChanged(
+        probeId: 'probe-1',
+        handshakeId: 1,
+        subStage: ConnectionSubStage.eventSubscription,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Verified'), findsOneWidget);
+    expect(find.text('Subscribing…'), findsOneWidget);
+
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -852,5 +924,87 @@ void main() {
       harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
       1,
     );
+  });
+
+  testWidgets('AUTH-CHECK-VERIFYING auto-dismisses only after subscription_started -> connected in both themes', (
+    WidgetTester tester,
+  ) async {
+    final m1 = _machine(
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Auth Verify Host',
+      host: 'verify.tail91a.ts.net',
+    );
+    final harness = MachineUiHarness(
+      initialKv: {machinesStorageKey: _encodeMachines([m1])},
+    );
+    addTearDown(harness.dispose);
+    const authUrl = 'https://login.tailscale.com/a/verify123';
+
+    harness.gateway.onCommand = (cmd, gw) {
+      if (cmd is ConnectMachine) {
+        gw.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            authCheck: AuthCheckState(
+              handshakeId: 5,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+      } else if (cmd is ResumeAuthCheck) {
+        gw.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            intent: ConnectionIntent.manualActive,
+            subStage: ConnectionSubStage.sshHandshake,
+            authCheck: AuthCheckState(
+              handshakeId: 5,
+              authUrl: authUrl,
+              startedAt: DateTime.utc(2026, 11, 24),
+            ),
+          ),
+        );
+      }
+    };
+
+    await tester.pumpWidget(harness.buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, "I've Authenticated"));
+    await tester.pump();
+    expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
+
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.awaitingAuthCheck,
+        intent: ConnectionIntent.manualActive,
+        subStage: ConnectionSubStage.eventSubscription,
+        authCheck: AuthCheckState(
+          handshakeId: 5,
+          authUrl: authUrl,
+          startedAt: DateTime.utc(2026, 11, 24),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Completing Tailscale SSH Check…'), findsOneWidget);
+
+    harness.gateway.emitState(
+      MachineTransportState(
+        machineId: m1.id,
+        phase: ConnectionPhase.connected,
+        intent: ConnectionIntent.manualActive,
+        serverVersion: '0.9.0',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
+    expect(find.text('Connected'), findsOneWidget);
   });
 }

@@ -181,12 +181,22 @@ class _MachineSecurityModalDialogState
   bool _busy = false;
   bool _popped = false;
   bool _copiedUrl = false;
+  bool _wasInAuthCheck = false;
+  bool _userCancelledAuthCheck = false;
+  int? _lastAuthHandshakeId;
   String? _launchError;
   String? _lastAuthUrl;
 
   @override
   void initState() {
     super.initState();
+    final initialState = widget.controller.stateFor(widget.machine.id);
+    if (initialState.phase == ConnectionPhase.awaitingAuthCheck &&
+        initialState.authCheck != null) {
+      _wasInAuthCheck = true;
+      _lastAuthHandshakeId = initialState.authCheck!.handshakeId;
+      _lastAuthUrl = initialState.authCheck!.authUrl;
+    }
     widget.controller.addListener(_onStateUpdated);
   }
 
@@ -199,8 +209,11 @@ class _MachineSecurityModalDialogState
   void _onStateUpdated() {
     if (!mounted || _popped) return;
     final state = widget.controller.stateFor(widget.machine.id);
+
     if (state.phase == ConnectionPhase.awaitingAuthCheck &&
         state.authCheck != null) {
+      _wasInAuthCheck = true;
+      _lastAuthHandshakeId = state.authCheck!.handshakeId;
       if (_lastAuthUrl != state.authCheck!.authUrl) {
         _lastAuthUrl = state.authCheck!.authUrl;
         _launchError = null;
@@ -210,8 +223,19 @@ class _MachineSecurityModalDialogState
       return;
     }
 
+    // §7.3: if held socket dropped and ResumeAuthCheck initiated a fresh
+    // handshake (`connecting`), keep modal open in AUTH-CHECK-VERIFYING until
+    // a new AuthCheckRequired arrives or connection resolves/errors.
+    if (_wasInAuthCheck &&
+        !_userCancelledAuthCheck &&
+        state.phase == ConnectionPhase.connecting) {
+      setState(() {});
+      return;
+    }
+
     if (state.phase == ConnectionPhase.awaitingHostKey &&
         state.hostKeyChallenge != null) {
+      _wasInAuthCheck = false;
       setState(() {});
       return;
     }
@@ -272,6 +296,7 @@ class _MachineSecurityModalDialogState
   }
 
   void _cancelAuthCheck(int handshakeId) {
+    _userCancelledAuthCheck = true;
     widget.controller.cancelAuthCheck(
       correlationId: widget.machine.id,
       handshakeId: handshakeId,
@@ -350,6 +375,16 @@ class _MachineSecurityModalDialogState
         onCancel: _popSafely,
         onReplace: () =>
             _handleTofuDecision(handshakeId: handshakeId, trust: true),
+      );
+    }
+
+    if (_wasInAuthCheck &&
+        !_userCancelledAuthCheck &&
+        state.phase == ConnectionPhase.connecting) {
+      final hsId = _lastAuthHandshakeId ?? 0;
+      return _AuthCheckVerifyingModalView(
+        subStage: state.subStage ?? ConnectionSubStage.sshHandshake,
+        onCancel: () => _cancelAuthCheck(hsId),
       );
     }
 
@@ -495,7 +530,9 @@ class _ProbeAuthCheckDialog extends StatefulWidget {
 class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
   late AuthCheckRequired _currentChallenge = widget.initialChallenge;
   StreamSubscription<AuthCheckRequired>? _sub;
+  StreamSubscription<TestConnectionSubStageChanged>? _subStageSub;
   bool _verifying = false;
+  ConnectionSubStage _verifyingSubStage = ConnectionSubStage.sshHandshake;
   bool _copiedUrl = false;
   String? _launchError;
   bool _popped = false;
@@ -510,6 +547,18 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
         setState(() {
           _currentChallenge = event;
           _verifying = false;
+        });
+      }
+    });
+    _subStageSub = widget.controller.transportPool.probeSubStages.listen((
+      event,
+    ) {
+      if (!mounted || _popped) return;
+      if (event.probeId == widget.initialChallenge.correlationId &&
+          event.handshakeId == widget.initialChallenge.handshakeId) {
+        setState(() {
+          _verifying = true;
+          _verifyingSubStage = event.subStage;
         });
       }
     });
@@ -528,6 +577,7 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
   @override
   void dispose() {
     unawaited(_sub?.cancel());
+    unawaited(_subStageSub?.cancel());
     super.dispose();
   }
 
@@ -581,7 +631,7 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
   Widget build(BuildContext context) {
     if (_verifying) {
       return _AuthCheckVerifyingModalView(
-        subStage: ConnectionSubStage.sshHandshake,
+        subStage: _verifyingSubStage,
         onCancel: _onCancel,
       );
     }

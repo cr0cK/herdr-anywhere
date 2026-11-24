@@ -65,6 +65,7 @@ final class MachineShellController {
   bool _machinesErrorDismissed = false;
   final Set<String> _dismissedQuarantinedPins = <String>{};
   String? _focusedMachineId;
+  bool _startupAutoConnectCompleted = false;
 
   MachineLoadResult get machineLoad => _machineLoad;
   KnownHostLoadResult get knownHostLoad => _knownHostLoad;
@@ -111,6 +112,15 @@ final class MachineShellController {
     await reloadStores(connectAuto: true, resetDismissals: true);
   }
 
+  /// Retries loading blocked stores without reconnecting machines that were
+  /// manually disconnected after startup auto-connect already ran (§3.4, §6).
+  Future<void> retryBlockedRead() async {
+    await reloadStores(
+      connectAuto: !_startupAutoConnectCompleted,
+      resetDismissals: false,
+    );
+  }
+
   /// Reloads both encrypted stores under the coordinator lock.
   Future<void> reloadStores({
     bool connectAuto = false,
@@ -135,6 +145,7 @@ final class MachineShellController {
         !_machineLoad.isBlocked &&
         !areAllConnectionsBlockedByKnownHosts &&
         transportPool.isActive) {
+      _startupAutoConnectCompleted = true;
       transportPool.connectAutoMachines(
         _machineLoad.machines,
         bufferUntilSyncComplete: bufferUntilSyncComplete,
@@ -166,9 +177,14 @@ final class MachineShellController {
                 state.error?.kind != HerdrTransportErrorKind.hostKeyMismatch))) {
       _focusedMachineId = null;
     }
-    // Keep Diagnostics / Edit pin summaries synchronized after TOFU trust/replace.
+    // Keep Diagnostics / Edit pin summaries and fail-closed banners synchronized.
     if (state.phase == ConnectionPhase.connected ||
-        state.phase == ConnectionPhase.awaitingAuthCheck) {
+        state.phase == ConnectionPhase.awaitingAuthCheck ||
+        (state.phase == ConnectionPhase.error &&
+            (state.error?.kind ==
+                    HerdrTransportErrorKind.knownHostStoreCorrupt ||
+                state.error?.kind ==
+                    HerdrTransportErrorKind.storageUnavailable))) {
       unawaited(refreshKnownHostsOnly());
     }
     _notify();

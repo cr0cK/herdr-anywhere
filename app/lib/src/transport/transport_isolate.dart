@@ -41,6 +41,7 @@ final class TransportEngine {
 
   final Map<String, MachineTransportActor> _machines = {};
   final Map<String, TestConnectionActor> _probes = {};
+  TransportAppLifecycle _latestLifecycle = TransportAppLifecycle.resumed;
   bool _disposed = false;
 
   void dispatch(TransportCommand command) {
@@ -49,15 +50,21 @@ final class TransportEngine {
       case ConnectMachine():
         final actor = _machines.putIfAbsent(
           command.profile.id,
-          () => MachineTransportActor(
-            profile: command.profile,
-            clientFactory: clientFactory,
-            emit: emit,
-            config: config,
-            now: _now,
-            jitterRandom: _jitterRandom,
-            onUnknownEvent: _onUnknownEvent,
-          ),
+          () {
+            final created = MachineTransportActor(
+              profile: command.profile,
+              clientFactory: clientFactory,
+              emit: emit,
+              config: config,
+              now: _now,
+              jitterRandom: _jitterRandom,
+              onUnknownEvent: _onUnknownEvent,
+            );
+            if (_latestLifecycle != TransportAppLifecycle.resumed) {
+              created.handleAppLifecycle(_latestLifecycle);
+            }
+            return created;
+          },
         );
         actor.connect(
           profile: command.profile,
@@ -93,6 +100,7 @@ final class TransportEngine {
               onUnknownEvent: _onUnknownEvent,
             ),
           );
+          created.handleAppLifecycle(_latestLifecycle);
           created.retry(
             profile: command.profile,
             bufferUntilSyncComplete: command.bufferUntilSyncComplete,
@@ -226,6 +234,7 @@ final class TransportEngine {
         }
 
       case SetAppLifecycle():
+        _latestLifecycle = command.lifecycle;
         for (final actor in _machines.values) {
           actor.handleAppLifecycle(command.lifecycle);
         }

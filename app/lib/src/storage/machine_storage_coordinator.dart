@@ -120,18 +120,27 @@ final class MachineStorageCoordinator {
           stagedTestResult.hostPortKey == validated.hostPortKey &&
           stagedTestResult.pinStatus != TestConnectionPinStatus.matched;
 
-      if (needsOldPinCleanup || needsStagedPinWrite) {
+      var knownHostsBlockedForAutoConnect = false;
+      if (needsOldPinCleanup ||
+          needsStagedPinWrite ||
+          (previous == null && validated.autoConnect)) {
         final khLoad = await knownHostRepository.load();
         if (khLoad.isWholeBlobCorrupt) {
-          throw KnownHostStoreCorruptException(
-            khLoad.errorMessage ?? 'Known-hosts store is corrupted.',
-            isWholeBlobCorrupt: true,
-          );
+          knownHostsBlockedForAutoConnect = true;
+          if (needsOldPinCleanup || needsStagedPinWrite) {
+            throw KnownHostStoreCorruptException(
+              khLoad.errorMessage ?? 'Known-hosts store is corrupted.',
+              isWholeBlobCorrupt: true,
+            );
+          }
         }
         if (khLoad.isLocked) {
-          throw KnownHostStoreUnavailableException(
-            khLoad.errorMessage ?? 'Known-hosts store is temporarily locked.',
-          );
+          knownHostsBlockedForAutoConnect = true;
+          if (needsOldPinCleanup || needsStagedPinWrite) {
+            throw KnownHostStoreUnavailableException(
+              khLoad.errorMessage ?? 'Known-hosts store is temporarily locked.',
+            );
+          }
         }
         if (needsStagedPinWrite &&
             khLoad.quarantinedHostPortKeys.contains(validated.hostPortKey)) {
@@ -246,7 +255,7 @@ final class MachineStorageCoordinator {
         }
 
         if (previous == null) {
-          if (savedProfile.autoConnect) {
+          if (savedProfile.autoConnect && !knownHostsBlockedForAutoConnect) {
             pool.connectMachine(
               savedProfile,
               bufferUntilSyncComplete: bufferUntilSyncComplete,

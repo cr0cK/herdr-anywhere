@@ -2742,10 +2742,24 @@ final class TestConnectionActor {
     }
     if (_authSocketDropped || _client == null || _client!.isClosed) {
       _awaitingAuthCheck = false;
+      emit(
+        TestConnectionSubStageChanged(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          subStage: ConnectionSubStage.sshHandshake,
+        ),
+      );
       start();
       return;
     }
 
+    emit(
+      TestConnectionSubStageChanged(
+        probeId: probeId,
+        handshakeId: handshakeId,
+        subStage: ConnectionSubStage.sshHandshake,
+      ),
+    );
     _authCheckVerifyTimer?.cancel();
     _authCheckVerifyTimer = Timer(config.authCheckVerifyTimeout, () {
       if (_finished || _cancelled || !_awaitingAuthCheck) return;
@@ -3054,6 +3068,13 @@ final class TestConnectionActor {
       final reqIds = HerdrRequestIdGenerator();
 
       // 1. Ping protocol == 22
+      emit(
+        TestConnectionSubStageChanged(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          subStage: ConnectionSubStage.protocolPing,
+        ),
+      );
       final pingReq = HerdrRequest.ping(id: reqIds.next());
       final pingBytes = HerdrProtocolCodec.encodeRequestBytes(pingReq);
       final sw = Stopwatch()..start();
@@ -3081,6 +3102,13 @@ final class TestConnectionActor {
       pong.assertSupportedProtocol();
 
       // 2. Verify Channel 2 `events.subscribe` `subscription_started`
+      emit(
+        TestConnectionSubStageChanged(
+          probeId: probeId,
+          handshakeId: handshakeId,
+          subStage: ConnectionSubStage.eventSubscription,
+        ),
+      );
       final subId = reqIds.next();
       final subReq = HerdrRequest.subscribe(
         id: subId,

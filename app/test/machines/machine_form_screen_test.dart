@@ -441,5 +441,109 @@ void main() {
         1,
       );
     });
+
+    testWidgets('backing out after FORM-TEST-OK discards staged pin, and A->B->A host edit mid-probe aborts probe', (
+      WidgetTester tester,
+    ) async {
+      final harness = MachineUiHarness();
+      addTearDown(harness.dispose);
+
+      harness.gateway.onCommand = (cmd, gw) {
+        if (cmd is TestConnection) {
+          gw.emit(
+            HostKeyChallenge(
+              correlationId: cmd.probeId,
+              handshakeId: cmd.handshakeId,
+              hostPortKey: cmd.profile.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+              isProbe: true,
+            ),
+          );
+        } else if (cmd is RespondHostKey && cmd.trust) {
+          gw.emit(
+            TestConnectionCompleted(
+              probeId: cmd.correlationId,
+              handshakeId: cmd.handshakeId,
+              result: TestConnectionResult(
+                probeId: cmd.correlationId,
+                handshakeId: cmd.handshakeId,
+                serverVersion: '0.9.0',
+                protocolVersion: 22,
+                capabilities: null,
+                pingRtt: const Duration(milliseconds: 9),
+                bridgeTool: BridgeTool.python3,
+                resolvedSocketPath: '~/.config/herdr/herdr.sock',
+                hostPortKey: 'alpha.tail91a.ts.net:22',
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                pinStatus: TestConnectionPinStatus.stagedFirstUse,
+              ),
+            ),
+          );
+        }
+      };
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha');
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'alpha.tail91a.ts.net',
+      );
+      await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+
+      // Backing out after FORM-TEST-OK never persists profile or staged pin.
+      await tapBottomRightEdge(tester, find.byTooltip('Back'));
+      expect(find.text('No saved hosts'), findsOneWidget);
+      expect(await harness.knownHostRepo.listPins(), isEmpty);
+
+      // A -> B -> A host change while probe is in flight aborts probe immediately.
+      harness.gateway.onCommand = null;
+      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha 2');
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'alpha.tail91a.ts.net',
+      );
+      await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.pump();
+
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'beta.tail91a.ts.net',
+      );
+      await tester.pump();
+      expect(
+        harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
+        1,
+      );
+      await tester.enterText(
+        _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        'alpha.tail91a.ts.net',
+      );
+      await tester.pump();
+      expect(find.widgetWithText(OutlinedButton, 'Cancel Test'), findsNothing);
+    });
   });
 }
