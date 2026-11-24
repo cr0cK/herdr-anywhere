@@ -22,11 +22,7 @@ enum AuthMode {
 
 /// User/system intent for a machine connection, kept separate from
 /// [ConnectionPhase] so lifecycle suspend/resume honors user cancellations.
-enum ConnectionIntent {
-  auto,
-  manualActive,
-  userDisconnected,
-}
+enum ConnectionIntent { auto, manualActive, userDisconnected }
 
 /// Transport connection state machine phase for a machine.
 enum ConnectionPhase {
@@ -40,11 +36,7 @@ enum ConnectionPhase {
 }
 
 /// Sub-stage reported while [ConnectionPhase] is connecting or verifying auth.
-enum ConnectionSubStage {
-  sshHandshake,
-  protocolPing,
-  eventSubscription,
-}
+enum ConnectionSubStage { sshHandshake, protocolPing, eventSubscription }
 
 /// Details retained on `error(hostKeyMismatch)` so the UI can reopen
 /// `TOFU-MISMATCH` without triggering a new SSH handshake.

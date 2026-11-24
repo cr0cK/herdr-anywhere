@@ -9,11 +9,7 @@ import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'socket_bridge.dart';
 
 /// App lifecycle states observed by the transport layer (§3.2, §3.4).
-enum TransportAppLifecycle {
-  resumed,
-  paused,
-  detached,
-}
+enum TransportAppLifecycle { resumed, paused, detached }
 
 /// Resolution action returned by the UI Isolate for [HostKeyPresented].
 enum VerifyHostKeyAction {
@@ -24,11 +20,7 @@ enum VerifyHostKeyAction {
 }
 
 /// Pin disposition reported by a [TestConnectionResult].
-enum TestConnectionPinStatus {
-  matched,
-  stagedFirstUse,
-  stagedReplacement,
-}
+enum TestConnectionPinStatus { matched, stagedFirstUse, stagedReplacement }
 
 /// Active Tailscale SSH check challenge metadata held by [MachineTransportState].
 final class AuthCheckState {
@@ -350,10 +342,7 @@ final class RespondHostKey extends TransportCommand {
 }
 
 final class InvalidateHostKey extends TransportCommand {
-  const InvalidateHostKey({
-    required this.hostPortKey,
-    this.replacementPin,
-  });
+  const InvalidateHostKey({required this.hostPortKey, this.replacementPin});
 
   final String hostPortKey;
   final KnownHostPin? replacementPin;
@@ -607,10 +596,7 @@ final class SessionSyncBoundary extends TransportEvent {
 }
 
 final class SessionSyncCompleted extends TransportEvent {
-  const SessionSyncCompleted({
-    required this.callId,
-    required this.result,
-  });
+  const SessionSyncCompleted({required this.callId, required this.result});
 
   final String callId;
   final CompleteSessionSyncResult result;

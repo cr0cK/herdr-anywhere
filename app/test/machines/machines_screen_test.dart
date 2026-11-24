@@ -67,1759 +67,1873 @@ void main() {
     final themeLabel = brightness.name;
 
     group('MachinesScreen ($themeLabel theme)', () {
-      testWidgets('renders MACHINES-EMPTY and navigates to FORM-NEW via >=48dp CTAs', (
-        WidgetTester tester,
-      ) async {
-        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-        final harness = MachineUiHarness();
-        addTearDown(harness.dispose);
+      testWidgets(
+        'renders MACHINES-EMPTY and navigates to FORM-NEW via >=48dp CTAs',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final harness = MachineUiHarness();
+          addTearDown(harness.dispose);
 
-        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
 
-        expect(find.text('No saved hosts'), findsOneWidget);
-        expect(find.text('Connect to your Herdr machines'), findsOneWidget);
-        expect(find.text('Add Machine'), findsOneWidget);
-        expect(find.text('Reconnect All'), findsNothing);
+          expect(find.text('No saved hosts'), findsOneWidget);
+          expect(find.text('Connect to your Herdr machines'), findsOneWidget);
+          expect(find.text('Add Machine'), findsOneWidget);
+          expect(find.text('Reconnect All'), findsNothing);
 
-        final addBtn = find.widgetWithText(FilledButton, 'Add Machine');
-        final plusBtn = find.byTooltip('Add Machine');
-        expectAtLeast48DpHitBox(tester, addBtn);
-        expectAtLeast48DpHitBox(tester, plusBtn);
+          final addBtn = find.widgetWithText(FilledButton, 'Add Machine');
+          final plusBtn = find.byTooltip('Add Machine');
+          expectAtLeast48DpHitBox(tester, addBtn);
+          expectAtLeast48DpHitBox(tester, plusBtn);
 
-        await tapBottomRightEdge(tester, plusBtn);
-        expect(find.text('Add Machine'), findsOneWidget);
-        expect(find.text('Display Name'), findsOneWidget);
-      });
+          await tapBottomRightEdge(tester, plusBtn);
+          expect(find.text('Add Machine'), findsOneWidget);
+          expect(find.text('Display Name'), findsOneWidget);
+        },
+      );
 
-      testWidgets('renders MACHINES-LIST with uniform footers, card tap, and custom onOpenConnectedMachine hook', (
-        WidgetTester tester,
-      ) async {
-        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-        final m1 = _machine(
+      testWidgets(
+        'renders MACHINES-LIST with uniform footers, card tap, and custom onOpenConnectedMachine hook',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final m1 = _machine(
+            id: '11111111-1111-4111-8111-111111111111',
+            name: 'MacBook Pro M3',
+            host: 'mbp-m3.tail91a.ts.net',
+          );
+          final m2 = _machine(
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Workstation Linux',
+            host: 'devbox.tail91a.ts.net',
+          );
+          final m3 = _machine(
+            id: '33333333-3333-4333-8333-333333333333',
+            name: 'Build Rig',
+            host: '100.88.14.9',
+            sessionName: 'ci',
+          );
+
+          MachineProfile? openedConnected;
+          final harness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([m1, m2, m3]),
+            },
+            onOpenConnectedMachine: (m) => openedConnected = m,
+          );
+          addTearDown(harness.dispose);
+
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.connected,
+              intent: ConnectionIntent.manualActive,
+              serverVersion: '0.9.0',
+              lastPingRtt: const Duration(milliseconds: 14),
+            ),
+          );
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: m2.id,
+              phase: ConnectionPhase.awaitingAuthCheck,
+              intent: ConnectionIntent.manualActive,
+              authCheck: AuthCheckState(
+                handshakeId: 2,
+                authUrl: 'https://login.tailscale.com/a/abc123',
+                startedAt: DateTime.utc(2026, 11, 24),
+              ),
+            ),
+          );
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: m3.id,
+              phase: ConnectionPhase.error,
+              intent: ConnectionIntent.manualActive,
+              error: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.hostKeyMismatch,
+                message: 'Mismatch',
+                isRetryable: false,
+              ),
+              mismatchDetails: HostKeyMismatchDetails(
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp2,
+                expectedPinVersion: 1,
+                hostPortKey: m3.hostPortKey,
+                previousKeyType: 'ssh-ed25519',
+                previousFingerprintSha256: _fp1,
+                previousTrustedAt: DateTime.utc(2026, 11, 18),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('3 hosts • 1 connected'), findsOneWidget);
+          expect(find.text('MacBook Pro M3'), findsOneWidget);
+          expect(find.text('Connected'), findsOneWidget);
+          expect(find.text('Diagnostics'), findsOneWidget);
+          expect(find.text('Workstation Linux'), findsOneWidget);
+          expect(find.text('Action Required'), findsOneWidget);
+          expect(find.text('Tailscale Check'), findsOneWidget);
+          expect(find.text('Build Rig'), findsOneWidget);
+          expect(find.text('Inspect Mismatch'), findsOneWidget);
+          expect(find.text('Edit'), findsNWidgets(3));
+
+          expectAtLeast48DpHitBox(
+            tester,
+            find.widgetWithText(OutlinedButton, 'Reconnect All'),
+          );
+          expectAtLeast48DpHitBox(
+            tester,
+            find.widgetWithText(FilledButton, 'Diagnostics'),
+          );
+          expectAtLeast48DpHitBox(
+            tester,
+            find.widgetWithText(OutlinedButton, 'Edit').first,
+          );
+
+          // Tapping connected machine card invokes custom onOpenConnectedMachine hook.
+          await tester.tap(find.text('MacBook Pro M3'));
+          await tester.pumpAndSettle();
+          expect(openedConnected?.id, m1.id);
+        },
+      );
+
+      testWidgets(
+        'renders MACHINES-ERROR partial quarantine banner with Dismiss only (no reset)',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final valid = _machine(
+            id: '11111111-1111-4111-8111-111111111111',
+            name: 'Valid Host',
+            host: 'valid.tail91a.ts.net',
+          );
+          final harness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: jsonEncode({
+                'schemaVersion': 1,
+                'machines': [
+                  valid.toJson(),
+                  {'id': 'bad-id', 'name': 'Broken'},
+                ],
+              }),
+            },
+          );
+          addTearDown(harness.dispose);
+
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+          expect(find.text('1 invalid machine record skipped'), findsOneWidget);
+          expect(find.text('Valid Host'), findsOneWidget);
+          expect(find.text('Dismiss'), findsOneWidget);
+          expect(find.text('Reset Corrupted Store'), findsNothing);
+
+          await tester.tap(find.widgetWithText(OutlinedButton, 'Dismiss'));
+          await tester.pumpAndSettle();
+          expect(find.text('1 invalid machine record skipped'), findsNothing);
+          expect(find.text('Valid Host'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'renders MACHINES-CORRUPT, disables +/Reconnect All, and gates reset via RESET-STORE-CONFIRM',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final harness = MachineUiHarness(
+            initialKv: {machinesStorageKey: '{not valid json'},
+          );
+          addTearDown(harness.dispose);
+
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+          expect(find.text('Saved machine store is corrupted'), findsOneWidget);
+          final plusBtn = tester.widget<IconButton>(find.byType(IconButton));
+          expect(plusBtn.onPressed, isNull);
+          final reconnectAllBtn = tester.widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Reconnect All'),
+          );
+          expect(reconnectAllBtn.onPressed, isNull);
+
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Reset Corrupted Store'),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Reset Corrupted Store?'), findsOneWidget);
+
+          // Cancel returns to corrupt banner.
+          await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+          await tester.pumpAndSettle();
+          expect(find.text('Saved machine store is corrupted'), findsOneWidget);
+
+          // Confirm resets to MACHINES-EMPTY.
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Reset Corrupted Store'),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'Reset Store'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('No saved hosts'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'renders MACHINES-LOCKED, disables +/Reconnect All, and retries read non-destructively',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final m1 = _machine(
+            id: '11111111-1111-4111-8111-111111111111',
+            name: 'Locked Host',
+            host: 'locked.tail91a.ts.net',
+          );
+          final harness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([m1]),
+            },
+          );
+          addTearDown(harness.dispose);
+          harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
+              PlatformException(
+                code: 'errSecInteractionNotAllowed',
+                details: -25308,
+              );
+
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+          expect(
+            find.text('Secure storage temporarily unavailable'),
+            findsOneWidget,
+          );
+          expect(find.text('Reset Corrupted Store'), findsNothing);
+          expect(
+            tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+            isNull,
+          );
+          expect(
+            tester
+                .widget<OutlinedButton>(
+                  find.widgetWithText(OutlinedButton, 'Reconnect All'),
+                )
+                .onPressed,
+            isNull,
+          );
+
+          // Unlock storage and tap Retry Read.
+          harness.kvStore.simulatedKeyReadErrors.clear();
+          await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Locked Host'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'renders known_hosts fail-closed banners (partial Clear Corrupt Pin, corrupt Reset Known Hosts, locked Retry Read)',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final m1 = _machine(
+            id: '11111111-1111-4111-8111-111111111111',
+            name: 'Valid Host',
+            host: 'valid.tail91a.ts.net',
+          );
+          final m2 = _machine(
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Bad Pin Host',
+            host: 'badpin.tail91a.ts.net',
+          );
+
+          // 1. Partial quarantine
+          final partialHarness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([m1, m2]),
+              knownHostsStorageKey: _encodeKnownHosts(
+                pins: [
+                  KnownHostPin(
+                    hostPortKey: m1.hostPortKey,
+                    keyType: 'ssh-ed25519',
+                    fingerprintSha256: _fp1,
+                    version: 1,
+                    trustedAt: DateTime.utc(2026, 11, 20),
+                  ),
+                ],
+                quarantined: [
+                  {'hostPortKey': m2.hostPortKey, 'fingerprintSha256': 'bad'},
+                ],
+              ),
+            },
+          );
+          addTearDown(partialHarness.dispose);
+
+          await pumpAppWithBrightness(
+            tester,
+            partialHarness.buildApp(),
+            brightness,
+          );
+
+          expect(
+            find.text('Corrupt host key pin quarantined (${m2.hostPortKey})'),
+            findsOneWidget,
+          );
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Clear Corrupt Pin'),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Clear Corrupt Pin for "${m2.hostPortKey}"?'),
+            findsOneWidget,
+          );
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Clear Corrupt Pin').last,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Corrupt host key pin quarantined (${m2.hostPortKey})'),
+            findsNothing,
+          );
+
+          // 2. Whole-blob corrupt known_hosts disables connections + gates reset
+          final corruptKhHarness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([m1]),
+              knownHostsStorageKey: '{corrupt known hosts',
+            },
+          );
+          addTearDown(corruptKhHarness.dispose);
+
+          await pumpAppWithBrightness(
+            tester,
+            corruptKhHarness.buildApp(key: UniqueKey()),
+            brightness,
+          );
+
+          expect(find.text('Known hosts store is corrupted'), findsOneWidget);
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Connect'),
+                )
+                .onPressed,
+            isNull,
+          );
+          expect(
+            tester
+                .widget<OutlinedButton>(
+                  find.widgetWithText(OutlinedButton, 'Reconnect All'),
+                )
+                .onPressed,
+            isNull,
+          );
+
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Reset Known Hosts'),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Reset Known Hosts?'), findsOneWidget);
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Reset Known Hosts').last,
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Known hosts store is corrupted'), findsNothing);
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Connect'),
+                )
+                .onPressed,
+            isNotNull,
+          );
+
+          // 3. Locked known_hosts disables connections + exposes Retry Read
+          final lockedKhHarness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([m1]),
+            },
+          );
+          addTearDown(lockedKhHarness.dispose);
+          lockedKhHarness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+              PlatformException(
+                code: 'errSecInteractionNotAllowed',
+                details: -25308,
+              );
+
+          await pumpAppWithBrightness(
+            tester,
+            lockedKhHarness.buildApp(key: UniqueKey()),
+            brightness,
+          );
+
+          expect(
+            find.text('Known hosts storage temporarily unavailable'),
+            findsOneWidget,
+          );
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Connect'),
+                )
+                .onPressed,
+            isNull,
+          );
+
+          lockedKhHarness.kvStore.simulatedKeyReadErrors.clear();
+          await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Known hosts storage temporarily unavailable'),
+            findsNothing,
+          );
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Connect'),
+                )
+                .onPressed,
+            isNotNull,
+          );
+        },
+      );
+    });
+  }
+
+  group('MachinesScreen behavioral rules', () {
+    testWidgets(
+      'Reconnect All filters eligible machines and never steals modal focus',
+      (WidgetTester tester) async {
+        final connected = _machine(
           id: '11111111-1111-4111-8111-111111111111',
-          name: 'MacBook Pro M3',
-          host: 'mbp-m3.tail91a.ts.net',
+          name: 'Connected',
+          host: 'c.ts.net',
         );
-        final m2 = _machine(
+        final reconnecting = _machine(
           id: '22222222-2222-4222-8222-222222222222',
-          name: 'Workstation Linux',
-          host: 'devbox.tail91a.ts.net',
+          name: 'Reconnecting',
+          host: 'r.ts.net',
         );
-        final m3 = _machine(
+        final disconnectedOk = _machine(
           id: '33333333-3333-4333-8333-333333333333',
-          name: 'Build Rig',
-          host: '100.88.14.9',
-          sessionName: 'ci',
+          name: 'Disconnected',
+          host: 'd.ts.net',
+        );
+        final disconnectedRejected = _machine(
+          id: '44444444-4444-4444-8444-444444444444',
+          name: 'Rejected',
+          host: 'rej.ts.net',
+        );
+        final errorMismatch = _machine(
+          id: '55555555-5555-4555-8555-555555555555',
+          name: 'Mismatch',
+          host: 'mis.ts.net',
+        );
+        final errorRetryable = _machine(
+          id: '66666666-6666-4666-8666-666666666666',
+          name: 'NetError',
+          host: 'err.ts.net',
+        );
+        final awaitingAuth = _machine(
+          id: '77777777-7777-4777-8777-777777777777',
+          name: 'AuthCheck',
+          host: 'auth.ts.net',
         );
 
-        MachineProfile? openedConnected;
         final harness = MachineUiHarness(
           initialKv: {
-            machinesStorageKey: _encodeMachines([m1, m2, m3]),
+            machinesStorageKey: _encodeMachines([
+              connected,
+              reconnecting,
+              disconnectedOk,
+              disconnectedRejected,
+              errorMismatch,
+              errorRetryable,
+              awaitingAuth,
+            ]),
           },
-          onOpenConnectedMachine: (m) => openedConnected = m,
         );
         addTearDown(harness.dispose);
 
-        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
 
         harness.gateway.emitState(
           MachineTransportState(
-            machineId: m1.id,
+            machineId: connected.id,
             phase: ConnectionPhase.connected,
-            intent: ConnectionIntent.manualActive,
-            serverVersion: '0.9.0',
-            lastPingRtt: const Duration(milliseconds: 14),
           ),
         );
         harness.gateway.emitState(
           MachineTransportState(
-            machineId: m2.id,
-            phase: ConnectionPhase.awaitingAuthCheck,
-            intent: ConnectionIntent.manualActive,
-            authCheck: AuthCheckState(
-              handshakeId: 2,
-              authUrl: 'https://login.tailscale.com/a/abc123',
-              startedAt: DateTime.utc(2026, 11, 24),
-            ),
+            machineId: reconnecting.id,
+            phase: ConnectionPhase.reconnecting,
+            attempt: 3,
           ),
         );
         harness.gateway.emitState(
           MachineTransportState(
-            machineId: m3.id,
+            machineId: disconnectedOk.id,
+            phase: ConnectionPhase.disconnected,
+          ),
+        );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: disconnectedRejected.id,
+            phase: ConnectionPhase.disconnected,
+            diagnosticsNote: 'hostKeyRejected',
+          ),
+        );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: errorMismatch.id,
             phase: ConnectionPhase.error,
-            intent: ConnectionIntent.manualActive,
             error: const HerdrTransportError(
               kind: HerdrTransportErrorKind.hostKeyMismatch,
               message: 'Mismatch',
               isRetryable: false,
             ),
-            mismatchDetails: HostKeyMismatchDetails(
-              keyType: 'ssh-ed25519',
-              fingerprintSha256: _fp2,
-              expectedPinVersion: 1,
-              hostPortKey: m3.hostPortKey,
-              previousKeyType: 'ssh-ed25519',
-              previousFingerprintSha256: _fp1,
-              previousTrustedAt: DateTime.utc(2026, 11, 18),
+          ),
+        );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: errorRetryable.id,
+            phase: ConnectionPhase.error,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.authDenied,
+              message: 'Auth denied',
+              isRetryable: false,
+            ),
+          ),
+        );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: awaitingAuth.id,
+            phase: ConnectionPhase.awaitingAuthCheck,
+            authCheck: AuthCheckState(
+              handshakeId: 9,
+              authUrl: 'https://login.tailscale.com/a/123',
+              startedAt: DateTime.utc(2026, 11, 24),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('3 hosts • 1 connected'), findsOneWidget);
-        expect(find.text('MacBook Pro M3'), findsOneWidget);
-        expect(find.text('Connected'), findsOneWidget);
-        expect(find.text('Diagnostics'), findsOneWidget);
-        expect(find.text('Workstation Linux'), findsOneWidget);
-        expect(find.text('Action Required'), findsOneWidget);
-        expect(find.text('Tailscale Check'), findsOneWidget);
-        expect(find.text('Build Rig'), findsOneWidget);
-        expect(find.text('Inspect Mismatch'), findsOneWidget);
-        expect(find.text('Edit'), findsNWidgets(3));
-
-        expectAtLeast48DpHitBox(
-          tester,
-          find.widgetWithText(OutlinedButton, 'Reconnect All'),
-        );
-        expectAtLeast48DpHitBox(
-          tester,
-          find.widgetWithText(FilledButton, 'Diagnostics'),
-        );
-        expectAtLeast48DpHitBox(
-          tester,
-          find.widgetWithText(OutlinedButton, 'Edit').first,
-        );
-
-        // Tapping connected machine card invokes custom onOpenConnectedMachine hook.
-        await tester.tap(find.text('MacBook Pro M3'));
+        harness.gateway.sentCommands.clear();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Reconnect All'));
         await tester.pumpAndSettle();
-        expect(openedConnected?.id, m1.id);
-      });
 
-      testWidgets('renders MACHINES-ERROR partial quarantine banner with Dismiss only (no reset)', (
-        WidgetTester tester,
-      ) async {
-        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-        final valid = _machine(
+        final retriedIds = harness.gateway.sentCommands
+            .whereType<RetryMachine>()
+            .map((c) => c.machineId)
+            .toSet();
+        expect(retriedIds, {
+          reconnecting.id,
+          disconnectedOk.id,
+          errorRetryable.id,
+        });
+
+        // Even if a retried machine hits awaitingHostKey, Reconnect All never steals focus.
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: disconnectedOk.id,
+            phase: ConnectionPhase.awaitingHostKey,
+            hostKeyChallenge: HostKeyChallenge(
+              correlationId: disconnectedOk.id,
+              handshakeId: 12,
+              hostPortKey: disconnectedOk.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Disconnected"?'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'default connected tap opens Diagnostics and AppLifecycleState forwards to pool',
+      (WidgetTester tester) async {
+        final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
-          name: 'Valid Host',
-          host: 'valid.tail91a.ts.net',
+          name: 'Primary Mac',
+          host: 'primary.tail91a.ts.net',
+          autoConnect: true,
         );
         final harness = MachineUiHarness(
           initialKv: {
-            machinesStorageKey: jsonEncode({
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        // AutoConnect sent ConnectMachine on initialize.
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>().length,
+          1,
+        );
+
+        // Lifecycle pause & resume forwarded cleanly.
+        harness.gateway.sentCommands.clear();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+
+        final lifecycles = harness.gateway.sentCommands
+            .whereType<SetAppLifecycle>()
+            .map((c) => c.lifecycle)
+            .toList();
+        expect(lifecycles, [
+          TransportAppLifecycle.paused,
+          TransportAppLifecycle.resumed,
+        ]);
+
+        // Connected machine tap opens Diagnostics by default when hook is null.
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            serverVersion: '0.9.0',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Primary Mac'));
+        await tester.pumpAndSettle();
+        expect(find.text('Protocol & Server'), findsOneWidget);
+        expect(find.text('Multiplexed Channels'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '360px narrow phone connected card with 64-char sessionName does not overflow and supports bottom-right edge taps',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(360, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final longSession = 'a' * 64;
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Narrow Phone Host',
+          host: 'narrow.tail91a.ts.net',
+          sessionName: longSession,
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            serverVersion: '0.9.0',
+            lastPingRtt: const Duration(milliseconds: 14),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.textContaining('herdr 0.9.0 • p22 • 14 ms'),
+          findsOneWidget,
+        );
+
+        final cardFinder = find.ancestor(
+          of: find.text('Narrow Phone Host'),
+          matching: find.byType(HerdrCard),
+        );
+        final cardRect = tester.getRect(cardFinder);
+        final titleRect = tester.getRect(find.text('Narrow Phone Host'));
+        final diagRect = tester.getRect(
+          find.widgetWithText(FilledButton, 'Diagnostics'),
+        );
+        final editRect = tester.getRect(
+          find.widgetWithText(OutlinedButton, 'Edit'),
+        );
+        final cardEdgePoint = Offset(cardRect.right - 2, diagRect.top - 8);
+        expect(cardRect.contains(cardEdgePoint), isTrue);
+        expect(titleRect.contains(cardEdgePoint), isFalse);
+        expect(diagRect.contains(cardEdgePoint), isFalse);
+        expect(editRect.contains(cardEdgePoint), isFalse);
+
+        await tester.tapAt(cardEdgePoint);
+        await tester.pumpAndSettle();
+        expect(find.text('Protocol & Server'), findsOneWidget);
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+
+        await tapBottomRightEdge(
+          tester,
+          find.widgetWithText(FilledButton, 'Diagnostics'),
+        );
+        expect(find.text('Protocol & Server'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Retry Read preserves manual disconnect after startup, surfaces recovery write error, and ticks reconnecting countdown',
+      (WidgetTester tester) async {
+        var now = DateTime.utc(2026, 11, 24, 12, 0, 0);
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Auto Host',
+          host: 'auto.tail91a.ts.net',
+          autoConnect: true,
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+          now: () => now,
+        );
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>().length,
+          1,
+        );
+
+        // User manually disconnects, then known_hosts locks temporarily.
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.disconnected,
+            intent: ConnectionIntent.userDisconnected,
+          ),
+        );
+        harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.error,
+            intent: ConnectionIntent.manualActive,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.storageUnavailable,
+              message: 'Locked',
+              isRetryable: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Known hosts storage temporarily unavailable'),
+          findsOneWidget,
+        );
+
+        // Unlock storage and tap Retry Read -> must NOT auto-reconnect userDisconnected m1.
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        harness.gateway.sentCommands.clear();
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>(),
+          isEmpty,
+        );
+
+        // Ticking countdown updates reconnecting text as controlled clock advances.
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.reconnecting,
+            attempt: 1,
+            nextRetryAt: now.add(const Duration(seconds: 10)),
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.timeout,
+              message: 'Timed out',
+              isRetryable: true,
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(find.textContaining('retrying in 10 s'), findsOneWidget);
+        now = now.add(const Duration(seconds: 3));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(find.textContaining('retrying in 7 s'), findsOneWidget);
+
+        // Recovery write error surfaces an error banner.
+        harness.kvStore.setRawValue(knownHostsStorageKey, '{corrupt');
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.error,
+            intent: ConnectionIntent.manualActive,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
+              message: 'Corrupt',
+              isRetryable: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        harness.kvStore.simulatedKeyWriteErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Reset Known Hosts'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Reset Known Hosts').last,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Storage action failed'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'overlapping Retry Read taps while blocked only dispatch startup ConnectMachine once',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Auto Gated Host',
+          host: 'gated.tail91a.ts.net',
+          autoConnect: true,
+        );
+        final kv = _GatedKvStore({
+          machinesStorageKey: _encodeMachines([m1]),
+        });
+        kv.readErrorForKnownHosts = PlatformException(
+          code: 'errSecInteractionNotAllowed',
+          details: -25308,
+        );
+
+        final storeLock = AsyncStoreMutex();
+        final machineRepo = SecureMachineRepository(store: kv);
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+          machineRepository: machineRepo,
+          storeLock: storeLock,
+        );
+        addTearDown(pool.dispose);
+
+        await tester.pumpWidget(
+          MyApp(
+            machineRepository: machineRepo,
+            knownHostRepository: knownHostRepo,
+            transportPool: pool,
+            storeLock: storeLock,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Known hosts storage temporarily unavailable'),
+          findsOneWidget,
+        );
+        expect(gateway.sentCommands.whereType<ConnectMachine>(), isEmpty);
+
+        // Unlock with an async gate so two Retry Read taps overlap cleanly.
+        kv.readErrorForKnownHosts = null;
+        final gate = Completer<void>();
+        kv.knownHostsReadGate = gate;
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+        await tester.pump();
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(gateway.sentCommands.whereType<ConnectMachine>().length, 1);
+      },
+    );
+
+    testWidgets(
+      'reconnecting(storageUnavailable) refreshes known_hosts banner and disables Test Connection on form',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Reconnecting Host',
+          host: 'reconn.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.reconnecting,
+            attempt: 1,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.storageUnavailable,
+              message: 'Locked',
+              isRetryable: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Known hosts storage temporarily unavailable'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+        await tester.pumpAndSettle();
+
+        final testButton = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, 'Test Connection'),
+        );
+        expect(testButton.onPressed, isNull);
+      },
+    );
+
+    testWidgets(
+      'focused challenge arriving while Edit is open surfaces on return to MachinesScreen',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Mac Alpha',
+          host: 'alpha.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is ConnectMachine) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.connecting,
+                intent: ConnectionIntent.manualActive,
+              ),
+            );
+          }
+        };
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+        await tester.pump();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+        await tester.pumpAndSettle();
+
+        // Focused challenge arrives while Edit route is on top.
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingHostKey,
+            intent: ConnectionIntent.manualActive,
+            hostKeyChallenge: HostKeyChallenge(
+              correlationId: m1.id,
+              handshakeId: 33,
+              hostPortKey: m1.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Mac Alpha"?'), findsNothing);
+
+        // Returning Back surfaces the pending focused TOFU modal immediately.
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Mac Alpha"?'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused before pool ready',
+      (WidgetTester tester) async {
+        final kv = _GatedKvStore();
+        final bootstrapGate = Completer<void>();
+
+        final storeLock = AsyncStoreMutex();
+        final machineRepo = SecureMachineRepository(store: kv);
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+          machineRepository: machineRepo,
+          storeLock: storeLock,
+        );
+        addTearDown(pool.dispose);
+
+        await tester.pumpWidget(
+          MyApp(
+            machineRepository: machineRepo,
+            knownHostRepository: knownHostRepo,
+            transportPoolFactory: () async {
+              await bootstrapGate.future;
+              return pool;
+            },
+            storeLock: storeLock,
+          ),
+        );
+        await tester.pump();
+
+        // OS lifecycle sequence while transportPoolFactory is still awaiting (controller is null).
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+
+        bootstrapGate.complete();
+        await tester.pumpAndSettle();
+
+        final lifecycles = gateway.sentCommands
+            .whereType<SetAppLifecycle>()
+            .map((c) => c.lifecycle)
+            .toList();
+        expect(lifecycles, [TransportAppLifecycle.paused]);
+      },
+    );
+
+    testWidgets(
+      'MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused during initialize()',
+      (WidgetTester tester) async {
+        final kv = _GatedKvStore();
+        final initGate = Completer<void>();
+        kv.knownHostsReadGate = initGate;
+
+        final storeLock = AsyncStoreMutex();
+        final machineRepo = SecureMachineRepository(store: kv);
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+          machineRepository: machineRepo,
+          storeLock: storeLock,
+        );
+        addTearDown(pool.dispose);
+
+        await tester.pumpWidget(
+          MyApp(
+            machineRepository: machineRepo,
+            knownHostRepository: knownHostRepo,
+            transportPool: pool,
+            storeLock: storeLock,
+          ),
+        );
+        await tester.pump();
+
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+
+        initGate.complete();
+        await tester.pumpAndSettle();
+
+        final lifecycles = gateway.sentCommands
+            .whereType<SetAppLifecycle>()
+            .map((c) => c.lifecycle)
+            .toList();
+        expect(lifecycles, [TransportAppLifecycle.paused]);
+      },
+    );
+
+    testWidgets(
+      'Connect on disconnected machine preserves focus across active intent until TOFU prompt',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Focus Host',
+          host: 'focus.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is ConnectMachine) {
+            // Even if an active-intent disconnected snapshot is emitted before connecting, focus remains.
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.disconnected,
+                intent: ConnectionIntent.manualActive,
+              ),
+            );
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.connecting,
+                intent: ConnectionIntent.manualActive,
+              ),
+            );
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.awaitingHostKey,
+                intent: ConnectionIntent.manualActive,
+                hostKeyChallenge: HostKeyChallenge(
+                  correlationId: m1.id,
+                  handshakeId: 91,
+                  hostPortKey: m1.hostPortKey,
+                  keyType: 'ssh-ed25519',
+                  fingerprintSha256: _fp1,
+                  isMismatch: false,
+                ),
+              ),
+            );
+          }
+        };
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Focus Host"?'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'focused TOFU challenge arriving during Clear Corrupt Pin confirmation surfaces on close',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Focus Under Confirm',
+          host: 'focus-confirm.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+            knownHostsStorageKey: jsonEncode({
               'schemaVersion': 1,
-              'machines': [
-                valid.toJson(),
-                {'id': 'bad-id', 'name': 'Broken'},
+              'nextPinRevision': 2,
+              'pins': <Object>[],
+              'quarantined': [
+                {'hostPortKey': 'bad-other.tail91a.ts.net:22'},
               ],
             }),
           },
         );
         addTearDown(harness.dispose);
 
-        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        harness.gateway.onCommand = (cmd, gw) {
+          if (cmd is ConnectMachine) {
+            gw.emitState(
+              MachineTransportState(
+                machineId: m1.id,
+                phase: ConnectionPhase.connecting,
+                intent: ConnectionIntent.manualActive,
+              ),
+            );
+          }
+        };
 
-        expect(find.text('1 invalid machine record skipped'), findsOneWidget);
-        expect(find.text('Valid Host'), findsOneWidget);
-        expect(find.text('Dismiss'), findsOneWidget);
-        expect(find.text('Reset Corrupted Store'), findsNothing);
-
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Dismiss'));
+        await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
-        expect(find.text('1 invalid machine record skipped'), findsNothing);
-        expect(find.text('Valid Host'), findsOneWidget);
-      });
 
-      testWidgets('renders MACHINES-CORRUPT, disables +/Reconnect All, and gates reset via RESET-STORE-CONFIRM', (
-        WidgetTester tester,
-      ) async {
-        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+        await tester.pump();
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Clear Corrupt Pin'),
+        );
+        await tester.pumpAndSettle();
+
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.awaitingHostKey,
+            intent: ConnectionIntent.manualActive,
+            hostKeyChallenge: HostKeyChallenge(
+              correlationId: m1.id,
+              handshakeId: 71,
+              hostPortKey: m1.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp1,
+              isMismatch: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Focus Under Confirm"?'), findsNothing);
+
+        // Cancelling Clear Corrupt Pin surfaces the focused TOFU modal immediately.
+        await tester.tap(
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.widgetWithText(OutlinedButton, 'Cancel'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Focus Under Confirm"?'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'saving autoConnect profile or edit while known_hosts locked defers SSH until Retry Read',
+      (WidgetTester tester) async {
+        final existing = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Existing Active',
+          host: 'existing.tail91a.ts.net',
+        );
         final harness = MachineUiHarness(
-          initialKv: {machinesStorageKey: '{not valid json'},
+          initialKv: {
+            machinesStorageKey: _encodeMachines([existing]),
+          },
         );
         addTearDown(harness.dispose);
 
-        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
 
-        expect(find.text('Saved machine store is corrupted'), findsOneWidget);
-        final plusBtn = tester.widget<IconButton>(find.byType(IconButton));
-        expect(plusBtn.onPressed, isNull);
-        final reconnectAllBtn = tester.widget<OutlinedButton>(
-          find.widgetWithText(OutlinedButton, 'Reconnect All'),
-        );
-        expect(reconnectAllBtn.onPressed, isNull);
-
-        await tester.tap(
-          find.widgetWithText(FilledButton, 'Reset Corrupted Store'),
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: existing.id,
+            phase: ConnectionPhase.connected,
+            intent: ConnectionIntent.manualActive,
+            serverVersion: '0.9.0',
+          ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Reset Corrupted Store?'), findsOneWidget);
-
-        // Cancel returns to corrupt banner.
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
-        await tester.pumpAndSettle();
-        expect(find.text('Saved machine store is corrupted'), findsOneWidget);
-
-        // Confirm resets to MACHINES-EMPTY.
-        await tester.tap(
-          find.widgetWithText(FilledButton, 'Reset Corrupted Store'),
+        // Lock known_hosts after startup.
+        harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: existing.id,
+            phase: ConnectionPhase.reconnecting,
+            intent: ConnectionIntent.manualActive,
+            attempt: 1,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.storageUnavailable,
+              message: 'Locked',
+              isRetryable: true,
+            ),
+          ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilledButton, 'Reset Store'));
+
+        // Edit existing username while locked -> updateProfile must NOT trigger reconnect yet.
+        harness.gateway.sentCommands.clear();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(2), 'bob');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
         await tester.pumpAndSettle();
 
-        expect(find.text('No saved hosts'), findsOneWidget);
-      });
+        final updatesWhileLocked = harness.gateway.sentCommands
+            .whereType<UpdateMachineProfile>()
+            .toList();
+        expect(updatesWhileLocked.single.reconnectIfActive, isFalse);
+        expect(
+          updatesWhileLocked.single.teardownActiveWithoutReconnect,
+          isTrue,
+        );
 
-      testWidgets('renders MACHINES-LOCKED, disables +/Reconnect All, and retries read non-destructively', (
-        WidgetTester tester,
-      ) async {
-        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        // Also save a brand-new autoConnect profile while known_hosts is locked,
+        // then rename only Display Name while still locked -> must stay queued.
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        final addFields = find.byType(TextFormField);
+        await tester.enterText(addFields.at(0), 'New Auto Locked');
+        await tester.enterText(addFields.at(1), 'new-locked.tail91a.ts.net');
+        await tester.enterText(addFields.at(2), 'alexis');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        // Edit Existing Active username a SECOND time while still locked.
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').first);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(2), 'bob2');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        // Rename Display Name AND edit username on New Auto Locked while still locked.
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'New Auto Renamed',
+        );
+        await tester.enterText(find.byType(TextFormField).at(2), 'carol');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        // Unlock storage and tap Retry Read -> BOTH deferred machines connect with latest edits!
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        harness.gateway.sentCommands.clear();
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<UpdateMachineProfile>().any(
+            (c) =>
+                c.profile.id == existing.id &&
+                c.profile.username == 'bob2' &&
+                c.reconnectIfActive,
+          ),
+          isTrue,
+        );
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+            (c) =>
+                c.profile.name == 'New Auto Renamed' &&
+                c.profile.username == 'carol' &&
+                c.isAutoConnect,
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'MyApp registers documented named routes /machines/new, /machines/:id/edit, and /machines/:id/diagnostics without duplicate initial stack',
+      (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
-          name: 'Locked Host',
-          host: 'locked.tail91a.ts.net',
+          name: 'Routed Host',
+          host: 'routed.tail91a.ts.net',
         );
         final harness = MachineUiHarness(
-          initialKv: {machinesStorageKey: _encodeMachines([m1])},
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
         );
         addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        final nav = tester.state<NavigatorState>(find.byType(Navigator));
+        // Only a single initial /machines route is on the navigator stack.
+        expect(nav.canPop(), isFalse);
+
+        unawaited(nav.pushNamed('/machines/new'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add Machine'), findsOneWidget);
+        nav.pop();
+        await tester.pumpAndSettle();
+
+        unawaited(nav.pushNamed('/machines/${m1.id}/edit'));
+        await tester.pumpAndSettle();
+        expect(find.text('Edit Machine'), findsOneWidget);
+        nav.pop();
+        await tester.pumpAndSettle();
+
+        unawaited(nav.pushNamed('/machines/${m1.id}/diagnostics'));
+        await tester.pumpAndSettle();
+        expect(find.text('Diagnostics'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'background known_hosts refresh and post-unlock new-profile edit both flush deferred connections',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Alpha Machine',
+          host: 'alpha.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        // Lock known_hosts after startup.
+        harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.reconnecting,
+            intent: ConnectionIntent.manualActive,
+            attempt: 1,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.storageUnavailable,
+              message: 'Locked',
+              isRetryable: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Add a new autoConnect machine while locked -> deferred.
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'Deferred New');
+        await tester.enterText(fields.at(1), 'deferred.tail91a.ts.net');
+        await tester.enterText(fields.at(2), 'alexis');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        // Case A: Unlock store -> edit username on Deferred New BEFORE Retry Read -> starts ConnectMachine immediately!
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        harness.gateway.sentCommands.clear();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(2), 'dave');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+            (c) =>
+                c.profile.name == 'Deferred New' &&
+                c.profile.username == 'dave' &&
+                c.isAutoConnect,
+          ),
+          isTrue,
+        );
+
+        // Case B: Lock again, defer a second new machine, then unlock & emit connected on m1
+        // (background refreshKnownHostsOnly) -> flushes deferred connection without Retry Read tap!
+        harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.reconnecting,
+            intent: ConnectionIntent.manualActive,
+            attempt: 1,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.storageUnavailable,
+              message: 'Locked',
+              isRetryable: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        final f2 = find.byType(TextFormField);
+        await tester.enterText(f2.at(0), 'Deferred Bg Flush');
+        await tester.enterText(f2.at(1), 'bg-flush.tail91a.ts.net');
+        await tester.enterText(f2.at(2), 'eve');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        harness.gateway.sentCommands.clear();
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            serverVersion: '0.9.0',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+            (c) => c.profile.name == 'Deferred Bg Flush' && c.isAutoConnect,
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'Round 8 #1 & #5: display-name edit while still locked keeps deferred state, and failed delete preserves deferred connection',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Alpha Machine',
+          host: 'alpha.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        // Lock known_hosts.
+        harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.reconnecting,
+            intent: ConnectionIntent.manualActive,
+            attempt: 1,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.storageUnavailable,
+              message: 'Locked',
+              isRetryable: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Add a new autoConnect machine while locked -> deferred.
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'Deferred Display');
+        await tester.enterText(fields.at(1), 'display.tail91a.ts.net');
+        await tester.enterText(fields.at(2), 'alexis');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        // Display-Name-only edit while known_hosts is STILL locked must NOT emit ConnectMachine prematurely.
+        harness.gateway.sentCommands.clear();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).at(0),
+          'Deferred Renamed',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>(),
+          isEmpty,
+        );
+
+        // Failed Delete while locked preserves the deferred auto-connect entry.
+        harness.kvStore.simulatedKeyWriteErrors[machinesStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Delete Machine'),
+        );
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.pumpAndSettle();
+
+        // Failed delete stayed on Edit screen; return to Machines, unlock, and tap Retry Read -> connects!
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        harness.kvStore.simulatedKeyWriteErrors.clear();
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        harness.gateway.sentCommands.clear();
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+        await tester.pumpAndSettle();
+        expect(
+          harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+            (c) => c.profile.name == 'Deferred Renamed' && c.isAutoConnect,
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'Round 8 #2: overlapping background refreshKnownHostsOnly before reloadStores does not drop deferred new profile',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Alpha Machine',
+          host: 'alpha.tail91a.ts.net',
+        );
+        final kv = _GatedKvStore({
+          machinesStorageKey: _encodeMachines([m1]),
+        });
+        final storeLock = AsyncStoreMutex();
+        final machineRepo = SecureMachineRepository(store: kv);
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+          machineRepository: machineRepo,
+          storeLock: storeLock,
+        );
+        addTearDown(pool.dispose);
+
+        await tester.pumpWidget(
+          MyApp(
+            machineRepository: machineRepo,
+            knownHostRepository: knownHostRepo,
+            transportPoolFactory: () async => pool,
+            storeLock: storeLock,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Lock known_hosts for coordinator.saveMachine so deferredConnect=true,
+        // and gate machines write so refreshKnownHostsOnly queues ahead of reloadStores on storeLock.
+        kv.readErrorForKnownHosts = PlatformException(
+          code: 'errSecInteractionNotAllowed',
+          details: -25308,
+        );
+        final writeGate = Completer<void>();
+        final writeEntered = Completer<void>();
+        kv.machinesWriteGate = writeGate;
+        kv.machinesWriteEntered = writeEntered;
+
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'Deferred Race');
+        await tester.enterText(fields.at(1), 'race.tail91a.ts.net');
+        await tester.enterText(fields.at(2), 'alexis');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pump();
+        await writeEntered.future;
+
+        // Unlock known_hosts and queue refreshKnownHostsOnly while coordinator.saveMachine still holds storeLock.
+        kv.readErrorForKnownHosts = null;
+        gateway.sentCommands.clear();
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            serverVersion: '0.9.0',
+          ),
+        );
+
+        // Release coordinator.saveMachine so refreshKnownHostsOnly runs BEFORE reloadStores.
+        writeGate.complete();
+        kv.machinesWriteGate = null;
+        kv.machinesWriteEntered = null;
+        await tester.pumpAndSettle();
+
+        expect(
+          gateway.sentCommands.whereType<ConnectMachine>().any(
+            (c) => c.profile.name == 'Deferred Race' && c.isAutoConnect,
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'Round 9: refreshKnownHostsOnly during deferred-profile edit connects with fresh username, not stale cache',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Alpha Machine',
+          host: 'alpha.tail91a.ts.net',
+        );
+        final kv = _GatedKvStore({
+          machinesStorageKey: _encodeMachines([m1]),
+        });
+        final storeLock = AsyncStoreMutex();
+        final machineRepo = SecureMachineRepository(store: kv);
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+          machineRepository: machineRepo,
+          storeLock: storeLock,
+        );
+        addTearDown(pool.dispose);
+
+        await tester.pumpWidget(
+          MyApp(
+            machineRepository: machineRepo,
+            knownHostRepository: knownHostRepo,
+            transportPoolFactory: () async => pool,
+            storeLock: storeLock,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Lock known_hosts and create a deferred new profile with username 'alexis'.
+        kv.readErrorForKnownHosts = PlatformException(
+          code: 'errSecInteractionNotAllowed',
+          details: -25308,
+        );
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        final fAdd = find.byType(TextFormField);
+        await tester.enterText(fAdd.at(0), 'Deferred Edit Fresh');
+        await tester.enterText(fAdd.at(1), 'fresh.tail91a.ts.net');
+        await tester.enterText(fAdd.at(2), 'alexis');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        // Edit username to 'updated-bob' while still locked at coordinator.saveMachine,
+        // then unlock & queue refreshKnownHostsOnly ahead of reloadStores on storeLock.
+        final writeGate = Completer<void>();
+        final writeEntered = Completer<void>();
+        kv.machinesWriteGate = writeGate;
+        kv.machinesWriteEntered = writeEntered;
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(2), 'updated-bob');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pump();
+        await writeEntered.future;
+
+        kv.readErrorForKnownHosts = null;
+        gateway.sentCommands.clear();
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            serverVersion: '0.9.0',
+          ),
+        );
+
+        writeGate.complete();
+        kv.machinesWriteGate = null;
+        kv.machinesWriteEntered = null;
+        await tester.pumpAndSettle();
+
+        final connects = gateway.sentCommands
+            .whereType<ConnectMachine>()
+            .where((c) => c.profile.name == 'Deferred Edit Fresh')
+            .toList();
+        expect(connects.length, 1);
+        expect(connects.single.profile.username, 'updated-bob');
+        expect(connects.single.isAutoConnect, isTrue);
+      },
+    );
+
+    testWidgets(
+      'Round 10: paired refresh publishes newly locked machines snapshot while preserving deferred connect',
+      (WidgetTester tester) async {
+        final m1 = _machine(
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Alpha Machine',
+          host: 'alpha.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([m1]),
+          },
+        );
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+
+        // Lock known_hosts and create a deferred new profile.
+        harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.pumpAndSettle();
+        final fAdd = find.byType(TextFormField);
+        await tester.enterText(fAdd.at(0), 'Deferred Locked Reload');
+        await tester.enterText(fAdd.at(1), 'locked-reload.tail91a.ts.net');
+        await tester.enterText(fAdd.at(2), 'alexis');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        // Unlock known_hosts while machines read becomes locked, then trigger refreshKnownHostsOnly.
+        harness.kvStore.simulatedKeyReadErrors.clear();
         harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
             PlatformException(
               code: 'errSecInteractionNotAllowed',
               details: -25308,
             );
+        harness.gateway.sentCommands.clear();
+        harness.gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            phase: ConnectionPhase.connected,
+            serverVersion: '0.9.0',
+          ),
+        );
+        await tester.pumpAndSettle();
 
-        await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-
+        // Must surface MACHINES-LOCKED immediately instead of stale cached list, and NOT drop deferred connect.
         expect(
           find.text('Secure storage temporarily unavailable'),
           findsOneWidget,
         );
-        expect(find.text('Reset Corrupted Store'), findsNothing);
         expect(
-          tester.widget<IconButton>(find.byType(IconButton)).onPressed,
-          isNull,
-        );
-        expect(
-          tester
-              .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Reconnect All'),
-              )
-              .onPressed,
-          isNull,
+          harness.gateway.sentCommands.whereType<ConnectMachine>(),
+          isEmpty,
         );
 
-        // Unlock storage and tap Retry Read.
+        // Unlock machines and tap Retry Read -> connects Deferred Locked Reload!
         harness.kvStore.simulatedKeyReadErrors.clear();
         await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
         await tester.pumpAndSettle();
-
-        expect(find.text('Locked Host'), findsOneWidget);
-      });
-
-      testWidgets('renders known_hosts fail-closed banners (partial Clear Corrupt Pin, corrupt Reset Known Hosts, locked Retry Read)', (
-        WidgetTester tester,
-      ) async {
-        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-        final m1 = _machine(
-          id: '11111111-1111-4111-8111-111111111111',
-          name: 'Valid Host',
-          host: 'valid.tail91a.ts.net',
-        );
-        final m2 = _machine(
-          id: '22222222-2222-4222-8222-222222222222',
-          name: 'Bad Pin Host',
-          host: 'badpin.tail91a.ts.net',
-        );
-
-        // 1. Partial quarantine
-        final partialHarness = MachineUiHarness(
-          initialKv: {
-            machinesStorageKey: _encodeMachines([m1, m2]),
-            knownHostsStorageKey: _encodeKnownHosts(
-              pins: [
-                KnownHostPin(
-                  hostPortKey: m1.hostPortKey,
-                  keyType: 'ssh-ed25519',
-                  fingerprintSha256: _fp1,
-                  version: 1,
-                  trustedAt: DateTime.utc(2026, 11, 20),
-                ),
-              ],
-              quarantined: [
-                {'hostPortKey': m2.hostPortKey, 'fingerprintSha256': 'bad'},
-              ],
-            ),
-          },
-        );
-        addTearDown(partialHarness.dispose);
-
-        await pumpAppWithBrightness(
-          tester,
-          partialHarness.buildApp(),
-          brightness,
-        );
-
         expect(
-          find.text('Corrupt host key pin quarantined (${m2.hostPortKey})'),
-          findsOneWidget,
-        );
-        await tester.tap(
-          find.widgetWithText(FilledButton, 'Clear Corrupt Pin'),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Clear Corrupt Pin for "${m2.hostPortKey}"?'),
-          findsOneWidget,
-        );
-        await tester.tap(
-          find.widgetWithText(FilledButton, 'Clear Corrupt Pin').last,
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Corrupt host key pin quarantined (${m2.hostPortKey})'),
-          findsNothing,
-        );
-
-        // 2. Whole-blob corrupt known_hosts disables connections + gates reset
-        final corruptKhHarness = MachineUiHarness(
-          initialKv: {
-            machinesStorageKey: _encodeMachines([m1]),
-            knownHostsStorageKey: '{corrupt known hosts',
-          },
-        );
-        addTearDown(corruptKhHarness.dispose);
-
-        await pumpAppWithBrightness(
-          tester,
-          corruptKhHarness.buildApp(key: UniqueKey()),
-          brightness,
-        );
-
-        expect(find.text('Known hosts store is corrupted'), findsOneWidget);
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Connect'),
-              )
-              .onPressed,
-          isNull,
-        );
-        expect(
-          tester
-              .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Reconnect All'),
-              )
-              .onPressed,
-          isNull,
-        );
-
-        await tester.tap(
-          find.widgetWithText(FilledButton, 'Reset Known Hosts'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Reset Known Hosts?'), findsOneWidget);
-        await tester.tap(
-          find.widgetWithText(FilledButton, 'Reset Known Hosts').last,
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Known hosts store is corrupted'), findsNothing);
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Connect'),
-              )
-              .onPressed,
-          isNotNull,
-        );
-
-        // 3. Locked known_hosts disables connections + exposes Retry Read
-        final lockedKhHarness = MachineUiHarness(
-          initialKv: {machinesStorageKey: _encodeMachines([m1])},
-        );
-        addTearDown(lockedKhHarness.dispose);
-        lockedKhHarness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-            PlatformException(
-              code: 'errSecInteractionNotAllowed',
-              details: -25308,
-            );
-
-        await pumpAppWithBrightness(
-          tester,
-          lockedKhHarness.buildApp(key: UniqueKey()),
-          brightness,
-        );
-
-        expect(
-          find.text('Known hosts storage temporarily unavailable'),
-          findsOneWidget,
-        );
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Connect'),
-              )
-              .onPressed,
-          isNull,
-        );
-
-        lockedKhHarness.kvStore.simulatedKeyReadErrors.clear();
-        await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Known hosts storage temporarily unavailable'),
-          findsNothing,
-        );
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Connect'),
-              )
-              .onPressed,
-          isNotNull,
-        );
-      });
-    });
-  }
-
-  group('MachinesScreen behavioral rules', () {
-    testWidgets('Reconnect All filters eligible machines and never steals modal focus', (
-      WidgetTester tester,
-    ) async {
-      final connected = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Connected',
-        host: 'c.ts.net',
-      );
-      final reconnecting = _machine(
-        id: '22222222-2222-4222-8222-222222222222',
-        name: 'Reconnecting',
-        host: 'r.ts.net',
-      );
-      final disconnectedOk = _machine(
-        id: '33333333-3333-4333-8333-333333333333',
-        name: 'Disconnected',
-        host: 'd.ts.net',
-      );
-      final disconnectedRejected = _machine(
-        id: '44444444-4444-4444-8444-444444444444',
-        name: 'Rejected',
-        host: 'rej.ts.net',
-      );
-      final errorMismatch = _machine(
-        id: '55555555-5555-4555-8555-555555555555',
-        name: 'Mismatch',
-        host: 'mis.ts.net',
-      );
-      final errorRetryable = _machine(
-        id: '66666666-6666-4666-8666-666666666666',
-        name: 'NetError',
-        host: 'err.ts.net',
-      );
-      final awaitingAuth = _machine(
-        id: '77777777-7777-4777-8777-777777777777',
-        name: 'AuthCheck',
-        host: 'auth.ts.net',
-      );
-
-      final harness = MachineUiHarness(
-        initialKv: {
-          machinesStorageKey: _encodeMachines([
-            connected,
-            reconnecting,
-            disconnectedOk,
-            disconnectedRejected,
-            errorMismatch,
-            errorRetryable,
-            awaitingAuth,
-          ]),
-        },
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: connected.id,
-          phase: ConnectionPhase.connected,
-        ),
-      );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: reconnecting.id,
-          phase: ConnectionPhase.reconnecting,
-          attempt: 3,
-        ),
-      );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: disconnectedOk.id,
-          phase: ConnectionPhase.disconnected,
-        ),
-      );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: disconnectedRejected.id,
-          phase: ConnectionPhase.disconnected,
-          diagnosticsNote: 'hostKeyRejected',
-        ),
-      );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: errorMismatch.id,
-          phase: ConnectionPhase.error,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.hostKeyMismatch,
-            message: 'Mismatch',
-            isRetryable: false,
+          harness.gateway.sentCommands.whereType<ConnectMachine>().any(
+            (c) =>
+                c.profile.name == 'Deferred Locked Reload' && c.isAutoConnect,
           ),
-        ),
-      );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: errorRetryable.id,
-          phase: ConnectionPhase.error,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.authDenied,
-            message: 'Auth denied',
-            isRetryable: false,
-          ),
-        ),
-      );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: awaitingAuth.id,
-          phase: ConnectionPhase.awaitingAuthCheck,
-          authCheck: AuthCheckState(
-            handshakeId: 9,
-            authUrl: 'https://login.tailscale.com/a/123',
-            startedAt: DateTime.utc(2026, 11, 24),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      harness.gateway.sentCommands.clear();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Reconnect All'));
-      await tester.pumpAndSettle();
-
-      final retriedIds = harness.gateway.sentCommands
-          .whereType<RetryMachine>()
-          .map((c) => c.machineId)
-          .toSet();
-      expect(retriedIds, {
-        reconnecting.id,
-        disconnectedOk.id,
-        errorRetryable.id,
-      });
-
-      // Even if a retried machine hits awaitingHostKey, Reconnect All never steals focus.
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: disconnectedOk.id,
-          phase: ConnectionPhase.awaitingHostKey,
-          hostKeyChallenge: HostKeyChallenge(
-            correlationId: disconnectedOk.id,
-            handshakeId: 12,
-            hostPortKey: disconnectedOk.hostPortKey,
-            keyType: 'ssh-ed25519',
-            fingerprintSha256: _fp1,
-            isMismatch: false,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Trust "Disconnected"?'), findsNothing);
-    });
-
-    testWidgets('default connected tap opens Diagnostics and AppLifecycleState forwards to pool', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Primary Mac',
-        host: 'primary.tail91a.ts.net',
-        autoConnect: true,
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      // AutoConnect sent ConnectMachine on initialize.
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>().length,
-        1,
-      );
-
-      // Lifecycle pause & resume forwarded cleanly.
-      harness.gateway.sentCommands.clear();
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump();
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
-
-      final lifecycles = harness.gateway.sentCommands
-          .whereType<SetAppLifecycle>()
-          .map((c) => c.lifecycle)
-          .toList();
-      expect(lifecycles, [
-        TransportAppLifecycle.paused,
-        TransportAppLifecycle.resumed,
-      ]);
-
-      // Connected machine tap opens Diagnostics by default when hook is null.
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.connected,
-          serverVersion: '0.9.0',
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Primary Mac'));
-      await tester.pumpAndSettle();
-      expect(find.text('Protocol & Server'), findsOneWidget);
-      expect(find.text('Multiplexed Channels'), findsOneWidget);
-    });
-
-    testWidgets('360px narrow phone connected card with 64-char sessionName does not overflow and supports bottom-right edge taps', (
-      WidgetTester tester,
-    ) async {
-      tester.view.physicalSize = const Size(360, 760);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      final longSession = 'a' * 64;
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Narrow Phone Host',
-        host: 'narrow.tail91a.ts.net',
-        sessionName: longSession,
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.connected,
-          serverVersion: '0.9.0',
-          lastPingRtt: const Duration(milliseconds: 14),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.textContaining('herdr 0.9.0 • p22 • 14 ms'), findsOneWidget);
-
-      final cardFinder = find.ancestor(
-        of: find.text('Narrow Phone Host'),
-        matching: find.byType(HerdrCard),
-      );
-      final cardRect = tester.getRect(cardFinder);
-      final titleRect = tester.getRect(find.text('Narrow Phone Host'));
-      final diagRect = tester.getRect(
-        find.widgetWithText(FilledButton, 'Diagnostics'),
-      );
-      final editRect = tester.getRect(
-        find.widgetWithText(OutlinedButton, 'Edit'),
-      );
-      final cardEdgePoint = Offset(cardRect.right - 2, diagRect.top - 8);
-      expect(cardRect.contains(cardEdgePoint), isTrue);
-      expect(titleRect.contains(cardEdgePoint), isFalse);
-      expect(diagRect.contains(cardEdgePoint), isFalse);
-      expect(editRect.contains(cardEdgePoint), isFalse);
-
-      await tester.tapAt(cardEdgePoint);
-      await tester.pumpAndSettle();
-      expect(find.text('Protocol & Server'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
-
-      await tapBottomRightEdge(
-        tester,
-        find.widgetWithText(FilledButton, 'Diagnostics'),
-      );
-      expect(find.text('Protocol & Server'), findsOneWidget);
-    });
-
-    testWidgets('Retry Read preserves manual disconnect after startup, surfaces recovery write error, and ticks reconnecting countdown', (
-      WidgetTester tester,
-    ) async {
-      var now = DateTime.utc(2026, 11, 24, 12, 0, 0);
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Auto Host',
-        host: 'auto.tail91a.ts.net',
-        autoConnect: true,
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-        now: () => now,
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>().length,
-        1,
-      );
-
-      // User manually disconnects, then known_hosts locks temporarily.
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.disconnected,
-          intent: ConnectionIntent.userDisconnected,
-        ),
-      );
-      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-          PlatformException(
-            code: 'errSecInteractionNotAllowed',
-            details: -25308,
-          );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.error,
-          intent: ConnectionIntent.manualActive,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Locked',
-            isRetryable: true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Known hosts storage temporarily unavailable'),
-        findsOneWidget,
-      );
-
-      // Unlock storage and tap Retry Read -> must NOT auto-reconnect userDisconnected m1.
-      harness.kvStore.simulatedKeyReadErrors.clear();
-      harness.gateway.sentCommands.clear();
-      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
-      await tester.pumpAndSettle();
-      expect(harness.gateway.sentCommands.whereType<ConnectMachine>(), isEmpty);
-
-      // Ticking countdown updates reconnecting text as controlled clock advances.
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.reconnecting,
-          attempt: 1,
-          nextRetryAt: now.add(const Duration(seconds: 10)),
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.timeout,
-            message: 'Timed out',
-            isRetryable: true,
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(find.textContaining('retrying in 10 s'), findsOneWidget);
-      now = now.add(const Duration(seconds: 3));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump();
-      expect(find.textContaining('retrying in 7 s'), findsOneWidget);
-
-      // Recovery write error surfaces an error banner.
-      harness.kvStore.setRawValue(knownHostsStorageKey, '{corrupt');
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.error,
-          intent: ConnectionIntent.manualActive,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.knownHostStoreCorrupt,
-            message: 'Corrupt',
-            isRetryable: false,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      harness.kvStore.simulatedKeyWriteErrors[knownHostsStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      await tester.tap(find.widgetWithText(FilledButton, 'Reset Known Hosts'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(FilledButton, 'Reset Known Hosts').last,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Storage action failed'), findsOneWidget);
-    });
-
-    testWidgets('overlapping Retry Read taps while blocked only dispatch startup ConnectMachine once', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Auto Gated Host',
-        host: 'gated.tail91a.ts.net',
-        autoConnect: true,
-      );
-      final kv = _GatedKvStore({
-        machinesStorageKey: _encodeMachines([m1]),
-      });
-      kv.readErrorForKnownHosts = PlatformException(
-        code: 'errSecInteractionNotAllowed',
-        details: -25308,
-      );
-
-      final storeLock = AsyncStoreMutex();
-      final machineRepo = SecureMachineRepository(store: kv);
-      final knownHostRepo = SecureKnownHostRepository(store: kv);
-      final gateway = FakeTransportGateway();
-      final pool = TransportPoolController(
-        knownHostStore: knownHostRepo,
-        gateway: gateway,
-        machineRepository: machineRepo,
-        storeLock: storeLock,
-      );
-      addTearDown(pool.dispose);
-
-      await tester.pumpWidget(
-        MyApp(
-          machineRepository: machineRepo,
-          knownHostRepository: knownHostRepo,
-          transportPool: pool,
-          storeLock: storeLock,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Known hosts storage temporarily unavailable'),
-        findsOneWidget,
-      );
-      expect(gateway.sentCommands.whereType<ConnectMachine>(), isEmpty);
-
-      // Unlock with an async gate so two Retry Read taps overlap cleanly.
-      kv.readErrorForKnownHosts = null;
-      final gate = Completer<void>();
-      kv.knownHostsReadGate = gate;
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
-      await tester.pump();
-
-      gate.complete();
-      await tester.pumpAndSettle();
-
-      expect(gateway.sentCommands.whereType<ConnectMachine>().length, 1);
-    });
-
-    testWidgets('reconnecting(storageUnavailable) refreshes known_hosts banner and disables Test Connection on form', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Reconnecting Host',
-        host: 'reconn.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-          PlatformException(
-            code: 'errSecInteractionNotAllowed',
-            details: -25308,
-          );
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.reconnecting,
-          attempt: 1,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Locked',
-            isRetryable: true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Known hosts storage temporarily unavailable'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
-      await tester.pumpAndSettle();
-
-      final testButton = tester.widget<OutlinedButton>(
-        find.widgetWithText(OutlinedButton, 'Test Connection'),
-      );
-      expect(testButton.onPressed, isNull);
-    });
-
-    testWidgets('focused challenge arriving while Edit is open surfaces on return to MachinesScreen', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Mac Alpha',
-        host: 'alpha.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      harness.gateway.onCommand = (cmd, gw) {
-        if (cmd is ConnectMachine) {
-          gw.emitState(
-            MachineTransportState(
-              machineId: m1.id,
-              phase: ConnectionPhase.connecting,
-              intent: ConnectionIntent.manualActive,
-            ),
-          );
-        }
-      };
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
-      await tester.pumpAndSettle();
-
-      // Focused challenge arrives while Edit route is on top.
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.awaitingHostKey,
-          intent: ConnectionIntent.manualActive,
-          hostKeyChallenge: HostKeyChallenge(
-            correlationId: m1.id,
-            handshakeId: 33,
-            hostPortKey: m1.hostPortKey,
-            keyType: 'ssh-ed25519',
-            fingerprintSha256: _fp1,
-            isMismatch: false,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Trust "Mac Alpha"?'), findsNothing);
-
-      // Returning Back surfaces the pending focused TOFU modal immediately.
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
-      expect(find.text('Trust "Mac Alpha"?'), findsOneWidget);
-    });
-
-    testWidgets('MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused before pool ready', (
-      WidgetTester tester,
-    ) async {
-      final kv = _GatedKvStore();
-      final bootstrapGate = Completer<void>();
-
-      final storeLock = AsyncStoreMutex();
-      final machineRepo = SecureMachineRepository(store: kv);
-      final knownHostRepo = SecureKnownHostRepository(store: kv);
-      final gateway = FakeTransportGateway();
-      final pool = TransportPoolController(
-        knownHostStore: knownHostRepo,
-        gateway: gateway,
-        machineRepository: machineRepo,
-        storeLock: storeLock,
-      );
-      addTearDown(pool.dispose);
-
-      await tester.pumpWidget(
-        MyApp(
-          machineRepository: machineRepo,
-          knownHostRepository: knownHostRepo,
-          transportPoolFactory: () async {
-            await bootstrapGate.future;
-            return pool;
-          },
-          storeLock: storeLock,
-        ),
-      );
-      await tester.pump();
-
-      // OS lifecycle sequence while transportPoolFactory is still awaiting (controller is null).
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      await tester.pump();
-
-      bootstrapGate.complete();
-      await tester.pumpAndSettle();
-
-      final lifecycles = gateway.sentCommands
-          .whereType<SetAppLifecycle>()
-          .map((c) => c.lifecycle)
-          .toList();
-      expect(lifecycles, [TransportAppLifecycle.paused]);
-    });
-
-    testWidgets('MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused during initialize()', (
-      WidgetTester tester,
-    ) async {
-      final kv = _GatedKvStore();
-      final initGate = Completer<void>();
-      kv.knownHostsReadGate = initGate;
-
-      final storeLock = AsyncStoreMutex();
-      final machineRepo = SecureMachineRepository(store: kv);
-      final knownHostRepo = SecureKnownHostRepository(store: kv);
-      final gateway = FakeTransportGateway();
-      final pool = TransportPoolController(
-        knownHostStore: knownHostRepo,
-        gateway: gateway,
-        machineRepository: machineRepo,
-        storeLock: storeLock,
-      );
-      addTearDown(pool.dispose);
-
-      await tester.pumpWidget(
-        MyApp(
-          machineRepository: machineRepo,
-          knownHostRepository: knownHostRepo,
-          transportPool: pool,
-          storeLock: storeLock,
-        ),
-      );
-      await tester.pump();
-
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      await tester.pump();
-
-      initGate.complete();
-      await tester.pumpAndSettle();
-
-      final lifecycles = gateway.sentCommands
-          .whereType<SetAppLifecycle>()
-          .map((c) => c.lifecycle)
-          .toList();
-      expect(lifecycles, [TransportAppLifecycle.paused]);
-    });
-
-    testWidgets('Connect on disconnected machine preserves focus across active intent until TOFU prompt', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Focus Host',
-        host: 'focus.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      harness.gateway.onCommand = (cmd, gw) {
-        if (cmd is ConnectMachine) {
-          // Even if an active-intent disconnected snapshot is emitted before connecting, focus remains.
-          gw.emitState(
-            MachineTransportState(
-              machineId: m1.id,
-              phase: ConnectionPhase.disconnected,
-              intent: ConnectionIntent.manualActive,
-            ),
-          );
-          gw.emitState(
-            MachineTransportState(
-              machineId: m1.id,
-              phase: ConnectionPhase.connecting,
-              intent: ConnectionIntent.manualActive,
-            ),
-          );
-          gw.emitState(
-            MachineTransportState(
-              machineId: m1.id,
-              phase: ConnectionPhase.awaitingHostKey,
-              intent: ConnectionIntent.manualActive,
-              hostKeyChallenge: HostKeyChallenge(
-                correlationId: m1.id,
-                handshakeId: 91,
-                hostPortKey: m1.hostPortKey,
-                keyType: 'ssh-ed25519',
-                fingerprintSha256: _fp1,
-                isMismatch: false,
-              ),
-            ),
-          );
-        }
-      };
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
-      await tester.pumpAndSettle();
-      expect(find.text('Trust "Focus Host"?'), findsOneWidget);
-    });
-
-    testWidgets('focused TOFU challenge arriving during Clear Corrupt Pin confirmation surfaces on close', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Focus Under Confirm',
-        host: 'focus-confirm.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {
-          machinesStorageKey: _encodeMachines([m1]),
-          knownHostsStorageKey: jsonEncode({
-            'schemaVersion': 1,
-            'nextPinRevision': 2,
-            'pins': [],
-            'quarantined': [
-              {'hostPortKey': 'bad-other.tail91a.ts.net:22'},
-            ],
-          }),
-        },
-      );
-      addTearDown(harness.dispose);
-
-      harness.gateway.onCommand = (cmd, gw) {
-        if (cmd is ConnectMachine) {
-          gw.emitState(
-            MachineTransportState(
-              machineId: m1.id,
-              phase: ConnectionPhase.connecting,
-              intent: ConnectionIntent.manualActive,
-            ),
-          );
-        }
-      };
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Clear Corrupt Pin'));
-      await tester.pumpAndSettle();
-
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.awaitingHostKey,
-          intent: ConnectionIntent.manualActive,
-          hostKeyChallenge: HostKeyChallenge(
-            correlationId: m1.id,
-            handshakeId: 71,
-            hostPortKey: m1.hostPortKey,
-            keyType: 'ssh-ed25519',
-            fingerprintSha256: _fp1,
-            isMismatch: false,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Trust "Focus Under Confirm"?'), findsNothing);
-
-      // Cancelling Clear Corrupt Pin surfaces the focused TOFU modal immediately.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(Dialog),
-          matching: find.widgetWithText(OutlinedButton, 'Cancel'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Trust "Focus Under Confirm"?'), findsOneWidget);
-    });
-
-    testWidgets('saving autoConnect profile or edit while known_hosts locked defers SSH until Retry Read', (
-      WidgetTester tester,
-    ) async {
-      final existing = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Existing Active',
-        host: 'existing.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([existing])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: existing.id,
-          phase: ConnectionPhase.connected,
-          intent: ConnectionIntent.manualActive,
-          serverVersion: '0.9.0',
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Lock known_hosts after startup.
-      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: existing.id,
-          phase: ConnectionPhase.reconnecting,
-          intent: ConnectionIntent.manualActive,
-          attempt: 1,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Locked',
-            isRetryable: true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Edit existing username while locked -> updateProfile must NOT trigger reconnect yet.
-      harness.gateway.sentCommands.clear();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(2), 'bob');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      final updatesWhileLocked = harness.gateway.sentCommands
-          .whereType<UpdateMachineProfile>()
-          .toList();
-      expect(updatesWhileLocked.single.reconnectIfActive, isFalse);
-      expect(updatesWhileLocked.single.teardownActiveWithoutReconnect, isTrue);
-
-      // Also save a brand-new autoConnect profile while known_hosts is locked,
-      // then rename only Display Name while still locked -> must stay queued.
-      await tester.tap(find.byTooltip('Add Machine'));
-      await tester.pumpAndSettle();
-      final addFields = find.byType(TextFormField);
-      await tester.enterText(addFields.at(0), 'New Auto Locked');
-      await tester.enterText(addFields.at(1), 'new-locked.tail91a.ts.net');
-      await tester.enterText(addFields.at(2), 'alexis');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      // Edit Existing Active username a SECOND time while still locked.
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').first);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(2), 'bob2');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      // Rename Display Name AND edit username on New Auto Locked while still locked.
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).first, 'New Auto Renamed');
-      await tester.enterText(find.byType(TextFormField).at(2), 'carol');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      // Unlock storage and tap Retry Read -> BOTH deferred machines connect with latest edits!
-      harness.kvStore.simulatedKeyReadErrors.clear();
-      harness.gateway.sentCommands.clear();
-      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
-      await tester.pumpAndSettle();
-      expect(
-        harness.gateway.sentCommands.whereType<UpdateMachineProfile>().any(
-          (c) =>
-              c.profile.id == existing.id &&
-              c.profile.username == 'bob2' &&
-              c.reconnectIfActive,
-        ),
-        isTrue,
-      );
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
-          (c) =>
-              c.profile.name == 'New Auto Renamed' &&
-              c.profile.username == 'carol' &&
-              c.isAutoConnect,
-        ),
-        isTrue,
-      );
-    });
-
-    testWidgets('MyApp registers documented named routes /machines/new, /machines/:id/edit, and /machines/:id/diagnostics without duplicate initial stack', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Routed Host',
-        host: 'routed.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      final nav = tester.state<NavigatorState>(find.byType(Navigator));
-      // Only a single initial /machines route is on the navigator stack.
-      expect(nav.canPop(), isFalse);
-
-      unawaited(nav.pushNamed('/machines/new'));
-      await tester.pumpAndSettle();
-      expect(find.text('Add Machine'), findsOneWidget);
-      nav.pop();
-      await tester.pumpAndSettle();
-
-      unawaited(nav.pushNamed('/machines/${m1.id}/edit'));
-      await tester.pumpAndSettle();
-      expect(find.text('Edit Machine'), findsOneWidget);
-      nav.pop();
-      await tester.pumpAndSettle();
-
-      unawaited(nav.pushNamed('/machines/${m1.id}/diagnostics'));
-      await tester.pumpAndSettle();
-      expect(find.text('Diagnostics'), findsOneWidget);
-    });
-
-    testWidgets('background known_hosts refresh and post-unlock new-profile edit both flush deferred connections', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Alpha Machine',
-        host: 'alpha.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      // Lock known_hosts after startup.
-      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.reconnecting,
-          intent: ConnectionIntent.manualActive,
-          attempt: 1,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Locked',
-            isRetryable: true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Add a new autoConnect machine while locked -> deferred.
-      await tester.tap(find.byTooltip('Add Machine'));
-      await tester.pumpAndSettle();
-      final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(0), 'Deferred New');
-      await tester.enterText(fields.at(1), 'deferred.tail91a.ts.net');
-      await tester.enterText(fields.at(2), 'alexis');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      // Case A: Unlock store -> edit username on Deferred New BEFORE Retry Read -> starts ConnectMachine immediately!
-      harness.kvStore.simulatedKeyReadErrors.clear();
-      harness.gateway.sentCommands.clear();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(2), 'dave');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
-          (c) =>
-              c.profile.name == 'Deferred New' &&
-              c.profile.username == 'dave' &&
-              c.isAutoConnect,
-        ),
-        isTrue,
-      );
-
-      // Case B: Lock again, defer a second new machine, then unlock & emit connected on m1
-      // (background refreshKnownHostsOnly) -> flushes deferred connection without Retry Read tap!
-      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.reconnecting,
-          intent: ConnectionIntent.manualActive,
-          attempt: 1,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Locked',
-            isRetryable: true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byTooltip('Add Machine'));
-      await tester.pumpAndSettle();
-      final f2 = find.byType(TextFormField);
-      await tester.enterText(f2.at(0), 'Deferred Bg Flush');
-      await tester.enterText(f2.at(1), 'bg-flush.tail91a.ts.net');
-      await tester.enterText(f2.at(2), 'eve');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      harness.kvStore.simulatedKeyReadErrors.clear();
-      harness.gateway.sentCommands.clear();
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.connected,
-          serverVersion: '0.9.0',
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
-          (c) => c.profile.name == 'Deferred Bg Flush' && c.isAutoConnect,
-        ),
-        isTrue,
-      );
-    });
-
-    testWidgets('Round 8 #1 & #5: display-name edit while still locked keeps deferred state, and failed delete preserves deferred connection', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Alpha Machine',
-        host: 'alpha.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      // Lock known_hosts.
-      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.reconnecting,
-          intent: ConnectionIntent.manualActive,
-          attempt: 1,
-          error: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.storageUnavailable,
-            message: 'Locked',
-            isRetryable: true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Add a new autoConnect machine while locked -> deferred.
-      await tester.tap(find.byTooltip('Add Machine'));
-      await tester.pumpAndSettle();
-      final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(0), 'Deferred Display');
-      await tester.enterText(fields.at(1), 'display.tail91a.ts.net');
-      await tester.enterText(fields.at(2), 'alexis');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      // Display-Name-only edit while known_hosts is STILL locked must NOT emit ConnectMachine prematurely.
-      harness.gateway.sentCommands.clear();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(0), 'Deferred Renamed');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>(),
-        isEmpty,
-      );
-
-      // Failed Delete while locked preserves the deferred auto-connect entry.
-      harness.kvStore.simulatedKeyWriteErrors[machinesStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Delete Machine'),
-      );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-      await tester.pumpAndSettle();
-
-      // Failed delete stayed on Edit screen; return to Machines, unlock, and tap Retry Read -> connects!
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
-      harness.kvStore.simulatedKeyWriteErrors.clear();
-      harness.kvStore.simulatedKeyReadErrors.clear();
-      harness.gateway.sentCommands.clear();
-      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
-      await tester.pumpAndSettle();
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
-          (c) => c.profile.name == 'Deferred Renamed' && c.isAutoConnect,
-        ),
-        isTrue,
-      );
-    });
-
-    testWidgets('Round 8 #2: overlapping background refreshKnownHostsOnly before reloadStores does not drop deferred new profile', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Alpha Machine',
-        host: 'alpha.tail91a.ts.net',
-      );
-      final kv = _GatedKvStore({
-        machinesStorageKey: _encodeMachines([m1]),
-      });
-      final storeLock = AsyncStoreMutex();
-      final machineRepo = SecureMachineRepository(store: kv);
-      final knownHostRepo = SecureKnownHostRepository(store: kv);
-      final gateway = FakeTransportGateway();
-      final pool = TransportPoolController(
-        knownHostStore: knownHostRepo,
-        gateway: gateway,
-        machineRepository: machineRepo,
-        storeLock: storeLock,
-      );
-      addTearDown(pool.dispose);
-
-      await tester.pumpWidget(
-        MyApp(
-          machineRepository: machineRepo,
-          knownHostRepository: knownHostRepo,
-          transportPoolFactory: () async => pool,
-          storeLock: storeLock,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Lock known_hosts for coordinator.saveMachine so deferredConnect=true,
-      // and gate machines write so refreshKnownHostsOnly queues ahead of reloadStores on storeLock.
-      kv.readErrorForKnownHosts = PlatformException(
-        code: 'errSecInteractionNotAllowed',
-        details: -25308,
-      );
-      final writeGate = Completer<void>();
-      final writeEntered = Completer<void>();
-      kv.machinesWriteGate = writeGate;
-      kv.machinesWriteEntered = writeEntered;
-
-      await tester.tap(find.byTooltip('Add Machine'));
-      await tester.pumpAndSettle();
-      final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(0), 'Deferred Race');
-      await tester.enterText(fields.at(1), 'race.tail91a.ts.net');
-      await tester.enterText(fields.at(2), 'alexis');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pump();
-      await writeEntered.future;
-
-      // Unlock known_hosts and queue refreshKnownHostsOnly while coordinator.saveMachine still holds storeLock.
-      kv.readErrorForKnownHosts = null;
-      gateway.sentCommands.clear();
-      gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.connected,
-          serverVersion: '0.9.0',
-        ),
-      );
-
-      // Release coordinator.saveMachine so refreshKnownHostsOnly runs BEFORE reloadStores.
-      writeGate.complete();
-      kv.machinesWriteGate = null;
-      kv.machinesWriteEntered = null;
-      await tester.pumpAndSettle();
-
-      expect(
-        gateway.sentCommands.whereType<ConnectMachine>().any(
-          (c) => c.profile.name == 'Deferred Race' && c.isAutoConnect,
-        ),
-        isTrue,
-      );
-    });
-
-    testWidgets('Round 9: refreshKnownHostsOnly during deferred-profile edit connects with fresh username, not stale cache', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Alpha Machine',
-        host: 'alpha.tail91a.ts.net',
-      );
-      final kv = _GatedKvStore({
-        machinesStorageKey: _encodeMachines([m1]),
-      });
-      final storeLock = AsyncStoreMutex();
-      final machineRepo = SecureMachineRepository(store: kv);
-      final knownHostRepo = SecureKnownHostRepository(store: kv);
-      final gateway = FakeTransportGateway();
-      final pool = TransportPoolController(
-        knownHostStore: knownHostRepo,
-        gateway: gateway,
-        machineRepository: machineRepo,
-        storeLock: storeLock,
-      );
-      addTearDown(pool.dispose);
-
-      await tester.pumpWidget(
-        MyApp(
-          machineRepository: machineRepo,
-          knownHostRepository: knownHostRepo,
-          transportPoolFactory: () async => pool,
-          storeLock: storeLock,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Lock known_hosts and create a deferred new profile with username 'alexis'.
-      kv.readErrorForKnownHosts = PlatformException(
-        code: 'errSecInteractionNotAllowed',
-        details: -25308,
-      );
-      await tester.tap(find.byTooltip('Add Machine'));
-      await tester.pumpAndSettle();
-      final fAdd = find.byType(TextFormField);
-      await tester.enterText(fAdd.at(0), 'Deferred Edit Fresh');
-      await tester.enterText(fAdd.at(1), 'fresh.tail91a.ts.net');
-      await tester.enterText(fAdd.at(2), 'alexis');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      // Edit username to 'updated-bob' while still locked at coordinator.saveMachine,
-      // then unlock & queue refreshKnownHostsOnly ahead of reloadStores on storeLock.
-      final writeGate = Completer<void>();
-      final writeEntered = Completer<void>();
-      kv.machinesWriteGate = writeGate;
-      kv.machinesWriteEntered = writeEntered;
-
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(2), 'updated-bob');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pump();
-      await writeEntered.future;
-
-      kv.readErrorForKnownHosts = null;
-      gateway.sentCommands.clear();
-      gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.connected,
-          serverVersion: '0.9.0',
-        ),
-      );
-
-      writeGate.complete();
-      kv.machinesWriteGate = null;
-      kv.machinesWriteEntered = null;
-      await tester.pumpAndSettle();
-
-      final connects = gateway.sentCommands
-          .whereType<ConnectMachine>()
-          .where((c) => c.profile.name == 'Deferred Edit Fresh')
-          .toList();
-      expect(connects.length, 1);
-      expect(connects.single.profile.username, 'updated-bob');
-      expect(connects.single.isAutoConnect, isTrue);
-    });
-
-    testWidgets('Round 10: paired refresh publishes newly locked machines snapshot while preserving deferred connect', (
-      WidgetTester tester,
-    ) async {
-      final m1 = _machine(
-        id: '11111111-1111-4111-8111-111111111111',
-        name: 'Alpha Machine',
-        host: 'alpha.tail91a.ts.net',
-      );
-      final harness = MachineUiHarness(
-        initialKv: {machinesStorageKey: _encodeMachines([m1])},
-      );
-      addTearDown(harness.dispose);
-
-      await tester.pumpWidget(harness.buildApp());
-      await tester.pumpAndSettle();
-
-      // Lock known_hosts and create a deferred new profile.
-      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      await tester.tap(find.byTooltip('Add Machine'));
-      await tester.pumpAndSettle();
-      final fAdd = find.byType(TextFormField);
-      await tester.enterText(fAdd.at(0), 'Deferred Locked Reload');
-      await tester.enterText(fAdd.at(1), 'locked-reload.tail91a.ts.net');
-      await tester.enterText(fAdd.at(2), 'alexis');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      // Unlock known_hosts while machines read becomes locked, then trigger refreshKnownHostsOnly.
-      harness.kvStore.simulatedKeyReadErrors.clear();
-      harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
-          PlatformException(code: 'errSecInteractionNotAllowed', details: -25308);
-      harness.gateway.sentCommands.clear();
-      harness.gateway.emitState(
-        MachineTransportState(
-          machineId: m1.id,
-          phase: ConnectionPhase.connected,
-          serverVersion: '0.9.0',
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Must surface MACHINES-LOCKED immediately instead of stale cached list, and NOT drop deferred connect.
-      expect(find.text('Secure storage temporarily unavailable'), findsOneWidget);
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>(),
-        isEmpty,
-      );
-
-      // Unlock machines and tap Retry Read -> connects Deferred Locked Reload!
-      harness.kvStore.simulatedKeyReadErrors.clear();
-      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
-      await tester.pumpAndSettle();
-      expect(
-        harness.gateway.sentCommands.whereType<ConnectMachine>().any(
-          (c) =>
-              c.profile.name == 'Deferred Locked Reload' && c.isAutoConnect,
-        ),
-        isTrue,
-      );
-    });
+          isTrue,
+        );
+      },
+    );
   });
 }
 

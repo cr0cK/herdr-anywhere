@@ -38,10 +38,7 @@ final class _DelayedTraceKvStore implements SecureKeyValueStore {
 }
 
 final class _GatedKvStore implements SecureKeyValueStore {
-  _GatedKvStore({
-    required this.inner,
-    required this.onWrite,
-  });
+  _GatedKvStore({required this.inner, required this.onWrite});
 
   final SecureKeyValueStore inner;
   final void Function(String key) onWrite;
@@ -276,8 +273,7 @@ void main() {
             s.phase == ConnectionPhase.connected,
       );
       final badFailed = pool.stateChanges.firstWhere(
-        (s) =>
-            s.machineId == badMachine.id && s.phase == ConnectionPhase.error,
+        (s) => s.machineId == badMachine.id && s.phase == ConnectionPhase.error,
       );
 
       pool.connectMachine(goodMachine, bufferUntilSyncComplete: false);
@@ -297,10 +293,7 @@ void main() {
             s.machineId == badMachine.id &&
             s.phase == ConnectionPhase.disconnected,
       );
-      expect(
-        await coordinator.clearCorruptPin(badMachine.hostPortKey),
-        isTrue,
-      );
+      expect(await coordinator.clearCorruptPin(badMachine.hostPortKey), isTrue);
       await badDiscFuture;
       final badChallengeFuture = pool.hostKeyChallenges.firstWhere(
         (c) => c.correlationId == badMachine.id,
@@ -512,9 +505,7 @@ void main() {
         knownHostStore: khRepo,
         machineRepository: machineRepo,
         gateway: InProcessTransportGateway(
-          clientFactory: _scriptedFactory(
-            fingerprintForHost: (_) => serverFp,
-          ),
+          clientFactory: _scriptedFactory(fingerprintForHost: (_) => serverFp),
         ),
       );
       final coordinator = MachineStorageCoordinator(
@@ -702,9 +693,15 @@ void main() {
       // deleteMachine completes its full machines + known_hosts cycle before
       // saveMachine begins reading machines, so the last write to known_hosts
       // is saveMachine's trustFirstUse (never clobbered by deleteMachine!).
-      final deleteKnownWriteIdx = kv.trace.indexOf('write:$knownHostsStorageKey');
-      final saveMachineWriteIdx = kv.trace.lastIndexOf('write:$machinesStorageKey');
-      final saveKnownWriteIdx = kv.trace.lastIndexOf('write:$knownHostsStorageKey');
+      final deleteKnownWriteIdx = kv.trace.indexOf(
+        'write:$knownHostsStorageKey',
+      );
+      final saveMachineWriteIdx = kv.trace.lastIndexOf(
+        'write:$machinesStorageKey',
+      );
+      final saveKnownWriteIdx = kv.trace.lastIndexOf(
+        'write:$knownHostsStorageKey',
+      );
       expect(deleteKnownWriteIdx, greaterThanOrEqualTo(0));
       expect(saveMachineWriteIdx, greaterThan(deleteKnownWriteIdx));
       expect(saveKnownWriteIdx, greaterThan(saveMachineWriteIdx));
@@ -1030,9 +1027,7 @@ void main() {
       final pool = TransportPoolController(
         knownHostStore: khRepo,
         gateway: InProcessTransportGateway(
-          clientFactory: _scriptedFactory(
-            fingerprintForHost: (_) => serverFp,
-          ),
+          clientFactory: _scriptedFactory(fingerprintForHost: (_) => serverFp),
         ),
       );
       addTearDown(pool.dispose);
@@ -1090,7 +1085,10 @@ void main() {
         trust: true,
       );
       final mismatch = await mismatchFuture;
-      expect(mismatch.previousPin?.fingerprintSha256, testEd25519Key2Fingerprint);
+      expect(
+        mismatch.previousPin?.fingerprintSha256,
+        testEd25519Key2Fingerprint,
+      );
       expect(mismatch.fingerprintSha256, testEd25519Key1Fingerprint);
     });
   });

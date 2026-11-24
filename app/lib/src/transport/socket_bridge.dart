@@ -300,7 +300,9 @@ exit 3
 /// Parses `HERDR_BRIDGE_OK:<tool>:<socketPath>` from a stdout line, or returns
 /// `null` if [line] is not a bridge readiness marker.
 BridgeHandshakeOk? parseBridgeOkLine(String line) {
-  final trimmed = line.endsWith('\r') ? line.substring(0, line.length - 1) : line;
+  final trimmed = line.endsWith('\r')
+      ? line.substring(0, line.length - 1)
+      : line;
   if (!trimmed.startsWith('HERDR_BRIDGE_OK:')) return null;
   final rest = trimmed.substring('HERDR_BRIDGE_OK:'.length);
   final colonIdx = rest.indexOf(':');
@@ -332,8 +334,7 @@ HerdrTransportError? parseBridgeFailure({
       case 'SOCKET_NOT_FOUND':
         return HerdrTransportError(
           kind: HerdrTransportErrorKind.socketNotFound,
-          message:
-              'Herdr Unix socket was not found on the remote host. Start `herdr` on the host or check the session/custom socket path.',
+          message: 'Herdr Unix socket was not found on the remote host. Start `herdr` on the host or check the session/custom socket path.',
           isRetryable: false,
           isOutcomeUnknown: false,
           diagnostics: detail.isEmpty ? line : 'Attempted paths: $detail',
@@ -341,16 +342,14 @@ HerdrTransportError? parseBridgeFailure({
       case 'NO_BRIDGE_TOOL':
         return const HerdrTransportError(
           kind: HerdrTransportErrorKind.noBridgeTool,
-          message:
-              'No Unix-socket bridge tool (`python3`, `socat`, or `nc -U`) is available on the remote host.',
+          message: 'No Unix-socket bridge tool (`python3`, `socat`, or `nc -U`) is available on the remote host.',
           isRetryable: false,
           isOutcomeUnknown: false,
         );
       case 'PERMISSION_DENIED':
         return HerdrTransportError(
           kind: HerdrTransportErrorKind.permissionDenied,
-          message:
-              'Permission denied accessing the remote Herdr Unix socket.',
+          message: 'Permission denied accessing the remote Herdr Unix socket.',
           isRetryable: false,
           isOutcomeUnknown: false,
           diagnostics: detail.isEmpty ? line : detail,
@@ -358,8 +357,7 @@ HerdrTransportError? parseBridgeFailure({
       case 'CONNECT_FAILED':
         return HerdrTransportError(
           kind: HerdrTransportErrorKind.connectFailed,
-          message:
-              'Failed to connect to the remote Herdr Unix socket. Start `herdr` on the host.',
+          message: 'Failed to connect to the remote Herdr Unix socket. Start `herdr` on the host.',
           isRetryable: true,
           isOutcomeUnknown: isOutcomeUnknown,
           diagnostics: detail.isEmpty ? line : detail,

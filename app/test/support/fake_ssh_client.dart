@@ -98,6 +98,7 @@ final class FakeSshExecChannel implements HerdrSshExecChannel {
     if (closed) return;
     closed = true;
     stdinClosed = true;
+    unawaited(_stdinSink.close());
     if (!_stdinIn.isClosed) unawaited(_stdinIn.close());
     if (closeRemoteOnLocalClose) {
       if (!_stdout.isClosed) unawaited(_stdout.close());
@@ -202,6 +203,8 @@ final class FakeSshClient implements HerdrSshClient {
 
   @override
   Future<HerdrSshExecChannel> execute(String command) async {
+    // SSHStateError in dartssh2 does not extend Error or Exception.
+    // ignore: only_throw_errors
     if (_closed) throw SSHStateError('Client closed');
     if (onExecuteAsync != null) {
       return onExecuteAsync!(command);

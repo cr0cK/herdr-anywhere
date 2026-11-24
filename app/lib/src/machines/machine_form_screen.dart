@@ -121,9 +121,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
   String? _currentSettingsKey() {
     try {
-      final host = parseAndValidateHost(
-        _hostController.text,
-      ).formatHostPortKey(22);
+      final host = parseAndValidateHost(_hostController.text)
+          .formatHostPortKey(22);
       final username = validateUsername(_usernameController.text);
       final session = validateSessionName(_sessionNameController.text) ?? '';
       final socket =
@@ -478,10 +477,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _saveErrorMessage = null;
     });
     try {
-      await widget.controller.saveMachine(
-        candidate,
-        stagedTestResult: staged,
-      );
+      await widget.controller.saveMachine(candidate, stagedTestResult: staged);
       if (!mounted) return;
       if (route == null || route.isCurrent) {
         Navigator.of(context).pop(false);
@@ -831,8 +827,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 const HerdrBanner(
                   tone: HerdrTone.warn,
                   title: 'Test Connection paused (known_hosts unavailable)',
-                  message:
-                      'Resolve the known_hosts storage banner on the Machines screen before testing connections.',
+                  message: 'Resolve the known_hosts storage banner on the Machines screen before testing connections.',
                 ),
               ],
               const SizedBox(height: HerdrSpacing.space14),
@@ -878,7 +873,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   expanded: true,
                   onPressed:
                       (_isBusy ||
-                          widget.controller.areAllConnectionsBlockedByKnownHosts)
+                          widget
+                              .controller
+                              .areAllConnectionsBlockedByKnownHosts)
                       ? null
                       : _onTestConnection,
                 ),
@@ -904,7 +901,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     final pinNote = switch (result.pinStatus) {
       TestConnectionPinStatus.matched => 'matched pinned key',
       TestConnectionPinStatus.stagedFirstUse => 'staged until Save',
-      TestConnectionPinStatus.stagedReplacement => 'replacement staged until Save',
+      TestConnectionPinStatus.stagedReplacement =>
+        'replacement staged until Save',
     };
 
     return HerdrBanner(
@@ -951,7 +949,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     return HerdrBanner(
       tone: HerdrTone.danger,
       title: formatTransportErrorTitle(error),
-      message: '${redactAuthCheckUrls(error.message)} Staged TOFU trust cleared.',
+      message:
+          '${redactAuthCheckUrls(error.message)} Staged TOFU trust cleared.',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

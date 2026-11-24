@@ -63,14 +63,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   Future<void> _bootstrap() async {
     final storeLock =
-        widget.storeLock ?? widget.transportPool?.storeLock ?? AsyncStoreMutex();
+        widget.storeLock ??
+        widget.transportPool?.storeLock ??
+        AsyncStoreMutex();
     final secureKv =
         (widget.machineRepository == null || widget.knownHostRepository == null)
         ? FlutterSecureKeyValueStore()
         : null;
     final machineRepo =
-        widget.machineRepository ??
-        SecureMachineRepository(store: secureKv!);
+        widget.machineRepository ?? SecureMachineRepository(store: secureKv!);
     final knownHostRepo =
         widget.knownHostRepository ??
         SecureKnownHostRepository(store: secureKv!);
@@ -214,9 +215,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ),
         );
       }
-      final diagMatch = RegExp(
-        r'^/machines/([^/]+)/diagnostics$',
-      ).firstMatch(name);
+      final diagMatch = RegExp(r'^/machines/([^/]+)/diagnostics$')
+          .firstMatch(name);
       if (diagMatch != null) {
         final machineId = Uri.decodeComponent(diagMatch.group(1)!);
         return MaterialPageRoute<void>(

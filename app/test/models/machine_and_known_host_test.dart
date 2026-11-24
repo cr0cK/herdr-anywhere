@@ -38,40 +38,34 @@ void main() {
       expect(ipv6Bracketed.hostWarningHint, isNull);
     });
 
-    test('computes Tailscale IP range non-blocking warning hints accurately', () {
-      expect(
-        parseAndValidateHost('100.64.0.0').warningHint,
-        isNull,
-      );
-      expect(
-        parseAndValidateHost('100.127.255.255').warningHint,
-        isNull,
-      );
-      expect(
-        parseAndValidateHost('100.63.255.255').warningHint,
-        tailscaleHostWarningHint,
-      );
-      expect(
-        parseAndValidateHost('100.128.0.0').warningHint,
-        tailscaleHostWarningHint,
-      );
-      expect(
-        parseAndValidateHost('192.168.1.10').warningHint,
-        tailscaleHostWarningHint,
-      );
-      expect(
-        parseAndValidateHost('fd7a:115c:a1e0::42').warningHint,
-        isNull,
-      );
-      expect(
-        parseAndValidateHost('fd7a:115c:a1e1::42').warningHint,
-        tailscaleHostWarningHint,
-      );
-      expect(
-        parseAndValidateHost('::1').warningHint,
-        tailscaleHostWarningHint,
-      );
-    });
+    test(
+      'computes Tailscale IP range non-blocking warning hints accurately',
+      () {
+        expect(parseAndValidateHost('100.64.0.0').warningHint, isNull);
+        expect(parseAndValidateHost('100.127.255.255').warningHint, isNull);
+        expect(
+          parseAndValidateHost('100.63.255.255').warningHint,
+          tailscaleHostWarningHint,
+        );
+        expect(
+          parseAndValidateHost('100.128.0.0').warningHint,
+          tailscaleHostWarningHint,
+        );
+        expect(
+          parseAndValidateHost('192.168.1.10').warningHint,
+          tailscaleHostWarningHint,
+        );
+        expect(parseAndValidateHost('fd7a:115c:a1e0::42').warningHint, isNull);
+        expect(
+          parseAndValidateHost('fd7a:115c:a1e1::42').warningHint,
+          tailscaleHostWarningHint,
+        );
+        expect(
+          parseAndValidateHost('::1').warningHint,
+          tailscaleHostWarningHint,
+        );
+      },
+    );
 
     test('rejects invalid hosts (schemes, /, @, :port, malformed IPv4, whitespace, >253)', () {
       const invalidHosts = <String>[
@@ -94,9 +88,14 @@ void main() {
       ];
       for (final h in invalidHosts) {
         expect(
-          () => MachineProfile.validated(name: 'Test', host: h, username: 'dev'),
+          () =>
+              MachineProfile.validated(name: 'Test', host: h, username: 'dev'),
           throwsA(
-            isA<ModelValidationException>().having((e) => e.field, 'field', 'host'),
+            isA<ModelValidationException>().having(
+              (e) => e.field,
+              'field',
+              'host',
+            ),
           ),
           reason: 'Host "$h" should be rejected',
         );
@@ -211,7 +210,10 @@ void main() {
         ).copyWith(lastConnectedAt: () => DateTime.utc(-1)),
         throwsA(isA<ModelValidationException>()),
       );
-      for (final edgeUtc in [DateTime.utc(0), DateTime.utc(9999, 12, 31, 23, 59, 59)]) {
+      for (final edgeUtc in [
+        DateTime.utc(0),
+        DateTime.utc(9999, 12, 31, 23, 59, 59),
+      ]) {
         final edgeProfile = MachineProfile.validated(
           name: 'Test',
           host: 'macbook.ts.net',
@@ -236,7 +238,8 @@ void main() {
         () => KnownHostPin(
           hostPortKey: 'macbook.ts.net:22',
           keyType: 'ssh-ed25519',
-          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          fingerprintSha256:
+              'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
           version: 1,
           trustedAt: DateTime.utc(-1),
         ),
@@ -246,17 +249,22 @@ void main() {
         () => KnownHostPin(
           hostPortKey: 'macbook.ts.net:22',
           keyType: 'ssh-ed25519',
-          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          fingerprintSha256:
+              'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
           version: 1,
           trustedAt: DateTime.utc(10000),
         ),
         throwsA(isA<ModelValidationException>()),
       );
-      for (final edgeUtc in [DateTime.utc(0), DateTime.utc(9999, 12, 31, 23, 59, 59)]) {
+      for (final edgeUtc in [
+        DateTime.utc(0),
+        DateTime.utc(9999, 12, 31, 23, 59, 59),
+      ]) {
         final edgePin = KnownHostPin(
           hostPortKey: 'macbook.ts.net:22',
           keyType: 'ssh-ed25519',
-          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          fingerprintSha256:
+              'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
           version: 1,
           trustedAt: edgeUtc,
         );
@@ -272,7 +280,11 @@ void main() {
           authMode: AuthMode.tailscaleSsh,
         ),
         throwsA(
-          isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
+          isA<ModelValidationException>().having(
+            (e) => e.field,
+            'field',
+            'port',
+          ),
         ),
       );
 
@@ -285,7 +297,11 @@ void main() {
       expect(
         () => valid.copyWith(port: 2222),
         throwsA(
-          isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
+          isA<ModelValidationException>().having(
+            (e) => e.field,
+            'field',
+            'port',
+          ),
         ),
       );
 
@@ -328,7 +344,11 @@ void main() {
           createdAt: DateTime.utc(2026, 11, 22),
         ),
         throwsA(
-          isA<ModelValidationException>().having((e) => e.field, 'field', 'port'),
+          isA<ModelValidationException>().having(
+            (e) => e.field,
+            'field',
+            'port',
+          ),
         ),
       );
     });
@@ -357,9 +377,18 @@ void main() {
       expect(validateCustomSocketPath(null), isNull);
       expect(validateCustomSocketPath(''), isNull);
       expect(validateCustomSocketPath('/tmp/herdr.sock'), '/tmp/herdr.sock');
-      expect(validateCustomSocketPath('~/.config/herdr.sock'), '~/.config/herdr.sock');
+      expect(
+        validateCustomSocketPath('~/.config/herdr.sock'),
+        '~/.config/herdr.sock',
+      );
 
-      for (final bad in ['relative/herdr.sock', '~user/herdr.sock', '/tmp/a\nb', '/tmp/a\rb', '/tmp/a\x00b']) {
+      for (final bad in [
+        'relative/herdr.sock',
+        '~user/herdr.sock',
+        '/tmp/a\nb',
+        '/tmp/a\rb',
+        '/tmp/a\x00b',
+      ]) {
         expect(
           () => validateCustomSocketPath(bad),
           throwsA(
@@ -376,16 +405,43 @@ void main() {
 
     test('validates name and username bounds & characters', () {
       expect(
-        () => MachineProfile.validated(name: '   ', host: 'box', username: 'dev'),
-        throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'name')),
+        () =>
+            MachineProfile.validated(name: '   ', host: 'box', username: 'dev'),
+        throwsA(
+          isA<ModelValidationException>().having(
+            (e) => e.field,
+            'field',
+            'name',
+          ),
+        ),
       );
       expect(
-        () => MachineProfile.validated(name: 'a' * 65, host: 'box', username: 'dev'),
-        throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'name')),
+        () => MachineProfile.validated(
+          name: 'a' * 65,
+          host: 'box',
+          username: 'dev',
+        ),
+        throwsA(
+          isA<ModelValidationException>().having(
+            (e) => e.field,
+            'field',
+            'name',
+          ),
+        ),
       );
       expect(
-        () => MachineProfile.validated(name: 'Box', host: 'box', username: 'bad user'),
-        throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'username')),
+        () => MachineProfile.validated(
+          name: 'Box',
+          host: 'box',
+          username: 'bad user',
+        ),
+        throwsA(
+          isA<ModelValidationException>().having(
+            (e) => e.field,
+            'field',
+            'username',
+          ),
+        ),
       );
       for (final badUser in [
         'bad\u0085user',
@@ -395,19 +451,49 @@ void main() {
         'user\u0085',
       ]) {
         expect(
-          () => MachineProfile.validated(name: 'Box', host: 'box', username: badUser),
-          throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'username')),
+          () => MachineProfile.validated(
+            name: 'Box',
+            host: 'box',
+            username: badUser,
+          ),
+          throwsA(
+            isA<ModelValidationException>().having(
+              (e) => e.field,
+              'field',
+              'username',
+            ),
+          ),
           reason: 'Username with control char should be rejected',
         );
       }
       for (final edgeChar in ['\u0085', '\u009B']) {
         expect(
-          () => MachineProfile.validated(name: '${edgeChar}Box', host: 'box', username: 'dev'),
-          throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'name')),
+          () => MachineProfile.validated(
+            name: '${edgeChar}Box',
+            host: 'box',
+            username: 'dev',
+          ),
+          throwsA(
+            isA<ModelValidationException>().having(
+              (e) => e.field,
+              'field',
+              'name',
+            ),
+          ),
         );
         expect(
-          () => MachineProfile.validated(name: 'Box', host: 'box$edgeChar', username: 'dev'),
-          throwsA(isA<ModelValidationException>().having((e) => e.field, 'field', 'host')),
+          () => MachineProfile.validated(
+            name: 'Box',
+            host: 'box$edgeChar',
+            username: 'dev',
+          ),
+          throwsA(
+            isA<ModelValidationException>().having(
+              (e) => e.field,
+              'field',
+              'host',
+            ),
+          ),
         );
       }
     });
@@ -442,10 +528,7 @@ void main() {
         KnownHostPin.formatKey('FD7A:115C:A1E0:0000:0000:0000:0000:0001', 22),
         '[fd7a:115c:a1e0::1]:22',
       );
-      expect(
-        KnownHostPin.formatKey('[0:0:0:0:0:0:0:1]', 22),
-        '[::1]:22',
-      );
+      expect(KnownHostPin.formatKey('[0:0:0:0:0:0:0:1]', 22), '[::1]:22');
       // RFC 5952: longest run compressed (leftmost on tie), single zero NOT compressed.
       expect(
         KnownHostPin.formatKey('2001:db8:0:0:1:0:0:1', 22),
@@ -457,100 +540,110 @@ void main() {
       );
     });
 
-    test('validates KnownHostPin JSON, matches(), and tryExtractHostPortKey()', () {
-      final pin = KnownHostPin.validated(
-        hostPortKey: '[FD7A:115C:A1E0:0:0:0:0:1]:22',
-        keyType: 'ssh-ed25519',
-        fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
-        version: 3,
-        trustedAt: DateTime.utc(2026, 11, 22, 10, 0),
-      );
-      expect(pin.hostPortKey, '[fd7a:115c:a1e0::1]:22');
-      expect(
-        pin.matches(
-          'ssh-ed25519',
-          'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
-        ),
-        isTrue,
-      );
-      expect(pin.matches('ssh-rsa', pin.fingerprintSha256), isFalse);
-      expect(pin.matches('ssh-ed25519 ', pin.fingerprintSha256), isFalse);
-      expect(pin.matches('ssh-ed25519', ' ${pin.fingerprintSha256}'), isFalse);
-      expect(KnownHostPin.fromJson(pin.toJson()), pin);
-
-      expect(
-        () => KnownHostPin(
-          hostPortKey: 'host.ts.net:22',
-          keyType: 'ssh-ed25519 ',
-          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
-          version: 1,
-          trustedAt: DateTime.utc(2026),
-        ),
-        throwsA(isA<ModelValidationException>()),
-      );
-      expect(
-        () => KnownHostPin(
-          hostPortKey: 'host.ts.net:22',
+    test(
+      'validates KnownHostPin JSON, matches(), and tryExtractHostPortKey()',
+      () {
+        final pin = KnownHostPin.validated(
+          hostPortKey: '[FD7A:115C:A1E0:0:0:0:0:1]:22',
           keyType: 'ssh-ed25519',
-          fingerprintSha256: ' SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
-          version: 1,
-          trustedAt: DateTime.utc(2026),
-        ),
-        throwsA(isA<ModelValidationException>()),
-      );
-
-      // Padded, short, non-canonical trailing bits, or unbracketed IPv6 rejected.
-      for (final badFp in [
-        'SHA256:a',
-        'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=',
-        'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFV', // last base64 char has non-zero trailing bits
-      ]) {
+          fingerprintSha256:
+              'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          version: 3,
+          trustedAt: DateTime.utc(2026, 11, 22, 10, 0),
+        );
+        expect(pin.hostPortKey, '[fd7a:115c:a1e0::1]:22');
         expect(
-          () => KnownHostPin.validated(
+          pin.matches(
+            'ssh-ed25519',
+            'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+          ),
+          isTrue,
+        );
+        expect(pin.matches('ssh-rsa', pin.fingerprintSha256), isFalse);
+        expect(pin.matches('ssh-ed25519 ', pin.fingerprintSha256), isFalse);
+        expect(
+          pin.matches('ssh-ed25519', ' ${pin.fingerprintSha256}'),
+          isFalse,
+        );
+        expect(KnownHostPin.fromJson(pin.toJson()), pin);
+
+        expect(
+          () => KnownHostPin(
             hostPortKey: 'host.ts.net:22',
-            keyType: 'ssh-ed25519',
-            fingerprintSha256: badFp,
+            keyType: 'ssh-ed25519 ',
+            fingerprintSha256:
+                'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
             version: 1,
             trustedAt: DateTime.utc(2026),
           ),
           throwsA(isA<ModelValidationException>()),
-          reason: 'Fingerprint "$badFp" should be rejected',
         );
         expect(
           () => KnownHostPin(
             hostPortKey: 'host.ts.net:22',
             keyType: 'ssh-ed25519',
-            fingerprintSha256: badFp,
+            fingerprintSha256:
+                ' SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
             version: 1,
             trustedAt: DateTime.utc(2026),
           ),
           throwsA(isA<ModelValidationException>()),
-          reason: 'Public KnownHostPin constructor should reject "$badFp"',
         );
-      }
-      expect(
-        () => KnownHostPin.validated(
-          hostPortKey: 'fd7a:115c:a1e0::1:22',
-          keyType: 'ssh-ed25519',
-          fingerprintSha256: 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
-          version: 1,
-          trustedAt: DateTime.utc(2026),
-        ),
-        throwsA(isA<ModelValidationException>()),
-      );
 
-      expect(
-        KnownHostPin.tryExtractHostPortKey({
-          'hostPortKey': 'MacBook.TS.Net:22',
-          'version': 'bad',
-        }),
-        'macbook.ts.net:22',
-      );
-      expect(
-        KnownHostPin.tryExtractHostPortKey({'hostPortKey': 'not valid'}),
-        isNull,
-      );
-    });
+        // Padded, short, non-canonical trailing bits, or unbracketed IPv6 rejected.
+        for (final badFp in [
+          'SHA256:a',
+          'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=',
+          'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFV', // last base64 char has non-zero trailing bits
+        ]) {
+          expect(
+            () => KnownHostPin.validated(
+              hostPortKey: 'host.ts.net:22',
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: badFp,
+              version: 1,
+              trustedAt: DateTime.utc(2026),
+            ),
+            throwsA(isA<ModelValidationException>()),
+            reason: 'Fingerprint "$badFp" should be rejected',
+          );
+          expect(
+            () => KnownHostPin(
+              hostPortKey: 'host.ts.net:22',
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: badFp,
+              version: 1,
+              trustedAt: DateTime.utc(2026),
+            ),
+            throwsA(isA<ModelValidationException>()),
+            reason: 'Public KnownHostPin constructor should reject "$badFp"',
+          );
+        }
+        expect(
+          () => KnownHostPin.validated(
+            hostPortKey: 'fd7a:115c:a1e0::1:22',
+            keyType: 'ssh-ed25519',
+            fingerprintSha256:
+                'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU',
+            version: 1,
+            trustedAt: DateTime.utc(2026),
+          ),
+          throwsA(isA<ModelValidationException>()),
+        );
+
+        expect(
+          KnownHostPin.tryExtractHostPortKey({
+            'hostPortKey': 'MacBook.TS.Net:22',
+            'version': 'bad',
+          }),
+          'macbook.ts.net:22',
+        );
+        expect(
+          KnownHostPin.tryExtractHostPortKey({'hostPortKey': 'not valid'}),
+          isNull,
+        );
+      },
+    );
   });
 
   group('Connection state models', () {

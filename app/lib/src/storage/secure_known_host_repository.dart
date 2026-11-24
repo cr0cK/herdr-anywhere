@@ -61,10 +61,8 @@ abstract interface class KnownHostRepository implements KnownHostStore {
 
 /// Mutex-serialized TOFU known-host repository backed by [SecureKeyValueStore].
 final class SecureKnownHostRepository implements KnownHostRepository {
-  SecureKnownHostRepository({
-    required this.store,
-    AsyncStoreMutex? mutex,
-  }) : _mutex = mutex ?? AsyncStoreMutex();
+  SecureKnownHostRepository({required this.store, AsyncStoreMutex? mutex})
+    : _mutex = mutex ?? AsyncStoreMutex();
 
   final SecureKeyValueStore store;
   final AsyncStoreMutex _mutex;
@@ -318,10 +316,7 @@ final class SecureKnownHostRepository implements KnownHostRepository {
     );
     switch (parsed) {
       case _KnownHostsCorrupt(:final message):
-        throw KnownHostStoreCorruptException(
-          message,
-          isWholeBlobCorrupt: true,
-        );
+        throw KnownHostStoreCorruptException(message, isWholeBlobCorrupt: true);
       case _KnownHostsLocked(:final message):
         throw KnownHostStoreUnavailableException(message);
       case _KnownHostsReady():

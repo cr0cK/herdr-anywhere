@@ -34,7 +34,8 @@ final class MachineLoadResult {
   final String? errorMessage;
 
   bool get isBlocked =>
-      status == MachineStoreStatus.corrupt || status == MachineStoreStatus.locked;
+      status == MachineStoreStatus.corrupt ||
+      status == MachineStoreStatus.locked;
 
   bool get hasQuarantinedEntries => quarantined.isNotEmpty;
 }

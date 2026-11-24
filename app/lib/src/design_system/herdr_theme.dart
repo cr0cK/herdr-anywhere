@@ -51,7 +51,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
     const fg = Color(0xFFE6EDF3);
     const monoBase = TextStyle(
       fontFamily: 'monospace',
-      fontFamilyFallback: <String>['SF Mono', 'Menlo', 'Roboto Mono', 'Courier New'],
+      fontFamilyFallback: <String>[
+        'SF Mono',
+        'Menlo',
+        'Roboto Mono',
+        'Courier New',
+      ],
       fontSize: 12,
       height: 1.45,
       color: fg,
@@ -88,7 +93,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
     const fg = Color(0xFF14202B);
     const monoBase = TextStyle(
       fontFamily: 'monospace',
-      fontFamilyFallback: <String>['SF Mono', 'Menlo', 'Roboto Mono', 'Courier New'],
+      fontFamilyFallback: <String>[
+        'SF Mono',
+        'Menlo',
+        'Roboto Mono',
+        'Courier New',
+      ],
       fontSize: 12,
       height: 1.45,
       color: fg,

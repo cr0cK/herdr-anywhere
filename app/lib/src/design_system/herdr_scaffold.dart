@@ -28,9 +28,7 @@ class HerdrScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: backgroundColor ?? tokens.bg,
       appBar: appBar,
-      body: useSafeArea
-          ? SafeArea(top: appBar == null, child: body)
-          : body,
+      body: useSafeArea ? SafeArea(top: appBar == null, child: body) : body,
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
     );
@@ -71,9 +69,8 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
               )
             : null);
 
-    final clampedScaler = MediaQuery.textScalerOf(
-      context,
-    ).clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+    final clampedScaler = MediaQuery.textScalerOf(context)
+        .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
 
     return DecoratedBox(
       decoration: BoxDecoration(

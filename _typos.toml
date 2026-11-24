@@ -1,0 +1,13 @@
+# release-style commit hash links, Xcode generated scene IDs, test hostnames, and upstream protocol schema.
+[default]
+extend-ignore-re = [
+  "\\[[0-9a-f]{7}\\]\\(https://github\\.com/[^)]+/commit/[0-9a-f]{40}\\)",
+  "tne-QT-ifu",
+  "mis\\.ts\\.net",
+]
+
+[default.extend-words]
+unparseable = "unparseable"
+
+[files]
+extend-exclude = ["docs/protocol/herdr-protocol-22.json"]

@@ -27,13 +27,12 @@ docs/
 
 ## Development
 
-Requires Flutter stable (`>= 3.x`) installed locally.
+Requires Flutter stable (`>= 3.x`) and [pre-commit](https://pre-commit.com) installed locally.
 
 ```bash
-cd app
-flutter pub get
-flutter analyze
-flutter test
+cd app && flutter pub get && cd ..
+pre-commit install --install-hooks
+make check
 ```
 
 ## Contributing

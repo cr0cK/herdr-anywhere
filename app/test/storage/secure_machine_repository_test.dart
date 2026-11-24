@@ -52,14 +52,17 @@ final class _DelayedSecureStore implements SecureKeyValueStore {
 
 void main() {
   group('FlutterSecureKeyValueStore options', () {
-    test('configures resetOnError: false on Android and first_unlock on iOS', () {
-      final store = FlutterSecureKeyValueStore();
-      expect(store.storage.aOptions.toMap()['resetOnError'], 'false');
-      expect(
-        store.storage.iOptions.accessibility,
-        KeychainAccessibility.first_unlock,
-      );
-    });
+    test(
+      'configures resetOnError: false on Android and first_unlock on iOS',
+      () {
+        final store = FlutterSecureKeyValueStore();
+        expect(store.storage.aOptions.toMap()['resetOnError'], 'false');
+        expect(
+          store.storage.iOptions.accessibility,
+          KeychainAccessibility.first_unlock,
+        );
+      },
+    );
   });
 
   group('SecureMachineRepository CRUD & quarantine preservation', () {
@@ -84,7 +87,8 @@ void main() {
       );
       await repo.save(m2);
 
-      final raw = jsonDecode(kv.rawValue(machinesStorageKey)!) as Map<String, dynamic>;
+      final raw =
+          jsonDecode(kv.rawValue(machinesStorageKey)!) as Map<String, dynamic>;
       expect(raw['schemaVersion'], 1);
       expect((raw['machines'] as List).length, 2);
       expect(raw['quarantined'], isEmpty);
@@ -142,7 +146,10 @@ void main() {
         host: '100.64.0.20',
       );
       await repo.save(m2);
-      await repo.updateLastConnectedAt(valid.id, DateTime.utc(2026, 11, 24, 12));
+      await repo.updateLastConnectedAt(
+        valid.id,
+        DateTime.utc(2026, 11, 24, 12),
+      );
       await repo.delete(m2.id);
 
       final afterWrites = await repo.load();
@@ -155,34 +162,37 @@ void main() {
       expect(afterWrites.quarantined, [priorQuarantined, badRecord]);
     });
 
-    test('serializes concurrent save and updateLastConnectedAt via mutex', () async {
-      final delayedStore = _DelayedSecureStore();
-      final repo = SecureMachineRepository(store: delayedStore);
+    test(
+      'serializes concurrent save and updateLastConnectedAt via mutex',
+      () async {
+        final delayedStore = _DelayedSecureStore();
+        final repo = SecureMachineRepository(store: delayedStore);
 
-      final m1 = _machine(id: '11111111-1111-4111-8111-111111111111');
-      final m2 = _machine(
-        id: '22222222-2222-4222-8222-222222222222',
-        name: 'Two',
-        host: '100.64.0.2',
-      );
-      final m3 = _machine(
-        id: '33333333-3333-4333-8333-333333333333',
-        name: 'Three',
-        host: '100.64.0.3',
-      );
+        final m1 = _machine(id: '11111111-1111-4111-8111-111111111111');
+        final m2 = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Two',
+          host: '100.64.0.2',
+        );
+        final m3 = _machine(
+          id: '33333333-3333-4333-8333-333333333333',
+          name: 'Three',
+          host: '100.64.0.3',
+        );
 
-      final t = DateTime.utc(2026, 11, 24, 14, 0);
-      await Future.wait([
-        repo.save(m1),
-        repo.save(m2),
-        repo.save(m3),
-        repo.updateLastConnectedAt(m1.id, t),
-      ]);
+        final t = DateTime.utc(2026, 11, 24, 14, 0);
+        await Future.wait([
+          repo.save(m1),
+          repo.save(m2),
+          repo.save(m3),
+          repo.updateLastConnectedAt(m1.id, t),
+        ]);
 
-      final all = await repo.listMachines();
-      expect(all.length, 3);
-      expect(all.firstWhere((m) => m.id == m1.id).lastConnectedAt, t);
-    });
+        final all = await repo.listMachines();
+        expect(all.length, 3);
+        expect(all.firstWhere((m) => m.id == m1.id).lastConnectedAt, t);
+      },
+    );
   });
 
   group('SecureMachineRepository corruption & lock error modes', () {
@@ -190,14 +200,18 @@ void main() {
       final payloads = <String>[
         '{not-json',
         '[]',
-        jsonEncode({'schemaVersion': 2, 'machines': [], 'quarantined': []}),
+        jsonEncode({
+          'schemaVersion': 2,
+          'machines': <Object>[],
+          'quarantined': <Object>[],
+        }),
         jsonEncode({'schemaVersion': 1, 'machines': 'not-a-list'}),
         jsonEncode({
           'schemaVersion': 1,
           'machines': [
             {'id': 'bad', 'name': ''},
           ],
-          'quarantined': [],
+          'quarantined': <Object>[],
         }),
       ];
 
@@ -214,7 +228,8 @@ void main() {
           throwsA(isA<StorageCorruptException>()),
         );
         await expectLater(
-          () => repo.updateLastConnectedAt(_machine().id, DateTime.now().toUtc()),
+          () =>
+              repo.updateLastConnectedAt(_machine().id, DateTime.now().toUtc()),
           throwsA(isA<StorageCorruptException>()),
         );
         await expectLater(
@@ -248,7 +263,8 @@ void main() {
         PlatformException(
           code: 'Exception encountered',
           message: 'Key invalidated',
-          details: 'android.security.keystore.KeyPermanentlyInvalidatedException',
+          details:
+              'android.security.keystore.KeyPermanentlyInvalidatedException',
         ),
         PlatformException(
           code: 'InvalidKeyException',

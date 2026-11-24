@@ -116,10 +116,7 @@ final class MachineShellController {
   /// Retries loading blocked stores without reconnecting machines that were
   /// manually disconnected after startup auto-connect already ran (§3.4, §6).
   Future<void> retryBlockedRead() async {
-    await reloadStores(
-      connectAutoIfPending: true,
-      resetDismissals: false,
-    );
+    await reloadStores(connectAutoIfPending: true, resetDismissals: false);
   }
 
   /// Reloads both encrypted stores under the coordinator lock.
@@ -196,10 +193,7 @@ final class MachineShellController {
             current.intent == ConnectionIntent.userDisconnected) {
           continue;
         }
-        transportPool.updateMachineProfile(
-          machine,
-          reconnectIfActive: true,
-        );
+        transportPool.updateMachineProfile(machine, reconnectIfActive: true);
       }
     }
   }
@@ -239,7 +233,8 @@ final class MachineShellController {
             (state.phase == ConnectionPhase.disconnected &&
                 state.intent == ConnectionIntent.userDisconnected) ||
             (state.phase == ConnectionPhase.error &&
-                state.error?.kind != HerdrTransportErrorKind.hostKeyMismatch))) {
+                state.error?.kind !=
+                    HerdrTransportErrorKind.hostKeyMismatch))) {
       _focusedMachineId = null;
     }
     // Keep Diagnostics / Edit pin summaries and fail-closed banners synchronized.
@@ -288,9 +283,7 @@ final class MachineShellController {
     String? excludeMachineId,
   }) {
     return _machineLoad.machines
-        .where(
-          (m) => m.hostPortKey == hostPortKey && m.id != excludeMachineId,
-        )
+        .where((m) => m.hostPortKey == hostPortKey && m.id != excludeMachineId)
         .toList(growable: false);
   }
 

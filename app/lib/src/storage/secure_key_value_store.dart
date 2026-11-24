@@ -89,15 +89,9 @@ final class FlutterSecureKeyValueStore implements SecureKeyValueStore {
   /// - iOS Keychain `KeychainAccessibility.first_unlock`
   /// - Android v10 default AES Keystore cipher with `AndroidOptions(resetOnError: false)`
   static const FlutterSecureStorage defaultSecureStorage = FlutterSecureStorage(
-    iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock,
-    ),
-    aOptions: AndroidOptions(
-      resetOnError: false,
-    ),
-    mOptions: MacOsOptions(
-      accessibility: KeychainAccessibility.first_unlock,
-    ),
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+    aOptions: AndroidOptions(resetOnError: false),
+    mOptions: MacOsOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
   final FlutterSecureStorage storage;
@@ -131,7 +125,8 @@ final class InMemorySecureKeyValueStore implements SecureKeyValueStore {
   final Map<String, Exception> simulatedKeyWriteErrors = <String, Exception>{};
   final Map<String, Exception> simulatedKeyDeleteErrors = <String, Exception>{};
 
-  Map<String, String> get rawEntries => Map<String, String>.unmodifiable(_entries);
+  Map<String, String> get rawEntries =>
+      Map<String, String>.unmodifiable(_entries);
 
   String? rawValue(String key) => _entries[key];
 

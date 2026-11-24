@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in herdr-anywhere does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Machines screen
+        2. Tap Add machine
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Build version or git commit.
+      placeholder: 1.0.0+1
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+      description: Phone model and iOS/Android version.
+      placeholder: Pixel 9, Android 15
+    validations:
+      required: true
+  - type: input
+    id: herdr-version
+    attributes:
+      label: Herdr version
+      description: Output of `herdr --version` on the remote host.
+      placeholder: herdr 0.9.0
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant redacted diagnostics or Flutter logs.
+      render: text

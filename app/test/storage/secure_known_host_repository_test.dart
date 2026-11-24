@@ -77,10 +77,7 @@ void main() {
         fingerprintSha256: _fp3,
       );
       expect(reTrusted.version, 3);
-      expect(
-        await repo2.getPin('[FD7A:115C:A1E0::1]:22'),
-        ipv6Pin,
-      );
+      expect(await repo2.getPin('[FD7A:115C:A1E0::1]:22'), ipv6Pin);
     });
 
     test('enforces expectedPinVersion and expectedFingerprintSha256 on replacePin and serializes races', () async {
@@ -242,8 +239,16 @@ void main() {
         () => repo.getPin('bad.ts.net:22'),
         throwsA(
           isA<KnownHostStoreCorruptException>()
-              .having((e) => e.affectedHostPortKey, 'affectedHostPortKey', 'bad.ts.net:22')
-              .having((e) => e.isWholeBlobCorrupt, 'isWholeBlobCorrupt', isFalse),
+              .having(
+                (e) => e.affectedHostPortKey,
+                'affectedHostPortKey',
+                'bad.ts.net:22',
+              )
+              .having(
+                (e) => e.isWholeBlobCorrupt,
+                'isWholeBlobCorrupt',
+                isFalse,
+              ),
         ),
       );
       await expectLater(
@@ -280,8 +285,16 @@ void main() {
 
       final corruptPayloads = <String>[
         'corrupt-json',
-        jsonEncode({'schemaVersion': 99, 'nextPinRevision': 1, 'pins': []}),
-        jsonEncode({'schemaVersion': 1, 'nextPinRevision': 0, 'pins': []}),
+        jsonEncode({
+          'schemaVersion': 99,
+          'nextPinRevision': 1,
+          'pins': <Object>[],
+        }),
+        jsonEncode({
+          'schemaVersion': 1,
+          'nextPinRevision': 0,
+          'pins': <Object>[],
+        }),
         jsonEncode({
           'schemaVersion': 1,
           'nextPinRevision': 2,

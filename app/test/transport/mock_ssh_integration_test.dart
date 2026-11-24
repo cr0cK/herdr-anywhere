@@ -202,7 +202,8 @@ void main() {
       controller.events.listen(events.add);
 
       final connectedFuture = controller.stateChanges.firstWhere(
-        (s) => s.machineId == profile.id && s.phase == ConnectionPhase.connected,
+        (s) =>
+            s.machineId == profile.id && s.phase == ConnectionPhase.connected,
       );
 
       controller.connectMachine(profile, bufferUntilSyncComplete: true);
@@ -255,68 +256,74 @@ void main() {
       expect(rpcs[1].result['type'], 'session_snapshot');
     });
 
-    test('TestConnection stages TOFU in memory without mutating KnownHostStore', () async {
-      final profile = MachineProfile(
-        id: '22222222-2222-4222-8222-222222222222',
-        name: 'Probe Host',
-        host: '127.0.0.1',
-        port: 22,
-        username: 'alexis',
-        customSocketPath: sockPath,
-        createdAt: DateTime.now().toUtc(),
-      );
+    test(
+      'TestConnection stages TOFU in memory without mutating KnownHostStore',
+      () async {
+        final profile = MachineProfile(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Probe Host',
+          host: '127.0.0.1',
+          port: 22,
+          username: 'alexis',
+          customSocketPath: sockPath,
+          createdAt: DateTime.now().toUtc(),
+        );
 
-      final challengeFuture = controller.hostKeyChallenges.first;
-      final probe = controller.startTestConnection(profile);
-      final challenge = await challengeFuture;
-      expect(challenge.correlationId, probe.probeId);
+        final challengeFuture = controller.hostKeyChallenges.first;
+        final probe = controller.startTestConnection(profile);
+        final challenge = await challengeFuture;
+        expect(challenge.correlationId, probe.probeId);
 
-      await controller.respondToHostKeyChallenge(
-        correlationId: challenge.correlationId,
-        handshakeId: challenge.handshakeId,
-        trust: true,
-      );
+        await controller.respondToHostKeyChallenge(
+          correlationId: challenge.correlationId,
+          handshakeId: challenge.handshakeId,
+          trust: true,
+        );
 
-      final res = await probe.future;
-      expect(res.protocolVersion, 22);
-      expect(res.serverVersion, '0.9.0');
-      expect(res.pinStatus, TestConnectionPinStatus.stagedFirstUse);
-      expect(await knownHostStore.getPin('127.0.0.1:22'), isNull);
-    });
+        final res = await probe.future;
+        expect(res.protocolVersion, 22);
+        expect(res.serverVersion, '0.9.0');
+        expect(res.pinStatus, TestConnectionPinStatus.stagedFirstUse);
+        expect(await knownHostStore.getPin('127.0.0.1:22'), isNull);
+      },
+    );
 
-    test('Held-userauth Tailscale check banner + delayed USERAUTH_SUCCESS', () async {
-      sshServer.holdUserauthBanner =
-          'To authenticate, visit: https://login.tailscale.com/a/secret_tok_99\n';
-      sshServer.userauthDelay = const Duration(milliseconds: 150);
+    test(
+      'Held-userauth Tailscale check banner + delayed USERAUTH_SUCCESS',
+      () async {
+        sshServer.holdUserauthBanner = 'To authenticate, visit: https://login.tailscale.com/a/secret_tok_99\n';
+        sshServer.userauthDelay = const Duration(milliseconds: 150);
 
-      await knownHostStore.trustFirstUse(
-        hostPortKey: '127.0.0.1:22',
-        keyType: 'ssh-ed25519',
-        fingerprintSha256: testEd25519Key1Fingerprint,
-      );
+        await knownHostStore.trustFirstUse(
+          hostPortKey: '127.0.0.1:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: testEd25519Key1Fingerprint,
+        );
 
-      final profile = MachineProfile(
-        id: '33333333-3333-4333-8333-333333333333',
-        name: 'Check Host',
-        host: '127.0.0.1',
-        port: 22,
-        username: 'alexis',
-        customSocketPath: sockPath,
-        createdAt: DateTime.now().toUtc(),
-      );
+        final profile = MachineProfile(
+          id: '33333333-3333-4333-8333-333333333333',
+          name: 'Check Host',
+          host: '127.0.0.1',
+          port: 22,
+          username: 'alexis',
+          customSocketPath: sockPath,
+          createdAt: DateTime.now().toUtc(),
+        );
 
-      final authRequiredFuture = controller.authCheckChallenges.first;
-      final connectedFuture = controller.stateChanges.firstWhere(
-        (s) => s.machineId == profile.id && s.phase == ConnectionPhase.connected,
-      );
+        final authRequiredFuture = controller.authCheckChallenges.first;
+        final connectedFuture = controller.stateChanges.firstWhere(
+          (s) =>
+              s.machineId == profile.id && s.phase == ConnectionPhase.connected,
+        );
 
-      controller.connectMachine(profile, bufferUntilSyncComplete: false);
-      final authReq = await authRequiredFuture;
-      expect(authReq.authUrl, 'https://login.tailscale.com/a/secret_tok_99');
+        controller.connectMachine(profile, bufferUntilSyncComplete: false);
+        final authReq = await authRequiredFuture;
+        expect(authReq.authUrl, 'https://login.tailscale.com/a/secret_tok_99');
 
-      final connected = await connectedFuture;
-      expect(connected.phase, ConnectionPhase.connected);
-    });
+        final connected = await connectedFuture;
+        expect(connected.phase, ConnectionPhase.connected);
+      },
+    );
 
     test('TOFU key mismatch -> Cancel retains error(hostKeyMismatch) -> Replace & Trust reconnects', () async {
       await knownHostStore.trustFirstUse(
@@ -362,7 +369,8 @@ void main() {
 
       // Reopen and tap Replace & Trust New Key
       final connectedFuture = controller.stateChanges.firstWhere(
-        (s) => s.machineId == profile.id && s.phase == ConnectionPhase.connected,
+        (s) =>
+            s.machineId == profile.id && s.phase == ConnectionPhase.connected,
       );
       await controller.respondToHostKeyChallenge(
         correlationId: profile.id,
@@ -377,31 +385,34 @@ void main() {
     });
   });
 
-  test('Real TransportIsolate.start() Isolate.spawn SendPort round-trip', () async {
-    final store = InMemoryKnownHostStore();
-    final ctrl = await TransportPoolController.create(knownHostStore: store);
-    final profile = MachineProfile(
-      id: '55555555-5555-4555-8555-555555555555',
-      name: 'Isolate Smoke',
-      host: '127.0.0.1',
-      port: 22,
-      username: 'alexis',
-      createdAt: DateTime.now().toUtc(),
-    );
+  test(
+    'Real TransportIsolate.start() Isolate.spawn SendPort round-trip',
+    () async {
+      final store = InMemoryKnownHostStore();
+      final ctrl = await TransportPoolController.create(knownHostStore: store);
+      final profile = MachineProfile(
+        id: '55555555-5555-4555-8555-555555555555',
+        name: 'Isolate Smoke',
+        host: '127.0.0.1',
+        port: 22,
+        username: 'alexis',
+        createdAt: DateTime.now().toUtc(),
+      );
 
-    // SendRpc while disconnected exercises SendPort command + RpcResponse event round-trip
-    await expectLater(
-      () => ctrl.sendRpc(profile.id, HerdrRequest.ping(id: 'req-1')),
-      throwsA(
-        isA<HerdrTransportError>().having(
-          (e) => e.kind,
-          'kind',
-          HerdrTransportErrorKind.notConnected,
+      // SendRpc while disconnected exercises SendPort command + RpcResponse event round-trip
+      await expectLater(
+        () => ctrl.sendRpc(profile.id, HerdrRequest.ping(id: 'req-1')),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.notConnected,
+          ),
         ),
-      ),
-    );
-    await ctrl.dispose();
-  });
+      );
+      await ctrl.dispose();
+    },
+  );
 
   final liveSock = Platform.environment['HERDR_LIVE_SOCKET_PATH'];
   test(
@@ -435,7 +446,8 @@ void main() {
           createdAt: DateTime.now().toUtc(),
         );
         final connected = ctrl.stateChanges.firstWhere(
-          (s) => s.machineId == profile.id && s.phase == ConnectionPhase.connected,
+          (s) =>
+              s.machineId == profile.id && s.phase == ConnectionPhase.connected,
         );
         ctrl.connectMachine(profile, bufferUntilSyncComplete: true);
         final st = await connected;

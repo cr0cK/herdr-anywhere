@@ -15,10 +15,7 @@ void main() {
       multiLine: true,
     );
 
-    final dirs = [
-      Directory('lib/src/protocol'),
-      Directory('lib/src/models'),
-    ];
+    final dirs = [Directory('lib/src/protocol'), Directory('lib/src/models')];
     for (final dir in dirs) {
       expect(dir.existsSync(), isTrue, reason: '${dir.path} must exist');
       for (final entity in dir.listSync(recursive: true)) {

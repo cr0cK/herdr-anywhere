@@ -181,67 +181,68 @@ void main() {
       );
     });
 
-    test('enforces uint16 bounds on PaneLayoutRect and token key/count limits', () {
-      expect(
-        () => PaneLayoutRect.fromJson({
-          'x': 65536,
-          'y': 0,
-          'width': 80,
-          'height': 24,
-        }),
-        throwsFormatException,
-      );
-      expect(
-        () => PaneLayoutRect(x: 0, y: 0, width: 65536, height: 24),
-        throwsFormatException,
-      );
+    test(
+      'enforces uint16 bounds on PaneLayoutRect and token key/count limits',
+      () {
+        expect(
+          () => PaneLayoutRect.fromJson({
+            'x': 65536,
+            'y': 0,
+            'width': 80,
+            'height': 24,
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => PaneLayoutRect(x: 0, y: 0, width: 65536, height: 24),
+          throwsFormatException,
+        );
 
-      final tooManyTokens = <String, String>{
-        for (var i = 0; i < 33; i++) 'k$i': 'v',
-      };
-      expect(
-        () => WorkspaceInfo.fromJson({
-          ...sampleWorkspaceJson,
-          'tokens': tooManyTokens,
-        }),
-        throwsFormatException,
-      );
-      expect(
-        () => WorkspaceInfo.fromJson({
-          ...sampleWorkspaceJson,
-          'tokens': {'bad.key': '1'},
-        }),
-        throwsFormatException,
-      );
-      final baseSplitJson = {
-        'id': 'split-1',
-        'direction': 'right',
-        'ratio': 0.5,
-        'rect': {'x': 80, 'y': 0, 'width': 1, 'height': 48},
-      };
-      expect(PaneLayoutSplit.fromJson(baseSplitJson).ratio, 0.5);
-      expect(
-        () => PaneLayoutSplit.fromJson({
-          ...baseSplitJson,
-          'ratio': double.infinity,
-        }),
-        throwsFormatException,
-      );
-      expect(
-        () => PaneLayoutSplit.fromJson({
-          ...baseSplitJson,
-          'ratio': double.negativeInfinity,
-        }),
-        throwsFormatException,
-      );
-      expect(
-        () => PaneLayoutSplit.fromJson({
-          ...baseSplitJson,
-          'ratio': double.nan,
-        }),
-        throwsFormatException,
-      );
-    });
+        final tooManyTokens = <String, String>{
+          for (var i = 0; i < 33; i++) 'k$i': 'v',
+        };
+        expect(
+          () => WorkspaceInfo.fromJson({
+            ...sampleWorkspaceJson,
+            'tokens': tooManyTokens,
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => WorkspaceInfo.fromJson({
+            ...sampleWorkspaceJson,
+            'tokens': {'bad.key': '1'},
+          }),
+          throwsFormatException,
+        );
+        final baseSplitJson = {
+          'id': 'split-1',
+          'direction': 'right',
+          'ratio': 0.5,
+          'rect': {'x': 80, 'y': 0, 'width': 1, 'height': 48},
+        };
+        expect(PaneLayoutSplit.fromJson(baseSplitJson).ratio, 0.5);
+        expect(
+          () => PaneLayoutSplit.fromJson({
+            ...baseSplitJson,
+            'ratio': double.infinity,
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => PaneLayoutSplit.fromJson({
+            ...baseSplitJson,
+            'ratio': double.negativeInfinity,
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () =>
+              PaneLayoutSplit.fromJson({...baseSplitJson, 'ratio': double.nan}),
+          throwsFormatException,
+        );
+      },
+    );
 
     test('parses SessionSnapshot preserving tokens, nullable worktree, and unknown props', () {
       final wsWithoutWorktree = Map<String, dynamic>.from(sampleWorkspaceJson)
@@ -267,13 +268,19 @@ void main() {
       final snapshot = SessionSnapshot.fromResponseResult(snapshotJson);
       expect(snapshot.protocol, 22);
       expect(snapshot.workspaces.length, 2);
-      expect(snapshot.workspaces[0].tokens, {'pr_state': 'open', 'ci': 'passing'});
+      expect(snapshot.workspaces[0].tokens, {
+        'pr_state': 'open',
+        'ci': 'passing',
+      });
       expect(snapshot.workspaces[0].worktree?.isLinkedWorktree, isTrue);
       expect(snapshot.workspaces[1].tokens, isEmpty);
       expect(snapshot.workspaces[1].worktree, isNull);
       expect(snapshot.panes.single.scroll?.viewportRows, 40);
       expect(snapshot.panes.single.agentSession?.kind, AgentSessionRefKind.id);
-      expect(snapshot.layouts.single.splits.single.direction, SplitDirection.right);
+      expect(
+        snapshot.layouts.single.splits.single.direction,
+        SplitDirection.right,
+      );
       expect(snapshot.agents.single.stateChangeSeq, 7);
       expect(snapshot.agents.single.interactiveReady, isTrue);
 
@@ -395,11 +402,17 @@ void main() {
       final fixtures = <Map<String, dynamic>>[
         {
           'event': 'workspace_created',
-          'data': {'type': 'workspace_created', 'workspace': sampleWorkspaceJson},
+          'data': {
+            'type': 'workspace_created',
+            'workspace': sampleWorkspaceJson,
+          },
         },
         {
           'event': 'workspace_updated',
-          'data': {'type': 'workspace_updated', 'workspace': sampleWorkspaceJson},
+          'data': {
+            'type': 'workspace_updated',
+            'workspace': sampleWorkspaceJson,
+          },
         },
         {
           'event': 'workspace_metadata_updated',
@@ -630,7 +643,8 @@ void main() {
       expect(movedWithWsData.createdTab?.tabId, 'tab-1');
       final movedWithWsJson = movedWithWorkspaceClose.toJson();
       expect(
-        (movedWithWsJson['data'] as Map<String, dynamic>)['closed_workspace_id'],
+        (movedWithWsJson['data']
+            as Map<String, dynamic>)['closed_workspace_id'],
         'ws-0',
       );
       expect(
@@ -656,8 +670,9 @@ void main() {
       });
       expect((omittedReleased.data as PaneAgentDetectedEvent).released, isNull);
       expect(
-        (omittedReleased.toJson()['data'] as Map<String, dynamic>)
-            .containsKey('released'),
+        (omittedReleased.toJson()['data'] as Map<String, dynamic>).containsKey(
+          'released',
+        ),
         isFalse,
       );
 
@@ -749,13 +764,16 @@ void main() {
 
       final eventKindEnum = List<String>.from(
         (((schemas['event'] as Map)['\$defs'] as Map)['EventKind']
-            as Map)['enum'] as List,
+                as Map)['enum']
+            as List,
       ).toSet();
       expect(EventKind.values.map((e) => e.wireValue).toSet(), eventKindEnum);
 
       final subEventKindEnum = List<String>.from(
         (((schemas['subscription_event'] as Map)['\$defs']
-            as Map)['SubscriptionEventKind'] as Map)['enum'] as List,
+                    as Map)['SubscriptionEventKind']
+                as Map)['enum']
+            as List,
       ).toSet();
       expect(
         SubscriptionEventKind.values.map((e) => e.wireValue).toSet(),
@@ -764,9 +782,12 @@ void main() {
 
       final subscriptionVariants =
           (((schemas['request'] as Map)['\$defs'] as Map)['Subscription']
-              as Map)['oneOf'] as List;
+                  as Map)['oneOf']
+              as List;
       final schemaSubTypes = subscriptionVariants
-          .map((v) => ((v as Map)['properties'] as Map)['type']['const'] as String)
+          .map(
+            (v) => ((v as Map)['properties'] as Map)['type']['const'] as String,
+          )
           .toSet();
       final modelSubTypes = {
         ...GlobalSubscriptionType.values.map((e) => e.wireValue),
@@ -785,36 +806,41 @@ void main() {
         'protocol': 22,
         'capabilities': {'live_handoff': true},
       });
+      validator.assertValid(ping.toJson(), {
+        '\$ref': '#/schemas/success_response/\$defs/ResponseResult',
+      });
       validator.assertValid(
-        ping.toJson(),
+        {
+          'type': 'session_snapshot',
+          'snapshot': SessionSnapshot.fromJson({
+            'version': '0.9.0',
+            'protocol': 22,
+            'workspaces': [sampleWorkspaceJson],
+            'tabs': [sampleTabJson],
+            'panes': [samplePaneJson],
+            'layouts': [sampleLayoutJson],
+            'agents': [sampleAgentJson],
+          }).toJson(),
+        },
         {'\$ref': '#/schemas/success_response/\$defs/ResponseResult'},
       );
       validator.assertValid(
-        {'type': 'session_snapshot', 'snapshot': SessionSnapshot.fromJson({
-          'version': '0.9.0',
-          'protocol': 22,
-          'workspaces': [sampleWorkspaceJson],
-          'tabs': [sampleTabJson],
-          'panes': [samplePaneJson],
-          'layouts': [sampleLayoutJson],
-          'agents': [sampleAgentJson],
-        }).toJson()},
-        {'\$ref': '#/schemas/success_response/\$defs/ResponseResult'},
-      );
-      validator.assertValid(
-        {'type': 'pane_read', 'read': PaneReadResult.fromResponseResult({
+        {
           'type': 'pane_read',
-          'read': {
-            'pane_id': 'pane-1',
-            'workspace_id': 'ws-1',
-            'tab_id': 'tab-1',
-            'source': 'visible',
-            'format': 'ansi',
-            'text': 'hi',
-            'revision': 1,
-            'truncated': false,
-          },
-        }).toJson()},
+          'read': PaneReadResult.fromResponseResult({
+            'type': 'pane_read',
+            'read': {
+              'pane_id': 'pane-1',
+              'workspace_id': 'ws-1',
+              'tab_id': 'tab-1',
+              'source': 'visible',
+              'format': 'ansi',
+              'text': 'hi',
+              'revision': 1,
+              'truncated': false,
+            },
+          }).toJson(),
+        },
         {'\$ref': '#/schemas/success_response/\$defs/ResponseResult'},
       );
       validator.assertValid(
@@ -840,7 +866,10 @@ void main() {
       validator.assertValid(
         EventEnvelope.fromJson({
           'event': 'workspace_created',
-          'data': {'type': 'workspace_created', 'workspace': sampleWorkspaceJson},
+          'data': {
+            'type': 'workspace_created',
+            'workspace': sampleWorkspaceJson,
+          },
         }).toJson(),
         schemas['event'] as Map<String, dynamic>,
       );
@@ -901,14 +930,18 @@ final class _MiniJsonSchemaValidator {
     }
     if (schema.containsKey('oneOf')) {
       final options = schema['oneOf'] as List;
-      return options.where((s) => _matches(value, s as Map<String, dynamic>)).length == 1;
+      return options
+              .where((s) => _matches(value, s as Map<String, dynamic>))
+              .length ==
+          1;
     }
     if (schema.containsKey('anyOf')) {
       final options = schema['anyOf'] as List;
       return options.any((s) => _matches(value, s as Map<String, dynamic>));
     }
     if (schema.containsKey('const') && value != schema['const']) return false;
-    if (schema.containsKey('enum') && !(schema['enum'] as List).contains(value)) {
+    if (schema.containsKey('enum') &&
+        !(schema['enum'] as List).contains(value)) {
       return false;
     }
     final type = schema['type'];

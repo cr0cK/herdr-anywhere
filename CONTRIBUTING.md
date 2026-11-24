@@ -1,6 +1,6 @@
 # Contributing to herdr-anywhere
 
-Thank you for your interest in contributing to `herdr-anywhere`.
+Thank you for your interest in contributing to `herdr-anywhere`. By participating, you agree to follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
 ## Clean-Room Policy
 
@@ -28,9 +28,21 @@ By submitting a pull request, patch, issue comment containing code, or other con
    - you are not knowingly introducing third-party code with incompatible licensing or clean-room violations.
 5. **No warranty.** Unless required by applicable law or agreed to in writing, you provide your Contribution on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
+## Development Setup & Checks
+
+Requires Flutter stable (`>= 3.x`) and [pre-commit](https://pre-commit.com).
+
+```bash
+cd app && flutter pub get && cd ..
+pre-commit install --install-hooks    # installs pre-commit and commit-msg hooks
+make check                            # dart format, flutter analyze --fatal-infos, flutter test
+```
+
+The hooks run `dart format`, `flutter analyze --fatal-infos`, `flutter test`, `gitleaks`, `typos`, schema validation, and file hygiene on commit, and enforce Conventional Commits on `commit-msg`.
+
 ## Submitting Changes
 
 1. Open an issue or discussion before starting large architectural changes.
-2. Keep pull requests focused, small, and tested (`flutter analyze` and `flutter test` must pass in `app/`).
-3. Use clear Conventional Commit messages (e.g., `feat(ssh): ...`, `fix(terminal): ...`, `docs: ...`).
+2. Keep pull requests focused, small, and tested (`make check` must pass).
+3. Use clear Conventional Commit messages (e.g., `feat(ssh): ...`, `fix(terminal): ...`, `docs: ...`). Pull requests are squash-merged, so the PR title becomes the commit subject and must follow the same format.
 4. Confirm in your pull request description that your changes follow the Clean-Room Policy and Contributor License Agreement above.
