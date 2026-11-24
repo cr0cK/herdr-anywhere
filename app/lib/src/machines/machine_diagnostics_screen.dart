@@ -197,6 +197,14 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     );
     if (deleted == true && mounted) {
       Navigator.of(context).maybePop();
+    } else if (mounted) {
+      final updatedMachine = widget.controller.machineById(widget.machineId);
+      if (updatedMachine != null) {
+        _maybeOpenFocusedModal(
+          updatedMachine,
+          widget.controller.stateFor(widget.machineId),
+        );
+      }
     }
   }
 

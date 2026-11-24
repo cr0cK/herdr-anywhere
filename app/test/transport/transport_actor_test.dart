@@ -2354,6 +2354,93 @@ void main() {
       );
       await ctrl4.dispose();
     });
+
+    test('TestConnectionActor emits sshHandshake on resumed socket-drop restart', () async {
+      final store = InMemoryKnownHostStore();
+      final p = _profile();
+      await store.trustFirstUse(
+        hostPortKey: p.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+      var holdBanner = true;
+      late FakeSshClientFactory factory;
+      factory = FakeSshClientFactory(
+        ({
+          required host,
+          required port,
+          required username,
+          required tcpTimeout,
+          required onVerifyHostKey,
+          required onUserauthBanner,
+        }) async {
+          final c = FakeSshClient(
+            onVerifyHostKey: onVerifyHostKey,
+            onUserauthBanner: onUserauthBanner,
+          );
+          c.onExecute = (ch) {
+            ch.onStdinLine = (line) {
+              final map = jsonDecode(line) as Map<String, dynamic>;
+              final id = map['id'] as String;
+              final method = map['method'] as String;
+              if (method == 'ping') {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+                );
+                ch.completeRemote();
+              } else if (method == 'events.subscribe') {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"subscription_started"}}\n',
+                );
+              }
+            };
+          };
+          unawaited(
+            Future<void>.microtask(() async {
+              if (await c.triggerHostKey(
+                'ssh-ed25519',
+                testEd25519Key1Fingerprint,
+              )) {
+                if (holdBanner) {
+                  c.triggerBanner(
+                    'Visit https://login.tailscale.com/a/probe-drop',
+                  );
+                } else {
+                  c.completeAuth();
+                }
+              }
+            }),
+          );
+          return c;
+        },
+      );
+
+      final ctrl = TransportPoolController(
+        knownHostStore: store,
+        gateway: InProcessTransportGateway(clientFactory: factory),
+      );
+      addTearDown(ctrl.dispose);
+
+      final authWait = ctrl.authCheckChallenges.first;
+      final probe = ctrl.startTestConnection(p);
+      await authWait;
+
+      ctrl.setAppLifecycle(TransportAppLifecycle.paused);
+      factory.clients.last.dropTransport();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final subStages = <ConnectionSubStage>[];
+      final sub = ctrl.probeSubStages.listen((e) {
+        if (e.probeId == probe.probeId) subStages.add(e.subStage);
+      });
+      addTearDown(sub.cancel);
+
+      holdBanner = false;
+      ctrl.setAppLifecycle(TransportAppLifecycle.resumed);
+      final res = await probe.future;
+      expect(res.serverVersion, '0.9.0');
+      expect(subStages, contains(ConnectionSubStage.sshHandshake));
+    });
   });
 }
 

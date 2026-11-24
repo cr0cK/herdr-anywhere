@@ -137,6 +137,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         builder: (_) => MachineFormScreen(controller: widget.controller),
       ),
     );
+    if (mounted) _maybeOpenFocusedModal();
   }
 
   Future<void> _openEditMachine(MachineProfile machine) async {
@@ -148,6 +149,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         ),
       ),
     );
+    if (mounted) _maybeOpenFocusedModal();
   }
 
   Future<void> _openDiagnostics(MachineProfile machine) async {
@@ -159,6 +161,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         ),
       ),
     );
+    if (mounted) _maybeOpenFocusedModal();
   }
 
   void _onTapCard(MachineProfile machine, MachineTransportState state) {

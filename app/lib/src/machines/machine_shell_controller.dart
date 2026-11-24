@@ -116,7 +116,7 @@ final class MachineShellController {
   /// manually disconnected after startup auto-connect already ran (§3.4, §6).
   Future<void> retryBlockedRead() async {
     await reloadStores(
-      connectAuto: !_startupAutoConnectCompleted,
+      connectAutoIfPending: true,
       resetDismissals: false,
     );
   }
@@ -124,6 +124,7 @@ final class MachineShellController {
   /// Reloads both encrypted stores under the coordinator lock.
   Future<void> reloadStores({
     bool connectAuto = false,
+    bool connectAutoIfPending = false,
     bool resetDismissals = false,
   }) async {
     final snapshot = await coordinator.loadAll();
@@ -141,7 +142,9 @@ final class MachineShellController {
       );
     }
 
-    if (connectAuto &&
+    final shouldAutoConnect =
+        connectAuto || (connectAutoIfPending && !_startupAutoConnectCompleted);
+    if (shouldAutoConnect &&
         !_machineLoad.isBlocked &&
         !areAllConnectionsBlockedByKnownHosts &&
         transportPool.isActive) {
@@ -180,7 +183,8 @@ final class MachineShellController {
     // Keep Diagnostics / Edit pin summaries and fail-closed banners synchronized.
     if (state.phase == ConnectionPhase.connected ||
         state.phase == ConnectionPhase.awaitingAuthCheck ||
-        (state.phase == ConnectionPhase.error &&
+        ((state.phase == ConnectionPhase.error ||
+                state.phase == ConnectionPhase.reconnecting) &&
             (state.error?.kind ==
                     HerdrTransportErrorKind.knownHostStoreCorrupt ||
                 state.error?.kind ==

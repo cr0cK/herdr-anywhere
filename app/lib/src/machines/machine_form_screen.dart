@@ -57,7 +57,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   String? _probeTargetHostPortKey;
   StreamSubscription<HostKeyChallenge>? _probeTofuSub;
   StreamSubscription<AuthCheckRequired>? _probeAuthSub;
-  bool _probeAuthDialogOpen = false;
+  bool _probeModalOpen = false;
   bool _probeCancelledByUser = false;
 
   TestConnectionResult? _testResult;
@@ -238,7 +238,40 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     _probeTofuSub = null;
     unawaited(_probeAuthSub?.cancel());
     _probeAuthSub = null;
-    _probeAuthDialogOpen = false;
+    _probeModalOpen = false;
+  }
+
+  void _openUnifiedProbeModal({
+    required MachineProfile candidate,
+    required TestConnectionHandle handle,
+    HostKeyChallenge? initialTofu,
+    AuthCheckRequired? initialAuth,
+  }) {
+    if (_probeModalOpen || !mounted) return;
+    _probeModalOpen = true;
+    unawaited(
+      showProbeSecurityModal(
+        context: context,
+        controller: widget.controller,
+        candidateProfile: candidate,
+        probeId: handle.probeId,
+        handshakeId: handle.handshakeId,
+        probeFuture: handle.future,
+        initialTofu: initialTofu,
+        initialAuth: initialAuth,
+        onCancelProbe: () {
+          _abortInFlightProbe(markUserCancelled: true);
+          if (mounted) {
+            setState(() {
+              _testResult = null;
+              _testError = null;
+            });
+          }
+        },
+      ).whenComplete(() {
+        _probeModalOpen = false;
+      }),
+    );
   }
 
   Future<void> _onTestConnection() async {
@@ -267,7 +300,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _activeProbe = handle;
       _probeTargetHostPortKey = candidate.hostPortKey;
       _probeCancelledByUser = false;
-      _probeAuthDialogOpen = false;
+      _probeModalOpen = false;
       _testResult = null;
       _testError = null;
       _saveErrorMessage = null;
@@ -282,14 +315,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           challenge.handshakeId != handle.handshakeId) {
         return;
       }
-      unawaited(
-        showProbeTofuModal(
-          context: context,
-          controller: widget.controller,
-          candidateProfile: candidate,
-          challenge: challenge,
-          probeFuture: handle.future,
-        ),
+      _openUnifiedProbeModal(
+        candidate: candidate,
+        handle: handle,
+        initialTofu: challenge,
       );
     });
 
@@ -302,27 +331,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           authChallenge.handshakeId != handle.handshakeId) {
         return;
       }
-      if (_probeAuthDialogOpen) return;
-      _probeAuthDialogOpen = true;
-      unawaited(
-        showProbeAuthCheckModal(
-          context: context,
-          controller: widget.controller,
-          host: candidate.host,
-          initialChallenge: authChallenge,
-          probeFuture: handle.future,
-          onCancelProbe: () {
-            _abortInFlightProbe(markUserCancelled: true);
-            if (mounted) {
-              setState(() {
-                _testResult = null;
-                _testError = null;
-              });
-            }
-          },
-        ).whenComplete(() {
-          _probeAuthDialogOpen = false;
-        }),
+      _openUnifiedProbeModal(
+        candidate: candidate,
+        handle: handle,
+        initialAuth: authChallenge,
       );
     });
 
@@ -417,24 +429,28 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         Navigator.of(context).removeRoute(route);
       }
     } on StorageCorruptException catch (e) {
+      unawaited(widget.controller.reloadStores(connectAuto: false));
       if (!mounted) return;
       setState(() {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
     } on StorageUnavailableException catch (e) {
+      unawaited(widget.controller.reloadStores(connectAuto: false));
       if (!mounted) return;
       setState(() {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
     } on KnownHostStoreCorruptException catch (e) {
+      unawaited(widget.controller.refreshKnownHostsOnly());
       if (!mounted) return;
       setState(() {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
     } on KnownHostStoreUnavailableException catch (e) {
+      unawaited(widget.controller.refreshKnownHostsOnly());
       if (!mounted) return;
       setState(() {
         _isSaving = false;
@@ -471,6 +487,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       if (!confirmed || !mounted) return;
       await widget.controller.forgetHostKey(hostPortKey);
     } catch (e) {
+      unawaited(widget.controller.refreshKnownHostsOnly());
       if (!mounted) return;
       setState(() {
         _saveErrorMessage = 'Failed to forget host key: $e';

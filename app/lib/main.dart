@@ -46,8 +46,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   TransportPoolController? _ownedPool;
   Object? _initError;
   bool _disposed = false;
-  late AppLifecycleState _latestLifecycle =
-      WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+  late TransportAppLifecycle _latestTransportLifecycle =
+      _mapLifecycle(WidgetsBinding.instance.lifecycleState) ??
+      TransportAppLifecycle.resumed;
 
   @override
   void initState() {
@@ -113,9 +114,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       setState(() {
         _controller = controller;
       });
-      final mapped = _mapLifecycle(_latestLifecycle);
-      if (mapped != null && mapped != TransportAppLifecycle.resumed) {
-        controller.setAppLifecycle(mapped);
+      if (_latestTransportLifecycle != TransportAppLifecycle.resumed) {
+        controller.setAppLifecycle(_latestTransportLifecycle);
       }
       await controller.initialize();
     } catch (e) {
@@ -127,24 +127,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
   }
 
-  TransportAppLifecycle? _mapLifecycle(AppLifecycleState state) {
+  static TransportAppLifecycle? _mapLifecycle(AppLifecycleState? state) {
     return switch (state) {
       AppLifecycleState.resumed => TransportAppLifecycle.resumed,
       AppLifecycleState.paused => TransportAppLifecycle.paused,
       AppLifecycleState.detached => TransportAppLifecycle.detached,
-      AppLifecycleState.inactive || AppLifecycleState.hidden => null,
+      AppLifecycleState.inactive || AppLifecycleState.hidden || null => null,
     };
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _latestLifecycle = state;
-    final controller = _controller;
-    if (controller == null) return;
     final mapped = _mapLifecycle(state);
-    if (mapped != null) {
-      controller.setAppLifecycle(mapped);
-    }
+    if (mapped == null) return;
+    _latestTransportLifecycle = mapped;
+    _controller?.setAppLifecycle(mapped);
   }
 
   @override

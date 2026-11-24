@@ -112,50 +112,37 @@ Future<void> showMachineSecurityModal({
   );
 }
 
-/// Opens a non-dismissible TOFU modal for an in-flight `TestConnection` probe.
-Future<void> showProbeTofuModal({
+/// Opens a unified, non-dismissible security/auth modal for an in-flight
+/// `TestConnection` probe (handling TOFU, `AUTH-CHECK`, and
+/// `AUTH-CHECK-VERIFYING` transitions in place without stacking routes).
+Future<void> showProbeSecurityModal({
   required BuildContext context,
   required MachineShellController controller,
   required MachineProfile candidateProfile,
-  required HostKeyChallenge challenge,
+  required String probeId,
+  required int handshakeId,
   required Future<TestConnectionResult> probeFuture,
+  required VoidCallback onCancelProbe,
+  HostKeyChallenge? initialTofu,
+  AuthCheckRequired? initialAuth,
 }) {
   final affected = controller.profilesSharingHostPortKey(
-    challenge.hostPortKey,
+    candidateProfile.hostPortKey,
     excludeMachineId: candidateProfile.id,
   );
   return HerdrModalDialog.show<void>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) => _ProbeTofuDialog(
+    builder: (ctx) => _ProbeSecurityModalDialog(
       controller: controller,
-      machineName: candidateProfile.name,
-      challenge: challenge,
+      candidateProfile: candidateProfile,
+      probeId: probeId,
+      handshakeId: handshakeId,
       affectedProfiles: affected,
       probeFuture: probeFuture,
-    ),
-  );
-}
-
-/// Opens a non-dismissible `AUTH-CHECK` / `AUTH-CHECK-VERIFYING` modal for an
-/// in-flight `TestConnection` probe.
-Future<void> showProbeAuthCheckModal({
-  required BuildContext context,
-  required MachineShellController controller,
-  required String host,
-  required AuthCheckRequired initialChallenge,
-  required Future<TestConnectionResult> probeFuture,
-  required VoidCallback onCancelProbe,
-}) {
-  return HerdrModalDialog.show<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) => _ProbeAuthCheckDialog(
-      controller: controller,
-      host: host,
-      initialChallenge: initialChallenge,
-      probeFuture: probeFuture,
       onCancelProbe: onCancelProbe,
+      initialTofu: initialTofu,
+      initialAuth: initialAuth,
     ),
   );
 }
@@ -186,6 +173,13 @@ class _MachineSecurityModalDialogState
   int? _lastAuthHandshakeId;
   String? _launchError;
   String? _lastAuthUrl;
+  ModalRoute<dynamic>? _ownRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ownRoute ??= ModalRoute.of(context);
+  }
 
   @override
   void initState() {
@@ -255,7 +249,12 @@ class _MachineSecurityModalDialogState
   void _popSafely() {
     if (_popped || !mounted) return;
     _popped = true;
-    Navigator.of(context).pop();
+    final route = _ownRoute;
+    if (route == null || route.isCurrent) {
+      Navigator.of(context).pop();
+    } else if (route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
   }
 
   Future<void> _handleTofuDecision({
@@ -297,10 +296,16 @@ class _MachineSecurityModalDialogState
 
   void _cancelAuthCheck(int handshakeId) {
     _userCancelledAuthCheck = true;
+    final currentPhase = widget.controller.stateFor(widget.machine.id).phase;
     widget.controller.cancelAuthCheck(
       correlationId: widget.machine.id,
       handshakeId: handshakeId,
     );
+    // If held socket dropped and actor already restarted a fresh handshake with
+    // a new handshakeId (`connecting`), ensure the restarted attempt also aborts.
+    if (_wasInAuthCheck && currentPhase == ConnectionPhase.connecting) {
+      widget.controller.disconnectMachine(widget.machine.id);
+    }
     _popSafely();
   }
 
@@ -421,132 +426,88 @@ class _MachineSecurityModalDialogState
   }
 }
 
-class _ProbeTofuDialog extends StatefulWidget {
-  const _ProbeTofuDialog({
+class _ProbeSecurityModalDialog extends StatefulWidget {
+  const _ProbeSecurityModalDialog({
     required this.controller,
-    required this.machineName,
-    required this.challenge,
+    required this.candidateProfile,
+    required this.probeId,
+    required this.handshakeId,
     required this.affectedProfiles,
     required this.probeFuture,
+    required this.onCancelProbe,
+    this.initialTofu,
+    this.initialAuth,
   });
 
   final MachineShellController controller;
-  final String machineName;
-  final HostKeyChallenge challenge;
+  final MachineProfile candidateProfile;
+  final String probeId;
+  final int handshakeId;
   final List<MachineProfile> affectedProfiles;
   final Future<TestConnectionResult> probeFuture;
-
-  @override
-  State<_ProbeTofuDialog> createState() => _ProbeTofuDialogState();
-}
-
-class _ProbeTofuDialogState extends State<_ProbeTofuDialog> {
-  bool _busy = false;
-  bool _popped = false;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(
-      widget.probeFuture.then<void>(
-        (_) {
-          if (mounted && !_popped) _popSafely();
-        },
-        onError: (Object _, StackTrace _) {
-          if (mounted && !_popped) _popSafely();
-        },
-      ),
-    );
-  }
-
-  void _popSafely() {
-    if (_popped || !mounted) return;
-    _popped = true;
-    Navigator.of(context).pop();
-  }
-
-  Future<void> _respond(bool trust) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await widget.controller.transportPool.respondToHostKeyChallenge(
-        correlationId: widget.challenge.correlationId,
-        handshakeId: widget.challenge.handshakeId,
-        trust: trust,
-      );
-    } finally {
-      _popSafely();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.challenge;
-    if (!c.isMismatch) {
-      return _TofuFirstUseModalView(
-        machineName: widget.machineName,
-        hostPortKey: c.hostPortKey,
-        keyType: c.keyType,
-        fingerprintSha256: c.fingerprintSha256,
-        busy: _busy,
-        onCancel: () => _respond(false),
-        onTrust: () => _respond(true),
-      );
-    }
-    return _TofuMismatchModalView(
-      hostPortKey: c.hostPortKey,
-      previousKeyType: c.previousPin?.keyType,
-      previousFingerprintSha256: c.previousPin?.fingerprintSha256,
-      previousTrustedAt: c.previousPin?.trustedAt,
-      presentedKeyType: c.keyType,
-      presentedFingerprintSha256: c.fingerprintSha256,
-      affectedProfiles: widget.affectedProfiles,
-      busy: _busy,
-      onCancel: () => _respond(false),
-      onReplace: () => _respond(true),
-    );
-  }
-}
-
-class _ProbeAuthCheckDialog extends StatefulWidget {
-  const _ProbeAuthCheckDialog({
-    required this.controller,
-    required this.host,
-    required this.initialChallenge,
-    required this.probeFuture,
-    required this.onCancelProbe,
-  });
-
-  final MachineShellController controller;
-  final String host;
-  final AuthCheckRequired initialChallenge;
-  final Future<TestConnectionResult> probeFuture;
   final VoidCallback onCancelProbe;
+  final HostKeyChallenge? initialTofu;
+  final AuthCheckRequired? initialAuth;
 
   @override
-  State<_ProbeAuthCheckDialog> createState() => _ProbeAuthCheckDialogState();
+  State<_ProbeSecurityModalDialog> createState() =>
+      _ProbeSecurityModalDialogState();
 }
 
-class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
-  late AuthCheckRequired _currentChallenge = widget.initialChallenge;
-  StreamSubscription<AuthCheckRequired>? _sub;
+class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
+  late HostKeyChallenge? _currentTofu = widget.initialTofu;
+  late AuthCheckRequired? _currentAuth = widget.initialAuth;
+  late String? _lastAuthUrl = widget.initialAuth?.authUrl;
+  StreamSubscription<HostKeyChallenge>? _tofuSub;
+  StreamSubscription<AuthCheckRequired>? _authSub;
   StreamSubscription<TestConnectionSubStageChanged>? _subStageSub;
   bool _verifying = false;
   ConnectionSubStage _verifyingSubStage = ConnectionSubStage.sshHandshake;
+  bool _busy = false;
   bool _copiedUrl = false;
   String? _launchError;
   bool _popped = false;
+  ModalRoute<dynamic>? _ownRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ownRoute ??= ModalRoute.of(context);
+  }
 
   @override
   void initState() {
     super.initState();
-    _sub = widget.controller.transportPool.authCheckChallenges.listen((event) {
+    _tofuSub = widget.controller.transportPool.hostKeyChallenges.listen((
+      event,
+    ) {
       if (!mounted || _popped) return;
-      if (event.correlationId == widget.initialChallenge.correlationId &&
-          event.handshakeId == widget.initialChallenge.handshakeId) {
+      if (event.correlationId == widget.probeId &&
+          event.handshakeId == widget.handshakeId) {
         setState(() {
-          _currentChallenge = event;
+          _currentTofu = event;
+          _currentAuth = null;
           _verifying = false;
+          _busy = false;
+        });
+      }
+    });
+    _authSub = widget.controller.transportPool.authCheckChallenges.listen((
+      event,
+    ) {
+      if (!mounted || _popped) return;
+      if (event.correlationId == widget.probeId &&
+          event.handshakeId == widget.handshakeId) {
+        setState(() {
+          if (_lastAuthUrl != event.authUrl) {
+            _lastAuthUrl = event.authUrl;
+            _launchError = null;
+            _copiedUrl = false;
+          }
+          _currentAuth = event;
+          _currentTofu = null;
+          _verifying = false;
+          _busy = false;
         });
       }
     });
@@ -554,11 +515,13 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
       event,
     ) {
       if (!mounted || _popped) return;
-      if (event.probeId == widget.initialChallenge.correlationId &&
-          event.handshakeId == widget.initialChallenge.handshakeId) {
+      if (event.probeId == widget.probeId &&
+          event.handshakeId == widget.handshakeId) {
         setState(() {
           _verifying = true;
           _verifyingSubStage = event.subStage;
+          _currentTofu = null;
+          _busy = false;
         });
       }
     });
@@ -576,7 +539,8 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
 
   @override
   void dispose() {
-    unawaited(_sub?.cancel());
+    unawaited(_tofuSub?.cancel());
+    unawaited(_authSub?.cancel());
     unawaited(_subStageSub?.cancel());
     super.dispose();
   }
@@ -584,13 +548,41 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
   void _popSafely() {
     if (_popped || !mounted) return;
     _popped = true;
-    Navigator.of(context).pop();
+    final route = _ownRoute;
+    if (route == null || route.isCurrent) {
+      Navigator.of(context).pop();
+    } else if (route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  Future<void> _respondTofu(bool trust) async {
+    final c = _currentTofu;
+    if (_busy || c == null) return;
+    setState(() => _busy = true);
+    var failed = false;
+    try {
+      await widget.controller.transportPool.respondToHostKeyChallenge(
+        correlationId: c.correlationId,
+        handshakeId: c.handshakeId,
+        trust: trust,
+      );
+    } catch (_) {
+      failed = true;
+      rethrow;
+    } finally {
+      if (!trust || failed) {
+        _popSafely();
+      } else if (mounted && !_popped) {
+        setState(() => _busy = false);
+      }
+    }
   }
 
   Future<void> _openInBrowser() async {
-    final launched = await widget.controller.launchAuthUrl(
-      _currentChallenge.authUrl,
-    );
+    final auth = _currentAuth;
+    if (auth == null) return;
+    final launched = await widget.controller.launchAuthUrl(auth.authUrl);
     if (!mounted) return;
     setState(() {
       _launchError = launched
@@ -600,7 +592,9 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
   }
 
   Future<void> _copyUrl() async {
-    await Clipboard.setData(ClipboardData(text: _currentChallenge.authUrl));
+    final auth = _currentAuth;
+    if (auth == null) return;
+    await Clipboard.setData(ClipboardData(text: auth.authUrl));
     if (!mounted) return;
     setState(() {
       _copiedUrl = true;
@@ -609,19 +603,22 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
   }
 
   void _onAuthenticated() {
+    final auth = _currentAuth;
+    if (auth == null) return;
     setState(() {
       _verifying = true;
     });
     widget.controller.resumeAuthCheck(
-      correlationId: _currentChallenge.correlationId,
-      handshakeId: _currentChallenge.handshakeId,
+      correlationId: auth.correlationId,
+      handshakeId: auth.handshakeId,
     );
   }
 
-  void _onCancel() {
+  void _onCancelAuth() {
+    final auth = _currentAuth;
     widget.controller.cancelAuthCheck(
-      correlationId: _currentChallenge.correlationId,
-      handshakeId: _currentChallenge.handshakeId,
+      correlationId: auth?.correlationId ?? widget.probeId,
+      handshakeId: auth?.handshakeId ?? widget.handshakeId,
     );
     widget.onCancelProbe();
     _popSafely();
@@ -632,19 +629,53 @@ class _ProbeAuthCheckDialogState extends State<_ProbeAuthCheckDialog> {
     if (_verifying) {
       return _AuthCheckVerifyingModalView(
         subStage: _verifyingSubStage,
-        onCancel: _onCancel,
+        onCancel: _onCancelAuth,
       );
     }
-    return _AuthCheckModalView(
-      host: widget.host,
-      authUrl: _currentChallenge.authUrl,
-      stillPendingHint: _currentChallenge.stillPendingHint,
-      launchError: _launchError,
-      copiedUrl: _copiedUrl,
-      onOpenInBrowser: _openInBrowser,
-      onCopyUrl: _copyUrl,
-      onAuthenticated: _onAuthenticated,
-      onCancel: _onCancel,
+    final auth = _currentAuth;
+    if (auth != null) {
+      return _AuthCheckModalView(
+        host: widget.candidateProfile.host,
+        authUrl: auth.authUrl,
+        stillPendingHint: auth.stillPendingHint,
+        launchError: _launchError,
+        copiedUrl: _copiedUrl,
+        onOpenInBrowser: _openInBrowser,
+        onCopyUrl: _copyUrl,
+        onAuthenticated: _onAuthenticated,
+        onCancel: _onCancelAuth,
+      );
+    }
+    final tofu = _currentTofu;
+    if (tofu != null) {
+      if (!tofu.isMismatch) {
+        return _TofuFirstUseModalView(
+          machineName: widget.candidateProfile.name,
+          hostPortKey: tofu.hostPortKey,
+          keyType: tofu.keyType,
+          fingerprintSha256: tofu.fingerprintSha256,
+          busy: _busy,
+          onCancel: () => _respondTofu(false),
+          onTrust: () => _respondTofu(true),
+        );
+      }
+      return _TofuMismatchModalView(
+        hostPortKey: tofu.hostPortKey,
+        previousKeyType: tofu.previousPin?.keyType,
+        previousFingerprintSha256: tofu.previousPin?.fingerprintSha256,
+        previousTrustedAt: tofu.previousPin?.trustedAt,
+        presentedKeyType: tofu.keyType,
+        presentedFingerprintSha256: tofu.fingerprintSha256,
+        affectedProfiles: widget.affectedProfiles,
+        busy: _busy,
+        onCancel: () => _respondTofu(false),
+        onReplace: () => _respondTofu(true),
+      );
+    }
+    return const HerdrModalDialog(
+      title: 'Updating connection…',
+      dismissible: false,
+      child: Center(child: CircularProgressIndicator()),
     );
   }
 }

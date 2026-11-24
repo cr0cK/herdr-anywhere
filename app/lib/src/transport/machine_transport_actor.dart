@@ -2806,6 +2806,13 @@ final class TestConnectionActor {
           }
           if (_authSocketDropped || _client == null || _client!.isClosed) {
             _awaitingAuthCheck = false;
+            emit(
+              TestConnectionSubStageChanged(
+                probeId: probeId,
+                handshakeId: handshakeId,
+                subStage: ConnectionSubStage.sshHandshake,
+              ),
+            );
             start();
           }
         }

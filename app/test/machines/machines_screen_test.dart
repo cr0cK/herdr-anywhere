@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -725,6 +727,11 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.textContaining('herdr 0.9.0 • p22 • 14 ms'), findsOneWidget);
 
+      await tapBottomRightEdge(tester, find.text('Narrow Phone Host'));
+      expect(find.text('Protocol & Server'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
       await tapBottomRightEdge(
         tester,
         find.widgetWithText(FilledButton, 'Diagnostics'),
@@ -841,5 +848,248 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Storage action failed'), findsOneWidget);
     });
+
+    testWidgets('overlapping Retry Read taps while blocked only dispatch startup ConnectMachine once', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Auto Gated Host',
+        host: 'gated.tail91a.ts.net',
+        autoConnect: true,
+      );
+      final kv = _GatedKvStore({
+        machinesStorageKey: _encodeMachines([m1]),
+      });
+      kv.readErrorForKnownHosts = PlatformException(
+        code: 'errSecInteractionNotAllowed',
+        details: -25308,
+      );
+
+      final storeLock = AsyncStoreMutex();
+      final machineRepo = SecureMachineRepository(store: kv);
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+        machineRepository: machineRepo,
+        storeLock: storeLock,
+      );
+      addTearDown(pool.dispose);
+
+      await tester.pumpWidget(
+        MyApp(
+          machineRepository: machineRepo,
+          knownHostRepository: knownHostRepo,
+          transportPool: pool,
+          storeLock: storeLock,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Known hosts storage temporarily unavailable'),
+        findsOneWidget,
+      );
+      expect(gateway.sentCommands.whereType<ConnectMachine>(), isEmpty);
+
+      // Unlock with an async gate so two Retry Read taps overlap cleanly.
+      kv.readErrorForKnownHosts = null;
+      final gate = Completer<void>();
+      kv.knownHostsReadGate = gate;
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
+      await tester.pump();
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(gateway.sentCommands.whereType<ConnectMachine>().length, 1);
+    });
+
+    testWidgets('reconnecting(storageUnavailable) refreshes known_hosts banner and disables Test Connection on form', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Reconnecting Host',
+        host: 'reconn.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+          PlatformException(
+            code: 'errSecInteractionNotAllowed',
+            details: -25308,
+          );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.reconnecting,
+          attempt: 1,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.storageUnavailable,
+            message: 'Locked',
+            isRetryable: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Known hosts storage temporarily unavailable'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+      await tester.pumpAndSettle();
+
+      final testButton = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Test Connection'),
+      );
+      expect(testButton.onPressed, isNull);
+    });
+
+    testWidgets('focused challenge arriving while Edit is open surfaces on return to MachinesScreen', (
+      WidgetTester tester,
+    ) async {
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Mac Alpha',
+        host: 'alpha.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {machinesStorageKey: _encodeMachines([m1])},
+      );
+      addTearDown(harness.dispose);
+
+      harness.gateway.onCommand = (cmd, gw) {
+        if (cmd is ConnectMachine) {
+          gw.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.connecting,
+              intent: ConnectionIntent.manualActive,
+            ),
+          );
+        }
+      };
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+      await tester.pumpAndSettle();
+
+      // Focused challenge arrives while Edit route is on top.
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.awaitingHostKey,
+          intent: ConnectionIntent.manualActive,
+          hostKeyChallenge: HostKeyChallenge(
+            correlationId: m1.id,
+            handshakeId: 33,
+            hostPortKey: m1.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trust "Mac Alpha"?'), findsNothing);
+
+      // Returning Back surfaces the pending focused TOFU modal immediately.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trust "Mac Alpha"?'), findsOneWidget);
+    });
+
+    testWidgets('MyApp bootstrap paused -> hidden -> inactive lifecycle preserves paused', (
+      WidgetTester tester,
+    ) async {
+      final kv = _GatedKvStore();
+      final bootstrapGate = Completer<void>();
+      kv.knownHostsReadGate = bootstrapGate;
+
+      final storeLock = AsyncStoreMutex();
+      final machineRepo = SecureMachineRepository(store: kv);
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+        machineRepository: machineRepo,
+        storeLock: storeLock,
+      );
+      addTearDown(pool.dispose);
+
+      await tester.pumpWidget(
+        MyApp(
+          machineRepository: machineRepo,
+          knownHostRepository: knownHostRepo,
+          transportPool: pool,
+          storeLock: storeLock,
+        ),
+      );
+      await tester.pump();
+
+      // OS lifecycle sequence during bootstrap before initialize() finishes.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+
+      bootstrapGate.complete();
+      await tester.pumpAndSettle();
+
+      final lifecycles = gateway.sentCommands
+          .whereType<SetAppLifecycle>()
+          .map((c) => c.lifecycle)
+          .toList();
+      expect(lifecycles, [TransportAppLifecycle.paused]);
+    });
   });
+}
+
+class _GatedKvStore implements SecureKeyValueStore {
+  _GatedKvStore([Map<String, String>? initial])
+    : _inner = InMemorySecureKeyValueStore(initial);
+
+  final InMemorySecureKeyValueStore _inner;
+  PlatformException? readErrorForKnownHosts;
+  Completer<void>? knownHostsReadGate;
+
+  @override
+  Future<String?> read(String key) async {
+    if (key == knownHostsStorageKey) {
+      final gate = knownHostsReadGate;
+      if (gate != null && !gate.isCompleted) {
+        await gate.future;
+      }
+      final err = readErrorForKnownHosts;
+      if (err != null) {
+        throw err;
+      }
+    }
+    return _inner.read(key);
+  }
+
+  @override
+  Future<void> write(String key, String value) => _inner.write(key, value);
+
+  @override
+  Future<void> delete(String key) => _inner.delete(key);
 }
