@@ -1300,12 +1300,13 @@ final class SessionStoreController {
   }
 
   bool _isLiveOpenNavigationSlot(PaneKey key) {
-    return !_closedPaneTombstones.containsKey(key) &&
+    return !key.isTombstone &&
+        !_closedPaneTombstones.containsKey(key) &&
         _isOpenNavigationSlot(key);
   }
 
   void _retargetPaneKey(PaneKey from, PaneKey to) {
-    if (_closedPaneTombstones.containsKey(from)) return;
+    if (from.isTombstone || _closedPaneTombstones.containsKey(from)) return;
     for (var i = 0; i < _expandedPaneKeys.length; i++) {
       if (_expandedPaneKeys[i] == from) {
         _expandedPaneKeys[i] = to;
@@ -1485,6 +1486,15 @@ final class SessionStoreController {
       }
     }
 
+    void closeDeferredWorkspace(String workspaceId) {
+      resolvePreSnapshotClose(workspaceId: workspaceId);
+      for (final p in deferredPaneById.values) {
+        if (p.workspaceId == workspaceId) {
+          recordDeferredCloseMeta(p.paneId);
+        }
+      }
+    }
+
     for (final item in events) {
       switch (item) {
         case _PendingTargetedEvent(:final data):
@@ -1507,9 +1517,19 @@ final class SessionStoreController {
           for (final removedId in reduced.signals.removedPaneIds) {
             final pane = graph.paneById(removedId);
             if (pane != null) {
+              final graphAgent = graph.agentForPane(removedId);
+              final deferredAgent = deferredAgentById[removedId];
+              final isReleased = releasedReplayPaneIds.contains(removedId);
+              final mergedAgent = graphAgent == null
+                  ? (isReleased ? null : deferredAgent)
+                  : (graphAgent.name != null ||
+                            isReleased ||
+                            deferredAgent?.name == null
+                        ? graphAgent
+                        : graphAgent.copyWith(name: () => deferredAgent!.name));
               removedMetaByPaneId[removedId] = (
                 pane: pane,
-                agent: graph.agentForPane(removedId),
+                agent: mergedAgent,
                 workspace:
                     graph.workspaceById(pane.workspaceId) ??
                     deferredWorkspaceById[pane.workspaceId],
@@ -1529,11 +1549,10 @@ final class SessionStoreController {
                   label: label,
                 );
               }
-            case WorkspaceMovedEvent(:final workspaces):
-            case WorkspaceReorderedEvent(:final workspaces):
-              for (final w in workspaces) {
-                deferredWorkspaceById[w.workspaceId] = w;
-              }
+            case WorkspaceMovedEvent():
+            case WorkspaceReorderedEvent():
+              // Replay for workspace move/reorder is strictly order-only (`NAV.md` §2.2).
+              break;
             case WorktreeCreatedEvent(:final workspace):
             case WorktreeOpenedEvent(:final workspace):
               deferredWorkspaceById[workspace.workspaceId] = workspace;
@@ -1541,7 +1560,7 @@ final class SessionStoreController {
               if (workspace != null) {
                 deferredWorkspaceById[workspace.workspaceId] = workspace;
               } else {
-                resolvePreSnapshotClose(workspaceId: workspaceId);
+                closeDeferredWorkspace(workspaceId);
               }
             case PaneCreatedEvent(:final pane):
             case PaneUpdatedEvent(:final pane):
@@ -1704,12 +1723,7 @@ final class SessionStoreController {
                 }
               }
             case WorkspaceClosedEvent(:final workspaceId):
-              resolvePreSnapshotClose(workspaceId: workspaceId);
-              for (final p in deferredPaneById.values) {
-                if (p.workspaceId == workspaceId) {
-                  recordDeferredCloseMeta(p.paneId);
-                }
-              }
+              closeDeferredWorkspace(workspaceId);
             default:
               break;
           }
@@ -1850,7 +1864,7 @@ final class SessionStoreController {
       if (_dualRightPaneKey?.machineId == machineId) _dualRightPaneKey!,
     };
     for (final key in openKeys) {
-      if (_closedPaneTombstones.containsKey(key)) continue;
+      if (key.isTombstone || _closedPaneTombstones.containsKey(key)) continue;
       if (nextGraph.paneById(key.paneId) == null) {
         _captureTombstoneIfOpen(
           key: key,
@@ -1883,10 +1897,11 @@ final class SessionStoreController {
       final tombstone = _closedPaneTombstones.remove(key);
       if (tombstone != null) {
         // Keep retained tombstones from a superseded endpoint isolated from
-        // any pane IDs emitted or opened on the replacement endpoint.
+        // any Protocol 22 pane IDs emitted or opened on the replacement endpoint.
         final isolatedKey = PaneKey(
           machineId,
-          '${key.paneId}#endpoint-tombstone-${++_tombstoneEpochSeq}',
+          key.paneId,
+          tombstoneId: ++_tombstoneEpochSeq,
         );
         for (var i = 0; i < _expandedPaneKeys.length; i++) {
           if (_expandedPaneKeys[i] == key) {

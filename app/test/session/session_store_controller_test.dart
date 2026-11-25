@@ -3451,5 +3451,254 @@ void main() {
       await storeD.dispose();
       await poolD.dispose();
     });
+
+    test('deferred move->pane_updated->close preserves AgentInfo.name, endpoint tombstone PaneKey.isTombstone resists arbitrary pane_id collision, skipped WorkspaceReorderedEvent does not overwrite renamed label, and WorktreeRemovedEvent(workspace: null) preserves renamed label', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final m1 = _machine('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+      final initial = _snapshot();
+      final ws1 = initial.workspaces.single;
+      final namedAgent = AgentInfo(
+        terminalId: 'term-1',
+        agentStatus: AgentStatus.working,
+        workspaceId: 'ws-1',
+        tabId: 't-1',
+        paneId: 'p-1',
+        focused: true,
+        revision: 1,
+        name: 'NamedClaude',
+        agent: 'claude',
+      );
+
+      // 1) Deferred move -> destination pane_updated -> close keeps NamedClaude
+      // 2) Buffered rename -> skipped reorder -> worktree_removed(workspace: null) keeps renamed label
+      final gw1 = FakeTransportGateway();
+      final pool1 = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw1,
+      );
+      var fetches1 = 0;
+      gw1.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          fetches1++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: fetches1 == 1
+                  ? _snapshot(panes: initial.panes, agents: [namedAgent])
+                  : _snapshot(
+                      workspaces: const [],
+                      tabs: const [],
+                      panes: const [],
+                    ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          if (fetches1 == 2) {
+            final movedP2 = initial.panes.single.copyWith(
+              paneId: 'p-2',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              revision: 10,
+            );
+            for (final event in <EventData>[
+              const WorkspaceRenamedEvent(
+                workspaceId: 'ws-1',
+                label: 'renamed-api',
+              ),
+              WorkspaceReorderedEvent(
+                workspaceIds: const ['ws-1', 'ws-extra'],
+                workspaces: [
+                  ws1.copyWith(label: 'stale-reorder-label'),
+                  ws1.copyWith(workspaceId: 'ws-extra', number: 2),
+                ],
+              ),
+              PaneMovedEvent(
+                previousPaneId: 'p-1',
+                previousWorkspaceId: 'ws-1',
+                previousTabId: 't-1',
+                pane: movedP2,
+              ),
+              PaneUpdatedEvent(
+                pane: movedP2.copyWith(
+                  title: () => 'updated-title',
+                  revision: 11,
+                ),
+              ),
+              const WorktreeRemovedEvent(
+                workspaceId: 'ws-1',
+                worktree: WorktreeInfo(
+                  path: '/tmp/wt',
+                  isBare: false,
+                  isDetached: false,
+                  isPrunable: false,
+                  isLinkedWorktree: true,
+                  label: 'wt',
+                ),
+                forced: false,
+              ),
+            ]) {
+              gw.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(event: event.kind, data: event),
+                ),
+              );
+            }
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetches1 == 2 ? 5 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final source1 = _MutableMachineSource([m1]);
+      final store1 = SessionStoreController(
+        machineSource: source1,
+        transportPool: pool1,
+      );
+      gw1.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw1.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      store1.expandPane(PaneKey(m1.id, 'p-1'));
+      await store1.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      final tomb1 = store1.closedPaneTombstones[PaneKey(m1.id, 'p-2')];
+      expect(
+        (tomb1?.displayName, tomb1?.workspaceLabel),
+        ('NamedClaude', '#1 renamed-api'),
+      );
+
+      // 3) Endpoint tombstone key isTombstone resists arbitrary replacement pane_id string collision
+      final gw2 = FakeTransportGateway();
+      final pool2 = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw2,
+      );
+      gw2.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+      final source2 = _MutableMachineSource([m1]);
+      final store2 = SessionStoreController(
+        machineSource: source2,
+        transportPool: pool2,
+      );
+      gw2.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw2.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      store2.setFocusedDetailPane(PaneKey(m1.id, 'p-1'));
+      source2.setMachines([m1.copyWith(host: '100.64.0.99')]);
+      final tombKey2 = store2.focusedDetailPaneKey!;
+      expect(tombKey2.isTombstone, isTrue);
+
+      // Replacement endpoint creates & moves a pane whose string matches any arbitrary format
+      gw2.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw2.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      store2.setDualRightPane(PaneKey(m1.id, 'p-live'));
+      gw2.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          envelope: EventEnvelope(
+            event: EventKind.paneMoved,
+            data: PaneMovedEvent(
+              previousPaneId: 'p-live',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 't-1',
+              pane: initial.panes.single.copyWith(
+                paneId: 'p-1#endpoint-tombstone-1',
+                revision: 5,
+              ),
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(
+        store2.dualRightPaneKey,
+        PaneKey(m1.id, 'p-1#endpoint-tombstone-1'),
+      );
+      expect(store2.dualRightPaneKey, isNot(tombKey2));
+      store2.dismissTombstone(tombKey2);
+      expect(store2.focusedDetailPaneKey, isNull);
+      expect(
+        store2.dualRightPaneKey,
+        PaneKey(m1.id, 'p-1#endpoint-tombstone-1'),
+      );
+
+      await store1.dispose();
+      await pool1.dispose();
+      await store2.dispose();
+      await pool2.dispose();
+    });
   });
 }

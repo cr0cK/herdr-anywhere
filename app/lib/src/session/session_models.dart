@@ -91,10 +91,13 @@ final class WorkspaceKey {
 
 /// Machine-qualified pane identity (`NAV.md` §2.5).
 final class PaneKey {
-  const PaneKey(this.machineId, this.paneId);
+  const PaneKey(this.machineId, this.paneId, {this.tombstoneId});
 
   final String machineId;
   final String paneId;
+  final int? tombstoneId;
+
+  bool get isTombstone => tombstoneId != null;
 
   @override
   bool operator ==(Object other) =>
@@ -102,13 +105,16 @@ final class PaneKey {
       other is PaneKey &&
           runtimeType == other.runtimeType &&
           machineId == other.machineId &&
-          paneId == other.paneId;
+          paneId == other.paneId &&
+          tombstoneId == other.tombstoneId;
 
   @override
-  int get hashCode => Object.hash(machineId, paneId);
+  int get hashCode => Object.hash(machineId, paneId, tombstoneId);
 
   @override
-  String toString() => 'PaneKey($machineId, $paneId)';
+  String toString() => tombstoneId == null
+      ? 'PaneKey($machineId, $paneId)'
+      : 'PaneKey($machineId, $paneId, tombstoneId: $tombstoneId)';
 }
 
 /// Retained mid-read descriptor when an open pane closes (`TERM-PANE-CLOSED`).
