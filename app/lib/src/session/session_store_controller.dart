@@ -50,6 +50,12 @@ typedef _ReplayedPaneMove = ({
   String toWorkspaceId,
 });
 
+typedef _RemovedReplayPaneMeta = ({
+  PaneInfo pane,
+  AgentInfo? agent,
+  WorkspaceInfo? workspace,
+});
+
 /// Coordinates multi-machine `SessionSyncBoundary` handshakes, Protocol 22
 /// event reduction, live drift reconciliation, and local navigation state.
 final class SessionStoreController {
@@ -752,6 +758,7 @@ final class SessionStoreController {
         previousGraph: priorGraph,
         nextGraph: graph,
         hostShortName: machine.name,
+        removedMetaByPaneId: replayed.removedMetaByPaneId,
       );
 
       _notify();
@@ -1193,12 +1200,15 @@ final class SessionStoreController {
     final nextGraph = replayed.graph;
 
     _machineStates[machineId] = latest.copyWith(snapshot: () => nextGraph);
-    _applyReplayedMoves(machineId, replayed.appliedMoves);
+    // Do NOT re-apply _applyReplayedMoves during live reconcile: every event in
+    // pendingEvents was already processed live by _onEventReceived -> _reconcileNavigationAfterSignals,
+    // so replaying navigation side-effects here could overwrite newer user actions (e.g. setScopedWorkspace).
     _reconcileNavigationAfterSnapshotReplace(
       machineId: machineId,
       previousGraph: previousGraph,
       nextGraph: nextGraph,
       hostShortName: machine.name,
+      removedMetaByPaneId: replayed.removedMetaByPaneId,
     );
     _notify();
 
@@ -1299,7 +1309,11 @@ final class SessionStoreController {
     }
   }
 
-  ({SessionGraph graph, List<_ReplayedPaneMove> appliedMoves})
+  ({
+    SessionGraph graph,
+    List<_ReplayedPaneMove> appliedMoves,
+    Map<String, _RemovedReplayPaneMeta> removedMetaByPaneId,
+  })
   _replayEventsIntoGraph({
     required SessionGraph initialGraph,
     required List<_PendingEvent> events,
@@ -1309,16 +1323,23 @@ final class SessionStoreController {
     var graph = initialGraph;
     final appliedMoves = <_ReplayedPaneMove>[];
     final preSnapshotMoves = <PaneMovedEvent>[];
+    final removedMetaByPaneId = <String, _RemovedReplayPaneMeta>{};
 
-    void flushPreSnapshotAncestors(String targetPaneId) {
+    void flushPreSnapshotAncestors(
+      String targetPaneId,
+      String targetWorkspaceId,
+    ) {
       final chain = <PaneMovedEvent>[];
-      var cursor = targetPaneId;
+      var cursorPaneId = targetPaneId;
+      var cursorWorkspaceId = targetWorkspaceId;
       while (true) {
         PaneMovedEvent? matched;
         var matchedIndex = -1;
         for (var i = preSnapshotMoves.length - 1; i >= 0; i--) {
-          if (preSnapshotMoves[i].pane.paneId == cursor) {
-            matched = preSnapshotMoves[i];
+          final candidate = preSnapshotMoves[i];
+          if (candidate.pane.paneId == cursorPaneId &&
+              candidate.pane.workspaceId == cursorWorkspaceId) {
+            matched = candidate;
             matchedIndex = i;
             break;
           }
@@ -1326,7 +1347,8 @@ final class SessionStoreController {
         if (matched == null) break;
         preSnapshotMoves.removeAt(matchedIndex);
         chain.add(matched);
-        cursor = matched.previousPaneId;
+        cursorPaneId = matched.previousPaneId;
+        cursorWorkspaceId = matched.previousWorkspaceId;
       }
       for (final step in chain.reversed) {
         appliedMoves.add((
@@ -1348,12 +1370,25 @@ final class SessionStoreController {
             isBufferReplay: isBufferReplay,
             isReconcileReplay: isReconcileReplay,
           );
+          for (final removedId in reduced.signals.removedPaneIds) {
+            final pane = graph.paneById(removedId);
+            if (pane != null) {
+              removedMetaByPaneId[removedId] = (
+                pane: pane,
+                agent: graph.agentForPane(removedId),
+                workspace: graph.workspaceById(pane.workspaceId),
+              );
+            }
+          }
           final data = envelope.data;
           if (data is PaneMovedEvent) {
             final signals = reduced.signals;
             if (signals.movedFromPaneId != null &&
                 signals.movedToPaneId != null) {
-              flushPreSnapshotAncestors(signals.movedFromPaneId!);
+              flushPreSnapshotAncestors(
+                signals.movedFromPaneId!,
+                signals.movedFromWorkspaceId ?? data.previousWorkspaceId,
+              );
               appliedMoves.add((
                 fromPaneId: signals.movedFromPaneId!,
                 toPaneId: signals.movedToPaneId!,
@@ -1371,14 +1406,21 @@ final class SessionStoreController {
                   existingDest.tabId == data.pane.tabId &&
                   existingDest.revision >= data.pane.revision;
               if (reflected) {
-                flushPreSnapshotAncestors(data.previousPaneId);
+                flushPreSnapshotAncestors(
+                  data.previousPaneId,
+                  data.previousWorkspaceId,
+                );
                 appliedMoves.add((
                   fromPaneId: data.previousPaneId,
                   toPaneId: data.pane.paneId,
                   fromWorkspaceId: data.previousWorkspaceId,
                   toWorkspaceId: data.pane.workspaceId,
                 ));
-              } else if (existingPrev == null && existingDest == null) {
+              } else if ((existingPrev == null && existingDest == null) ||
+                  (existingDest != null &&
+                      existingDest.revision > data.pane.revision &&
+                      (existingPrev == null ||
+                          data.previousPaneId == data.pane.paneId))) {
                 preSnapshotMoves.add(data);
               }
             }
@@ -1386,7 +1428,33 @@ final class SessionStoreController {
           graph = reduced.graph;
       }
     }
-    return (graph: graph, appliedMoves: appliedMoves);
+
+    // Any remaining pre-snapshot ID-changing move whose destination pane already
+    // exists in final graph at >= revision also reflects that ID transition.
+    for (final step in List<PaneMovedEvent>.of(preSnapshotMoves)) {
+      if (!preSnapshotMoves.contains(step)) continue;
+      if (step.previousPaneId == step.pane.paneId) continue;
+      final finalDest = graph.paneById(step.pane.paneId);
+      if (finalDest != null && finalDest.revision >= step.pane.revision) {
+        preSnapshotMoves.remove(step);
+        flushPreSnapshotAncestors(
+          step.previousPaneId,
+          step.previousWorkspaceId,
+        );
+        appliedMoves.add((
+          fromPaneId: step.previousPaneId,
+          toPaneId: step.pane.paneId,
+          fromWorkspaceId: step.previousWorkspaceId,
+          toWorkspaceId: finalDest.workspaceId,
+        ));
+      }
+    }
+
+    return (
+      graph: graph,
+      appliedMoves: appliedMoves,
+      removedMetaByPaneId: removedMetaByPaneId,
+    );
   }
 
   void _applyReplayedMoves(
@@ -1456,6 +1524,7 @@ final class SessionStoreController {
     required SessionGraph? previousGraph,
     required SessionGraph nextGraph,
     required String hostShortName,
+    Map<String, _RemovedReplayPaneMeta>? removedMetaByPaneId,
   }) {
     if (_scopedWorkspaceKey != null &&
         _scopedWorkspaceKey!.machineId == machineId &&
@@ -1476,6 +1545,7 @@ final class SessionStoreController {
           key: key,
           previousGraph: previousGraph,
           hostShortName: hostShortName,
+          removedMetaByPaneId: removedMetaByPaneId,
         );
       }
     }
@@ -1509,14 +1579,16 @@ final class SessionStoreController {
     required PaneKey key,
     required SessionGraph? previousGraph,
     required String hostShortName,
+    Map<String, _RemovedReplayPaneMeta>? removedMetaByPaneId,
   }) {
     if (!_isOpenNavigationSlot(key)) return;
     if (_closedPaneTombstones.containsKey(key)) return;
-    final pane = previousGraph?.paneById(key.paneId);
-    final agent = previousGraph?.agentForPane(key.paneId);
-    final ws = pane != null
-        ? previousGraph?.workspaceById(pane.workspaceId)
-        : null;
+    final replayMeta = removedMetaByPaneId?[key.paneId];
+    final pane = replayMeta?.pane ?? previousGraph?.paneById(key.paneId);
+    final agent = replayMeta?.agent ?? previousGraph?.agentForPane(key.paneId);
+    final ws =
+        replayMeta?.workspace ??
+        (pane != null ? previousGraph?.workspaceById(pane.workspaceId) : null);
     _closedPaneTombstones[key] = ClosedPaneTombstone(
       key: key,
       displayName: pane != null
