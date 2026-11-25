@@ -977,13 +977,13 @@ final class SessionGraph {
       }
     }
     if (destLayout != null &&
-        _layoutCoversTabPanes(destLayout, destTabPaneIds)) {
+        layoutCoversTabPanes(destLayout, destTabPaneIds)) {
       nextPanes = _orderTabPanesByLayout(nextPanes, destLayout);
-    } else if (!isReplay && destTabPaneIds.length > 1) {
+    } else if (destTabPaneIds.length > 1) {
       needsUnpositionedReconcile = true;
     }
     final needsReconcile =
-        !isReplay && (destParentMissing || needsUnpositionedReconcile);
+        (!isReplay && destParentMissing) || needsUnpositionedReconcile;
 
     if (extractedAgent != null) {
       nextAgents.add(
@@ -1464,7 +1464,7 @@ final class SessionGraph {
     return next;
   }
 
-  static bool _layoutCoversTabPanes(
+  static bool layoutCoversTabPanes(
     PaneLayoutSnapshot layout,
     Set<String> tabPaneIds,
   ) {
@@ -1484,7 +1484,7 @@ final class SessionGraph {
         .toList(growable: false);
     if (tabPanes.isEmpty) return current;
     final tabPaneById = {for (final p in tabPanes) p.paneId: p};
-    if (!_layoutCoversTabPanes(layout, tabPaneById.keys.toSet())) {
+    if (!layoutCoversTabPanes(layout, tabPaneById.keys.toSet())) {
       return current;
     }
     final orderedTabPanes = <PaneInfo>[];

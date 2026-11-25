@@ -2603,5 +2603,459 @@ void main() {
       await store3.dispose();
       await pool3.dispose();
     });
+
+    test('replay resolves move chain already closed in snapshot, excludes tombstones from move retargeting across endpoint edits, reconciles unpositioned buffered move into occupied tab, and prevents released agent name resurrection in tombstone', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final m1 = _machine('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+      final initial = _snapshot();
+      final workspaces = [
+        initial.workspaces.single,
+        for (final n in [2, 3])
+          WorkspaceInfo(
+            workspaceId: 'ws-$n',
+            number: n,
+            label: 'workspace $n',
+            focused: false,
+            paneCount: 1,
+            tabCount: 1,
+            activeTabId: 't-$n',
+            agentStatus: AgentStatus.working,
+          ),
+      ];
+      final tabs = [
+        initial.tabs.single,
+        for (final n in [2, 3])
+          TabInfo(
+            tabId: 't-$n',
+            workspaceId: 'ws-$n',
+            number: 1,
+            label: 'tab $n',
+            focused: false,
+            paneCount: 1,
+            agentStatus: AgentStatus.working,
+          ),
+      ];
+      final p2 = initial.panes.single.copyWith(
+        paneId: 'p-2',
+        workspaceId: 'ws-2',
+        tabId: 't-2',
+        revision: 15,
+      );
+      final finalP2 = p2.copyWith(
+        workspaceId: 'ws-3',
+        tabId: 't-3',
+        revision: 20,
+      );
+
+      // 1) Snapshot already reflects BOTH mixed move chain (p-1 -> p-2 -> p-2 in ws-3) AND final close!
+      final gw1 = FakeTransportGateway();
+      final pool1 = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw1,
+      );
+      var fetches1 = 0;
+      gw1.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          fetches1++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(
+                workspaces: workspaces,
+                tabs: tabs,
+                panes: fetches1 == 1 ? initial.panes : const [],
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          if (fetches1 == 2) {
+            for (final event in <EventData>[
+              PaneMovedEvent(
+                previousPaneId: 'p-1',
+                previousWorkspaceId: 'ws-1',
+                previousTabId: 't-1',
+                pane: p2,
+              ),
+              PaneMovedEvent(
+                previousPaneId: 'p-2',
+                previousWorkspaceId: 'ws-2',
+                previousTabId: 't-2',
+                pane: finalP2,
+              ),
+              const PaneClosedEvent(paneId: 'p-2', workspaceId: 'ws-3'),
+            ]) {
+              gw.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(event: event.kind, data: event),
+                ),
+              );
+            }
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetches1 == 2 ? 3 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final source1 = _MutableMachineSource([m1]);
+      final store1 = SessionStoreController(
+        machineSource: source1,
+        transportPool: pool1,
+      );
+      gw1.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw1.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      store1.expandPane(PaneKey(m1.id, 'p-1'));
+      await store1.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      final tomb1 = store1.closedPaneTombstones[PaneKey(m1.id, 'p-2')];
+      expect(
+        (tomb1?.displayName, tomb1?.workspaceLabel),
+        ('claude', '#3 workspace 3'),
+      );
+      expect(
+        store1.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
+        isFalse,
+      );
+      await store1.dispose();
+      await pool1.dispose();
+
+      // 2) Endpoint edit creates tombstone on focusedDetailPaneKey (p-1); replacement endpoint
+      //    reusing p-1 and moving p-1 -> p-2 must NOT retarget tombstone or detail key!
+      final gw2 = FakeTransportGateway();
+      final pool2 = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw2,
+      );
+      gw2.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(workspaces: workspaces, tabs: tabs),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+      final source2 = _MutableMachineSource([m1]);
+      final store2 = SessionStoreController(
+        machineSource: source2,
+        transportPool: pool2,
+      );
+      gw2.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw2.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      store2.setFocusedDetailPane(PaneKey(m1.id, 'p-1'));
+      store2.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+
+      // Edit endpoint -> captures tombstone at PaneKey(m1.id, 'p-1').
+      source2.setMachines([m1.copyWith(host: '100.64.0.99')]);
+      expect(
+        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
+        isTrue,
+      );
+      expect(store2.focusedDetailPaneKey, PaneKey(m1.id, 'p-1'));
+
+      // Replacement endpoint connects and emits live PaneMovedEvent(p-1 -> p-2) AND replayed move.
+      gw2.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw2.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      gw2.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          envelope: EventEnvelope(
+            event: EventKind.paneMoved,
+            data: PaneMovedEvent(
+              previousPaneId: 'p-1',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 't-1',
+              pane: p2,
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(store2.focusedDetailPaneKey, PaneKey(m1.id, 'p-1'));
+      expect(
+        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
+        isTrue,
+      );
+      expect(
+        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-2')),
+        isFalse,
+      );
+
+      // Live move on replacement endpoint also ignores retained tombstone on p-1.
+      gw2.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          envelope: EventEnvelope(
+            event: EventKind.paneMoved,
+            data: PaneMovedEvent(
+              previousPaneId: 'p-1',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 't-1',
+              pane: p2.copyWith(revision: 30),
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(store2.focusedDetailPaneKey, PaneKey(m1.id, 'p-1'));
+      expect(
+        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
+        isTrue,
+      );
+      await store2.dispose();
+      await pool2.dispose();
+
+      // 3) Buffered move during sync into occupied tab lacking covering layout schedules follow-up reconcile
+      final gw3 = FakeTransportGateway();
+      final pool3 = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw3,
+      );
+      var fetches3 = 0;
+      gw3.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          fetches3++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(
+                workspaces: workspaces,
+                tabs: tabs,
+                panes: [
+                  initial.panes.single,
+                  p2, // t-2 already occupied by p-2, and layouts is empty!
+                ],
+                layouts: const [],
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          if (fetches3 == 1) {
+            gw.emit(
+              EventReceived(
+                machineId: m1.id,
+                connectionGeneration: cmd.connectionGeneration,
+                envelope: EventEnvelope(
+                  event: EventKind.paneMoved,
+                  data: PaneMovedEvent(
+                    previousPaneId: 'p-1',
+                    previousWorkspaceId: 'ws-1',
+                    previousTabId: 't-1',
+                    pane: initial.panes.single.copyWith(
+                      workspaceId: 'ws-2',
+                      tabId: 't-2',
+                      revision: 5,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetches3 == 1 ? 1 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final store3 = SessionStoreController(
+        machineSource: _MutableMachineSource([m1]),
+        transportPool: pool3,
+        orphanReconcileDelay: const Duration(milliseconds: 20),
+      );
+      gw3.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw3.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(fetches3, 2);
+      await store3.dispose();
+      await pool3.dispose();
+
+      // 4) Replayed PaneAgentReleasedEvent followed by PaneClosedEvent does NOT resurrect
+      //    released AgentInfo.name in ClosedPaneTombstone.displayName.
+      final gw4 = FakeTransportGateway();
+      final pool4 = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw4,
+      );
+      final namedAgent = AgentInfo(
+        terminalId: 'term-1',
+        agentStatus: AgentStatus.working,
+        workspaceId: 'ws-1',
+        tabId: 't-1',
+        paneId: 'p-1',
+        focused: true,
+        revision: 1,
+        name: 'SecretAgentName',
+        agent: 'claude',
+      );
+      final barePane = PaneInfo(
+        paneId: 'p-1',
+        terminalId: 'term-1',
+        workspaceId: 'ws-1',
+        tabId: 't-1',
+        focused: true,
+        agentStatus: AgentStatus.working,
+        revision: 1,
+        title: 'zsh',
+      );
+      var fetches4 = 0;
+      gw4.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          fetches4++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(panes: [barePane], agents: [namedAgent]),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          if (fetches4 == 2) {
+            for (final event in const <EventData>[
+              PaneAgentDetectedEvent(
+                paneId: 'p-1',
+                workspaceId: 'ws-1',
+                released: true,
+              ),
+              PaneClosedEvent(paneId: 'p-1', workspaceId: 'ws-1'),
+            ]) {
+              gw.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(event: event.kind, data: event),
+                ),
+              );
+            }
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetches4 == 2 ? 2 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final store4 = SessionStoreController(
+        machineSource: _MutableMachineSource([m1]),
+        transportPool: pool4,
+      );
+      gw4.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw4.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      store4.expandPane(PaneKey(m1.id, 'p-1'));
+      await store4.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      final tomb4 = store4.closedPaneTombstones[PaneKey(m1.id, 'p-1')];
+      expect(tomb4?.displayName, 'zsh');
+      await store4.dispose();
+      await pool4.dispose();
+    });
   });
 }
