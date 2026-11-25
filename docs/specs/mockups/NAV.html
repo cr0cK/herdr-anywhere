@@ -1588,7 +1588,14 @@
           <button class="cli-btn accent" data-goto="SSH-AUTH-CHECK">RESOLVE</button>
         </div>
 
-        <div class="cli-sec-hdr"><span>V2 PLUGINS</span><span class="chip c-neu"><span class="ck">0 INSTALLED</span></span></div>
+        <div class="cli-sec-hdr"><span>V2 PLUGINS (HIDDEN IF 0 MATCH)</span><span class="chip c-acc"><span class="ck">EXAMPLE</span></span></div>
+        <div class="cli-row st-ok" data-goto="NAV-HOST-SWITCHER">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="cli-row-name">herdr-greenlight</span><span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span></div>
+            <div class="cli-row-meta">Registered V2 PluginExtension · enabled</div>
+          </div>
+          <span class="mono term-dim">▸</span>
+        </div>
         <div style="padding:8px 10px">
           <button class="cli-btn" style="width:100%" data-goto="SSH-MACHINES">MANAGE HOSTS (/machines)</button>
         </div>
@@ -1658,6 +1665,8 @@
       <span class="chip c-blk"><span class="ck">BLK</span></span>
       <div class="cli-row-name" style="flex:1">claude-1 <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
       <button class="cli-btn accent" style="min-height:24px;padding:2px 6px" data-goto="FEED-NAV-PREVIEW">REFRESH</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-SLIDE-NEXT" title="Previous agent">▲</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="TERM-NEXT-BLK" title="Next agent">▼</button>
       <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-EXPANDED" title="Spec 3 full terminal preview">TRM ›</button>
     </div>
 
