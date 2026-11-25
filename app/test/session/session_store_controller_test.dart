@@ -3526,6 +3526,21 @@ void main() {
                   revision: 11,
                 ),
               ),
+              PaneMovedEvent(
+                previousPaneId: 'p-2',
+                previousWorkspaceId: 'ws-1',
+                previousTabId: 't-1',
+                pane: movedP2.copyWith(
+                  paneId: 'p-3',
+                  tabId: 't-2',
+                  revision: 12,
+                ),
+                createdTab: initial.tabs.single.copyWith(
+                  tabId: 't-2',
+                  number: 2,
+                ),
+                closedTabId: 't-1',
+              ),
               const WorktreeRemovedEvent(
                 workspaceId: 'ws-1',
                 worktree: WorktreeInfo(
@@ -3555,7 +3570,7 @@ void main() {
                 machineId: cmd.machineId,
                 connectionGeneration: cmd.connectionGeneration,
                 overflow: false,
-                flushedCount: fetches1 == 2 ? 5 : 0,
+                flushedCount: fetches1 == 2 ? 6 : 0,
               ),
             ),
           );
@@ -3585,7 +3600,7 @@ void main() {
       store1.expandPane(PaneKey(m1.id, 'p-1'));
       await store1.resyncMachine(m1.id);
       await _pumpMicrotasks();
-      final tomb1 = store1.closedPaneTombstones[PaneKey(m1.id, 'p-2')];
+      final tomb1 = store1.closedPaneTombstones[PaneKey(m1.id, 'p-3')];
       expect(
         (tomb1?.displayName, tomb1?.workspaceLabel),
         ('NamedClaude', '#1 renamed-api'),
@@ -3688,12 +3703,23 @@ void main() {
         PaneKey(m1.id, 'p-1#endpoint-tombstone-1'),
       );
       expect(store2.dualRightPaneKey, isNot(tombKey2));
+
+      // foldAllPanes() & second endpoint edit preserve existing tombstoneId on focusedDetailPaneKey!
+      store2.foldAllPanes();
+      expect(store2.closedPaneTombstones.containsKey(tombKey2), isTrue);
+      expect(store2.focusedDetailPaneKey, tombKey2);
+      source2.setMachines([m1.copyWith(host: '100.64.0.100')]);
+      expect(store2.focusedDetailPaneKey, tombKey2);
+      expect(store2.closedPaneTombstones.containsKey(tombKey2), isTrue);
+      final dualTombKey2 = store2.dualRightPaneKey!;
+      expect(dualTombKey2.isTombstone, isTrue);
+      expect(dualTombKey2.paneId, 'p-1#endpoint-tombstone-1');
+      expect(dualTombKey2, isNot(tombKey2));
+
       store2.dismissTombstone(tombKey2);
       expect(store2.focusedDetailPaneKey, isNull);
-      expect(
-        store2.dualRightPaneKey,
-        PaneKey(m1.id, 'p-1#endpoint-tombstone-1'),
-      );
+      expect(store2.dualRightPaneKey, dualTombKey2);
+      expect(store2.closedPaneTombstones.containsKey(dualTombKey2), isTrue);
 
       await store1.dispose();
       await pool1.dispose();

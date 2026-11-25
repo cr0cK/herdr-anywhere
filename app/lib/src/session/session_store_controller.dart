@@ -346,14 +346,18 @@ final class SessionStoreController {
     if (_snappedPaneKey == key) {
       _snappedPaneKey = null;
     }
-    _closedPaneTombstones.remove(key);
+    if (key != _focusedDetailPaneKey && key != _dualRightPaneKey) {
+      _closedPaneTombstones.remove(key);
+    }
     _notify();
   }
 
   void foldAllPanes() {
     _expandedPaneKeys.clear();
     _snappedPaneKey = null;
-    _closedPaneTombstones.clear();
+    _closedPaneTombstones.removeWhere(
+      (k, _) => k != _focusedDetailPaneKey && k != _dualRightPaneKey,
+    );
     _notify();
   }
 
@@ -1635,9 +1639,20 @@ final class SessionStoreController {
                 deferredWorkspaceById[createdWorkspace.workspaceId] =
                     createdWorkspace;
               }
-              final prevAgent =
-                  graph.agentForPane(previousPaneId) ??
-                  deferredAgentById[previousPaneId];
+              final graphAgent = graph.agentForPane(previousPaneId);
+              final prevDeferredAgent = deferredAgentById[previousPaneId];
+              final prevWasReleased = releasedReplayPaneIds.contains(
+                previousPaneId,
+              );
+              final prevAgent = graphAgent == null
+                  ? (prevWasReleased ? null : prevDeferredAgent)
+                  : (graphAgent.name != null ||
+                            prevWasReleased ||
+                            prevDeferredAgent?.name == null
+                        ? graphAgent
+                        : graphAgent.copyWith(
+                            name: () => prevDeferredAgent!.name,
+                          ));
               if (releasedReplayPaneIds.contains(previousPaneId) &&
                   pane.agent == null &&
                   pane.displayAgent == null) {
@@ -1889,6 +1904,7 @@ final class SessionStoreController {
       if (_dualRightPaneKey?.machineId == machineId) _dualRightPaneKey!,
     };
     for (final key in openKeys) {
+      if (key.isTombstone) continue;
       _captureTombstoneIfOpen(
         key: key,
         previousGraph: previousGraph,
