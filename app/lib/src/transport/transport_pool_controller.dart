@@ -672,7 +672,6 @@ final class TransportPoolController {
   Future<SessionSnapshot> fetchSessionSnapshot(
     String machineId, {
     Duration timeout = const Duration(seconds: 10),
-    bool suppressCoupledRecoveryOnStalledOpen = true,
   }) {
     _assertNotDisposed();
     if (_isolateTerminated || _gateway.isTerminated) {
@@ -692,8 +691,6 @@ final class TransportPoolController {
         callId: callId,
         machineId: machineId,
         timeout: timeout,
-        suppressCoupledRecoveryOnStalledOpen:
-            suppressCoupledRecoveryOnStalledOpen,
       ),
     );
     return completer.future;

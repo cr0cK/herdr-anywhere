@@ -408,13 +408,11 @@ final class FetchSessionSnapshot extends TransportCommand {
     required this.callId,
     required this.machineId,
     this.timeout = const Duration(seconds: 10),
-    this.suppressCoupledRecoveryOnStalledOpen = true,
   });
 
   final String callId;
   final String machineId;
   final Duration timeout;
-  final bool suppressCoupledRecoveryOnStalledOpen;
 }
 
 final class CompleteSessionSync extends TransportCommand {

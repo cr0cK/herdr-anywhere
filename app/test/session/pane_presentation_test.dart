@@ -256,5 +256,19 @@ void main() {
         '~/repo',
       );
     });
+
+    test('metadataTokens enforces the 3-token NAV-P1 maximum cap', () {
+      final pMany = _pane(
+        tokens: const {'d': '4', 'b': '2', 'a': '1', 'c': '3'},
+        stateLabels: const {'e': '5'},
+      );
+      final tokens = PanePresentation.metadataTokens(pMany, null, 10);
+      expect(tokens.map((t) => '${t.key}:${t.value}').toList(), [
+        'a:1',
+        'b:2',
+        'c:3',
+      ]);
+      expect(PanePresentation.metadataTokens(pMany, null, 0), isEmpty);
+    });
   });
 }

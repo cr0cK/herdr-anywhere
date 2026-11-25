@@ -1024,6 +1024,113 @@ void main() {
       );
       expect(metaOnly.signals.paneStatusChanged, isFalse);
     });
+
+    test('live close cascades orphaned children when parent record is absent; replay skips absent parent', () {
+      final withOrphans = SessionGraph.fromSnapshot(
+        SessionSnapshot(
+          version: '0.9.0',
+          protocol: 22,
+          workspaces: [_ws('ws-1')],
+          tabs: [_tab('t-1', 'ws-1'), _tab('t-orphan-ws', 'ws-missing')],
+          panes: [
+            _pane('p-in-orphan-ws', 'ws-missing', 't-orphan-ws'),
+            _pane('p-in-missing-tab', 'ws-1', 't-missing'),
+          ],
+          layouts: const [],
+          agents: [
+            AgentInfo(
+              terminalId: 'term-o1',
+              agentStatus: AgentStatus.working,
+              workspaceId: 'ws-missing',
+              tabId: 't-orphan-ws',
+              paneId: 'p-in-orphan-ws',
+              focused: false,
+              revision: 1,
+            ),
+            AgentInfo(
+              terminalId: 'term-o2',
+              agentStatus: AgentStatus.working,
+              workspaceId: 'ws-1',
+              tabId: 't-missing',
+              paneId: 'p-in-missing-tab',
+              focused: false,
+              revision: 1,
+            ),
+          ],
+        ),
+      );
+
+      // Replay with missing parent remains a strict no-op.
+      final replayWs = withOrphans.reduceEvent(
+        const WorkspaceClosedEvent(workspaceId: 'ws-missing'),
+        isBufferReplay: true,
+      );
+      expect(replayWs.signals.removedPaneIds, isEmpty);
+      expect(replayWs.graph.paneById('p-in-orphan-ws'), isNotNull);
+
+      final replayTab = withOrphans.reduceEvent(
+        const TabClosedEvent(tabId: 't-missing', workspaceId: 'ws-1'),
+        isReconcileReplay: true,
+      );
+      expect(replayTab.signals.removedPaneIds, isEmpty);
+      expect(replayTab.graph.paneById('p-in-missing-tab'), isNotNull);
+
+      // Live WorkspaceClosedEvent cascades orphaned tab/pane/agent.
+      final liveWs = withOrphans.reduceEvent(
+        const WorkspaceClosedEvent(workspaceId: 'ws-missing'),
+      );
+      expect(liveWs.signals.closedWorkspaceIds, ['ws-missing']);
+      expect(liveWs.signals.removedPaneIds, ['p-in-orphan-ws']);
+      expect(liveWs.graph.tabById('t-orphan-ws'), isNull);
+      expect(liveWs.graph.paneById('p-in-orphan-ws'), isNull);
+      expect(liveWs.graph.agentForPane('p-in-orphan-ws'), isNull);
+
+      // Live TabClosedEvent cascades orphaned pane/agent.
+      final liveTab = liveWs.graph.reduceEvent(
+        const TabClosedEvent(tabId: 't-missing', workspaceId: 'ws-1'),
+      );
+      expect(liveTab.signals.removedPaneIds, ['p-in-missing-tab']);
+      expect(liveTab.graph.paneById('p-in-missing-tab'), isNull);
+      expect(liveTab.graph.agentForPane('p-in-missing-tab'), isNull);
+    });
+
+    test('moving an exited pane preserves or re-keys exitedPaneIds marker', () {
+      final start = SessionGraph.fromSnapshot(
+        SessionSnapshot(
+          version: '0.9.0',
+          protocol: 22,
+          workspaces: [_ws('ws-1'), _ws('ws-2', number: 2)],
+          tabs: [_tab('t-1', 'ws-1'), _tab('t-2', 'ws-2')],
+          panes: [_pane('p-1', 'ws-1', 't-1')],
+          layouts: const [],
+          agents: const [],
+        ),
+      ).applyEvent(const PaneExitedEvent(paneId: 'p-1', workspaceId: 'ws-1'));
+      expect(start.exitedPaneIds, contains('p-1'));
+
+      // Same-ID move preserves exited marker.
+      final sameIdMoved = start.applyEvent(
+        PaneMovedEvent(
+          previousPaneId: 'p-1',
+          previousWorkspaceId: 'ws-1',
+          previousTabId: 't-1',
+          pane: _pane('p-1', 'ws-2', 't-2', revision: 2),
+        ),
+      );
+      expect(sameIdMoved.exitedPaneIds, contains('p-1'));
+
+      // ID-changing move re-keys exited marker to new paneId.
+      final newIdMoved = sameIdMoved.applyEvent(
+        PaneMovedEvent(
+          previousPaneId: 'p-1',
+          previousWorkspaceId: 'ws-2',
+          previousTabId: 't-2',
+          pane: _pane('p-2', 'ws-1', 't-1', revision: 3),
+        ),
+      );
+      expect(newIdMoved.exitedPaneIds, isNot(contains('p-1')));
+      expect(newIdMoved.exitedPaneIds, contains('p-2'));
+    });
   });
 }
 

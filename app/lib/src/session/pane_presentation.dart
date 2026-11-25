@@ -35,12 +35,17 @@ abstract final class PanePresentation {
   /// Merges metadata tokens and state labels strictly onto agent rows (`NAV.md` §3).
   ///
   /// Precedence: `AgentInfo.tokens > PaneInfo.tokens > AgentInfo.stateLabels > PaneInfo.stateLabels`.
-  /// Keys are deduplicated, sorted lexicographically ascending, and capped at [limit] (`3`).
+  /// Keys are deduplicated, sorted lexicographically ascending, and capped at `3`.
+  static const int maxMetadataTokens = 3;
+
   static List<AgentMetadataToken> metadataTokens(
     PaneInfo pane, [
     AgentInfo? agent,
-    int limit = 3,
+    int limit = maxMetadataTokens,
   ]) {
+    final effectiveLimit = limit <= 0
+        ? 0
+        : (limit > maxMetadataTokens ? maxMetadataTokens : limit);
     final merged = <String, String>{};
     merged.addAll(pane.stateLabels);
     if (agent != null) {
@@ -50,11 +55,11 @@ abstract final class PanePresentation {
     if (agent != null) {
       merged.addAll(agent.tokens);
     }
-    if (merged.isEmpty || limit <= 0) {
+    if (merged.isEmpty || effectiveLimit == 0) {
       return const <AgentMetadataToken>[];
     }
     final sortedKeys = merged.keys.toList()..sort();
-    final capped = sortedKeys.take(limit);
+    final capped = sortedKeys.take(effectiveLimit);
     return List<AgentMetadataToken>.unmodifiable([
       for (final key in capped)
         AgentMetadataToken(key: key, value: merged[key]!),

@@ -4306,6 +4306,9 @@ void main() {
 
       // 4) Per-category stalled guard isolation: stalled session.snapshot blocks repeat session.snapshot
       //    without opening a new SSH channel, while pane.read & Ping Now still succeed!
+      final genBeforeSnapshotTimeout = ctrl
+          .stateFor(p1.id)
+          .connectionGeneration;
       stallSnapshotOnce = true;
       await expectLater(
         () => ctrl.fetchSessionSnapshot(
@@ -4319,6 +4322,11 @@ void main() {
             HerdrTransportErrorKind.timeout,
           ),
         ),
+      );
+      expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
+      expect(
+        ctrl.stateFor(p1.id).connectionGeneration,
+        genBeforeSnapshotTimeout,
       );
       final channelCountWhileSnapshotStalled =
           factory.clients.last.openedChannels.length;

@@ -226,7 +226,7 @@ final class SessionGraph {
         );
 
       case WorkspaceClosedEvent(:final workspaceId):
-        return _closeWorkspace(workspaceId);
+        return _closeWorkspace(workspaceId, isReplay: isReplay);
 
       case WorkspaceRenamedEvent(:final workspaceId, :final label):
         final idx = workspaces.indexWhere((w) => w.workspaceId == workspaceId);
@@ -365,7 +365,7 @@ final class SessionGraph {
             signals: const SessionReduceSignals(),
           );
         }
-        return _closeWorkspace(workspaceId);
+        return _closeWorkspace(workspaceId, isReplay: isReplay);
 
       case TabCreatedEvent(:final tab):
         final parentMissing = workspaceById(tab.workspaceId) == null;
@@ -398,8 +398,11 @@ final class SessionGraph {
         );
 
       case TabClosedEvent(:final tabId, :final workspaceId):
-        final closed = _closeTab(tabId: tabId, workspaceId: workspaceId);
-        return closed;
+        return _closeTab(
+          tabId: tabId,
+          workspaceId: workspaceId,
+          isReplay: isReplay,
+        );
 
       case TabRenamedEvent(:final tabId, :final label):
         final idx = tabs.indexWhere((t) => t.tabId == tabId);
@@ -873,9 +876,12 @@ final class SessionGraph {
       }
     }
 
-    // Extract existing AgentInfo first before removing previousPaneId.
+    // Extract existing AgentInfo & exited state first before removing previousPaneId.
     final extractedAgent =
         agentForPane(event.previousPaneId) ?? agentForPane(destPane.paneId);
+    final wasExited =
+        exitedPaneIds.contains(event.previousPaneId) ||
+        exitedPaneIds.contains(destPane.paneId);
 
     var nextWorkspaces = List<WorkspaceInfo>.of(workspaces);
     var nextTabs = List<TabInfo>.of(tabs);
@@ -892,6 +898,9 @@ final class SessionGraph {
       (a) => a.paneId == event.previousPaneId || a.paneId == destPane.paneId,
     );
     nextExited.remove(event.previousPaneId);
+    if (wasExited) {
+      nextExited.add(destPane.paneId);
+    }
 
     if (event.createdWorkspace != null) {
       final createdWs = event.createdWorkspace!;
@@ -1103,9 +1112,20 @@ final class SessionGraph {
   }
 
   ({SessionGraph graph, SessionReduceSignals signals}) _closeWorkspace(
-    String workspaceId,
-  ) {
-    if (workspaceById(workspaceId) == null) {
+    String workspaceId, {
+    required bool isReplay,
+  }) {
+    final hasParent = workspaceById(workspaceId) != null;
+    if (isReplay && !hasParent) {
+      return (graph: this, signals: const SessionReduceSignals());
+    }
+    final hasChildren =
+        tabs.any((t) => t.workspaceId == workspaceId) ||
+        panes.any((p) => p.workspaceId == workspaceId) ||
+        layouts.any((l) => l.workspaceId == workspaceId) ||
+        agents.any((a) => a.workspaceId == workspaceId) ||
+        worktreeBranchesByWorkspaceId.containsKey(workspaceId);
+    if (!hasParent && !hasChildren) {
       return (graph: this, signals: const SessionReduceSignals());
     }
     final removedPanes = <String>[];
@@ -1173,8 +1193,17 @@ final class SessionGraph {
   ({SessionGraph graph, SessionReduceSignals signals}) _closeTab({
     required String tabId,
     required String workspaceId,
+    required bool isReplay,
   }) {
-    if (tabById(tabId) == null) {
+    final hasParent = tabById(tabId) != null;
+    if (isReplay && !hasParent) {
+      return (graph: this, signals: const SessionReduceSignals());
+    }
+    final hasChildren =
+        panes.any((p) => p.tabId == tabId) ||
+        layouts.any((l) => l.tabId == tabId) ||
+        agents.any((a) => a.tabId == tabId);
+    if (!hasParent && !hasChildren) {
       return (graph: this, signals: const SessionReduceSignals());
     }
     final removedPanes = <String>[];

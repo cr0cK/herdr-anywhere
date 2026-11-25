@@ -43,6 +43,13 @@ final class _PendingTargetedEvent extends _PendingEvent {
   final SubscriptionEventData data;
 }
 
+typedef _ReplayedPaneMove = ({
+  String fromPaneId,
+  String toPaneId,
+  String fromWorkspaceId,
+  String toWorkspaceId,
+});
+
 /// Coordinates multi-machine `SessionSyncBoundary` handshakes, Protocol 22
 /// event reduction, live drift reconciliation, and local navigation state.
 final class SessionStoreController {
@@ -156,7 +163,9 @@ final class SessionStoreController {
   void _notify() {
     if (_disposed) return;
     for (final listener in List<void Function()>.from(_listeners)) {
-      listener();
+      try {
+        listener();
+      } catch (_) {}
     }
   }
 
@@ -434,7 +443,6 @@ final class SessionStoreController {
 
   void _onMachinesChanged() {
     if (_disposed) return;
-    var changed = false;
 
     final currentById = <String, MachineProfile>{
       for (final m in machineSource.machines) m.id: m,
@@ -445,7 +453,6 @@ final class SessionStoreController {
         .where((id) => !currentById.containsKey(id))
         .toList(growable: false);
     for (final id in removedIds) {
-      changed = true;
       _cleanupMachineRuntime(id);
       _machineStates.remove(id);
       _unmatchedSyncBoundaries.remove(id);
@@ -458,13 +465,11 @@ final class SessionStoreController {
       final endpoint = EndpointKey.fromProfile(machine);
       final existing = _machineStates[machine.id];
       if (existing == null) {
-        changed = true;
         _machineStates[machine.id] = MachineSessionState(
           machineId: machine.id,
           endpointKey: endpoint,
         );
       } else if (existing.endpointKey != endpoint) {
-        changed = true;
         _transitionOpenPanesToTombstones(
           machine.id,
           existing.snapshot,
@@ -487,9 +492,9 @@ final class SessionStoreController {
     }
 
     _normalizeHostScope();
-    if (changed) {
-      _notify();
-    }
+    // Always notify on machine-source changes so renames/reorders publish
+    // updated HostAgentGroups while preserving cached sessions for unchanged endpoints.
+    _notify();
 
     // 3. Consume any unmatched SessionSyncBoundary saved before reload (`NAV.md` §2.1).
     for (final id in _unmatchedSyncBoundaries.keys.toList()) {
@@ -603,7 +608,6 @@ final class SessionStoreController {
         snapshot = await transportPool.fetchSessionSnapshot(
           machineId,
           timeout: snapshotTimeout,
-          suppressCoupledRecoveryOnStalledOpen: true,
         );
       } on SessionSnapshotParseError catch (e) {
         if (!_ownsSyncAttempt(machineId, endpointKey, gen, attemptId)) {
@@ -710,7 +714,6 @@ final class SessionStoreController {
           _discardSyncAttemptIfActive(machineId, attemptId);
           return;
         }
-        transportRetry = 0;
         continue;
       }
 
@@ -721,18 +724,16 @@ final class SessionStoreController {
       _activeSyncAttemptId.remove(machineId);
 
       final priorGraph = _machineStates[machineId]?.snapshot;
-      var graph = SessionGraph.fromSnapshot(
-        snapshot,
-        serverVersion: transportPool.stateFor(machineId).serverVersion,
+      final replayed = _replayEventsIntoGraph(
+        initialGraph: SessionGraph.fromSnapshot(
+          snapshot,
+          serverVersion: transportPool.stateFor(machineId).serverVersion,
+        ),
+        events: flushEvents,
+        isBufferReplay: true,
+        isReconcileReplay: false,
       );
-      for (final item in flushEvents) {
-        switch (item) {
-          case _PendingGlobalEvent(:final envelope):
-            graph = graph.applyEvent(envelope.data, isBufferReplay: true);
-          case _PendingTargetedEvent(:final data):
-            graph = graph.applyTargetedEvent(data);
-        }
-      }
+      final graph = replayed.graph;
 
       final latestState = _machineStates[machineId] ?? prev;
       _machineStates[machineId] = latestState.copyWith(
@@ -745,7 +746,7 @@ final class SessionStoreController {
         snapshot: () => graph,
       );
 
-      _retargetMovedPanesInReplay(machineId, graph, flushEvents);
+      _applyReplayedMoves(machineId, replayed.appliedMoves);
       _reconcileNavigationAfterSnapshotReplace(
         machineId: machineId,
         previousGraph: priorGraph,
@@ -1136,22 +1137,11 @@ final class SessionStoreController {
       snapshot = await transportPool.fetchSessionSnapshot(
         machineId,
         timeout: snapshotTimeout,
-        suppressCoupledRecoveryOnStalledOpen: true,
       );
     } on SessionSnapshotParseError {
-      // Silent live reconciliation never degrades an already-live host to syncError/stale.
-      final owned = _ownsReconcileAttempt(
-        machineId,
-        endpointKey,
-        gen,
-        attemptId,
-      );
-      final needsFollowUp =
-          owned && (_needsFollowUpReconcile[machineId] == true);
+      // Silent live reconciliation never degrades an already-live host to syncError/stale,
+      // and malformed snapshots are non-retryable (do not schedule follow-up).
       _clearActiveReconcileTracking(machineId, attemptId);
-      if (owned && needsFollowUp) {
-        _scheduleFollowUpReconcile(machineId);
-      }
       return;
     } catch (e) {
       final owned = _ownsReconcileAttempt(
@@ -1188,27 +1178,22 @@ final class SessionStoreController {
     final latest = _machineStates[machineId];
     if (latest == null) return;
     final previousGraph = latest.snapshot;
-    var nextGraph = SessionGraph.fromSnapshot(
-      snapshot,
-      serverVersion: transportPool.stateFor(machineId).serverVersion,
-      cachedWorktreeBranches:
-          previousGraph?.worktreeBranchesByWorkspaceId ??
-          const <String, String>{},
+    final replayed = _replayEventsIntoGraph(
+      initialGraph: SessionGraph.fromSnapshot(
+        snapshot,
+        serverVersion: transportPool.stateFor(machineId).serverVersion,
+        cachedWorktreeBranches:
+            previousGraph?.worktreeBranchesByWorkspaceId ??
+            const <String, String>{},
+      ),
+      events: pendingEvents,
+      isBufferReplay: false,
+      isReconcileReplay: true,
     );
-    for (final item in pendingEvents) {
-      switch (item) {
-        case _PendingGlobalEvent(:final envelope):
-          nextGraph = nextGraph.applyEvent(
-            envelope.data,
-            isReconcileReplay: true,
-          );
-        case _PendingTargetedEvent(:final data):
-          nextGraph = nextGraph.applyTargetedEvent(data);
-      }
-    }
+    final nextGraph = replayed.graph;
 
     _machineStates[machineId] = latest.copyWith(snapshot: () => nextGraph);
-    _retargetMovedPanesInReplay(machineId, nextGraph, pendingEvents);
+    _applyReplayedMoves(machineId, replayed.appliedMoves);
     _reconcileNavigationAfterSnapshotReplace(
       machineId: machineId,
       previousGraph: previousGraph,
@@ -1314,18 +1299,103 @@ final class SessionStoreController {
     }
   }
 
-  void _retargetMovedPanesInReplay(
+  ({SessionGraph graph, List<_ReplayedPaneMove> appliedMoves})
+  _replayEventsIntoGraph({
+    required SessionGraph initialGraph,
+    required List<_PendingEvent> events,
+    required bool isBufferReplay,
+    required bool isReconcileReplay,
+  }) {
+    var graph = initialGraph;
+    final appliedMoves = <_ReplayedPaneMove>[];
+    final preSnapshotMoves = <PaneMovedEvent>[];
+
+    void flushPreSnapshotAncestors(String targetPaneId) {
+      final chain = <PaneMovedEvent>[];
+      var cursor = targetPaneId;
+      while (true) {
+        PaneMovedEvent? matched;
+        var matchedIndex = -1;
+        for (var i = preSnapshotMoves.length - 1; i >= 0; i--) {
+          if (preSnapshotMoves[i].pane.paneId == cursor) {
+            matched = preSnapshotMoves[i];
+            matchedIndex = i;
+            break;
+          }
+        }
+        if (matched == null) break;
+        preSnapshotMoves.removeAt(matchedIndex);
+        chain.add(matched);
+        cursor = matched.previousPaneId;
+      }
+      for (final step in chain.reversed) {
+        appliedMoves.add((
+          fromPaneId: step.previousPaneId,
+          toPaneId: step.pane.paneId,
+          fromWorkspaceId: step.previousWorkspaceId,
+          toWorkspaceId: step.pane.workspaceId,
+        ));
+      }
+    }
+
+    for (final item in events) {
+      switch (item) {
+        case _PendingTargetedEvent(:final data):
+          graph = graph.applyTargetedEvent(data);
+        case _PendingGlobalEvent(:final envelope):
+          final reduced = graph.reduceEvent(
+            envelope.data,
+            isBufferReplay: isBufferReplay,
+            isReconcileReplay: isReconcileReplay,
+          );
+          final data = envelope.data;
+          if (data is PaneMovedEvent) {
+            final signals = reduced.signals;
+            if (signals.movedFromPaneId != null &&
+                signals.movedToPaneId != null) {
+              flushPreSnapshotAncestors(signals.movedFromPaneId!);
+              appliedMoves.add((
+                fromPaneId: signals.movedFromPaneId!,
+                toPaneId: signals.movedToPaneId!,
+                fromWorkspaceId:
+                    signals.movedFromWorkspaceId ?? data.previousWorkspaceId,
+                toWorkspaceId:
+                    signals.movedToWorkspaceId ?? data.pane.workspaceId,
+              ));
+            } else {
+              final existingDest = graph.paneById(data.pane.paneId);
+              final existingPrev = graph.paneById(data.previousPaneId);
+              final reflected =
+                  existingDest != null &&
+                  existingDest.workspaceId == data.pane.workspaceId &&
+                  existingDest.tabId == data.pane.tabId &&
+                  existingDest.revision >= data.pane.revision;
+              if (reflected) {
+                flushPreSnapshotAncestors(data.previousPaneId);
+                appliedMoves.add((
+                  fromPaneId: data.previousPaneId,
+                  toPaneId: data.pane.paneId,
+                  fromWorkspaceId: data.previousWorkspaceId,
+                  toWorkspaceId: data.pane.workspaceId,
+                ));
+              } else if (existingPrev == null && existingDest == null) {
+                preSnapshotMoves.add(data);
+              }
+            }
+          }
+          graph = reduced.graph;
+      }
+    }
+    return (graph: graph, appliedMoves: appliedMoves);
+  }
+
+  void _applyReplayedMoves(
     String machineId,
-    SessionGraph finalGraph,
-    List<_PendingEvent> replayedEvents,
+    List<_ReplayedPaneMove> appliedMoves,
   ) {
-    for (final item in replayedEvents) {
-      if (item is! _PendingGlobalEvent) continue;
-      final data = item.envelope.data;
-      if (data is! PaneMovedEvent) continue;
-      if (finalGraph.paneById(data.pane.paneId) == null) continue;
-      final fromKey = PaneKey(machineId, data.previousPaneId);
-      final toKey = PaneKey(machineId, data.pane.paneId);
+    for (final move in appliedMoves) {
+      final fromKey = PaneKey(machineId, move.fromPaneId);
+      final toKey = PaneKey(machineId, move.toPaneId);
       final wasInspected =
           _isOpenNavigationSlot(fromKey) || _isOpenNavigationSlot(toKey);
       if (fromKey != toKey && _isOpenNavigationSlot(fromKey)) {
@@ -1333,8 +1403,8 @@ final class SessionStoreController {
       }
       if (wasInspected &&
           _scopedWorkspaceKey ==
-              WorkspaceKey(machineId, data.previousWorkspaceId)) {
-        _scopedWorkspaceKey = WorkspaceKey(machineId, data.pane.workspaceId);
+              WorkspaceKey(machineId, move.fromWorkspaceId)) {
+        _scopedWorkspaceKey = WorkspaceKey(machineId, move.toWorkspaceId);
       }
     }
   }
