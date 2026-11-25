@@ -2,6 +2,7 @@
 code: SSH
 status: done
 version: v0.1
+amended: [v0.2]
 created: 2026-11-22
 tracking: "#3"
 owner: cr0cK
@@ -196,90 +197,92 @@ owner: cr0cK
        - On `machines` (`MACHINES-LOCKED`): blocks writes/adds and exposes **Retry Read** (never destructive wipe).
        - On `known_hosts`: **fails closed** with retryable `storageUnavailable` and exposes **Retry Read** on `/machines` (never downgrades to `TOFU-FIRST-USE`).
 
-## 7. UI Design System & Screens
+## 7. UI Design System & Screens (Amended in `v0.2`)
 
-All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system` supporting both Light and Dark themes) and mobile-first ergonomics (`>= 48x48dp` interactive hit targets).
+All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system` supporting both Light and Dark themes) and mobile/tablet-responsive ergonomics. Per the `v0.2` CLI design-system amendment delivered in `NAV-P2`, `app/lib/src/design_system/` and `app/lib/src/machines/` adopt the unified `0px` CLI chrome below while preserving all `SSH` behavior and anti-drift invariants.
 
 ### 7.0 Design System Foundation
 - **Single source of truth (`app/lib/src/design_system/`)**:
   - Theme tokens live in a typed `ThemeExtension<HerdrThemeTokens>` (`HerdrTheme.dark()`, `HerdrTheme.light()`, accessed via `Theme.of(context).extension<HerdrThemeTokens>()` / `context.herdrTheme`) built exclusively with `package:material_ui/material_ui.dart`.
-  - `HerdrTheme.dark()` and `HerdrTheme.light()` map `ColorScheme` and all Material component/state colors centrally to the Herdr token palette below.
-  - **Color tokens** (canonical Dark / Light values synchronized 1:1 with `docs/specs/mockups/SSH.html`; all filled button pairs meet WCAG AA `>= 4.5:1` contrast; Dart `Color(0xAARRGGBB)` ↔ CSS `#RRGGBBAA`):
-    - `bg`: Dark `0xFF0B1118` (`#0b1118`) · Light `0xFFF3F6FA` (`#f3f6fa`)
-    - `surface`: Dark `0xFF131D29` (`#131d29`) · Light `0xFFFFFFFF` (`#ffffff`)
-    - `surfaceElevated`: Dark `0xFF1A2636` (`#1a2636`) · Light `0xFFF8FAFC` (`#f8fafc`)
-    - `fg`: Dark `0xFFE6EDF3` (`#e6edf3`) · Light `0xFF14202B` (`#14202b`)
-    - `muted`: Dark `0xFF8B9BAB` (`#8b9bab`) · Light `0xFF526273` (`#526273`)
-    - `border`: Dark `0xFF263547` (`#263547`) · Light `0xFFD4DDE7` (`#d4dde7`)
-    - `accent`: Dark `0xFF14B8A6` (`#14b8a6`) · Light `0xFF0F766E` (`#0f766e`)
-    - `accentFg`: Dark `0xFF042F2E` (`#042f2e`, `5.81:1`) · Light `0xFFFFFFFF` (`#ffffff`, `5.47:1`)
-    - `ok`: Dark `0xFF22C55E` (`#22c55e`) · Light `0xFF15803D` (`#15803d`)
-    - `okBg`: Dark `0x1F22C55E` (`#22c55e1f`) · Light `0x1A16A34A` (`#16a34a1a`)
-    - `warn`: Dark `0xFFF59E0B` (`#f59e0b`) · Light `0xFFB45309` (`#b45309`)
-    - `warnBg`: Dark `0x1FF59E0B` (`#f59e0b1f`) · Light `0x1AD97706` (`#d977061a`)
-    - `danger`: Dark `0xFFF05252` (`#f05252`) · Light `0xFFC81E1E` (`#c81e1e`)
-    - `dangerFg`: Dark `0xFF140505` (`#140505`, `5.73:1`) · Light `0xFFFFFFFF` (`#ffffff`, `5.74:1`)
-    - `dangerBg`: Dark `0x1FF05252` (`#f052521f`) · Light `0x1ADC2626` (`#dc26261a`)
-    - `neutralBg`: Dark `0x2464748B` (`#64748b24`) · Light `0x1A64748B` (`#64748b1a`)
-  - **Shape, spacing & typography tokens**:
-    - Radii: `radiusCard = 14`, `radiusBanner = 12`, `radiusControl = 10`, `radiusControlCompact = 8`, `radiusModal = 18`, `radiusPill = 999`.
-    - Spacing scale: `4 / 6 / 8 / 10 / 12 / 14 / 16 / 20` logical px.
-    - Monospace styles: `monoBody` (`12sp`) and `monoBox` (`12sp`), both with `fontFamily: 'monospace'` and `fontFamilyFallback: ['SF Mono', 'Menlo', 'Roboto Mono', 'Courier New']`.
-    - Touch targets: every interactive control (`HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton`, `HerdrDangerOutlineButton`, `HerdrIconButton`, `HerdrSwitch`, `HerdrCollapsibleSection` header, tappable cards) MUST guarantee a `>= 48x48dp` interactive hit box on the actual tappable/hit-tested widget (`minimumSize: Size(48, 48)` / `ConstrainedBox(minWidth: 48, minHeight: 48)` on the interactive element, never relying on outer padding alone).
+  - `HerdrTheme.dark()` and `HerdrTheme.light()` map `ColorScheme` and all Material component/state colors centrally to the Herdr CLI token palette below.
+  - **Color tokens** (canonical Dark / Light values synchronized 1:1 with `docs/specs/mockups/NAV.html`; all filled buttons and small chip labels meet WCAG AA `>= 4.5:1` contrast; Dart `Color(0xAARRGGBB)` ↔ CSS `#RRGGBBAA`):
+    - `bg`: Dark `0xFF090D12` (`#090d12`) · Light `0xFFF2F4F7` (`#f2f4f7`)
+    - `surface`: Dark `0xFF0F151D` (`#0f151d`) · Light `0xFFFFFFFF` (`#ffffff`)
+    - `surfaceElevated`: Dark `0xFF161F2B` (`#161f2b`) · Light `0xFFF6F8FA` (`#f6f8fa`)
+    - `fg`: Dark `0xFFE6EDF3` (`#e6edf3`) · Light `0xFF111827` (`#111827`)
+    - `muted`: Dark `0xFF9FB0C3` (`#9fb0c3`) · Light `0xFF4B5563` (`#4b5563`)
+    - `border`: Dark `0xFF243040` (`#243040`) · Light `0xFFCBD5E1` (`#cbd5e1`)
+    - `borderStrong`: Dark `0xFF3A4F66` (`#3a4f66`) · Light `0xFF94A3B8` (`#94a3b8`)
+    - `accent`: Dark `0xFF14B8A6` (`#14b8a6`) · Light `0xFF115E59` (`#115e59`)
+    - `accentFg`: Dark `0xFF042F2E` (`#042f2e`) · Light `0xFFFFFFFF` (`#ffffff`)
+    - `accBg`: Dark `0x1C14B8A6` (`#14b8a61c`) · Light `0x160F766E` (`#0f766e16`)
+    - `ok`: Dark `0xFF22C55E` (`#22c55e`) · Light `0xFF14532D` (`#14532d`)
+    - `okBg`: Dark `0x1C22C55E` (`#22c55e1c`) · Light `0x1816A34A` (`#16a34a18`)
+    - `warn`: Dark `0xFFF59E0B` (`#f59e0b`) · Light `0xFF92400E` (`#92400e`)
+    - `warnBg`: Dark `0x1CF59E0B` (`#f59e0b1c`) · Light `0x18D97706` (`#d9770618`)
+    - `danger`: Dark `0xFFF87171` (`#f87171`) · Light `0xFFC81E1E` (`#c81e1e`)
+    - `dangerFg`: Dark `0xFF140505` (`#140505`) · Light `0xFFFFFFFF` (`#ffffff`)
+    - `dangerBg`: Dark `0x1FF05252` (`#f052521f`) · Light `0x18DC2626` (`#dc262618`)
+    - `neutralBg`: Dark `0x2064748B` (`#64748b20`) · Light `0x1864748B` (`#64748b18`)
+    - `selBg`: Dark `0x2014B8A6` (`#14b8a620`) · Light `0x160F766E` (`#0f766e16`)
+  - **Shape, scrollbars & typography tokens**:
+    - Radii (strict `0px` square CLI corners): `radiusCard = 0`, `radiusBanner = 0`, `radiusControl = 0`, `radiusControlCompact = 0`, `radiusModal = 0`, `radiusPill = 0`.
+    - Native scrollbars hidden globally via app `ScrollBehavior` (`scrollbars: false`) while retaining touch/trackpad scroll physics.
+    - Spacing scale: `2 / 4 / 6 / 8 / 10 / 12 / 14 / 16` logical px.
+    - Typography: `Inter` (regular/medium/semibold/bold) for prose labels/agent names, and `JetBrains Mono` (`fontFamilyFallback: ['SF Mono', 'Menlo', 'Roboto Mono', 'monospace']`, ligatures disabled) for chrome buttons, headers, `HerdrChip`, technical metadata, fingerprints, and terminal output (`monoBody` `11–12sp`, `monoBox` `11.5–12sp`). Bundled OFL `.ttf` assets live under `app/assets/fonts/` and are declared in `app/pubspec.yaml` (`flutter.fonts:`) in `NAV-P2` so rendering is 100% offline-deterministic.
+    - Touch targets (`v0.2` refinement): full rows (`50dp` Portrait/Tablet), form inputs, modal buttons, switches, cards, and standalone `HerdrButton` variants keep `>= 48x48dp` interactive hit boxes where vertical space is unconstrained; dense horizontal CLI chrome bars (`HerdrTopBar` `38dp` Portrait/Tablet and `32dp` Landscape, `HerdrSectionHeader` `32dp`/`28dp` trailing `22–24dp` icon/menu triggers, and compact `44dp` Landscape agent rail rows) are an explicit `v0.2` compact-chrome exception with `>= 44dp` horizontal target width and generous hit-test padding along free edges.
 - **Reusable UI kit primitives (`app/lib/src/design_system/`)**:
-  - Shell & layout: `HerdrScaffold`, `HerdrAppBar`, `HerdrCard` (standard `surface` and `muted` `surfaceElevated` variants, `1px` `border`, `radiusCard`), `HerdrCollapsibleSection` (for Advanced Custom Socket Path).
-  - Status & feedback: `HerdrStatusPill` (`HerdrTone`: `ok | warn | danger | neutral`, optional leading dot — shared foundation for Spec 2 agent statuses), `HerdrBanner` (`ok | warn | danger`, `radiusBanner`, bold title, body text, optional action bar).
-  - Data & code: `HerdrMonoBox` (bordered `bg`-tinted container rendering selectable `SelectableText` with `monoBox` style for TOFU fingerprints and Tailscale URLs), `HerdrKeyValueList` (aligned label/value diagnostic & test-result rows).
-  - Controls & dialogs: `HerdrPrimaryButton`, `HerdrSecondaryButton`, `HerdrDangerButton` (using `danger` / `dangerFg`), `HerdrDangerOutlineButton`, `HerdrIconButton`, `HerdrTextField` (label, error state, read-only styling), `HerdrReadOnlyBadge`, `HerdrSwitch`, `HerdrModalDialog` (shared dialog/sheet surface with `radiusModal` for `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, and `DELETE-CONFIRM`).
+  - Shell & structural CLI chrome: `HerdrScaffold`, `HerdrAppBar`, `HerdrTopBar` (pinned edge actions + horizontally scrollable center strip), `HerdrSectionHeader` (`height: 32dp` Portrait/Tablet, `28dp` Landscape, optional trailing slot), `HerdrCard` (`surface` / `surfaceElevated`, `1px` `border`, `0px` corners), `HerdrCliRow` (uniform-height selectable/clickable row with `3px` left status rail and zero extraneous top/right borders), `HerdrCollapsibleSection`.
+  - Status & metadata: `HerdrChip` (borderless two-tone `KEY value` rectangular CLI badge: `9.5sp` uppercase bold semantic `.ck` + `11sp` `fg` `.cv`, subtle tinted `--*-bg`, zero outer border), `HerdrStatusPill` (implemented in `v0.1` and unified in `v0.2` onto the borderless CLI chip style), `HerdrBanner` (`ok | warn | danger`, `0px` corners, colored left/top rule).
+  - Data & code: `HerdrMonoBox` (bordered `bg`-tinted container rendering selectable `SelectableText` with `monoBox` style for TOFU fingerprints and Tailscale URLs), `HerdrKeyValueList` (aligned label/value rows separated by `1px` `border`).
+  - Controls & dialogs: `HerdrPrimaryButton` (`accent`/`accentFg`), `HerdrSecondaryButton` (`surfaceElevated`, crisp `1px solid borderStrong`, `fg`), `HerdrDisabledButton` (transparent fill, `1px dashed border`, `muted` text—clearly distinct from active Secondary), `HerdrDangerButton` (`danger`/`dangerFg`), `HerdrDangerOutlineButton`, `HerdrIconButton`, `HerdrTextField` (`0px` input boxes), `HerdrReadOnlyBadge`, `HerdrSwitch`, `HerdrModalDialog` (`0px` modal/sheet surface with `3px` colored top rule).
   - Allowed stock Flutter widgets in feature screens: structural layout and standard content primitives (`Column`, `Row`, `ListView`, `SingleChildScrollView`, `Padding`, `SizedBox`, `Spacer`, `Expanded`, `Flexible`, `SafeArea`, `Icon`, `Text`, `Center`, `Align`, `CircularProgressIndicator`) — all styled via `context.herdrTheme` / `Theme.of(context)`. Feature screens MUST NOT instantiate `ThemeData(...)` directly.
 - **Anti-drift guard**:
   - Feature screens, `app/lib/main.dart`, and non-design-system files under `app/lib/` MUST NOT construct raw colors (`Color(...)`, `Color.from(...)`, `Color.fromARGB(...)`, `Color.fromRGBO(...)`, dot-shorthand `.new(...)`/`.from(...)` typed as `Color`, `Colors.*` except `Colors.transparent`, `HSVColor`, `HSLColor`) or instantiate `ThemeData(...)`.
   - Enforced by an automated Dart AST/type-resolution static guard test (`package:analyzer`) in `app/test/` scanning all `.dart` code ASTs under `app/lib/` outside `app/lib/src/design_system/` (ignoring comments and string literals, proving absence of raw color constructors/palette constants and local `ThemeData` instantiation).
   - Subsequent specs' HTML mockups (`docs/specs/mockups/*.html`) reuse this exact `:root[data-theme="dark"|"light"]` CSS token set.
 
-### 7.1 Machines Screen (`/machines`)
-- **Empty state (`MACHINES-EMPTY`)**: Shown when 0 machines are configured; explains Tailscale SSH requirement briefly and offers primary **Add Machine** CTA (`-> FORM-NEW`).
-- **List state (`MACHINES-LIST`)**:
-  - Displays each saved machine card with: machine `name`, `username@host:22`, optional session/socket subtitle, connection status pill (`Connected` ok, `Connecting` / `Reconnecting` warn, `Action Required` warn for TOFU/auth check, `Disconnected` neutral, `Error` danger), and latency / Herdr version badge when connected.
-  - **Whole-card tap** (`>= 48x48dp` target): `connected` invokes `onOpenConnectedMachine(machine)` (defaulting to Diagnostics in `SSH-P5`, Workspace tree in Spec 2); `awaitingHostKey` / `awaitingAuthCheck` opens its pending modal; `error` / `reconnecting` / `disconnected` / `connecting` opens Diagnostics.
-  - **Uniform 2-button card footer (`[Primary Action | Edit]`)**: `connected` → **Diagnostics** | **Edit** (**Disconnect** lives in Diagnostics); `disconnected` → **Connect** | **Edit**; `connecting` → **Cancel** | **Edit**; `reconnecting` → **Retry Now** | **Edit**; `awaitingHostKey(isMismatch: false)` → **Verify Host Key** | **Edit**; `awaitingAuthCheck` → **Tailscale Check** | **Edit**; `error(hostKeyMismatch)` → **Inspect Mismatch** | **Edit**; other `error` → **Retry** | **Edit**.
-  - Top bar includes **Add Machine** (`+`, `-> FORM-NEW`) and **Reconnect All** (restarts all `reconnecting` machines resetting attempt to `0`, all `disconnected` machines except `hostKeyRejected`, and all non-`hostKeyMismatch` / non-`hostKeyRejected` `error` machines; leaves `connected`, `connecting`, `awaitingHostKey`, `awaitingAuthCheck`, `error(hostKeyMismatch)`, and `hostKeyRejected` untouched).
+### 7.1 Hosts Screen (`/machines`, `SSH-EMPTY`, `SSH-MACHINES`)
+- **Vocabulary (`v0.2`)**: In user-facing CLI chrome, `/machines` is labeled **`HOSTS`** (`HOSTS (N)` in `/machines`, `ALL HOSTS ▾` / `HOSTS` in `NAV`).
+- **Empty state (`SSH-EMPTY` / `MACHINES-EMPTY`)**: Shown when `0` hosts are configured (`NO HOSTS` chip); explains Tailscale SSH (`tailscale up --ssh`) briefly and offers a single primary `+ ADD TAILSCALE HOST` CTA (`-> FORM-NEW`).
+- **List state (`SSH-MACHINES` / `MACHINES-LIST`)**:
+  - Compact `0px` CLI rows (`HerdrCliRow`) with `3px` left status rail (`ok`, `warn`, `danger`) displaying: borderless status chip (`LIVE 18ms`, `LIVE` + `BLK 1`, `AUTH`, `ERR`), host name, `username@host:22 │ meta`, and 1-tap right action buttons (`DIAG` | `EDIT`, `VERIFY` | `EDIT`, `KEY` | `DIAG`).
+  - **Whole-row tap**: `connected` invokes `onOpenConnectedMachine(machine)` (Diagnostics in `SSH-P5`, Live Feed `/feed` scoped/active on that host once `NAV-P4` lands); `awaitingHostKey` / `awaitingAuthCheck` opens its pending modal; `error` / `reconnecting` / `disconnected` / `connecting` opens Diagnostics.
+  - Top bar shows `‹ FEED` (when navigated from `/feed` in `NAV`), `HOSTS (N)`, `RECONNECT`, and `+ ADD` (`-> FORM-NEW`).
 - **Storage error banners**:
-  - *Per-record warning (`MACHINES-ERROR`)*: Valid machines remain usable below a dismissible warning banner; exposes **Dismiss** only (never offers destructive reset).
-  - *Whole-blob JSON corruption (`MACHINES-CORRUPT` -> `RESET-STORE-CONFIRM`)*: Disables `+` and **Reconnect All**; renders danger banner with **Reset Corrupted Store**, which opens `RESET-STORE-CONFIRM` (`HerdrModalDialog`) requiring explicit confirmation before wiping `machines` to `MACHINES-EMPTY` (**Cancel** returns to banner).
-  - *Transient storage locked / unavailable (`MACHINES-LOCKED`)*: Disables `+` and **Reconnect All**; exposes **Retry Read** without any destructive wipe option.
+  - *Per-record warning (`MACHINES-ERROR`)*: Valid hosts remain usable below a dismissible warning banner; exposes **Dismiss** only (never offers destructive reset).
+  - *Whole-blob JSON corruption (`MACHINES-CORRUPT` -> `RESET-STORE-CONFIRM`)*: Disables `+ ADD` and `RECONNECT`; renders danger banner with **Reset Corrupted Store**, which opens `RESET-STORE-CONFIRM` (`HerdrModalDialog`) requiring explicit confirmation before wiping `machines` to `EMPTY` (**Cancel** returns to banner).
+  - *Transient storage locked / unavailable (`MACHINES-LOCKED`)*: Disables `+ ADD` and `RECONNECT`; exposes **Retry Read** without any destructive wipe option.
   - *`known_hosts` store failures*: Uses the same 3-mode banner pattern on `/machines` (per-record warning with **Clear Corrupt Pin** [confirmed, naming `host:port`] + **Dismiss**; locked with **Retry Read**; whole-blob corrupt with confirmation-gated **Reset Known Hosts** disabling connections until resolved so TOFU never falls back silently).
 
-### 7.2 Add / Edit Machine Screen (`/machines/new`, `/machines/:id/edit`)
+### 7.2 Add / Edit Host Screen (`/machines/new`, `/machines/:id/edit`, `SSH-FORM`, `SSH-FORM-TEST-OK`)
 - **Shared field contract (`FORM-NEW`, `FORM-EDIT`)**:
-  - Both Add and Edit render the exact same field set: `Display Name` (required), `Tailscale Host` (required), `SSH Username` (required), `Port` (`22` read-only in V1 Tailscale SSH mode), `Authentication Mode` (read-only badge `Tailscale SSH (Keyless)`), `Herdr Session Name` (optional), collapsible **Advanced** section containing `Custom Socket Path` (optional), `Auto-connect on launch` switch (default ON), and **Test Connection** button.
+  - Renders `0px` uppercase monospace labels and dark/light `0px` inputs for: `Display Name` (required), `Tailscale Host` (required), `SSH Username` (required), `Port` (`22` read-only), `Auth Mode` (`Tailscale SSH (Keyless)`), `Herdr Session (Optional)`, `Custom Socket Path (Advanced)`, `AUTO-CONNECT ON LAUNCH` toggle (`ON` chip), and a single footer action pair (**TEST CONNECTION** Secondary button + **SAVE & CONNECT** Primary button — never duplicated in the top bar).
 - **Inline validation (`FORM-VALIDATION`)**: Validates all fields per Section 6 rules on **Test Connection** or **Save**; displays field-level error messages without clearing valid fields.
-- **Test Connection (`FORM-TEST-OK`, `FORM-TEST-ERROR`)**:
-  - Runs an isolated end-to-end probe (SSH connect -> TOFU check if needed -> `AUTH-CHECK` if needed -> socket bridge -> `ping` `protocol == 22` -> Channel 2 `events.subscribe` `subscription_started` verification -> close) using the current form values **without** persisting the profile or orphan TOFU pins until the user taps **Save**.
-  - Renders `FORM-TEST-OK` / `FORM-TEST-ERROR` as an **inline status banner at the top of the form** with editable fields remaining visible below. While a probe is in flight, disable **Save** and **Test Connection**, show **Cancel Test**, and abort the probe (including any held `AUTH-CHECK` handshake) on Back navigation.
-  - Staged TOFU trust (first-use or mismatch replacement) persists **only** on **Save** after `FORM-TEST-OK`; changing `host` or ending the probe in `FORM-TEST-ERROR` immediately discards staged trust.
-  - On success (`FORM-TEST-OK`): displays verified host key status ("staged until Save" for staged pins), Herdr version, protocol `22`, Channel 2 subscription verified, bridge tool + resolved socket path, and ping RTT.
-  - On failure (`FORM-TEST-ERROR`): displays structured error kind, human-readable message, and concrete fix hint (e.g., *"Run `tailscale up --ssh` on host"* or *"Start `herdr` on host"*).
+- **Test Connection (`FORM-TEST-OK` / `SSH-FORM-TEST-OK`, `FORM-TEST-ERROR`)**:
+  - Runs an isolated end-to-end probe (SSH connect -> TOFU check if needed -> `AUTH-CHECK` if needed -> socket bridge -> `ping` `protocol == 22` -> Channel 2 `events.subscribe` `subscription_started` verification -> close) using the current form values **without** persisting the profile or orphan TOFU pins until **Save**.
+  - Renders `FORM-TEST-OK` / `FORM-TEST-ERROR` as a flat inline banner at the top of the form (`TEST OK · herdr 0.9.0 · PROTO 22 · 18ms`) with the full editable field set preserved and a single **SAVE & CONNECT** CTA below: because any first-use/replacement TOFU prompt already occurred during **Test Connection**, saving after `FORM-TEST-OK` commits the staged pin and connects (`FEED-SYNCING` once `NAV` lands) **without** re-prompting `SSH-TOFU-FIRST`, whereas tapping **SAVE & CONNECT** directly without testing prompts `SSH-TOFU-FIRST` on first use. While probing, disable **Save** and **Test Connection**, show **Cancel Test**, and abort cleanly on Back.
+  - Staged TOFU trust (first-use or mismatch replacement) persists **only** on **Save** after `FORM-TEST-OK`; changing `host` or ending in `FORM-TEST-ERROR` immediately discards staged trust.
 - **Save, Edit & Delete (`FORM-EDIT`, `DELETE-CONFIRM`)**:
   - On `FORM-NEW` **Save**: persists profile (and any staged TOFU pin before connecting), then immediately connects if `autoConnect == true` (otherwise stays `disconnected`).
-  - Editing a saved machine also displays the pinned TOFU host key card with **Forget Host Key** (when a pin exists for `host:port`) and **Delete Machine** opening `DELETE-CONFIRM`.
+  - Editing a saved host displays the pinned TOFU host key card with **Forget Host Key** (when a pin exists for `host:port`) and **Delete Host** opening `DELETE-CONFIRM`.
   - On `FORM-EDIT` **Save**: when `host`, `username`, `sessionName`, or `customSocketPath` changes, disconnect and reconnect if `phase` is anything other than `disconnected` with `intent == userDisconnected` (and if `host` changed, delete the old `host:port` pin when no other saved profile shares it).
 
-### 7.3 Security & Auth Modals
+### 7.3 Security & Auth Modals (`SSH-TOFU-FIRST`, `SSH-TOFU-MISMATCH`, `SSH-AUTH-CHECK`)
 - **Focus & dismissal policy**:
-  - Parallel/background connects (`autoConnect`, `Reconnect All`) never steal focus—they surface `Action Required` / `Error` on the card until tapped. Explicit single-machine interactive actions (`Connect`, `Retry`, `Test Connection`) auto-open the modal for that machine.
-  - All 4 security/auth modals (`TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`) are **non-dismissible** via barrier/scrim tap or system Back (`barrierDismissible: false`, `PopScope(canPop: false)`), and completing/cancelling always returns to the caller screen without forcing navigation to Diagnostics.
-- **TOFU First Use (`TOFU-FIRST-USE`)**: Modal dialog showing `host:port`, `keyType`, selectable monospace `SHA256:...` fingerprint, **Trust & Connect** (primary), and **Cancel** (secondary).
-- **TOFU Key Mismatch (`TOFU-MISMATCH`)**: High-severity modal comparing `Previous fingerprint` (with trust date) vs. `Presented fingerprint`, listing any other saved profiles sharing `host:port`, safe primary **Cancel** button, and explicit destructive secondary **Replace & Trust New Key** button.
-- **Tailscale SSH Check Mode (`AUTH-CHECK`, `AUTH-CHECK-VERIFYING`)**:
-  - `AUTH-CHECK`: Modal showing the validated `https://login.tailscale.com/...` verification URL (`HerdrMonoBox`) with **Open in Browser** (`url_launcher` with `LaunchMode.externalApplication`; shows inline error directing user to **Copy URL** if launch fails), **Copy URL** (copies to clipboard with confirmation feedback), **I've Authenticated** (`-> AUTH-CHECK-VERIFYING`), and **Cancel**.
-  - `AUTH-CHECK-VERIFYING`: Non-dismissible verifying state driven by `ConnectionSubStage` (`sshHandshake`, `protocolPing`, `eventSubscription`) while awaiting completion of the held SSH handshake, Protocol 22 `ping`, and Channel 2 `subscription_started` (with **Cancel** fallback). Auto-advances on `AppLifecycleState.resumed` if auth finished in the background, returns to `AUTH-CHECK` with an updated URL/hint if check approval is still pending after `2s` or a fresh `AuthCheckRequired` arrives, and dismisses to the caller view only after `connected` or terminal error.
+  - Parallel/background connects (`autoConnect`, `Reconnect All`) never steal focus—they surface `AUTH` / `ERR` on the host row until tapped. Explicit single-host actions (`Connect`, `Retry`, `Test Connection`) auto-open the modal for that host.
+  - All 4 security/auth modals (`TOFU-FIRST-USE`, `TOFU-MISMATCH`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`) are **non-dismissible** via barrier tap or system Back (`barrierDismissible: false`, `PopScope(canPop: false)`), and completing/cancelling always returns to the caller screen without forcing navigation to Diagnostics.
+- **TOFU First Use (`SSH-TOFU-FIRST` / `TOFU-FIRST-USE`)**: `0px` CLI modal (`3px` `warn` top accent rule, `FIRST USE` chip) showing `host:port`, `keyType`, selectable monospace `SHA256:...` fingerprint, **TRUST & CONNECT** (primary), and **CANCEL** (secondary).
+- **TOFU Key Mismatch (`SSH-TOFU-MISMATCH` / `TOFU-MISMATCH`)**: `0px` danger CLI modal (`WARNING` chip) comparing `Previous` vs. `Presented` SHA-256 fingerprints, listing shared profiles on `host:port`, safe primary **CANCEL**, and explicit secondary destructive **REPLACE KEY**.
+- **Tailscale SSH Check Mode (`SSH-AUTH-CHECK` / `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`)**:
+  - `AUTH-CHECK`: `0px` CLI modal (`ACTION REQ` chip) showing the validated `https://login.tailscale.com/...` URL with **OPEN IN BROWSER** (`url_launcher` external; inline fallback hint on error), **COPY URL** (clipboard + confirmation), **I'VE AUTHENTICATED** (`-> AUTH-CHECK-VERIFYING`), and **CANCEL**.
+  - `AUTH-CHECK-VERIFYING`: Non-dismissible verifying state awaiting held SSH handshake + `ping` + Channel 2 `subscription_started`, returning to `AUTH-CHECK` with hint if still pending after `2s` or advancing to `connected` on approval/resume.
 
-### 7.4 Machine Diagnostics Screen (`/machines/:id/diagnostics`)
+### 7.4 Host Diagnostics Screen (`/machines/:id/diagnostics`, `SSH-DIAG-OK`, `SSH-DIAG-ERR`)
 - **Reactive across all 7 `ConnectionPhase` states**:
-  - **Connected (`DIAG-CONNECTED`)**: Shows protocol & server health (`0.9.0`, `Protocol 22`, capabilities, Tailscale SSH `none` auth, last ping RTT), transport channels (1 persistent SSH TCP session, bounded per-RPC exec pool stats, Channel 2 Events `Subscribed • 24 global kinds`, SSH keepalive `15s`, resolved bridge tool & socket path from `HERDR_BRIDGE_OK`), pinned TOFU host key fingerprint, plus actions: **Ping Now** (live RTT check; failure displays an inline error next to `Last Ping RTT` without tearing down Channel 2/SSH), **Disconnect** (stays on Diagnostics in `disconnected` state), **Forget Host Key** (opens confirmation modal, stays in place once cleared), and **Edit Profile**.
-  - **Error / Reconnecting (`DIAG-ERROR`)**: Shows structured failure category, attempt number & next retry countdown (if transient), sanitized diagnostic details (redacting any auth check URL tokens), error-specific troubleshooting hints (referencing `tailscale status` / Tailscale admin console for `hostKeyMismatch` since Tailscale SSH manages its own host key rather than `/etc/ssh`), and **Retry Now** / **Review Key Change** (for `hostKeyMismatch`) / **Edit Profile** / **Forget Host Key** (shown whenever a stored pin exists for `host:port`).
-  - **Disconnected / Connecting / Pending**: Shows current neutral/warn status pill, target & pin summary, and **Connect** / **Cancel** / **Verify Host Key** / **Tailscale Check** / **Edit Profile** in place.
+  - **Connected (`SSH-DIAG-OK` / `DIAG-CONNECTED`)**: `CONNECTED` chip + `HerdrKeyValueList` (`Target`, `Status`, `Herdr`, `Channels`, `Bridge`, `Host Key` fingerprint) and action grid: **PING NOW** (inline RTT check without tearing down Channel 2/SSH), **EDIT PROFILE**, **DISCONNECT** (stays in place in `disconnected`), and **FORGET KEY** (opens confirmation modal, stays in place once cleared).
+  - **Error / Reconnecting (`SSH-DIAG-ERR` / `DIAG-ERROR`)**: Danger banner (`FATAL: hostKeyMismatch` with `tailscale status` troubleshooting hint, or attempt/retry timer when transient), `HerdrKeyValueList`, and single action grid (**REVIEW KEY CHANGE** once in body—never duplicated in top bar—**EDIT PROFILE**, **RETRY** routing fatal `hostKeyMismatch` directly through key review rather than bypassing trust verification, and **FORGET KEY** whenever a pin exists for `host:port`).
+  - **Disconnected / Connecting / Pending**: Neutral/warn status chip, target & pin summary, and in-place action buttons (**CONNECT**, **CANCEL**, **VERIFY HOST KEY**, **TAILSCALE CHECK**, **EDIT PROFILE**).
 
 ---
 
@@ -349,7 +352,7 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
 - **Temporary restrictions**:
   - Feature screens (`Machines`, `Add/Edit Machine`, `TOFU`/`Auth Check` modals, `Diagnostics`) are wired in `SSH-P5`; `app/lib/main.dart` keeps a minimal themed placeholder shell until `SSH-P5`.
 - **Acceptance**:
-  - Widget tests verify every `app/lib/src/design_system/` primitive in both Dark and Light themes (token colors, WCAG `>= 4.5:1` rendered button pair assertions, `HerdrThemeTokens.lerp`/`copyWith`, `HerdrMonoBox` selectability, and `>= 48x48dp` interactive hit box sizing on all controls including compact buttons, switch, and collapsible header).
+  - Widget tests verify every `app/lib/src/design_system/` primitive in both Dark and Light themes (token colors, WCAG `>= 4.5:1` rendered button pair assertions, `HerdrThemeTokens.lerp`/`copyWith`, `HerdrMonoBox` selectability, and `>= 48x48dp` interactive hit box sizing on all controls including form/modal buttons, switch, and collapsible header — amended in `v0.2` via `NAV-P2` only for explicit dense CLI chrome strips defined in §7.0).
   - Anti-drift AST guard test passes on `app/lib/`, passes on harmless comment/string/`Colors.transparent` fixtures, and fails on synthetic fixtures for every banned color form and local `ThemeData(...)`.
   - `cd app && flutter analyze && flutter test` passes cleanly.
 - **Technical notes**:
@@ -370,7 +373,7 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
   - Selecting a connected machine opens Diagnostics (workspace/tab/pane session tree is added in Spec 2).
 - **Acceptance**:
   - **Automated PR gate** (required before squash-merge):
-    - Widget tests verify all 20 UI states (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `RESET-STORE-CONFIRM`, `MACHINES-LOCKED`, `FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`, `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `FORGET-KEY-CONFIRM`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`, `DIAG-CONNECTED`, `DIAG-DISCONNECTED`, `DIAG-ERROR`) plus `known_hosts` fail-closed banners (`Clear Corrupt Pin`, `Reset Known Hosts`, `Retry Read`) in both Light and Dark themes, including edge-tap hit-box tests (`>= 48x48dp`), non-dismissible modal barriers, holding `AUTH-CHECK-VERIFYING` until `ping` + `subscription_started` vs `2s` return to `AUTH-CHECK` and `Cancel` aborting in-flight `ping`/`subscription`, staged TOFU cancellation/host-change discard, `Reconnect All` filtering, and reactive Diagnostics states (`Disconnect` staying in `DIAG-DISCONNECTED`).
+    - Widget tests verify all 20 UI states (`MACHINES-EMPTY`, `MACHINES-LIST`, `MACHINES-ERROR`, `MACHINES-CORRUPT`, `RESET-STORE-CONFIRM`, `MACHINES-LOCKED`, `FORM-NEW`, `FORM-VALIDATION`, `FORM-TEST-OK`, `FORM-TEST-ERROR`, `FORM-EDIT`, `DELETE-CONFIRM`, `TOFU-FIRST-USE`, `TOFU-MISMATCH`, `FORGET-KEY-CONFIRM`, `AUTH-CHECK`, `AUTH-CHECK-VERIFYING`, `DIAG-CONNECTED`, `DIAG-DISCONNECTED`, `DIAG-ERROR`) plus `known_hosts` fail-closed banners (`Clear Corrupt Pin`, `Reset Known Hosts`, `Retry Read`) in both Light and Dark themes, including edge-tap hit-box tests (`>= 48x48dp` for unconstrained form/modal/diagnostics targets per §7.0), non-dismissible modal barriers, holding `AUTH-CHECK-VERIFYING` until `ping` + `subscription_started` vs `2s` return to `AUTH-CHECK` and `Cancel` aborting in-flight `ping`/`subscription`, staged TOFU cancellation/host-change discard, `Reconnect All` filtering, and reactive Diagnostics states (`Disconnect` staying in `DIAG-DISCONNECTED`).
     - Anti-drift AST static guard test passes with zero forbidden color literals or local `ThemeData(...)` in screens or `main.dart`.
     - `cd app && flutter analyze && flutter test` and `cd app && flutter build apk --release` pass, verifying `android.permission.INTERNET`, `android:allowBackup="false"`, `android:dataExtractionRules` / `android:fullBackupContent`, and `<queries>` HTTPS intent in the merged Android release manifest.
   - **Owner manual device gate** (required before closing `SSH` as `done` / cutting `v0.1`):

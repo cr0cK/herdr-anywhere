@@ -28,6 +28,6 @@ recorded as stamps in its tracking issue.
 
 - `SSH` (`2026-11-22`): Multi-machine Tailscale SSH transport, Protocol 22 NDJSON client, TOFU
   verification, and machine management UI ([#3](https://github.com/cr0cK/herdr-anywhere/issues/3)).
-- `NAV` (`2026-11-24`): Multi-machine live session reducer, desktop-faithful collapsible horizontal
-  navigation, cross-machine `blocked` attention triage, and pane inspector with plain-text preview
-  ([#17](https://github.com/cr0cK/herdr-anywhere/issues/17)).
+- `NAV` (`2026-11-24`): Unified `0px` CLI design system, desktop-ordered Workspace/Agent mega-list
+  with inline accordion terminals (`Prop D`), adaptive Portrait/Landscape/Tablet layouts, and
+  cross-host `blocked` attention triage ([#17](https://github.com/cr0cK/herdr-anywhere/issues/17)).
