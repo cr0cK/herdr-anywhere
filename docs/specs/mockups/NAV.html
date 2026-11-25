@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAV — mockup</title>
+<style id="product" media="not all">
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  :root[data-theme="dark"] {
+    --bg: #090d12;
+    --surface: #0f151d;
+    --surface-2: #161f2b;
+    --fg: #e6edf3;
+    --muted: #9fb0c3;
+    --border: #243040;
+    --border-strong: #3a4f66;
+    --accent: #14b8a6;
+    --accent-fg: #042f2e;
+    --acc-bg: #14b8a61c;
+    --ok: #22c55e;
+    --ok-bg: #22c55e1c;
+    --warn: #f59e0b;
+    --warn-bg: #f59e0b1c;
+    --danger: #f87171;
+    --danger-fg: #140505;
+    --danger-bg: #f052521f;
+    --neutral-bg: #64748b20;
+    --sel-bg: #14b8a620;
+  }
+  :root[data-theme="light"] {
+    --bg: #f2f4f7;
+    --surface: #ffffff;
+    --surface-2: #f6f8fa;
+    --fg: #111827;
+    --muted: #4b5563;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --accent: #115e59;
+    --accent-fg: #ffffff;
+    --acc-bg: #0f766e16;
+    --ok: #14532d;
+    --ok-bg: #16a34a18;
+    --warn: #92400e;
+    --warn-bg: #d9770618;
+    --danger: #b91c1c;
+    --danger-fg: #ffffff;
+    --danger-bg: #dc262618;
+    --neutral-bg: #64748b18;
+    --sel-bg: #0f766e16;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.35 "Inter", system-ui, -apple-system, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 16px 12px;
+  }
+
+  .phone {
+    width: 390px;
+    max-width: 100%;
+    height: 780px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .mono {
+    font-family: "JetBrains Mono", "Geist Mono", ui-monospace, Menlo, monospace;
+    font-variant-ligatures: none;
+  }
+
+  .telem-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 8px;
+    height: 28px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .telem-bar .hi { color: var(--fg); font-weight: 600; }
+
+  .cli-topbar {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    height: 38px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .cli-topbar-group {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .cli-topbar-pin {
+    display: flex;
+    align-items: stretch;
+    flex-shrink: 0;
+  }
+  .cli-topbar-scroll {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+  }
+  .cli-topbar-pin:first-child .cli-cell-btn:last-child { border-right: 1px solid var(--border); }
+  .cli-topbar-scroll + .cli-topbar-pin { border-left: 1px solid var(--border); }
+  .cli-topbar-scroll + .cli-topbar-pin > .cli-cell-btn.danger:first-child { border-left: 0; }
+
+  .cli-cell-btn {
+    background: transparent;
+    color: var(--fg);
+    border: 0;
+    border-right: 1px solid var(--border);
+    padding: 0 9px;
+    min-height: 34px;
+    font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cli-cell-btn:last-child { border-right: 0; }
+  .cli-cell-btn.active {
+    background: var(--surface-2);
+    color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .cli-cell-btn.primary { background: var(--accent); color: var(--accent-fg); }
+  .cli-cell-btn.danger { background: var(--danger-bg); color: var(--danger); border-left: 1px solid var(--border); }
+  .cli-cell-btn.warn { background: var(--warn-bg); color: var(--warn); }
+  .cli-cell-btn.disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .strip-row {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    height: 36px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .strip-row .cli-cell-btn { min-height: 35px; height: 35px; }
+
+  .cli-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .cli-scroll > * { flex-shrink: 0; }
+
+  .cli-sec-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font: 700 10.5px/1.1 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--muted);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .cli-sec-hdr .cli-btn { min-height: 22px; height: 22px; padding: 0 7px; }
+
+  /* Workspace section header inside grouped mega-list */
+  .ws-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .ws-hdr .cli-btn { min-height: 22px; height: 22px; padding: 0 6px; }
+  .ws-hdr-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .ws-hdr-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 18px;
+    font: 700 11.5px/18px "JetBrains Mono", ui-monospace, monospace;
+    color: var(--fg);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .ws-hdr-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font: 10.5px/1.2 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cli-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--surface);
+    border: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--fg);
+  }
+  .cli-row.agent-row { height: 50px; padding: 0 10px; }
+  .cli-row.st-blk { border-left-color: var(--danger); }
+  .cli-row.st-run { border-left-color: var(--warn); }
+  .cli-row.st-ok  { border-left-color: var(--ok); }
+  .cli-row.st-idl { border-left-color: var(--border); }
+  .cli-row.st-acc { border-left-color: var(--accent); }
+  .cli-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+  .cli-row-top { display: flex; align-items: center; gap: 6px; min-width: 0; height: 18px; flex-wrap: nowrap; overflow: hidden; }
+  .cli-row-name { font: 600 12.5px/18px "Inter", system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cli-row-meta { font: 11px/1.25 "JetBrains Mono", ui-monospace, monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cli-row-sub { font: 11.5px/1.25 "Inter", system-ui, sans-serif; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 0;
+    background: var(--neutral-bg);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 18px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .chip .ck {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 18px;
+  }
+  .chip .cv {
+    color: var(--fg);
+    font-weight: 500;
+    font-size: 11px;
+    line-height: 18px;
+  }
+  .chip.c-blk { background: var(--danger-bg); }
+  .chip.c-blk .ck { color: var(--danger); }
+  .chip.c-run { background: var(--warn-bg); }
+  .chip.c-run .ck { color: var(--warn); }
+  .chip.c-ok  { background: var(--ok-bg); }
+  .chip.c-ok .ck  { color: var(--ok); }
+  .chip.c-acc { background: var(--acc-bg); }
+  .chip.c-acc .ck { color: var(--accent); }
+  .chip.c-neu { background: var(--neutral-bg); }
+  .chip.c-neu .ck { color: var(--muted); }
+
+  .dot { width: 6px; height: 6px; display: inline-block; flex-shrink: 0; }
+  .dot.blk { background: var(--danger); }
+  .dot.run { background: var(--warn); }
+  .dot.ok  { background: var(--ok); }
+  .dot.idl { background: var(--muted); }
+
+  .cli-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--fg);
+    padding: 5px 8px;
+    font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 28px;
+  }
+  .cli-btn.accent { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .cli-btn.danger { background: var(--danger); color: var(--danger-fg); border-color: var(--danger); }
+  .cli-btn.danger-out { background: transparent; color: var(--danger); border-color: var(--danger); }
+  .cli-btn.disabled {
+    background: transparent;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .banner {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid;
+    font-size: 11.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .banner.ok { background: var(--ok-bg); border-left-color: var(--ok); }
+  .banner.warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .banner.danger { background: var(--danger-bg); border-left-color: var(--danger); }
+  .banner b { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; }
+
+  /* Forms & diagnostics */
+  .cli-form { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .cli-field { display: flex; flex-direction: column; gap: 3px; }
+  .cli-field label { font: 600 10.5px/1 "JetBrains Mono", ui-monospace, monospace; color: var(--muted); text-transform: uppercase; }
+  .cli-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 7px 9px;
+    font: 12px/1.3 "JetBrains Mono", ui-monospace, monospace;
+  }
+  .cli-input[readonly] { opacity: 0.7; background: var(--surface-2); }
+  .kv-table { display: grid; grid-template-columns: 106px 1fr; border-top: 1px solid var(--border); }
+  .kv-table > div { padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 11.5px; }
+  .kv-table .k { background: var(--surface-2); color: var(--muted); font-family: "JetBrains Mono", ui-monospace, monospace; border-right: 1px solid var(--border); }
+  .kv-table .v { background: var(--surface); font-family: "JetBrains Mono", ui-monospace, monospace; word-break: break-all; }
+  .fp-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 8px;
+    font: 11px/1.4 "JetBrains Mono", ui-monospace, monospace;
+    word-break: break-all;
+  }
+
+  /* Terminal stage & Prop D accordion */
+  .acc-hdr {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 8px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    flex-shrink: 0;
+  }
+  .acc-hdr .cli-btn { min-height: 22px; height: 22px; padding: 0 6px; }
+  .acc-hdr.st-blk { border-left-color: var(--danger); }
+  .acc-hdr.st-run { border-left-color: var(--warn); }
+  .acc-hdr.st-ok  { border-left-color: var(--ok); }
+
+  .term-stage {
+    flex: 1;
+    min-height: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .term-stream {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    line-height: 1.46;
+    color: var(--fg);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .term-raw {
+    font-size: 10.8px;
+    line-height: 1.32;
+    white-space: pre;
+    overflow-x: auto;
+    word-break: normal;
+  }
+  .term-dim { color: var(--muted); }
+  .term-acc { color: var(--accent); font-weight: 600; }
+  .term-warn { color: var(--warn); font-weight: 600; }
+  .term-blk { color: var(--danger); font-weight: 700; }
+  .term-ok { color: var(--ok); font-weight: 600; }
+
+  .prompt-dock {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .reply-strip {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    background: var(--surface-2);
+  }
+  .reply-chip {
+    border: 0;
+    border-right: 1px solid var(--border);
+    background: transparent;
+    color: var(--fg);
+    padding: 6px 10px;
+    font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .reply-chip.hot { color: var(--accent); }
+  .reply-chip.deny { color: var(--danger); }
+  .prompt-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+  }
+  .prompt-input {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 8px;
+    font: 11.5px/1.2 "JetBrains Mono", ui-monospace, monospace;
+  }
+  .keys-dock {
+    position: relative;
+    overflow: hidden;
+  }
+  .keys-dock .cli-btn,
+  .keys-dock .prompt-input {
+    height: 28px;
+    min-height: 28px;
+  }
+  .keys-dock .prompt-input {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .keys-toggle {
+    padding: 0 7px;
+    flex-shrink: 0;
+  }
+  .keys-drawer {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 5;
+    display: flex;
+    align-items: stretch;
+    width: max-content;
+    max-width: 100%;
+    background: var(--surface);
+    border-right: 1px solid var(--accent);
+    transform: translateX(-100%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 150ms ease-out, opacity 150ms ease-out, visibility 0s linear 150ms;
+  }
+  .keys-dock.is-open .keys-drawer {
+    transform: translateX(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 150ms ease-out, opacity 150ms ease-out, visibility 0s linear 0s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .keys-drawer,
+    .keys-dock.is-open .keys-drawer { transition: none; }
+  }
+  .keys-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    padding: 0 8px;
+    font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .keys-btn:last-child { border-right: 0; }
+  .keys-btn:not(.danger):not(.accent):hover { background: var(--surface-2); }
+  .keys-btn:not(.danger):not(.accent):active { background: var(--acc-bg); color: var(--accent); }
+  .keys-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .keys-btn.keys-close {
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+    background: var(--surface-2);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .keys-btn.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+  .keys-btn.danger:hover,
+  .keys-btn.danger:active { background: var(--danger); color: var(--danger-fg); }
+  .keys-btn.accent {
+    background: var(--accent);
+    color: var(--accent-fg);
+    padding: 0 10px;
+  }
+  .keys-btn.accent:hover,
+  .keys-btn.accent:active { box-shadow: inset 0 0 0 1px var(--accent-fg); }
+  .keys-btn.accent:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: -3px; }
+
+  .peek-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    height: 32px;
+    background: var(--surface-2);
+    border: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--fg);
+    cursor: pointer;
+    flex-shrink: 0;
+    width: 100%;
+    text-align: left;
+  }
+  .scroll-hint {
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    border-top: 1px dashed var(--border);
+    border-bottom: 1px dashed var(--border);
+    font: 500 10px/1 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .overlay-scrim {
+    position: absolute;
+    inset: 0;
+    background: #0000008c;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .overlay-scrim.center { justify-content: center; padding: 14px; }
+  .cli-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .cli-modal.danger { border-top-color: var(--danger); }
+  .cli-sheet {
+    background: var(--surface);
+    border-top: 2px solid var(--accent);
+    max-height: 85%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .empty-box {
+    margin: auto 12px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Responsive Viewports (Landscape Phone 844x390 & Tablet 1024x768) */
+  :root[data-vp="landscape"] .phone {
+    width: 844px;
+    max-width: 100%;
+    height: 390px;
+    max-height: calc(100vh - 20px);
+  }
+  :root[data-vp="landscape"] .cli-topbar { height: 32px; }
+  :root[data-vp="landscape"] .cli-cell-btn { min-height: 28px; padding: 0 8px; }
+  :root[data-vp="landscape"] .telem-bar { height: 22px; font-size: 10.5px; }
+  :root[data-vp="landscape"] .cli-sec-hdr { height: 28px; padding: 0 10px; }
+  :root[data-vp="landscape"] .ws-hdr { height: 32px; min-height: 32px; padding: 0 8px; }
+  :root[data-vp="landscape"] .cli-row { padding: 5px 10px; }
+  :root[data-vp="landscape"] .cli-row.agent-row { height: 44px; padding: 0 8px; }
+  :root[data-vp="landscape"] .acc-hdr { height: 32px; min-height: 32px; padding: 0 8px; }
+  :root[data-vp="landscape"] .peek-bar { height: 26px; }
+  :root[data-vp="landscape"] .prompt-row { padding: 4px 8px; }
+  :root[data-vp="landscape"] .keys-dock .cli-btn,
+  :root[data-vp="landscape"] .keys-dock .prompt-input { height: 26px; min-height: 26px; }
+  :root[data-vp="landscape"] .reply-strip { padding: 3px 8px; }
+  :root[data-vp="landscape"] .cli-modal { max-width: 520px; width: 100%; margin: 0 auto; }
+  :root[data-vp="landscape"] .cli-sheet { max-width: 600px; width: 100%; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); max-height: 92%; }
+  :root[data-vp="landscape"] .empty-box { max-width: 480px; margin: auto; }
+
+  :root[data-vp="tablet"] .phone {
+    width: 1024px;
+    max-width: 100%;
+    height: 768px;
+    max-height: calc(100vh - 20px);
+  }
+  :root[data-vp="tablet"] .cli-modal { max-width: 540px; width: 100%; margin: 0 auto; }
+  :root[data-vp="tablet"] .cli-sheet { max-width: 620px; width: 100%; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+  :root[data-vp="tablet"] .empty-box { max-width: 520px; margin: auto; }
+
+  /* Adaptive Multi-Pane Primitives (0px CLI design system) */
+  .split-shell { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .rail-col {
+    width: 250px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg);
+  }
+  :root[data-vp="tablet"] .rail-col { width: 340px; }
+  :root[data-vp="tablet"] .stage-col > .acc-hdr { height: 44px; min-height: 44px; }
+  .stage-col {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .dual-panes {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+  .pane-col {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pane-col + .pane-col { border-left: 1px solid var(--border); }
+  .cli-row.selected { background: color-mix(in srgb, var(--sel-bg), var(--surface)); box-shadow: inset -2px 0 0 var(--accent); }
+  .cli-row.selected .cli-row-sub { color: var(--fg); }
+  .dock-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow-x: auto;
+  }
+  .dock-inline .prompt-input { min-width: 140px; padding: 4px 7px; }
+  .pane-swap-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    height: 30px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font: 600 10.5px/1 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--muted);
+    flex-shrink: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+</style>
+<style id="chrome">
+  * { box-sizing: border-box; }
+  :root { --c-bg:#0b1118; --c-panel:#111a24; --c-fg:#dbe4ec; --c-muted:#7d8d9c; --c-border:#223040; --c-accent:#14b8a6; }
+  html, body { height: 100%; margin: 0; }
+  body.viewer { display: flex; background: var(--c-bg); color: var(--c-fg); font: 13px/1.4 system-ui, sans-serif; }
+  body.viewer.collapsed aside { display: none; }
+  aside { width: 310px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--c-border); background: var(--c-panel); }
+  @media (max-width: 1120px) { aside { width: 240px; } }
+  aside .head { padding: 14px 16px; border-bottom: 1px solid var(--c-border); }
+  aside .head h1 { font-size: 14px; margin: 0 0 4px; }
+  aside .head p { margin: 0; color: var(--c-muted); font-size: 11px; }
+  nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+  nav h2 { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); margin: 12px 16px 4px; font-weight: 600; }
+  nav .item { display: flex; align-items: center; }
+  nav .state { flex: 1; min-width: 0; text-align: left; background: none; border: 1px solid transparent; color: var(--c-fg); padding: 6px 14px; cursor: pointer; }
+  nav .state:hover { background: #ffffff0d; }
+  nav .state[aria-current="true"] { border-color: var(--c-accent); background: #14b8a614; }
+  nav .state[aria-current="true"] .id { color: var(--c-accent); }
+  nav .id { display: block; font: 11px/1.4 ui-monospace, monospace; }
+  nav .sum { display: block; color: var(--c-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav .copy { opacity: 0; background: none; border: 0; color: var(--c-muted); cursor: pointer; padding: 4px 8px; }
+  nav .item:hover .copy, nav .copy:focus-visible { opacity: 1; }
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; border-bottom: 1px solid var(--c-border); background: var(--c-panel); }
+  header button { background: none; color: var(--c-fg); border: 1px solid var(--c-border); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  header button:disabled { opacity: .4; cursor: default; }
+  header button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+  header .count { color: var(--c-muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+  header .title { flex: 1; min-width: 0; }
+  header .title b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .title span { display: block; color: var(--c-muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .kind { font-size: 10px; text-transform: uppercase; border: 1px solid var(--c-border); border-radius: 10px; padding: 2px 8px; color: var(--c-muted); }
+  header .kind.error { color: #f05252; border-color: #f0525266; }
+  header .kind.edge { color: #e3a008; border-color: #e3a00866; }
+  header .sep { width: 1px; height: 18px; background: var(--c-border); flex-shrink: 0; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ====================================================================== -->
+<!-- GROUP 1: SSH (CLI RESKIN)                                              -->
+<!-- ====================================================================== -->
+
+<template data-state id="SSH-EMPTY" data-screen="1 · SSH (CLI Reskin)" data-summary="Zero hosts onboarding" data-label="SSH — empty state (CLI)" data-route="/machines" data-rules="SSH 7.1, 0px CLI design system" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <span class="cli-cell-btn active">HOSTS (0)</span>
+      </div>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn primary" data-goto="SSH-FORM">+ ADD HOST</button>
+      </div>
+    </div>
+    <div class="telem-bar">
+      <span>TAILSCALE SSH │ PROTOCOL 22</span>
+      <span>KEYLESS</span>
+    </div>
+    <div class="empty-box">
+      <span class="chip c-neu"><span class="ck">NO HOSTS</span></span>
+      <div class="mono" style="font-weight:700;font-size:14px">Connect a Herdr host</div>
+      <div class="term-dim">Add a machine reachable on your active Tailscale tailnet (<span class="mono">tailscale up --ssh</span>). No host daemon or SSH private keys needed.</div>
+      <button class="cli-btn accent" data-goto="SSH-FORM">+ ADD TAILSCALE HOST</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-MACHINES" data-screen="1 · SSH (CLI Reskin)" data-summary="Multi-host CLI list" data-label="SSH — hosts table (CLI)" data-route="/machines" data-rules="SSH 7.1, 1-tap feed / diag / edit" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ FEED</button>
+        <span class="cli-cell-btn active">HOSTS (4)</span>
+      </div>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="FEED-SYNCING">RECONNECT</button>
+        <button class="cli-cell-btn primary" data-goto="SSH-FORM">+ ADD</button>
+      </div>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-row st-ok" data-goto="FEED-SCOPED-HOST">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">18ms</span></span>
+            <span class="cli-row-name">MacBook Pro M3</span>
+          </div>
+          <div class="cli-row-meta">alexis@mbp-m3.tail91a.ts.net:22 │ herdr 0.9.0</div>
+        </div>
+        <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT</button>
+      </div>
+
+      <div class="cli-row st-ok" data-goto="FEED-SCOPED-HOST">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-ok"><span class="ck">LIVE</span></span>
+            <span class="cli-row-name">Linux Devbox</span>
+            <span class="chip c-blk"><span class="ck">BLK</span><span class="cv">1</span></span>
+          </div>
+          <div class="cli-row-meta">alexis@linux-dev.tail91a.ts.net:22 │ 24ms</div>
+        </div>
+        <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT</button>
+      </div>
+
+      <div class="cli-row st-run" data-goto="SSH-AUTH-CHECK">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-run"><span class="ck">AUTH</span></span>
+            <span class="cli-row-name">Build Rig</span>
+          </div>
+          <div class="cli-row-meta">alexis@build-rig.tail91a.ts.net:22 │ sess:ci</div>
+          <div class="cli-row-sub">Tailscale SSH check approval required</div>
+        </div>
+        <button class="cli-btn accent" data-goto="SSH-AUTH-CHECK">VERIFY</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT</button>
+      </div>
+
+      <div class="cli-row st-blk" data-goto="SSH-DIAG-ERR">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-blk"><span class="ck">ERR</span></span>
+            <span class="cli-row-name">Homelab</span>
+          </div>
+          <div class="cli-row-meta">alexis@100.88.14.9:22 │ hostKeyMismatch</div>
+          <div class="cli-row-sub">Auto-retry paused — inspect key change</div>
+        </div>
+        <button class="cli-btn danger-out" data-goto="SSH-TOFU-MISMATCH">KEY</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT</button>
+      </div>
+    </div>
+
+    <div class="telem-bar" style="border-top:1px solid var(--border);border-bottom:0">
+      <span>TAP LIVE HOST → SCOPED AGENT FEED</span>
+      <button class="cli-btn" style="min-height:22px;padding:2px 6px" data-goto="SSH-EMPTY">EMPTY VIEW</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-FORM" data-screen="1 · SSH (CLI Reskin)" data-summary="Add / Edit Tailscale host form" data-label="SSH — add / edit host (CLI)" data-route="/machines/new" data-rules="SSH 7.2 Form contract, 0px inputs" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">‹ HOSTS</button>
+        <span class="cli-cell-btn active">NEW HOST</span>
+      </div>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="cli-field"><label>Display Name *</label><input class="cli-input" value="Mac Studio" readonly></div>
+        <div class="cli-field"><label>Tailscale Host *</label><input class="cli-input" value="studio.tail91a.ts.net" readonly></div>
+        <div class="cli-field"><label>SSH Username *</label><input class="cli-input" value="alexis" readonly></div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+          <div class="cli-field"><label>Port</label><input class="cli-input" value="22" readonly></div>
+          <div class="cli-field"><label>Auth Mode</label><input class="cli-input" value="Tailscale SSH (Keyless)" readonly></div>
+        </div>
+        <div class="cli-field"><label>Herdr Session (Optional)</label><input class="cli-input" value="default" readonly></div>
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" value="~/.config/herdr/herdr.sock" readonly>
+        </details>
+        <div class="cli-row" style="border:1px solid var(--border)">
+          <span class="mono" style="flex:1;font-size:11.5px">AUTO-CONNECT ON LAUNCH</span>
+          <span class="chip c-ok"><span class="ck">ON</span></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+          <button class="cli-btn" data-goto="SSH-FORM-TEST-OK">TEST CONNECTION</button>
+          <button class="cli-btn accent" data-goto="SSH-TOFU-FIRST">SAVE &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-FORM-TEST-OK" data-screen="1 · SSH (CLI Reskin)" data-summary="Inline probe passed with staged pin" data-label="SSH — probe passed (CLI)" data-route="/machines/new#ok" data-rules="SSH 7.2 Staged trust commits without re-prompting TOFU" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">‹ HOSTS</button>
+        <span class="cli-cell-btn active">NEW HOST</span>
+      </div>
+    </div>
+
+    <div class="banner ok">
+      <b>TEST OK · herdr 0.9.0 · PROTO 22 · 18ms</b>
+      <span class="mono" style="font-size:11px">bridge: python3 · ch2: 24 kinds · pin staged — Save skips duplicate TOFU</span>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="cli-field"><label>Display Name *</label><input class="cli-input" value="Mac Studio" readonly></div>
+        <div class="cli-field"><label>Tailscale Host *</label><input class="cli-input" value="studio.tail91a.ts.net" readonly></div>
+        <div class="cli-field"><label>SSH Username *</label><input class="cli-input" value="alexis" readonly></div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+          <div class="cli-field"><label>Port</label><input class="cli-input" value="22" readonly></div>
+          <div class="cli-field"><label>Auth Mode</label><input class="cli-input" value="Tailscale SSH (Keyless)" readonly></div>
+        </div>
+        <div class="cli-field"><label>Herdr Session (Optional)</label><input class="cli-input" value="default" readonly></div>
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" value="~/.config/herdr/herdr.sock" readonly>
+        </details>
+        <div class="cli-row" style="border:1px solid var(--border)">
+          <span class="mono" style="flex:1;font-size:11.5px">AUTO-CONNECT ON LAUNCH</span>
+          <span class="chip c-ok"><span class="ck">ON</span></span>
+        </div>
+        <button class="cli-btn accent" data-goto="FEED-SYNCING">SAVE &amp; CONNECT</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-TOFU-FIRST" data-screen="1 · SSH (CLI Reskin)" data-summary="TOFU first-use host key modal" data-label="SSH — TOFU first use (CLI)" data-route="/machines#tofu" data-rules="SSH 5 & 7.3 TOFU returns to caller" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar"><span class="cli-cell-btn active">HOSTS</span></div>
+    <div class="overlay-scrim center">
+      <div class="cli-modal">
+        <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+          <span class="mono" style="font-weight:700">TRUST HOST KEY (TOFU)</span>
+          <span class="chip c-run"><span class="ck">FIRST USE</span></span>
+        </div>
+        <div class="term-dim">Verify this Tailscale SSH fingerprint before trusting:</div>
+        <div class="kv-table">
+          <div class="k">Target</div><div class="v">studio.tail91a.ts.net:22</div>
+          <div class="k">Key Type</div><div class="v">ssh-ed25519</div>
+        </div>
+        <div class="fp-box">SHA256:9xK2pL7vQ3mN8wR4tY6zB1cD5fG0hJ2kM4nP7qS9uVw</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="cli-btn" data-goto="SSH-MACHINES">CANCEL</button>
+          <button class="cli-btn accent" data-goto="SSH-MACHINES">TRUST &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-TOFU-MISMATCH" data-screen="1 · SSH (CLI Reskin)" data-summary="TOFU key mismatch warning" data-label="SSH — TOFU mismatch (CLI)" data-route="/machines#mismatch" data-rules="SSH 5 & 7.3 Key Mismatch returns to caller" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar"><span class="cli-cell-btn active">HOSTS</span></div>
+    <div class="overlay-scrim center">
+      <div class="cli-modal danger">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="mono term-blk" style="font-weight:700">HOST KEY CHANGED</span>
+          <span class="chip c-blk"><span class="ck">WARNING</span></span>
+        </div>
+        <div style="font-size:12px">Presented key for <span class="mono">100.88.14.9:22</span> differs from pinned key (also shared by <span class="mono">Homelab-CI</span>).</div>
+        <div class="cli-field"><label>Previous (trusted 2026-11-22)</label><div class="fp-box">SHA256:4aB8cD2eF6gH0iJ4kL8mN2oP6qR0sT4uV8wX2yZ6aBc</div></div>
+        <div class="cli-field"><label>Presented Now</label><div class="fp-box" style="border-color:var(--danger)">SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy</div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="cli-btn accent" data-goto="SSH-MACHINES">CANCEL (SAFE)</button>
+          <button class="cli-btn danger-out" data-goto="SSH-MACHINES">REPLACE KEY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-AUTH-CHECK" data-screen="1 · SSH (CLI Reskin)" data-summary="Tailscale check mode approval" data-label="SSH — Tailscale check mode (CLI)" data-route="/machines#auth" data-rules="SSH 3.2 & 7.3 Auth Check" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar"><span class="cli-cell-btn active">HOSTS</span></div>
+    <div class="overlay-scrim center">
+      <div class="cli-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="mono" style="font-weight:700">TAILSCALE SSH CHECK</span>
+          <span class="chip c-run"><span class="ck">ACTION REQ</span></span>
+        </div>
+        <div class="term-dim">Approve this session in your browser (5m hold window):</div>
+        <div class="fp-box">https://login.tailscale.com/a/c9d4e2f1a8b7</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="cli-btn accent" data-goto="SSH-AUTH-CHECK">OPEN BROWSER</button>
+          <button class="cli-btn" data-goto="SSH-AUTH-CHECK">COPY URL</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="cli-btn" data-goto="SSH-MACHINES">CANCEL</button>
+          <button class="cli-btn accent" data-goto="SSH-AUTH-VERIFYING">I'VE AUTHENTICATED</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-AUTH-VERIFYING" data-screen="1 · SSH (CLI Reskin)" data-summary="Held Tailscale check verifying + 2s return" data-label="SSH — Tailscale check verifying (CLI)" data-route="/machines#auth-verifying" data-rules="SSH 3.2 & 7.3 Verifying held handshake" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar"><span class="cli-cell-btn active">HOSTS</span></div>
+    <div class="overlay-scrim center">
+      <div class="cli-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="mono" style="font-weight:700">VERIFYING APPROVAL…</span>
+          <span class="chip c-run"><span class="ck">HOLDING</span><span class="cv">2s</span></span>
+        </div>
+        <div class="term-dim">Awaiting held SSH handshake + Protocol 22 ping + Channel 2 ack. If unapproved after 2s, returns to check modal keeping socket held.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="cli-btn" data-goto="SSH-MACHINES">CANCEL</button>
+          <button class="cli-btn" data-goto="SSH-AUTH-CHECK">2s TIMEOUT HINT ›</button>
+        </div>
+        <button class="cli-btn accent" data-goto="SSH-MACHINES">SIMULATE APPROVED ›</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-DIAG-OK" data-screen="1 · SSH (CLI Reskin)" data-summary="Connected transport diagnostics" data-label="SSH — diagnostics connected (CLI)" data-route="/machines/:id/diagnostics" data-rules="SSH 7.4 In-place Diagnostics actions" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">‹ HOSTS</button>
+        <span class="cli-cell-btn active">DIAG: mbp-m3</span>
+      </div>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn primary" data-goto="FEED-SCOPED-HOST">FEED ›</button>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="kv-table">
+        <div class="k">Status</div><div class="v"><span class="chip c-ok"><span class="ck">CONNECTED</span></span></div>
+        <div class="k">Server</div><div class="v">herdr 0.9.0 (proto 22)</div>
+        <div class="k">Auth</div><div class="v">Tailscale SSH (none)</div>
+        <div class="k">Ping RTT</div><div class="v">18 ms</div>
+        <div class="k">Channels</div><div class="v">1 SSH │ RPC 1/6 │ CH2 24 kinds │ Pane 1/2</div>
+        <div class="k">Bridge</div><div class="v">python3 → ~/.config/herdr/herdr.sock</div>
+        <div class="k">Host Pin</div><div class="v">SHA256:9xK2pL7v…9uVw (v1)</div>
+      </div>
+      <div style="padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="cli-btn accent" data-goto="SSH-DIAG-OK">PING NOW</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT PROFILE</button>
+        <button class="cli-btn danger-out" data-goto="SSH-DIAG-DISC">FORGET KEY</button>
+        <button class="cli-btn" data-goto="SSH-DIAG-DISC">DISCONNECT</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-DIAG-DISC" data-screen="1 · SSH (CLI Reskin)" data-summary="In-place disconnected diagnostics" data-label="SSH — diagnostics disconnected (CLI)" data-route="/machines/:id/diagnostics#disconnected" data-rules="SSH 7.4 Disconnect &amp; Forget Key remain in place" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">‹ HOSTS</button>
+        <span class="cli-cell-btn active">DIAG: mbp-m3</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="kv-table">
+        <div class="k">Status</div><div class="v"><span class="chip c-neu"><span class="ck">DISCONNECTED</span></span></div>
+        <div class="k">Target</div><div class="v">alexis@mbp-m3.tail91a.ts.net:22</div>
+        <div class="k">Intent</div><div class="v">userDisconnected</div>
+        <div class="k">Host Pin</div><div class="v">None (first-use on next Connect)</div>
+      </div>
+      <div style="padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="cli-btn accent" data-goto="SSH-DIAG-OK">CONNECT</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT PROFILE</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="SSH-DIAG-ERR" data-screen="1 · SSH (CLI Reskin)" data-summary="Fatal hostKeyMismatch diagnostics" data-label="SSH — diagnostics error (CLI)" data-route="/machines/:id/diagnostics#err" data-rules="SSH 7.4 Error Diagnostics" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">‹ HOSTS</button>
+        <span class="cli-cell-btn active">DIAG: homelab</span>
+      </div>
+    </div>
+    <div class="banner danger">
+      <b>FATAL: hostKeyMismatch</b>
+      <span>Auto-reconnect paused. Verify host key via <span class="mono">tailscale status</span>.</span>
+    </div>
+    <div class="kv-table">
+      <div class="k">Target</div><div class="v">alexis@100.88.14.9:22</div>
+      <div class="k">Session</div><div class="v">ci</div>
+      <div class="k">Auto-Retry</div><div class="v">Disabled (fatal)</div>
+    </div>
+    <div style="padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="cli-btn danger" data-goto="SSH-TOFU-MISMATCH">REVIEW KEY CHANGE</button>
+      <button class="cli-btn" data-goto="SSH-FORM">EDIT PROFILE</button>
+      <button class="cli-btn accent" data-goto="SSH-DIAG-OK" title="Fresh SSH handshake + full TOFU check">RETRY</button>
+      <button class="cli-btn" data-goto="SSH-DIAG-DISC">FORGET KEY</button>
+    </div>
+  </div>
+</template>
+
+<!-- ====================================================================== -->
+<!-- GROUP 2: NAV (PROP D FEED & WORKSPACES)                                -->
+<!-- ====================================================================== -->
+
+<template data-state id="FEED-BY-WS" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Unified mega-list grouped by Workspace" data-label="NAV — mega-list grouped by workspace (Prop D)" data-route="/feed" data-rules="Prop D + Workspace headers, worktree & V2 tokens" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>ALL HOSTS ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="FEED-BY-WS">ALL</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
+        <button class="cli-cell-btn" data-goto="TERM-NEXT-BLK"><span class="dot blk"></span>1:prod</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="cli-scroll">
+      <!-- Workspace 1 group -->
+      <div class="ws-hdr">
+        <div class="ws-hdr-main" data-goto="FEED-SCOPED-WS">
+          <div class="ws-hdr-title">
+            <span class="dot blk"></span>
+            <span>#1 api</span>
+            <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span>
+            <span class="chip c-neu"><span class="ck">WT</span></span>
+          </div>
+          <div class="ws-hdr-meta">herdr-api · worktree: feat/nav</div>
+        </div>
+        <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="WS-DETAIL">⋮</button>
+      </div>
+
+      <div class="cli-row agent-row st-blk" data-goto="FEED-NAV-PREVIEW">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">claude-1</span>
+            <span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span>
+            <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+          </div>
+          <div class="cli-row-sub">Allow Claude: cargo test --workspace --locked?</div>
+        </div>
+        <span class="mono term-acc" style="font-weight:700">▸</span>
+      </div>
+
+      <div class="cli-row agent-row st-run" data-goto="FEED-SLIDE-NEXT">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">codex-review</span>
+            <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+          </div>
+          <div class="cli-row-sub">Running adversarial diff review on NAV.md…</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+
+      <div class="cli-row agent-row st-ok" data-goto="FEED-SLIDE-NEXT">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">test-watcher</span>
+          </div>
+          <div class="cli-row-sub">42 passed, 0 failed</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+
+      <!-- Workspace 2 group -->
+      <div class="ws-hdr">
+        <div class="ws-hdr-main" data-goto="FEED-SCOPED-WS">
+          <div class="ws-hdr-title">
+            <span class="dot run"></span>
+            <span>#2 mobile</span>
+            <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span>
+          </div>
+          <div class="ws-hdr-meta">herdr-anywhere · main</div>
+        </div>
+        <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="WS-DETAIL">⋮</button>
+      </div>
+
+      <div class="cli-row agent-row st-run" data-goto="FEED-SLIDE-NEXT">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">claude-ui</span>
+            <span class="chip c-run"><span class="ck">CI</span><span class="cv">run</span></span>
+            <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#18</span></span>
+          </div>
+          <div class="cli-row-sub">flutter test test/session_store_test.dart</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+
+      <div class="cli-row agent-row st-idl" data-goto="TERM-RAW-MODE">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">zsh</span>
+          </div>
+          <div class="cli-row-sub">~/dev/herdr-anywhere/app % (TUI raw demo)</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+
+      <!-- Workspace 3 (linux-dev) -->
+      <div class="ws-hdr">
+        <div class="ws-hdr-main" data-goto="TERM-NEXT-BLK">
+          <div class="ws-hdr-title">
+            <span class="dot blk"></span>
+            <span>#1 prod</span>
+            <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">linux-dev</span></span>
+          </div>
+          <div class="ws-hdr-meta">release-pipeline · main</div>
+        </div>
+        <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="WS-DETAIL">⋮</button>
+      </div>
+
+      <div class="cli-row agent-row st-blk" data-goto="TERM-NEXT-BLK">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">codex-deploy</span>
+            <span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span>
+            <span class="chip c-neu"><span class="ck">CONFIRM</span><span class="cv">tag</span></span>
+          </div>
+          <div class="cli-row-sub">Push annotated tag v0.2.0 to origin?</div>
+        </div>
+        <span class="mono term-acc" style="font-weight:700">▸</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FEED-SCOPED-HOST" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Host-scoped feed from /machines tap" data-label="NAV — host-scoped feed (mbp-m3)" data-route="/feed?host=mbp-m3" data-rules="SSH 7.1 & NAV 2.5 Host tap scopes feed to active host" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>mbp-m3 ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="FEED-SCOPED-HOST">ALL</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+    <div class="telem-bar">
+      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">HOST SCOPE: <span class="hi">mbp-m3</span></span>
+      <button class="cli-btn" style="flex-shrink:0;min-height:20px;padding:1px 6px" data-goto="FEED-BY-WS">ALL HOSTS</button>
+    </div>
+    <div class="cli-scroll">
+      <div class="ws-hdr">
+        <div class="ws-hdr-main" data-goto="FEED-SCOPED-WS">
+          <div class="ws-hdr-title"><span class="dot blk"></span><span>#1 api</span><span class="chip c-neu"><span class="ck">WT</span></span></div>
+          <div class="ws-hdr-meta">herdr-api · worktree: feat/nav</div>
+        </div>
+        <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="WS-DETAIL">⋮</button>
+      </div>
+      <div class="cli-row agent-row st-blk" data-goto="FEED-NAV-PREVIEW">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">claude-1</span>
+            <span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span>
+            <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+          </div>
+          <div class="cli-row-sub">Allow Claude: cargo test --workspace --locked?</div>
+        </div>
+        <span class="mono term-acc">▸</span>
+      </div>
+      <div class="ws-hdr">
+        <div class="ws-hdr-main" data-goto="FEED-SCOPED-WS">
+          <div class="ws-hdr-title"><span class="dot run"></span><span>#2 mobile</span></div>
+          <div class="ws-hdr-meta">herdr-anywhere · main</div>
+        </div>
+        <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="WS-DETAIL">⋮</button>
+      </div>
+      <div class="cli-row agent-row st-run" data-goto="FEED-EXPANDED">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="cli-row-name">claude-ui</span>
+            <span class="chip c-run"><span class="ck">CI</span><span class="cv">run</span></span>
+            <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#18</span></span>
+          </div>
+          <div class="cli-row-sub">flutter test test/session_store_test.dart</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FEED-SCOPED-WS" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Scoped to 1:api with interactive status filter" data-label="NAV — scoped workspace (1:api + agents)" data-route="/feed?ws=1" data-rules="Top ribbon scopes mega-list &amp; filters Agents by status" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>mbp-m3 ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-HOST">ALL</button>
+        <button class="cli-cell-btn active" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="telem-bar">
+      <span><span class="hi">herdr-api</span> · linked worktree (feat/nav)</span>
+      <div style="display:flex;gap:4px">
+        <button class="cli-btn" style="min-height:20px;padding:1px 6px" data-goto="WS-DETAIL">⋮</button>
+      </div>
+    </div>
+
+    <div class="strip-row" style="background:var(--surface-2)">
+      <button type="button" class="cli-cell-btn active" data-filter="all">AGENTS (4)</button>
+      <button type="button" class="cli-cell-btn" data-filter="blk">BLK (1)</button>
+      <button type="button" class="cli-cell-btn" data-filter="run">RUN (1)</button>
+      <button type="button" class="cli-cell-btn" data-filter="ok">OK (1)</button>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-row agent-row st-blk" data-status="blk" data-goto="FEED-EXPANDED">
+        <div class="cli-row-main">
+          <div class="cli-row-top"><span class="cli-row-name">claude-1</span><span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span></div>
+          <div class="cli-row-meta">~/dev/herdr-api-nav │ approval:bash</div>
+        </div>
+        <span class="mono term-acc">▸</span>
+      </div>
+      <div class="cli-row agent-row st-run" data-status="run" data-goto="FEED-SLIDE-NEXT">
+        <div class="cli-row-main">
+          <div class="cli-row-top"><span class="cli-row-name">codex-review</span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span></div>
+          <div class="cli-row-meta">~/dev/herdr-api-nav │ rev:412</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+      <div class="cli-row agent-row st-ok" data-status="ok" data-goto="FEED-SLIDE-NEXT">
+        <div class="cli-row-main">
+          <div class="cli-row-top"><span class="cli-row-name">test-watcher</span></div>
+          <div class="cli-row-meta">42 passed, 0 failed</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+      <div class="cli-row agent-row st-idl" data-status="idl" data-goto="TERM-RAW-MODE">
+        <div class="cli-row-main">
+          <div class="cli-row-top"><span class="cli-row-name">htop / git status</span></div>
+          <div class="cli-row-meta">TUI raw viewport example</div>
+        </div>
+        <span class="mono term-dim">▸</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="WS-DETAIL" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Workspace sheet, Agents list &amp; future CRUD slots" data-label="NAV — workspace detail &amp; agents sheet" data-route="/feed#ws-1" data-rules="Repo/Worktree info, Agents list, agent-level CI/PR tokens, reserved CRUD" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar"><span class="cli-cell-btn active">#1 api</span></div>
+    <div class="overlay-scrim">
+      <div class="cli-sheet">
+        <div class="cli-sec-hdr">
+          <span>WORKSPACE #1 api │ mbp-m3</span>
+          <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="FEED-BY-WS">ESC</button>
+        </div>
+
+        <div class="cli-scroll">
+        <div class="kv-table">
+          <div class="k">Repo</div><div class="v">herdr-api (Linked worktree)</div>
+          <div class="k">Checkout</div><div class="v">~/dev/herdr-api-nav (feat/nav)</div>
+          <div class="k">Session</div><div class="v">default · 4 agents</div>
+        </div>
+
+        <div class="cli-sec-hdr"><span>AGENTS IN #1 api (4)</span></div>
+        <div class="cli-row agent-row st-blk" data-goto="FEED-EXPANDED">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="cli-row-name">claude-1</span><span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span></div>
+          </div>
+          <span class="mono term-acc" style="font-weight:700">▸</span>
+        </div>
+        <div class="cli-row agent-row st-run" data-goto="FEED-SLIDE-NEXT">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="cli-row-name">codex-review</span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span></div>
+          </div>
+          <span class="mono term-dim">▸</span>
+        </div>
+        <div class="cli-row agent-row st-ok" data-goto="FEED-SLIDE-NEXT">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="cli-row-name">test-watcher</span></div>
+          </div>
+          <span class="mono term-dim">▸</span>
+        </div>
+        <div class="cli-row agent-row st-idl" data-goto="TERM-RAW-MODE">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="cli-row-name">htop / git status</span></div>
+          </div>
+          <span class="mono term-dim">▸</span>
+        </div>
+
+        <div class="cli-sec-hdr"><span>WORKSPACE ACTIONS</span><span class="chip c-neu"><span class="ck">FUTURE SPEC</span></span></div>
+        <div style="padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button class="cli-btn disabled">+ NEW AGENT</button>
+          <button class="cli-btn disabled">RENAME WS</button>
+          <button class="cli-btn disabled">WORKTREES…</button>
+          <button class="cli-btn disabled">CLOSE WS</button>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FEED-SYNCING" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="SessionSyncBoundary hydration + retained stale cache" data-label="NAV — syncing SessionSnapshot (CLI)" data-route="/feed#syncing" data-rules="NAV 2.1 SessionSyncBoundary retains prior snapshot while syncing" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot run"></span>mbp-m3 ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="FEED-SYNCING">ALL</button>
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS"><span class="dot idl"></span>1:api</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-TRIAGE">!0</button>
+      </div>
+    </div>
+    <div class="banner warn">
+      <b>SYNCING LIVE SESSION…</b>
+      <span class="mono" style="font-size:11px">Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…</span>
+      <div style="display:flex;gap:6px">
+        <button class="cli-btn accent" data-goto="FEED-BY-WS">SIMULATE SYNC COMPLETE ›</button>
+        <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="ws-hdr">
+        <div class="ws-hdr-main">
+          <div class="ws-hdr-title">#1 api <span class="chip c-neu"><span class="ck">STALE</span></span></div>
+        </div>
+      </div>
+      <div class="cli-row agent-row st-blk" data-goto="FEED-STALE">
+        <div class="cli-row-main">
+          <div class="cli-row-top"><span class="chip c-neu"><span class="ck">STALE</span></span><span class="cli-row-name">claude-1</span></div>
+          <div class="cli-row-sub">Prior cached output visible during reconnect sync</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FEED-SYNC-ERR" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="First-sync failure with reachable Resync" data-label="NAV — first-sync failure (CLI)" data-route="/feed#sync-err" data-rules="NAV 2.1 & 2.5 Un-synced error hosts expose Resync + Diag" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot blk"></span>ALL HOSTS ▾</button>
+      </div>
+      <div class="cli-topbar-scroll"><button class="cli-cell-btn active" data-goto="FEED-SYNC-ERR">ALL</button></div>
+      <div class="cli-topbar-pin"><button class="cli-cell-btn" data-goto="NAV-TRIAGE">!0</button></div>
+    </div>
+    <div class="banner danger">
+      <b>SESSION SYNC FAILED · linux-dev</b>
+      <span>SSH + Channel 2 open, but initial <span class="mono">session.snapshot</span> timed out after 3 retries.</span>
+      <div style="display:flex;gap:6px">
+        <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-row st-blk">
+        <div class="cli-row-main">
+          <div class="cli-row-top"><span class="chip c-blk"><span class="ck">SYNC ERR</span></span><span class="cli-row-name">linux-dev</span></div>
+          <div class="cli-row-meta">Channel 2 armed · awaiting Resync (SSH kept alive)</div>
+        </div>
+        <button class="cli-btn accent" data-goto="FEED-SYNCING">RESYNC</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FEED-STALE" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Offline stale snapshot retained" data-label="NAV — stale offline feed" data-route="/feed#stale" data-rules="NAV 2.4 & 4.1 Portrait Stale topbar (no HOSTS button at &lt;600dp)" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot run"></span>build-rig ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="FEED-STALE">ALL</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-TRIAGE">!0</button>
+      </div>
+    </div>
+    <div class="banner warn">
+      <b>OFFLINE — STALE SNAPSHOT (14:22 UTC)</b>
+      <span>Reconnecting (attempt 3, next in 4s). Terminal input &amp; Refresh disabled.</span>
+      <div style="display:flex;gap:6px">
+        <button class="cli-btn accent" data-goto="FEED-SYNCING">RETRY NOW</button>
+        <button class="cli-btn" data-goto="SSH-DIAG-ERR">DIAG</button>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="ws-hdr">
+        <div class="ws-hdr-main">
+          <div class="ws-hdr-title">#1 ci-runner <span class="chip c-neu"><span class="ck">STALE</span></span></div>
+        </div>
+      </div>
+      <div class="cli-row agent-row st-blk" data-goto="FEED-STALE">
+        <div class="cli-row-main">
+          <div class="cli-row-top"><span class="chip c-neu"><span class="ck">STALE</span></span><span class="cli-row-name">codex-ci</span></div>
+          <div class="cli-row-sub">Cached output — reconnect to interact</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOME-EMPTY" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Synced hosts with zero workspaces" data-label="NAV — empty feed (0 workspaces)" data-route="/feed#empty" data-rules="NAV 2.5 & 4.2 Empty feed fallback with Resync + Hosts" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>ALL HOSTS ▾</button>
+      </div>
+      <div class="cli-topbar-scroll"><button class="cli-cell-btn active" data-goto="NAV-HOME-EMPTY">ALL</button></div>
+      <div class="cli-topbar-pin"><button class="cli-cell-btn" data-goto="NAV-TRIAGE">!0</button></div>
+    </div>
+    <div class="empty-box">
+      <span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">0 WS</span></span>
+      <div class="mono" style="font-weight:700">No open workspaces on active hosts</div>
+      <div class="term-dim">Create a workspace in Herdr on your desktop/server, or trigger a manual resync.</div>
+      <div style="display:flex;gap:8px">
+        <button class="cli-btn accent" data-goto="FEED-SYNCING">RESYNC</button>
+        <button class="cli-btn" data-goto="SSH-MACHINES">HOSTS</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-HOST-SWITCHER" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Multi-host switcher + V2 plugin slot" data-label="NAV — host switcher &amp; V2 plugin hook" data-route="/feed#hosts" data-rules="NAV 4.2 & 5 PluginExtensionRegistry" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar"><span class="cli-cell-btn active">ALL HOSTS</span></div>
+    <div class="overlay-scrim">
+      <div class="cli-sheet">
+        <div class="cli-sec-hdr">
+          <span>SWITCH HOST │ 2 LIVE</span>
+          <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="FEED-BY-WS">ESC</button>
+        </div>
+
+        <div class="cli-row st-acc" data-goto="FEED-BY-WS">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="chip c-acc"><span class="ck">ALL</span></span><span class="cli-row-name">All Live Hosts (2)</span></div>
+            <div class="cli-row-meta">2 blocked · 2 working · 3 workspaces</div>
+          </div>
+          <span class="chip c-ok"><span class="ck">ACTIVE</span></span>
+        </div>
+
+        <div class="cli-row st-ok" data-goto="FEED-SCOPED-HOST">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="chip c-ok"><span class="ck">LIVE</span></span><span class="cli-row-name">MacBook Pro M3</span></div>
+            <div class="cli-row-meta">1 blocked · 2 working · 2 ws</div>
+          </div>
+          <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+        </div>
+
+        <div class="cli-row st-ok" data-goto="FEED-SCOPED-HOST">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="chip c-ok"><span class="ck">LIVE</span></span><span class="cli-row-name">Linux Devbox</span></div>
+            <div class="cli-row-meta">1 blocked · 1 ws</div>
+          </div>
+          <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+        </div>
+
+        <div class="cli-row st-run" data-goto="SSH-AUTH-CHECK">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="chip c-run"><span class="ck">AUTH</span></span><span class="cli-row-name">Build Rig</span></div>
+            <div class="cli-row-meta">Tailscale check approval pending</div>
+          </div>
+          <button class="cli-btn accent" data-goto="SSH-AUTH-CHECK">RESOLVE</button>
+        </div>
+
+        <div class="cli-sec-hdr"><span>V2 PLUGINS (HIDDEN IF 0 MATCH)</span><span class="chip c-acc"><span class="ck">EXAMPLE</span></span></div>
+        <div class="cli-row st-ok" data-goto="NAV-HOST-SWITCHER">
+          <div class="cli-row-main">
+            <div class="cli-row-top"><span class="cli-row-name">herdr-greenlight</span><span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span></div>
+            <div class="cli-row-meta">Registered V2 PluginExtension · enabled</div>
+          </div>
+          <span class="mono term-dim">▸</span>
+        </div>
+        <div style="padding:8px 10px">
+          <button class="cli-btn" style="width:100%" data-goto="SSH-MACHINES">MANAGE HOSTS (/machines)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="NAV-TRIAGE" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Cross-host blocked triage overlay" data-label="NAV — cross-host blocked triage" data-route="/feed#triage" data-rules="NAV 4.2 Blocked pinning + Offline/Stale group" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar"><span class="cli-cell-btn danger">!2 BLOCKED</span></div>
+    <div class="overlay-scrim">
+      <div class="cli-sheet" style="border-top-color:var(--danger)">
+        <div class="cli-sec-hdr">
+          <span class="term-blk">BLOCKED TRIAGE</span>
+          <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="FEED-BY-WS">ESC</button>
+        </div>
+        <div class="cli-scroll">
+          <div class="cli-sec-hdr"><span>NEEDS ATTENTION (2)</span></div>
+          <div class="cli-row agent-row st-blk" data-goto="FEED-EXPANDED">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">claude-1</span><span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span></div>
+              <div class="cli-row-meta">#1 api (feat/nav) │ approval:bash</div>
+            </div>
+            <button class="cli-btn accent" data-goto="FEED-EXPANDED">JUMP</button>
+          </div>
+          <div class="cli-row agent-row st-blk" data-goto="TERM-NEXT-BLK">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">codex-deploy</span><span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span><span class="chip c-neu"><span class="ck">HOST</span><span class="cv">linux-dev</span></span></div>
+              <div class="cli-row-meta">#1 prod (main) │ confirm:tag</div>
+            </div>
+            <button class="cli-btn accent" data-goto="TERM-NEXT-BLK">JUMP</button>
+          </div>
+          <div class="cli-sec-hdr"><span>OFFLINE / STALE (1)</span></div>
+          <div class="cli-row agent-row st-idl" data-goto="FEED-STALE">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">codex-ci</span><span class="chip c-neu"><span class="ck">STALE</span></span><span class="chip c-neu"><span class="ck">HOST</span><span class="cv">build-rig</span></span></div>
+            </div>
+            <button class="cli-btn" data-goto="FEED-STALE">VIEW</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ====================================================================== -->
+<!-- GROUP 3: TERMINAL & MULTI-ACCORDION (PROP D + SPEC 3 PREVIEW)          -->
+<!-- ====================================================================== -->
+
+<template data-state id="FEED-NAV-PREVIEW" data-screen="3 · Terminal &amp; Accordion" data-summary="NAV standalone 20-line plain-text preview (pane.read)" data-label="NAV — standalone pane.read preview" data-route="/feed#preview" data-rules="NAV 4.4 Standalone preview (paneBodyBuilder == null) + Refresh" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn" data-goto="WS-DETAIL"><span class="dot blk"></span>1:api</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="acc-hdr st-blk">
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-BY-WS">▾</button>
+      <span class="chip c-blk"><span class="ck">BLK</span></span>
+      <div class="cli-row-name" style="flex:1">claude-1 <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
+      <button class="cli-btn accent" style="min-height:24px;padding:2px 6px" data-goto="FEED-NAV-PREVIEW">REFRESH</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-SLIDE-NEXT" title="Previous agent">▲</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="TERM-NEXT-BLK" title="Next agent">▼</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-EXPANDED" title="Spec 3 full terminal preview">TRM ›</button>
+    </div>
+
+    <div class="telem-bar">
+      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">pane.read · 20 lines · text</span>
+      <button class="cli-btn" style="flex-shrink:0;min-height:20px;padding:1px 6px" data-goto="NAV-PANE-PREVIEW-ERROR">SIM ERR</button>
+    </div>
+
+    <div class="term-stage">
+      <div class="term-stream"><span class="term-dim">~/dev/herdr-api-nav · feat/nav · ci:ok · pr:#42 · rev:418</span>
+$ cargo test --workspace --locked
+   Compiling herdr-core v0.9.0
+   Compiling herdr-protocol v0.22.0
+    Finished `test` profile in 4.12s
+     Running unittests src/lib.rs
+test transport::tests::mux_pool_ok ... ok
+test session::tests::sync_boundary_ok ... ok
+
+▶ APPROVAL REQUIRED [bash]
+Command:
+  cargo test --workspace --locked -- --nocapture
+
+Allow Claude to execute this command?
+  [y] Yes, allow once   [a] Always   [n] No, reject</div>
+    </div>
+
+    <button class="peek-bar" data-goto="FEED-MULTI-OPEN">
+      <span><span class="term-acc">↓</span> <span class="dot run"></span> codex-review <span class="term-dim">· 1:api · multi-open</span></span>
+      <span class="term-dim">multi ▸</span>
+    </button>
+  </div>
+</template>
+
+<template data-state id="NAV-PANE-PREVIEW-ERROR" data-screen="3 · Terminal &amp; Accordion" data-summary="Malformed pane.read parse error retaining last output" data-label="NAV — pane.read error recovery" data-route="/feed#preview-err" data-rules="NAV 4.4 FormatException keeps cached text + Retry" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin"><button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button></div>
+      <div class="cli-topbar-scroll"><button class="cli-cell-btn" data-goto="WS-DETAIL"><span class="dot blk"></span>1:api</button></div>
+      <div class="cli-topbar-pin"><button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button></div>
+    </div>
+    <div class="acc-hdr st-blk">
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-BY-WS">▾</button>
+      <span class="chip c-blk"><span class="ck">BLK</span></span>
+      <div class="cli-row-name" style="flex:1">claude-1 <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
+    </div>
+    <div class="banner danger">
+      <b>PREVIEW PARSE ERROR (FormatException)</b>
+      <span>Last valid read preserved below. Channel 2 stream remains healthy.</span>
+      <button class="cli-btn accent" data-goto="FEED-NAV-PREVIEW">RETRY</button>
+    </div>
+    <div class="term-stage">
+      <div class="term-stream"><span class="term-dim">Cached preview before error (rev:418)</span>
+test transport::tests::mux_pool_ok ... ok
+test session::tests::sync_boundary_ok ... ok</div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FEED-EXPANDED" data-screen="3 · Terminal &amp; Accordion" data-summary="Spec 3 terminal preview (Readable + prompt)" data-label="Terminal — Prop D expanded (Spec 3 preview)" data-route="/feed#claude-1" data-rules="Prop D fullscreen accordion, Spec 3 Readable &amp; quick-reply" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="WS-DETAIL">#1 api</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="acc-hdr st-blk">
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-BY-WS">▾</button>
+      <span class="chip c-blk"><span class="ck">BLK</span></span>
+      <div class="cli-row-name" style="flex:1" data-goto="FEED-BY-WS">claude-1 <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
+      <button class="cli-btn accent" style="min-height:24px;padding:2px 6px" data-goto="TERM-RAW-MODE" title="Switch Readable / Raw">READ</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-SLIDE-NEXT" title="Next agent">▼</button>
+    </div>
+
+    <div class="term-stage">
+      <div class="term-stream"><span class="term-dim">~/dev/herdr-api-nav · feat/nav · pr:#42 · ci:ok · rev:418</span>
+<span class="term-acc">$ cargo test --workspace --locked</span>
+   Compiling herdr-core v0.9.0
+   Compiling herdr-protocol v0.22.0
+    Finished `test` profile in 4.12s
+     Running unittests src/lib.rs
+test transport::tests::mux_pool_ok ... ok
+test session::tests::sync_boundary_ok ... ok
+
+<span class="term-blk">▶ APPROVAL REQUIRED [bash]</span>
+Command:
+  cargo test --workspace --locked -- --nocapture
+
+Allow Claude to execute this command?
+  [y] Yes, allow once
+  [a] Always allow for session
+  [n] No, reject</div>
+
+      <div class="prompt-dock">
+        <div class="reply-strip">
+          <button class="reply-chip hot" data-goto="FEED-SLIDE-NEXT">[y] Allow</button>
+          <button class="reply-chip" data-goto="FEED-EXPANDED">[Enter]</button>
+          <button class="reply-chip deny" data-goto="FEED-EXPANDED">[n] Deny</button>
+          <button class="reply-chip" data-goto="FEED-EXPANDED">[Esc]</button>
+          <button class="reply-chip" data-goto="FEED-EXPANDED">[^C]</button>
+          <button class="reply-chip" data-goto="TERM-PANE-CLOSED">SIM CLOSE</button>
+        </div>
+        <div class="prompt-row">
+          <div class="prompt-input">&gt; ask claude-1 or send input…</div>
+          <button class="cli-btn accent" data-goto="FEED-EXPANDED">SEND</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="peek-bar" data-goto="FEED-MULTI-OPEN">
+      <span><span class="term-acc">↓</span> <span class="dot run"></span> codex-review <span class="term-dim">· 1:api · RUN</span></span>
+      <span class="term-dim">multi ▸</span>
+    </button>
+  </div>
+</template>
+
+<template data-state id="FEED-MULTI-OPEN" data-screen="3 · Terminal &amp; Accordion" data-summary="2 open terminals in the same vertical scroll" data-label="Terminal — 2 open accordions in scroll" data-route="/feed#multi" data-rules="Continuous mega-scroll with multiple expanded terminals" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="FEED-BY-WS">FOLD ALL (2)</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="acc-hdr st-blk">
+        <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-SLIDE-NEXT">▾</button>
+        <span class="chip c-blk"><span class="ck">BLK</span></span>
+        <div class="cli-row-name" style="flex:1">claude-1 <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
+        <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-EXPANDED">SNAP</button>
+      </div>
+      <div class="term-stream" style="flex:none;max-height:165px"><span class="term-blk">▶ APPROVAL REQUIRED [bash]</span>
+  cargo test --workspace --locked -- --nocapture
+  [y] Yes, allow once   [n] No, reject</div>
+      <div class="prompt-dock">
+        <div class="reply-strip">
+          <button class="reply-chip hot" data-goto="FEED-MULTI-OPEN">[y] Allow</button>
+          <button class="reply-chip deny" data-goto="FEED-MULTI-OPEN">[n] Deny</button>
+          <button class="reply-chip" data-goto="FEED-MULTI-OPEN">[Enter]</button>
+        </div>
+        <div class="prompt-row">
+          <div class="prompt-input">&gt; ask claude-1…</div>
+          <button class="cli-btn accent" data-goto="FEED-MULTI-OPEN">SEND</button>
+        </div>
+      </div>
+
+      <div class="scroll-hint">── scroll feed to switch open agents ──</div>
+
+      <div class="acc-hdr st-run">
+        <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-EXPANDED">▾</button>
+        <span class="chip c-run"><span class="ck">RUN</span></span>
+        <div class="cli-row-name" style="flex:1" data-goto="FEED-SLIDE-NEXT">codex-review <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
+        <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-SLIDE-NEXT">SNAP</button>
+      </div>
+      <div class="term-stream" style="flex:none;max-height:255px"><span class="term-dim">~/dev/herdr-api-nav │ rev:412</span>
+<span class="term-acc">$ codex exec --sandbox read-only "review NAV"</span>
+Inspecting docs/specs/NAV.md (320 lines)…
+Checking Protocol 22 event reducers (26/26)…
+<span class="term-warn">▶ checking SessionSyncBoundary flush ordering…</span>
+  verifying MachineTransportActor.completeSessionSync
+  checking PaneInfo.revision monotonicity…
+  checking workspace_updated multi-agent drift…</div>
+      <div class="prompt-dock">
+        <div class="prompt-row">
+          <div class="prompt-input">&gt; send input to codex-review…</div>
+          <button class="cli-btn" data-goto="FEED-MULTI-OPEN">[^C]</button>
+          <button class="cli-btn accent" data-goto="FEED-MULTI-OPEN">SEND</button>
+        </div>
+      </div>
+
+      <div class="ws-hdr">
+        <div class="ws-hdr-main" data-goto="WS-DETAIL">
+          <div class="ws-hdr-title"><span class="dot run"></span>#2 mobile <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span></div>
+        </div>
+      </div>
+      <button class="peek-bar" data-goto="FEED-BY-WS">
+        <span><span class="dot run"></span> claude-ui <span class="term-dim">· 2:mob</span></span>
+        <span class="term-dim">▸</span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="FEED-SLIDE-NEXT" data-screen="3 · Terminal &amp; Accordion" data-summary="Snapped to next agent (prev/next peeks)" data-label="Terminal — snapped to codex-review" data-route="/feed#codex-review" data-rules="Prev open peek above, next workspace peek below" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="FEED-BY-WS">FOLD ALL (2)</button>
+        <button class="cli-cell-btn" data-goto="FEED-MULTI-OPEN">MULTI</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <button class="peek-bar" data-goto="FEED-EXPANDED">
+      <span><span class="term-acc">↑</span> <span class="dot blk"></span> claude-1 <span class="term-dim">· 1:api · open</span></span>
+      <span class="term-dim">▾ return</span>
+    </button>
+
+    <div class="acc-hdr st-run">
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-BY-WS">▾</button>
+      <span class="chip c-run"><span class="ck">RUN</span></span>
+      <div class="cli-row-name" style="flex:1">codex-review <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="TERM-RAW-MODE">READ</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-EXPANDED">▲</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="TERM-NEXT-BLK">▼</button>
+    </div>
+
+    <div class="term-stage">
+      <div class="term-stream"><span class="term-dim">~/dev/herdr-api-nav · feat/nav · pr:#42 · rev:412</span>
+<span class="term-acc">$ codex exec --sandbox read-only "review NAV"</span>
+Reading docs/specs/NAV.md…
+Reading docs/specs/SSH.md…
+
+<span class="term-warn">▶ ACTIVE STREAM</span>
+  ✓ _pendingFlushEvents collected while syncing
+  ✓ syncAttemptId ownership across await
+  ✓ PaneInfo.revision monotonic replay
+  ✓ workspace_updated multi-agent blocked drift</div>
+      <div class="prompt-dock">
+        <div class="reply-strip">
+          <button class="reply-chip" data-goto="FEED-SLIDE-NEXT">[^C]</button>
+          <button class="reply-chip" data-goto="FEED-SLIDE-NEXT">[Enter]</button>
+        </div>
+        <div class="prompt-row">
+          <div class="prompt-input">&gt; send input to codex-review…</div>
+          <button class="cli-btn accent" data-goto="FEED-SLIDE-NEXT">SEND</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="peek-bar" data-goto="TERM-NEXT-BLK">
+      <span><span class="term-acc">↓</span> <span class="dot blk"></span> #1 prod · codex-deploy <span class="term-dim">· linux-dev</span></span>
+      <span class="term-dim">next host ▸</span>
+    </button>
+  </div>
+</template>
+
+<template data-state id="TERM-NEXT-BLK" data-screen="3 · Terminal &amp; Accordion" data-summary="Cross-host blocked agent (linux-dev)" data-label="Terminal — cross-host blocked (codex-deploy)" data-route="/feed#codex-deploy" data-rules="Cross-machine accordion jump + numeric quick-reply chips" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn" data-goto="WS-DETAIL">#1 prod</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="acc-hdr st-blk">
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-BY-WS">▾</button>
+      <span class="chip c-blk"><span class="ck">BLK</span></span>
+      <div class="cli-row-name" style="flex:1">codex-deploy <span class="term-dim mono" style="margin-left:4px">linux-dev│1:prod</span></div>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="TERM-RAW-MODE">READ</button>
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-EXPANDED">▲</button>
+    </div>
+
+    <div class="term-stage">
+      <div class="term-stream"><span class="term-dim">~/release-pipeline · main · ci:ok · rev:109</span>
+<span class="term-acc">$ herdr release --tag v0.2.0 --dry-run</span>
+[ok] working tree clean
+[ok] checks passed (184/184)
+[ok] changelog generated
+
+<span class="term-blk">▶ CONFIRMATION REQUIRED</span>
+Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
+  [1] Yes, push tag and trigger release
+  [2] Abort release</div>
+
+      <div class="prompt-dock">
+        <div class="reply-strip">
+          <button class="reply-chip hot" data-goto="FEED-BY-WS">[1] Yes</button>
+          <button class="reply-chip deny" data-goto="FEED-BY-WS">[2] Abort</button>
+          <button class="reply-chip" data-goto="TERM-NEXT-BLK">[Enter]</button>
+          <button class="reply-chip" data-goto="TERM-NEXT-BLK">[Esc]</button>
+        </div>
+        <div class="prompt-row">
+          <div class="prompt-input">&gt; ask codex-deploy…</div>
+          <button class="cli-btn accent" data-goto="TERM-NEXT-BLK">SEND</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="TERM-RAW-MODE" data-screen="3 · Terminal &amp; Accordion" data-summary="Raw TUI viewport + collapsible [KEYS ▸] drawer" data-label="Terminal — Spec 3 Raw mode + [KEYS ▸] drawer" data-route="/feed#raw" data-rules="pane.read(visible, ansi) + overlay [KEYS ▸] drawer" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn" data-goto="WS-DETAIL">#2 mobile</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="acc-hdr st-ok">
+      <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-BY-WS">▾</button>
+      <span class="chip c-ok"><span class="ck">RAW</span></span>
+      <div class="cli-row-name" style="flex:1">zsh / htop <span class="term-dim mono" style="margin-left:4px">mbp-m3│2:mob</span></div>
+      <button class="cli-btn accent" style="min-height:24px;padding:2px 6px" data-goto="FEED-EXPANDED" title="Switch back to Readable">RAW ⇄</button>
+    </div>
+
+    <div class="term-stage">
+      <div class="term-stream term-raw"><span class="term-acc">┌─────────────────────────────────────────┐</span>
+<span class="term-acc">│</span> <span class="hi">HERDR TEST MATRIX (RAW TUI VIEWPORT)</span>    <span class="term-acc">│</span>
+<span class="term-acc">├──────────────┬────────┬────────┬────────┤</span>
+<span class="term-acc">│</span> Suite        <span class="term-acc">│</span> Status <span class="term-acc">│</span> Passed <span class="term-acc">│</span> Time   <span class="term-acc">│</span>
+<span class="term-acc">├──────────────┼────────┼────────┼────────┤</span>
+<span class="term-acc">│</span> protocol_22  <span class="term-acc">│</span> <span class="term-ok">PASS</span>   <span class="term-acc">│</span> 142    <span class="term-acc">│</span> 0.8s   <span class="term-acc">│</span>
+<span class="term-acc">│</span> ssh_mux_pool <span class="term-acc">│</span> <span class="term-ok">PASS</span>   <span class="term-acc">│</span>  88    <span class="term-acc">│</span> 1.4s   <span class="term-acc">│</span>
+<span class="term-acc">│</span> tofu_storage <span class="term-acc">│</span> <span class="term-ok">PASS</span>   <span class="term-acc">│</span>  64    <span class="term-acc">│</span> 0.6s   <span class="term-acc">│</span>
+<span class="term-acc">│</span> session_sync <span class="term-acc">│</span> <span class="term-warn">RUN</span>    <span class="term-acc">│</span>  19/24 <span class="term-acc">│</span> 0.3s   <span class="term-acc">│</span>
+<span class="term-acc">└──────────────┴────────┴────────┴────────┘</span>
+<span class="term-dim">q:quit  r:rerun  ↑/↓:select  /:filter</span></div>
+
+      <div class="prompt-dock">
+        <div class="prompt-row keys-dock">
+          <button type="button" class="cli-btn keys-toggle" data-keys-toggle aria-expanded="false">KEYS ▸</button>
+          <div class="prompt-input">&gt; direct input (visible grid)…</div>
+          <button type="button" class="cli-btn accent" data-goto="TERM-RAW-MODE">SEND</button>
+          <div class="keys-drawer" role="toolbar" aria-label="Terminal keys" aria-hidden="true" inert>
+            <button type="button" class="keys-btn keys-close" data-keys-close aria-label="Close keys drawer">‹</button>
+            <button type="button" class="keys-btn" data-keys-key="Escape">ESC</button>
+            <button type="button" class="keys-btn" data-keys-key="Tab">TAB</button>
+            <button type="button" class="keys-btn danger" data-keys-key="Ctrl+C">^C</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowLeft">←</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowDown">↓</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowUp">↑</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowRight">→</button>
+            <button type="button" class="keys-btn accent" data-keys-key="Enter">↵</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="TERM-PANE-CLOSED" data-screen="3 · Terminal &amp; Accordion" data-summary="Pane closed on host while expanded" data-label="Terminal — pane closed gracefully" data-route="/feed#closed" data-rules="NAV 2.5 &amp; 4.2 Pane closed survival" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="FEED-BY-WS">‹ LIST</button>
+      </div>
+      <div class="cli-topbar-scroll"></div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-TRIAGE">!2</button>
+      </div>
+    </div>
+
+    <div class="acc-hdr" style="border-left-color:var(--muted)">
+      <span class="chip c-neu"><span class="ck">CLOSED</span></span>
+      <div class="cli-row-name" style="flex:1">claude-1 <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
+    </div>
+
+    <div class="banner warn">
+      <b>PANE CLOSED ON HOST</b>
+      <span>Targeted pane stream closed cleanly. Input disabled.</span>
+    </div>
+
+    <div class="empty-box">
+      <div class="mono" style="font-weight:700">claude-1 exited and closed</div>
+      <div class="term-dim">Fold this row to return to the live agent feed.</div>
+      <button class="cli-btn accent" data-goto="FEED-BY-WS">FOLD &amp; RETURN TO LIST</button>
+    </div>
+  </div>
+</template>
+
+<!-- ====================================================================== -->
+<!-- GROUP 4: LANDSCAPE & TABLET (ADAPTIVE MULTI-PANE)                      -->
+<!-- ====================================================================== -->
+
+<template data-state id="LAND-FEED-SPLIT" data-screen="4 · Landscape &amp; Tablet" data-vp="landscape" data-summary="844×390 compact rail + wide terminal split" data-label="Landscape — agent rail + live terminal (844×390)" data-route="/feed#land" data-rules="Adaptive landscape split, 0px CLI design system" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>ALL HOSTS ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <span class="cli-cell-btn active">ALL</span>
+        <button class="cli-cell-btn" data-goto="LAND-FEED-SPLIT"><span class="dot blk"></span>1:api</button>
+        <button class="cli-cell-btn" data-goto="LAND-FEED-SPLIT"><span class="dot run"></span>2:mob</button>
+        <button class="cli-cell-btn" data-goto="LAND-FEED-SPLIT"><span class="dot blk"></span>1:prod</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">HOSTS</button>
+      </div>
+    </div>
+
+    <div class="split-shell">
+      <div class="rail-col">
+        <div class="cli-scroll">
+          <div class="ws-hdr">
+            <div class="ws-hdr-main" data-goto="WS-DETAIL">
+              <div class="ws-hdr-title"><span class="dot blk"></span>#1 api <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span> <span class="chip c-neu"><span class="ck">WT</span></span></div>
+            </div>
+            <button class="cli-btn" style="padding:2px 5px" data-goto="WS-DETAIL">⋮</button>
+          </div>
+          <button class="cli-row agent-row st-blk selected" data-goto="LAND-FEED-SPLIT">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">claude-1</span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span></div>
+              <div class="cli-row-sub">cargo test --workspace?</div>
+            </div>
+          </button>
+          <button class="cli-row agent-row st-run" data-goto="LAND-FEED-SPLIT">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">codex-review</span></div>
+              <div class="cli-row-sub">reviewing NAV.md diff</div>
+            </div>
+          </button>
+          <button class="cli-row agent-row st-ok" data-goto="LAND-FEED-SPLIT">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">test-watcher</span></div>
+              <div class="cli-row-sub">42 passed, 0 failed</div>
+            </div>
+          </button>
+
+          <div class="ws-hdr">
+            <div class="ws-hdr-main" data-goto="WS-DETAIL">
+              <div class="ws-hdr-title"><span class="dot run"></span>#2 mobile</div>
+            </div>
+          </div>
+          <button class="cli-row agent-row st-run" data-goto="LAND-TERM-FULL">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">claude-ui</span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#18</span></span></div>
+              <div class="cli-row-sub">flutter test session_store</div>
+            </div>
+          </button>
+
+          <div class="ws-hdr">
+            <div class="ws-hdr-main" data-goto="WS-DETAIL">
+              <div class="ws-hdr-title"><span class="dot blk"></span>#1 prod <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">linux</span></span></div>
+            </div>
+          </div>
+          <button class="cli-row agent-row st-blk" data-goto="LAND-FEED-SPLIT">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">codex-deploy</span></div>
+              <div class="cli-row-sub">Push tag v0.2.0?</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage-col">
+        <div class="acc-hdr st-blk">
+          <span class="chip c-blk"><span class="ck">BLK</span></span>
+          <div class="cli-row-name" style="flex:1">claude-1</div>
+          <span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span>
+          <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span>
+          <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+
+          <button class="cli-btn accent" style="padding:2px 6px" data-goto="LAND-TERM-FULL">READ</button>
+          <button class="cli-btn" style="padding:2px 6px" data-goto="LAND-TERM-FULL">⤢</button>
+        </div>
+        <div class="term-stage">
+          <div class="term-stream"><span class="term-dim">~/dev/herdr-api-nav · feat/nav · rev:418</span>
+<span class="term-acc">$ cargo test --workspace --locked</span>
+  Compiling herdr-core v0.9.0 / herdr-protocol v0.22.0
+  Running unittests src/lib.rs — <span class="term-ok">42 passed, 0 failed</span> (4.12s)
+
+<span class="term-blk">▶ APPROVAL REQUIRED [bash]</span>
+  Command: <span class="hi">cargo test --workspace --locked -- --nocapture</span>
+  Allow Claude to execute this command?  [y] Allow once   [a] Always   [n] Reject</div>
+          <div class="dock-inline">
+            <button class="cli-btn accent" data-goto="LAND-FEED-SPLIT">[y] Allow</button>
+            <button class="cli-btn" data-goto="LAND-FEED-SPLIT">[Enter]</button>
+            <button class="cli-btn" style="color:var(--danger);border-color:var(--danger)" data-goto="LAND-FEED-SPLIT">[n] Deny</button>
+            <div class="prompt-input">&gt; ask claude-1…</div>
+            <button class="cli-btn accent" data-goto="LAND-FEED-SPLIT">SEND</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="LAND-TERM-FULL" data-screen="4 · Landscape &amp; Tablet" data-vp="landscape" data-summary="844×390 full-width 100-col Raw TUI + [KEYS ▸] drawer" data-label="Landscape — full-width Raw TUI + [KEYS ▸] (844×390)" data-route="/feed#land-raw" data-rules="Wide horizontal grid + collapsible [KEYS ▸] overlay + HOSTS pin" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="LAND-FEED-SPLIT">☰ RAIL</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <div style="display:inline-flex;align-items:center;gap:6px;padding:0 8px">
+          <span class="chip c-ok"><span class="ck">RAW</span></span>
+          <span class="cli-row-name">zsh / htop</span>
+          <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span>
+          <span class="chip c-acc"><span class="ck">WS</span><span class="cv">2:mob</span></span>
+        </div>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">HOSTS</button>
+      </div>
+    </div>
+
+    <div class="term-stage">
+      <div class="term-stream term-raw"><span class="term-acc">┌──────────────────────────────────────────────────────────────────────────────────────────────────┐</span>
+<span class="term-acc">│</span> <span class="hi">HERDR TEST MATRIX (WIDE LANDSCAPE TUI — 100 COLS)</span>              <span class="term-dim">pty: 100×24 │ tailscale-ssh: 18ms</span> <span class="term-acc">│</span>
+<span class="term-acc">├────────────────────┬────────────┬──────────────┬────────┬──────────┬────────┬────────────────────┤</span>
+<span class="term-acc">│</span> Suite              <span class="term-acc">│</span> Host       <span class="term-acc">│</span> Branch       <span class="term-acc">│</span> Status <span class="term-acc">│</span> Passed   <span class="term-acc">│</span> Time   <span class="term-acc">│</span> Notes              <span class="term-acc">│</span>
+<span class="term-acc">├────────────────────┼────────────┼──────────────┼────────┼──────────┼────────┼────────────────────┤</span>
+<span class="term-acc">│</span> protocol_v22       <span class="term-acc">│</span> mbp-m3     <span class="term-acc">│</span> feat/nav     <span class="term-acc">│</span> <span class="term-ok">PASS</span>   <span class="term-acc">│</span>  142/142 <span class="term-acc">│</span> 0.8s   <span class="term-acc">│</span> schema:exact       <span class="term-acc">│</span>
+<span class="term-acc">│</span> ssh_mux_pool       <span class="term-acc">│</span> mbp-m3     <span class="term-acc">│</span> feat/nav     <span class="term-acc">│</span> <span class="term-ok">PASS</span>   <span class="term-acc">│</span>   88/88  <span class="term-acc">│</span> 1.4s   <span class="term-acc">│</span> max_streams=2      <span class="term-acc">│</span>
+<span class="term-acc">│</span> tofu_host_storage  <span class="term-acc">│</span> mbp-m3     <span class="term-acc">│</span> main         <span class="term-acc">│</span> <span class="term-ok">PASS</span>   <span class="term-acc">│</span>   64/64  <span class="term-acc">│</span> 0.6s   <span class="term-acc">│</span> fp:sha256_ok       <span class="term-acc">│</span>
+<span class="term-acc">│</span> session_sync_bound <span class="term-acc">│</span> linux-dev  <span class="term-acc">│</span> feat/nav     <span class="term-acc">│</span> <span class="term-warn">RUN</span>    <span class="term-acc">│</span>   19/24  <span class="term-acc">│</span> 0.3s   <span class="term-acc">│</span> streaming rev:418  <span class="term-acc">│</span>
+<span class="term-acc">└────────────────────┴────────────┴──────────────┴────────┴──────────┴────────┴────────────────────┘</span>
+<span class="term-dim">q:quit   r:rerun   ↑/↓:select   /:filter   tab:next pane</span></div>
+      <div class="prompt-dock">
+        <div class="prompt-row keys-dock">
+          <button type="button" class="cli-btn keys-toggle" data-keys-toggle aria-expanded="false">KEYS ▸</button>
+          <div class="prompt-input">&gt; direct grid input…</div>
+          <button type="button" class="cli-btn accent" data-goto="LAND-TERM-FULL">SEND</button>
+          <div class="keys-drawer" role="toolbar" aria-label="Terminal keys" aria-hidden="true" inert>
+            <button type="button" class="keys-btn keys-close" data-keys-close aria-label="Close keys drawer">‹</button>
+            <button type="button" class="keys-btn" data-keys-key="Escape">ESC</button>
+            <button type="button" class="keys-btn" data-keys-key="Tab">TAB</button>
+            <button type="button" class="keys-btn danger" data-keys-key="Ctrl+C">^C</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowLeft">←</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowDown">↓</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowUp">↑</button>
+            <button type="button" class="keys-btn" data-keys-key="ArrowRight">→</button>
+            <button type="button" class="keys-btn accent" data-keys-key="Enter">↵</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="TAB-MASTER-DETAIL" data-screen="4 · Landscape &amp; Tablet" data-vp="tablet" data-summary="1024×768 persistent agent mega-list + detail terminal" data-label="Tablet — master-detail command center (1024×768)" data-route="/feed#tablet" data-rules="340px rail + Prop D detail stage + next-BLK jump" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>ALL HOSTS ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <span class="cli-cell-btn active">ALL</span>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL"><span class="dot blk"></span>1:api</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL"><span class="dot run"></span>2:mob</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL"><span class="dot blk"></span>1:prod</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2 TRIAGE</button>
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">HOSTS</button>
+      </div>
+    </div>
+
+    <div class="split-shell">
+      <div class="rail-col">
+        <div class="cli-scroll">
+          <div class="ws-hdr">
+            <div class="ws-hdr-main" data-goto="WS-DETAIL">
+              <div class="ws-hdr-title"><span class="dot blk"></span>#1 api <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span> <span class="chip c-neu"><span class="ck">WT</span></span></div>
+              <div class="ws-hdr-meta">herdr-api · worktree: feat/nav</div>
+            </div>
+            <button class="cli-btn" style="padding:3px 6px" data-goto="WS-DETAIL">⋮</button>
+          </div>
+          <button class="cli-row agent-row st-blk selected" data-goto="TAB-MASTER-DETAIL">
+            <div class="cli-row-main">
+              <div class="cli-row-top">
+                <span class="cli-row-name">claude-1</span>
+                <span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span>
+                <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+              </div>
+              <div class="cli-row-sub">Allow Claude: cargo test --workspace --locked?</div>
+            </div>
+          </button>
+          <button class="cli-row agent-row st-run" data-goto="TAB-DUAL-TERM">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">codex-review</span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span></div>
+              <div class="cli-row-sub">Running adversarial diff review on NAV.md…</div>
+            </div>
+          </button>
+          <button class="cli-row agent-row st-ok" data-goto="TAB-MASTER-DETAIL">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">test-watcher</span></div>
+              <div class="cli-row-sub">42 passed, 0 failed</div>
+            </div>
+          </button>
+
+          <div class="ws-hdr">
+            <div class="ws-hdr-main" data-goto="WS-DETAIL">
+              <div class="ws-hdr-title"><span class="dot run"></span>#2 mobile <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span></div>
+              <div class="ws-hdr-meta">herdr-anywhere · main</div>
+            </div>
+            <button class="cli-btn" style="padding:3px 6px" data-goto="WS-DETAIL">⋮</button>
+          </div>
+          <button class="cli-row agent-row st-run" data-goto="TAB-DUAL-TERM">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">claude-ui</span><span class="chip c-run"><span class="ck">CI</span><span class="cv">run</span></span><span class="chip c-acc"><span class="ck">PR</span><span class="cv">#18</span></span></div>
+              <div class="cli-row-sub">flutter test test/session_store_test.dart</div>
+            </div>
+          </button>
+          <button class="cli-row agent-row st-idl" data-goto="TAB-MASTER-DETAIL">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">zsh</span></div>
+              <div class="cli-row-sub">~/dev/herdr-anywhere/app % (TUI raw demo)</div>
+            </div>
+          </button>
+
+          <div class="ws-hdr">
+            <div class="ws-hdr-main" data-goto="WS-DETAIL">
+              <div class="ws-hdr-title"><span class="dot blk"></span>#1 prod <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">linux-dev</span></span></div>
+              <div class="ws-hdr-meta">release-pipeline · main</div>
+            </div>
+            <button class="cli-btn" style="padding:3px 6px" data-goto="WS-DETAIL">⋮</button>
+          </div>
+          <button class="cli-row agent-row st-blk" data-goto="TAB-MASTER-DETAIL">
+            <div class="cli-row-main">
+              <div class="cli-row-top"><span class="cli-row-name">codex-deploy</span><span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span><span class="chip c-neu"><span class="ck">CONFIRM</span><span class="cv">tag</span></span></div>
+              <div class="cli-row-sub">Push annotated tag v0.2.0 to origin?</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage-col">
+        <div class="acc-hdr st-blk">
+          <span class="chip c-blk"><span class="ck">BLK</span></span>
+          <div class="cli-row-name" style="flex:1">claude-1</div>
+          <span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span>
+          <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span>
+          <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+          <span class="chip c-acc"><span class="ck">WS</span><span class="cv">1:api</span></span>
+
+          <button class="cli-btn accent" style="min-height:24px;padding:2px 7px" data-goto="LAND-TERM-FULL">READ</button>
+          <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="TAB-DUAL-TERM">SPLIT 2</button>
+        </div>
+
+        <div class="term-stage">
+          <div class="term-stream"><span class="term-dim">~/dev/herdr-api-nav · feat/nav · pr:#42 · ci:ok · rev:418</span>
+<span class="term-acc">$ cargo test --workspace --locked</span>
+   Compiling herdr-core v0.9.0
+   Compiling herdr-protocol v0.22.0
+    Finished `test` profile in 4.12s
+     Running unittests src/lib.rs
+test transport::tests::mux_pool_ok ... <span class="term-ok">ok</span>
+test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
+test session::tests::tofu_fingerprint_pin_ok ... <span class="term-ok">ok</span>
+test api::tests::workspace_scope_filter_ok ... <span class="term-ok">ok</span>
+
+<span class="term-blk">▶ APPROVAL REQUIRED [bash]</span>
+  Command:
+    <span class="hi">cargo test --workspace --locked -- --nocapture</span>
+
+  Allow Claude to execute this command?
+    <span class="hi">[y]</span> Yes, allow once
+    <span class="hi">[a]</span> Always allow for session
+    <span class="hi">[n]</span> No, reject</div>
+
+          <div class="prompt-dock">
+            <div class="reply-strip">
+              <button class="reply-chip hot" data-goto="TAB-MASTER-DETAIL">[y] Allow</button>
+              <button class="reply-chip" data-goto="TAB-MASTER-DETAIL">[Enter]</button>
+              <button class="reply-chip deny" data-goto="TAB-MASTER-DETAIL">[n] Deny</button>
+              <button class="reply-chip" data-goto="TAB-MASTER-DETAIL">[Esc]</button>
+              <button class="reply-chip" data-goto="TAB-MASTER-DETAIL">[^C]</button>
+              <button class="reply-chip" data-goto="TERM-PANE-CLOSED">SIM CLOSED</button>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-input">&gt; ask claude-1 or send input…</div>
+              <button class="cli-btn accent" data-goto="TAB-MASTER-DETAIL">SEND</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="peek-bar" data-goto="TAB-MASTER-DETAIL">
+          <span><span class="term-blk">!2</span> · next blocked: <span class="hi">codex-deploy</span> <span class="term-dim">(linux-dev · 1:prod)</span></span>
+          <span class="term-acc">JUMP →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="TAB-DUAL-TERM" data-screen="4 · Landscape &amp; Tablet" data-vp="tablet" data-summary="1024×768 2 side-by-side live streams (SSH max 2)" data-label="Tablet — dual live terminals split (1024×768)" data-route="/feed#dual" data-rules="SSH max 2 concurrent targeted streams, instant pane swap + HOSTS" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-pin">
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL">☰ LIST</button>
+        <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>ALL HOSTS ▾</button>
+      </div>
+      <div class="cli-topbar-scroll">
+        <button class="cli-cell-btn active" data-goto="TAB-MASTER-DETAIL">1:api</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL">2:mob</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL">1:prod</button>
+      </div>
+      <div class="cli-topbar-pin">
+        <span class="chip c-acc" style="margin:auto 6px"><span class="ck">STREAMS</span><span class="cv">2/2</span></span>
+        <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
+        <button class="cli-cell-btn" data-goto="SSH-MACHINES">HOSTS</button>
+      </div>
+    </div>
+
+    <div class="dual-panes">
+      <div class="pane-col">
+        <div class="acc-hdr st-blk">
+          <span class="chip c-blk"><span class="ck">BLK</span></span>
+          <div class="cli-row-name" style="flex:1">claude-1</div>
+          <span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span>
+          <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+          <span class="chip c-acc"><span class="ck">WS</span><span class="cv">1:api</span></span>
+          <button class="cli-btn accent" style="min-height:24px;padding:2px 6px" data-goto="TAB-MASTER-DETAIL">READ</button>
+          <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="TAB-MASTER-DETAIL">⤢</button>
+        </div>
+        <div class="term-stage">
+          <div class="term-stream"><span class="term-dim">mbp-m3 │ ~/dev/herdr-api-nav · rev:418</span>
+<span class="term-acc">$ cargo test --workspace --locked</span>
+  Running unittests src/lib.rs
+test transport::tests::mux_pool_ok ... <span class="term-ok">ok</span>
+test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
+
+<span class="term-blk">▶ APPROVAL REQUIRED [bash]</span>
+  Command:
+    <span class="hi">cargo test --workspace --locked -- --nocapture</span>
+
+  Allow Claude to execute this command?
+    <span class="hi">[y]</span> Allow once   <span class="hi">[a]</span> Always   <span class="hi">[n]</span> Reject</div>
+          <div class="prompt-dock">
+            <div class="reply-strip">
+              <button class="reply-chip hot" data-goto="TAB-DUAL-TERM">[y] Allow</button>
+              <button class="reply-chip" data-goto="TAB-DUAL-TERM">[Enter]</button>
+              <button class="reply-chip deny" data-goto="TAB-DUAL-TERM">[n] Deny</button>
+              <button class="reply-chip" data-goto="TAB-DUAL-TERM">[^C]</button>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-input">&gt; ask claude-1…</div>
+              <button class="cli-btn accent" data-goto="TAB-DUAL-TERM">SEND</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane-col">
+        <div class="acc-hdr st-run">
+          <span class="chip c-run"><span class="ck">RUN</span></span>
+          <div class="cli-row-name" style="flex:1">codex-review</div>
+          <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
+          <span class="chip c-acc"><span class="ck">WS</span><span class="cv">1:api</span></span>
+          <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="LAND-TERM-FULL">RAW ⇄</button>
+          <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="TAB-MASTER-DETAIL">×</button>
+        </div>
+        <div class="term-stage">
+          <div class="term-stream"><span class="term-dim">mbp-m3 │ ~/dev/herdr-api-nav · stream: targeted #2</span>
+<span class="term-acc">$ codex exec review --pr 42 docs/specs/NAV.md</span>
+[diff] Checking NAV §2.5 pane-closed lifecycle...
+[diff] Checking SSH §3.3 max-2 targeted stream budget...
+<span class="term-ok">✓</span> Verified: dual-pane obeys max=2 targeted streams
+<span class="term-ok">✓</span> Verified: no implicit background PTY polling
+<span class="term-warn">…</span> Scanning keyboard focus transitions on Tablet…
+<span class="term-dim">streaming tokens (412 tok/s)…</span></div>
+          <div class="prompt-dock">
+            <div class="reply-strip">
+              <button class="reply-chip" data-goto="TAB-DUAL-TERM">PAUSE</button>
+              <button class="reply-chip deny" data-goto="TAB-DUAL-TERM">STOP (^C)</button>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-input">&gt; steer codex-review…</div>
+              <button class="cli-btn accent" data-goto="TAB-DUAL-TERM">SEND</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane-swap-bar">
+      <span>SWAP RIGHT PANE (MAX 2):</span>
+      <button class="cli-btn" style="padding:2px 7px" data-goto="TAB-DUAL-TERM"><span class="dot run"></span>claude-ui</button>
+      <button class="cli-btn" style="padding:2px 7px" data-goto="TAB-DUAL-TERM"><span class="dot blk"></span>codex-deploy</button>
+      <button class="cli-btn" style="padding:2px 7px" data-goto="TAB-DUAL-TERM"><span class="dot idl"></span>zsh (raw)</button>
+    </div>
+  </div>
+</template>
+
+<script>
+(() => {
+  const states = [...document.querySelectorAll('template[data-state]')];
+  const screens = [...new Set(states.map((s) => s.dataset.screen))];
+  const ordered = screens.flatMap((sc) => states.filter((s) => s.dataset.screen === sc));
+  const productCss = document.getElementById('product').textContent;
+  const code = document.title.split(' — ')[0];
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let theme = 'dark', flow = false, vp = 'phone', vpManual = false, collapsed = false;
+  const hashIndex = () => {
+    let id = location.hash.slice(3);
+    try { id = decodeURIComponent(id); } catch {}
+    return ordered.findIndex((s) => location.hash.startsWith('#/@') && s.id === id);
+  };
+  let index = Math.max(0, hashIndex());
+  const syncVpForState = (s) => {
+    if (s.dataset.vp) vp = s.dataset.vp;
+    else if (!vpManual) vp = 'phone';
+  };
+  syncVpForState(ordered[index]);
+
+  document.body.className = 'viewer';
+  document.body.insertAdjacentHTML('beforeend', `
+    <aside><div class="head"><h1>${esc(code)}</h1>
+      <p>${ordered.length} states · Phone + Landscape + Tablet · toggle Flow to see links</p></div>
+      <nav></nav></aside>
+    <main><header>
+      <button data-act="sidebar" aria-pressed="false" title="Toggle sidebar">Panel</button>
+      <span class="sep"></span>
+      <button data-act="prev">‹ Previous</button><button data-act="next">Next ›</button>
+      <span class="count"></span>
+      <div class="title"><b></b><span></span></div>
+      <span class="kind"></span>
+      <button data-act="vp-phone" aria-pressed="true">Phone</button>
+      <button data-act="vp-landscape" aria-pressed="false">Landscape</button>
+      <button data-act="vp-tablet" aria-pressed="false">Tablet</button>
+      <span class="sep"></span>
+      <button data-act="flow" aria-pressed="false">Flow</button>
+      <button data-act="dark" aria-pressed="true">Dark</button><button data-act="light" aria-pressed="false">Light</button>
+    </header><iframe title="state"></iframe></main>`);
+  const nav = document.querySelector('nav'), frame = document.querySelector('iframe');
+
+  for (const sc of screens) {
+    nav.insertAdjacentHTML('beforeend', `<h2>${esc(sc)}</h2>`);
+    for (const s of ordered.filter((x) => x.dataset.screen === sc)) {
+      const i = ordered.indexOf(s);
+      nav.insertAdjacentHTML('beforeend', `<div class="item">
+        <button class="state" data-i="${i}"><span class="id">${esc(s.id)}</span><span class="sum">${esc(s.dataset.summary)}</span></button>
+        <button class="copy" title="Copy state id" data-copy="${esc(s.id)}">⧉</button></div>`);
+    }
+  }
+
+  function render() {
+    const s = ordered[index];
+    history.replaceState(null, '', '#/@' + encodeURIComponent(s.id));
+    document.body.classList.toggle('collapsed', collapsed);
+    nav.querySelectorAll('.state').forEach((b) => b.setAttribute('aria-current', String(+b.dataset.i === index)));
+    nav.querySelector(`[data-i="${index}"]`).scrollIntoView({ block: 'nearest' });
+    document.querySelector('.count').textContent = `${index + 1} / ${ordered.length}`;
+    document.querySelector('.title b').textContent = s.dataset.label || s.id;
+    document.querySelector('.title span').textContent =
+      [s.dataset.screen, s.dataset.route, s.dataset.rules && 'rules: ' + s.dataset.rules].filter(Boolean).join(' · ');
+    const kind = document.querySelector('.kind');
+    kind.textContent = s.dataset.kind || ''; kind.className = 'kind ' + (s.dataset.kind || '');
+    document.querySelector('[data-act=prev]').disabled = index === 0;
+    document.querySelector('[data-act=next]').disabled = index === ordered.length - 1;
+    document.querySelector('[data-act=sidebar]').setAttribute('aria-pressed', String(!collapsed));
+    for (const v of ['phone', 'landscape', 'tablet']) document.querySelector(`[data-act=vp-${v}]`).setAttribute('aria-pressed', String(vp === v));
+    for (const t of ['dark', 'light']) document.querySelector(`[data-act=${t}]`).setAttribute('aria-pressed', String(theme === t));
+    document.querySelector('[data-act=flow]').setAttribute('aria-pressed', String(flow));
+    frame.srcdoc = `<!DOCTYPE html><html data-theme="${theme}" data-vp="${vp}"><head><meta charset="utf-8"><style>${productCss}
+      ${flow ? '[data-goto]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto]{cursor:pointer}</style></head>
+      <body>${s.innerHTML}<script>
+      const setKeysOpen=(dock,open,moveFocus)=>{
+        dock.classList.toggle('is-open',open);
+        const toggle=dock.querySelector('[data-keys-toggle]');
+        const drawer=dock.querySelector('.keys-drawer');
+        if(toggle){toggle.setAttribute('aria-expanded',String(open));toggle.inert=open;}
+        if(drawer){drawer.setAttribute('aria-hidden',String(!open));drawer.inert=!open;}
+        if(moveFocus){(open?dock.querySelector('[data-keys-close]'):toggle)?.focus();}
+      };
+      document.addEventListener('click',(e)=>{
+        const filterBtn=e.target.closest('[data-filter]');
+        if(filterBtn){e.preventDefault();const f=filterBtn.dataset.filter;filterBtn.parentElement.querySelectorAll('[data-filter]').forEach((b)=>b.classList.toggle('active',b===filterBtn));document.querySelectorAll('.agent-row[data-status]').forEach((r)=>{r.style.display=(f==='all'||r.dataset.status===f)?'':'none';});return;}
+        const toggle=e.target.closest('[data-keys-toggle]');
+        if(toggle){e.preventDefault();const dock=toggle.closest('.keys-dock');if(dock)setKeysOpen(dock,!dock.classList.contains('is-open'),e.detail===0);return;}
+        const close=e.target.closest('[data-keys-close]');
+        if(close){e.preventDefault();const dock=close.closest('.keys-dock');if(dock)setKeysOpen(dock,false,e.detail===0);return;}
+        const keyBtn=e.target.closest('[data-keys-key]');
+        if(keyBtn){e.preventDefault();const inp=keyBtn.closest('.keys-dock')?.querySelector('.prompt-input');if(inp){if(!inp.dataset.orig)inp.dataset.orig=inp.textContent;inp.textContent='> sent '+keyBtn.textContent.trim();}return;}
+        if(!e.target.closest('.keys-drawer')){document.querySelectorAll('.keys-dock.is-open').forEach((d)=>setKeysOpen(d,false,false));}
+        const t=e.target.closest('[data-goto]');
+        if(t){e.preventDefault();parent.postMessage({mockupGoto:t.dataset.goto},'*');}
+      });
+      document.addEventListener('keydown',(e)=>{
+        if(e.key==='Escape'){const openDocks=document.querySelectorAll('.keys-dock.is-open');if(openDocks.length){e.preventDefault();openDocks.forEach((d)=>setKeysOpen(d,false,true));}return;}
+        if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target.closest('.keys-drawer')){
+          e.preventDefault();const btns=[...e.target.closest('.keys-drawer').querySelectorAll('button')];
+          const i=btns.indexOf(e.target);if(i>=0)btns[(i+(e.key==='ArrowRight'?1:-1)+btns.length)%btns.length]?.focus();return;
+        }
+        if(/^Arrow/.test(e.key)&&!e.target.closest('input,textarea,select,[contenteditable],.keys-drawer')){
+          e.preventDefault();parent.postMessage({mockupKey:e.key},'*');
+        }
+      });<\/script></body></html>`;
+  }
+  const go = (i) => {
+    index = Math.min(ordered.length - 1, Math.max(0, i));
+    syncVpForState(ordered[index]);
+    render();
+  };
+
+  nav.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) return navigator.clipboard?.writeText(c.dataset.copy);
+    const b = e.target.closest('.state'); if (b) go(+b.dataset.i);
+  });
+  document.querySelector('header').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]')?.dataset.act;
+    if (a === 'prev') go(index - 1); else if (a === 'next') go(index + 1);
+    else if (a === 'sidebar') { collapsed = !collapsed; render(); }
+    else if (a && a.startsWith('vp-')) { vp = a.slice(3); vpManual = (vp !== 'phone'); render(); }
+    else if (a === 'flow') { flow = !flow; render(); }
+    else if (a === 'dark' || a === 'light') { theme = a; render(); }
+  });
+  const step = (key) => {
+    if (key === 'ArrowRight' || key === 'ArrowDown') go(index + 1);
+    if (key === 'ArrowLeft' || key === 'ArrowUp') go(index - 1);
+  };
+  addEventListener('keydown', (e) => { if (/^Arrow/.test(e.key)) { e.preventDefault(); step(e.key); } });
+  addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.mockupKey) return step(e.data.mockupKey);
+    const id = e.data.mockupGoto; if (!id) return;
+    const i = ordered.findIndex((s) => s.id === id);
+    if (i < 0) console.warn('mockup: no state', id); else go(i);
+  });
+  addEventListener('hashchange', () => {
+    const i = hashIndex(); if (i >= 0 && i !== index) go(i);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

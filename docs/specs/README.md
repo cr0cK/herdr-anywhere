@@ -15,7 +15,7 @@ recorded as stamps in its tracking issue.
 - **Commits and PR titles**: Conventional Commits per `CONTRIBUTING.md`; a spec PR is `docs:`, a
   plan PR is `feat:` (or `chore:` / `ci:` when infrastructure-only), and a fix PR is `fix:`. PRs are
   squash-merged.
-- **Checks**: `make check` (runs `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze --fatal-infos`, and `flutter test` inside `app/`). Local commits run `pre-commit` (`pre-commit install --install-hooks`). GitHub Actions CI (`.github/workflows/pr-checks.yml` and `.github/workflows/pr-title-lint.yml`) runs these checks, pre-commit hygiene/secret/typo hooks, and Conventional Commits PR-title linting on every `pull_request` to any base branch (and `push` to `main`). Visible UI changes require widget tests covering happy, edge, and error states in both light and dark themes; UI code outside `app/lib/src/design_system/` must use `HerdrThemeTokens` / design-system primitives (enforced by the AST/type-based anti-drift test added in `SSH-P4` — no raw color constructors/palette literals or local `ThemeData`), and spec mockups in `docs/specs/mockups/<CODE>.html` reuse the token palette from `SSH.md` §7.0.
+- **Checks**: `make check` (runs `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze --fatal-infos`, and `flutter test` inside `app/`). Local commits run `pre-commit` (`pre-commit install --install-hooks`). GitHub Actions CI (`.github/workflows/pr-checks.yml` and `.github/workflows/pr-title-lint.yml`) runs these checks, pre-commit hygiene/secret/typo hooks, and Conventional Commits PR-title linting on every `pull_request` to any base branch (and `push` to `main`). Visible UI changes require widget tests covering happy, edge, and error states in both light and dark themes; UI code outside `app/lib/src/design_system/` must use `HerdrThemeTokens` / design-system primitives (enforced by the AST/type-based anti-drift test added in `SSH-P4` — no raw color constructors/palette literals or local `ThemeData`), and spec mockups in `docs/specs/mockups/<CODE>.html` reuse the active `v0.2` CLI token palette (`NAV.md` §4.0, superseding `SSH.md` §7.0).
 - **Live stack**: `cd app && flutter run` (iOS Simulator, Android Emulator, or desktop target with
   Flutter hot reload; no backend login required, machine profiles stored locally on-device; stop
   via `q` / process stop).
@@ -28,3 +28,6 @@ recorded as stamps in its tracking issue.
 
 - `SSH` (`2026-11-22`): Multi-machine Tailscale SSH transport, Protocol 22 NDJSON client, TOFU
   verification, and machine management UI ([#3](https://github.com/cr0cK/herdr-anywhere/issues/3)).
+- `NAV` (`2026-11-24`): Unified `0px` CLI design system, desktop-ordered Workspace/Agent mega-list
+  with inline accordion terminals (`Prop D`), adaptive Portrait/Landscape/Tablet layouts, and
+  cross-host `blocked` attention triage ([#17](https://github.com/cr0cK/herdr-anywhere/issues/17)).
