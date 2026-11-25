@@ -871,6 +871,9 @@ final class SessionGraph {
                   existingDest.tabId == destPane.tabId &&
                   existingDest.revision >= destPane.revision) ||
               existingDest.revision > destPane.revision)) {
+        if (event.previousPaneId != destPane.paneId && existingPrev != null) {
+          return _removeObsoleteMovedSourcePane(existingPrev);
+        }
         return (graph: this, signals: const SessionReduceSignals());
       }
       if (existingPrev == null && existingDest == null) {
@@ -1110,6 +1113,41 @@ final class SessionGraph {
         closedWorkspaceIds: closedWorkspaces,
         removedPaneIds: removedPanes,
       ),
+    );
+  }
+
+  ({SessionGraph graph, SessionReduceSignals signals})
+  _removeObsoleteMovedSourcePane(PaneInfo existingPrev) {
+    final paneId = existingPrev.paneId;
+    final nextPanes = panes
+        .where((p) => p.paneId != paneId)
+        .toList(growable: false);
+    final nextAgents = agents
+        .where((a) => a.paneId != paneId)
+        .toList(growable: false);
+    final nextExited = Set<String>.of(exitedPaneIds)..remove(paneId);
+    final nextTabs = _recomputeTabStats(
+      tabs: tabs,
+      panes: nextPanes,
+      targetTabIds: {existingPrev.tabId},
+    );
+    final nextWorkspaces = _recomputeWorkspaceStats(
+      workspaces: workspaces,
+      tabs: nextTabs,
+      panes: nextPanes,
+      targetWorkspaceIds: {existingPrev.workspaceId},
+    );
+    final nextFocusedPaneId = focusedPaneId == paneId ? null : focusedPaneId;
+    return (
+      graph: _copyWith(
+        workspaces: nextWorkspaces,
+        tabs: nextTabs,
+        panes: nextPanes,
+        agents: nextAgents,
+        focusedPaneId: () => nextFocusedPaneId,
+        exitedPaneIds: nextExited,
+      ),
+      signals: const SessionReduceSignals(),
     );
   }
 

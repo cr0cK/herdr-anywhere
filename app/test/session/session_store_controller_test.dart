@@ -3726,5 +3726,144 @@ void main() {
       await store2.dispose();
       await pool2.dispose();
     });
+
+    test('endpoint+name simultaneous edit captures previous hostShortName on tombstone, and buffered pane_updated before reflected cross-tab move avoids false liveBlockedCount', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final m1 = _machine(
+        'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+        name: 'OriginalHost',
+        host: '100.64.0.10',
+      );
+      final initial = _snapshot();
+      final destSnap = _snapshot(
+        tabs: const [
+          TabInfo(
+            tabId: 't-1',
+            workspaceId: 'ws-1',
+            number: 1,
+            label: 't1',
+            focused: false,
+            paneCount: 0,
+            agentStatus: AgentStatus.idle,
+          ),
+          TabInfo(
+            tabId: 't-2',
+            workspaceId: 'ws-1',
+            number: 2,
+            label: 't2',
+            focused: true,
+            paneCount: 1,
+            agentStatus: AgentStatus.working,
+          ),
+        ],
+        panes: [
+          initial.panes.single.copyWith(
+            paneId: 'p-2',
+            tabId: 't-2',
+            agentStatus: AgentStatus.working,
+            revision: 10,
+          ),
+        ],
+      );
+
+      final gw = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw,
+      );
+      var fetches = 0;
+      gw.onCommand = (cmd, g) {
+        if (cmd is FetchSessionSnapshot) {
+          fetches++;
+          g.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: fetches == 1 ? initial : destSnap,
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          if (fetches == 2) {
+            for (final event in <EventData>[
+              PaneUpdatedEvent(
+                pane: initial.panes.single.copyWith(
+                  agentStatus: AgentStatus.blocked,
+                  revision: 2,
+                ),
+              ),
+              PaneMovedEvent(
+                previousPaneId: 'p-1',
+                previousWorkspaceId: 'ws-1',
+                previousTabId: 't-1',
+                pane: destSnap.panes.single,
+              ),
+            ]) {
+              g.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(event: event.kind, data: event),
+                ),
+              );
+            }
+          }
+          g.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetches == 2 ? 2 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final source = _MutableMachineSource([m1]);
+      final store = SessionStoreController(
+        machineSource: source,
+        transportPool: pool,
+      );
+      gw.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+
+      // Resync with buffered blocked PaneUpdatedEvent(p-1) + reflected PaneMovedEvent(p-1 -> p-2)
+      await store.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      expect(store.liveBlockedCount, 0);
+      expect(store.stateFor(m1.id)?.snapshot?.paneById('p-1'), isNull);
+      expect(store.stateFor(m1.id)?.snapshot?.paneById('p-2'), isNotNull);
+
+      // Open p-2 then change BOTH name and endpoint host simultaneously -> tombstone retains 'OriginalHost'
+      store.expandPane(PaneKey(m1.id, 'p-2'));
+      source.setMachines([
+        m1.copyWith(name: 'ReplacementHost', host: '100.64.0.99'),
+      ]);
+      final tombKey = store.expandedPaneKeys.single;
+      expect(tombKey.isTombstone, isTrue);
+      expect(
+        store.closedPaneTombstones[tombKey]?.hostShortName,
+        'OriginalHost',
+      );
+
+      await store.dispose();
+      await pool.dispose();
+    });
   });
 }

@@ -1146,6 +1146,69 @@ void main() {
       expect(newIdMoved.exitedPaneIds, isNot(contains('p-1')));
       expect(newIdMoved.exitedPaneIds, contains('p-2'));
     });
+
+    test('replaying pane_updated on obsolete move source followed by reflected pane_moved removes obsolete source without overwriting snapshot destination', () {
+      final start = SessionGraph.fromSnapshot(
+        SessionSnapshot(
+          version: '0.9.0',
+          protocol: 22,
+          workspaces: [
+            _ws('ws-1', tabCount: 2, paneCount: 1, activeTabId: 't-2'),
+          ],
+          tabs: [
+            _tab('t-1', 'ws-1', number: 1, paneCount: 0, focused: false),
+            _tab('t-2', 'ws-1', number: 2, paneCount: 1, focused: true),
+          ],
+          panes: [
+            _pane(
+              'p-2',
+              'ws-1',
+              't-2',
+              agentStatus: AgentStatus.working,
+              revision: 10,
+              title: 'snapshot-dest',
+            ),
+          ],
+          layouts: const [],
+          agents: const [],
+        ),
+      );
+
+      final resurrected = start.applyEvent(
+        PaneUpdatedEvent(
+          pane: _pane(
+            'p-1',
+            'ws-1',
+            't-1',
+            agentStatus: AgentStatus.blocked,
+            revision: 2,
+          ),
+        ),
+        isBufferReplay: true,
+      );
+      expect(resurrected.paneById('p-1'), isNotNull);
+
+      final afterMove = resurrected.applyEvent(
+        PaneMovedEvent(
+          previousPaneId: 'p-1',
+          previousWorkspaceId: 'ws-1',
+          previousTabId: 't-1',
+          pane: _pane(
+            'p-2',
+            'ws-1',
+            't-2',
+            agentStatus: AgentStatus.working,
+            revision: 10,
+            title: 'older-move-payload',
+          ),
+        ),
+        isBufferReplay: true,
+      );
+      expect(afterMove.paneById('p-1'), isNull);
+      expect(afterMove.paneById('p-2')?.title, 'snapshot-dest');
+      expect(afterMove.tabById('t-1')?.paneCount, 0);
+      expect(afterMove.tabById('t-2')?.paneCount, 1);
+    });
   });
 }
 

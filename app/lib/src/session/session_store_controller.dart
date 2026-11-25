@@ -112,6 +112,7 @@ final class SessionStoreController {
   bool _disposed = false;
 
   final Map<String, MachineSessionState> _machineStates = {};
+  final Map<String, String> _lastKnownHostNames = {};
   final Map<String, SessionSyncBoundary> _unmatchedSyncBoundaries = {};
 
   int _syncAttemptSeq = 0;
@@ -178,6 +179,7 @@ final class SessionStoreController {
 
   void _initializeFromCurrentMachines() {
     for (final machine in machineSource.machines) {
+      _lastKnownHostNames[machine.id] = machine.name;
       _machineStates[machine.id] = MachineSessionState(
         machineId: machine.id,
         endpointKey: EndpointKey.fromProfile(machine),
@@ -466,6 +468,7 @@ final class SessionStoreController {
     for (final id in removedIds) {
       _cleanupMachineRuntime(id);
       _machineStates.remove(id);
+      _lastKnownHostNames.remove(id);
       _unmatchedSyncBoundaries.remove(id);
       _pluginFetchedGeneration.remove(id);
       _purgeNavigationForDeletedMachine(id);
@@ -476,18 +479,22 @@ final class SessionStoreController {
       final endpoint = EndpointKey.fromProfile(machine);
       final existing = _machineStates[machine.id];
       if (existing == null) {
+        _lastKnownHostNames[machine.id] = machine.name;
         _machineStates[machine.id] = MachineSessionState(
           machineId: machine.id,
           endpointKey: endpoint,
         );
       } else if (existing.endpointKey != endpoint) {
+        final previousHostName =
+            _lastKnownHostNames[machine.id] ?? machine.name;
         _transitionOpenPanesToTombstones(
           machine.id,
           existing.snapshot,
-          hostShortName: machine.name,
+          hostShortName: previousHostName,
         );
         _cleanupMachineRuntime(machine.id);
         _pluginFetchedGeneration.remove(machine.id);
+        _lastKnownHostNames[machine.id] = machine.name;
         _machineStates[machine.id] = MachineSessionState(
           machineId: machine.id,
           endpointKey: endpoint,
@@ -499,6 +506,8 @@ final class SessionStoreController {
           snapshot: null,
           installedPlugins: const [],
         );
+      } else {
+        _lastKnownHostNames[machine.id] = machine.name;
       }
     }
 
@@ -1716,7 +1725,8 @@ final class SessionStoreController {
                     (existingDest != null &&
                         existingDest.revision > pane.revision &&
                         (existingPrev == null ||
-                            previousPaneId == pane.paneId))) {
+                            previousPaneId == pane.paneId ||
+                            existingPrev != existingDest))) {
                   preSnapshotMoves.add(data);
                 }
               }
