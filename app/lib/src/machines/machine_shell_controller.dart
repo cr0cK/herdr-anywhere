@@ -106,7 +106,11 @@ final class MachineShellController implements MachineProfileSource {
   void _notify() {
     if (_disposed) return;
     for (final listener in List<void Function()>.from(_listeners)) {
-      listener();
+      try {
+        listener();
+      } catch (_) {
+        // Isolate failing UI listeners so committed storage & transport state stay consistent.
+      }
     }
   }
 

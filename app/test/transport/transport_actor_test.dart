@@ -4180,10 +4180,20 @@ void main() {
       expect(connected.connectionGeneration, 1);
 
       // 1) PaneSubscriptionHandle & events carry connectionGeneration; mismatched expectedConnectionGeneration rejects cleanly
+      //    and leaves existing acknowledged streams intact!
+      final activeHandle = await ctrl.openPaneSubscription(p1.id, const [
+        PaneScrollChangedSubscription(paneId: 'p0'),
+      ], expectedConnectionGeneration: 1);
+      final activeEvents = <PaneSubscriptionEvent>[];
+      final activeSub = activeHandle.events.listen(activeEvents.add);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
       await expectLater(
-        () => ctrl.openPaneSubscription(p1.id, const [
-          PaneScrollChangedSubscription(paneId: 'p1'),
-        ], expectedConnectionGeneration: 99),
+        () => ctrl.openPaneSubscription(
+          p1.id,
+          const [PaneScrollChangedSubscription(paneId: 'p1')],
+          replacesGeneration: activeHandle.streamGeneration,
+          expectedConnectionGeneration: 99,
+        ),
         throwsA(
           isA<HerdrTransportError>().having(
             (e) => e.kind,
@@ -4192,6 +4202,15 @@ void main() {
           ),
         ),
       );
+      expect(activeEvents.whereType<PaneSubscriptionStarted>(), hasLength(1));
+      expect(activeEvents.whereType<PaneSubscriptionClosed>(), isEmpty);
+      final activeCloseFuture = activeHandle.events.firstWhere(
+        (e) => e is PaneSubscriptionClosed,
+      );
+      activeHandle.close();
+      await activeCloseFuture;
+      await activeSub.cancel();
+
       final handle = await ctrl.openPaneSubscription(p1.id, const [
         PaneScrollChangedSubscription(paneId: 'p1'),
       ], expectedConnectionGeneration: 1);
@@ -4285,7 +4304,8 @@ void main() {
       final sixthResult = await sixthPassiveFuture;
       expect(sixthResult.result['type'], 'pane_read');
 
-      // 4) Per-category stalled guard isolation: stalled session.snapshot does NOT block Ping Now!
+      // 4) Per-category stalled guard isolation: stalled session.snapshot blocks repeat session.snapshot
+      //    without opening a new SSH channel, while pane.read & Ping Now still succeed!
       stallSnapshotOnce = true;
       await expectLater(
         () => ctrl.fetchSessionSnapshot(
@@ -4300,6 +4320,35 @@ void main() {
           ),
         ),
       );
+      final channelCountWhileSnapshotStalled =
+          factory.clients.last.openedChannels.length;
+      await expectLater(
+        () => ctrl.fetchSessionSnapshot(
+          p1.id,
+          timeout: const Duration(seconds: 5),
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.timeout,
+          ),
+        ),
+      );
+      expect(
+        factory.clients.last.openedChannels.length,
+        channelCountWhileSnapshotStalled,
+      );
+      final paneReadWhileSnapshotStalled = await ctrl.sendRpc(
+        p1.id,
+        HerdrRequest(
+          id: 'pr-while-snap-stalled',
+          method: 'pane.read',
+          params: const {'pane_id': 'p1'},
+        ),
+        isPassiveNav: true,
+      );
+      expect(paneReadWhileSnapshotStalled.result['type'], 'pane_read');
       final pingWhileSnapshotStalled = await ctrl.sendRpc(
         p1.id,
         HerdrRequest.ping(id: 'ping-while-snapshot-stalled'),

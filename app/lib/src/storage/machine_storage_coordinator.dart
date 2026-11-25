@@ -257,14 +257,17 @@ final class MachineStorageCoordinator {
 
       // Publish committed profiles before dispatching transport connect/reconnect
       // so SessionStoreController already recognizes the machine when
-      // SessionSyncBoundary arrives (`NAV.md` §2.1).
-      onMachinesCommitted?.call(
-        MachineLoadResult(
-          status: machineLoad.status,
-          machines: saveResult.machines,
-          quarantined: machineLoad.quarantined,
-        ),
-      );
+      // SessionSyncBoundary arrives (`NAV.md` §2.1). Isolate listener failures so
+      // committed storage always proceeds to transport dispatch.
+      try {
+        onMachinesCommitted?.call(
+          MachineLoadResult(
+            status: machineLoad.status,
+            machines: saveResult.machines,
+            quarantined: machineLoad.quarantined,
+          ),
+        );
+      } catch (_) {}
 
       var deferredConnect = false;
       final pool = transportPool;

@@ -686,16 +686,17 @@ final class MachineTransportActor {
 
   /// Dispatches or queues an ordinary one-shot Protocol 22 RPC (§2.1).
   void sendRpc(SendRpc command) {
+    final isPassive =
+        command.isPassiveNav ||
+        (command.suppressCoupledRecoveryOnStalledOpen &&
+            _passiveNavMethods.contains(command.request.method));
     _enqueueRpc(
       callId: command.callId,
       request: command.request,
       timeout: command.timeout,
       suppressCoupledRecoveryOnStalledOpen:
-          command.suppressCoupledRecoveryOnStalledOpen,
-      isPassiveNav:
-          command.isPassiveNav ||
-          (command.suppressCoupledRecoveryOnStalledOpen &&
-              _passiveNavMethods.contains(command.request.method)),
+          command.suppressCoupledRecoveryOnStalledOpen || isPassive,
+      isPassiveNav: isPassive,
       kind: _RpcCallKind.raw,
     );
   }
@@ -707,8 +708,7 @@ final class MachineTransportActor {
       callId: command.callId,
       request: HerdrRequest(id: command.callId, method: 'session.snapshot'),
       timeout: command.timeout,
-      suppressCoupledRecoveryOnStalledOpen:
-          command.suppressCoupledRecoveryOnStalledOpen,
+      suppressCoupledRecoveryOnStalledOpen: true,
       isPassiveNav: true,
       kind: _RpcCallKind.sessionSnapshot,
     );

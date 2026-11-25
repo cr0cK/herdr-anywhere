@@ -628,7 +628,7 @@ final class SessionStoreController {
             e.kind == HerdrTransportErrorKind.disconnectedInFlight ||
             transportPool.stateFor(machineId).phase !=
                 ConnectionPhase.connected) {
-          _discardSyncAttemptIfActive(machineId, attemptId);
+          _applySyncDisconnectTransition(machineId, attemptId);
           return;
         }
         if (e.isRetryable && transportRetry < 3) {
@@ -666,6 +666,20 @@ final class SessionStoreController {
       final CompleteSessionSyncResult syncResult;
       try {
         syncResult = await transportPool.completeSessionSync(machineId, gen);
+      } on HerdrTransportError catch (e) {
+        if (!_ownsSyncAttempt(machineId, endpointKey, gen, attemptId)) {
+          _discardSyncAttemptIfActive(machineId, attemptId);
+          return;
+        }
+        if (e.kind == HerdrTransportErrorKind.notConnected ||
+            e.kind == HerdrTransportErrorKind.disconnectedInFlight ||
+            transportPool.stateFor(machineId).phase !=
+                ConnectionPhase.connected) {
+          _applySyncDisconnectTransition(machineId, attemptId);
+          return;
+        }
+        _failSyncWithError(machineId, attemptId, e);
+        return;
       } catch (e) {
         if (!_ownsSyncAttempt(machineId, endpointKey, gen, attemptId)) {
           _discardSyncAttemptIfActive(machineId, attemptId);
@@ -731,6 +745,7 @@ final class SessionStoreController {
         snapshot: () => graph,
       );
 
+      _retargetMovedPanesInReplay(machineId, graph, flushEvents);
       _reconcileNavigationAfterSnapshotReplace(
         machineId: machineId,
         previousGraph: priorGraph,
@@ -772,6 +787,29 @@ final class SessionStoreController {
       _activeSyncAttemptId.remove(machineId);
       _pendingFlushEvents.remove(machineId);
     }
+  }
+
+  void _applySyncDisconnectTransition(String machineId, int attemptId) {
+    if (_activeSyncAttemptId[machineId] != attemptId) return;
+    _discardSyncAttemptIfActive(machineId, attemptId);
+    final current = _machineStates[machineId];
+    if (current == null) return;
+    if (current.snapshot != null) {
+      _machineStates[machineId] = current.copyWith(
+        syncPhase: SessionSyncPhase.stale,
+        freshness: SessionFreshness.stale,
+        staleSince: () => current.staleSince ?? _now(),
+        syncError: () => null,
+      );
+    } else {
+      _machineStates[machineId] = current.copyWith(
+        syncPhase: SessionSyncPhase.disconnected,
+        freshness: SessionFreshness.none,
+        staleSince: () => null,
+        syncError: () => null,
+      );
+    }
+    _notify();
   }
 
   void _failSyncWithError(String machineId, int attemptId, Object error) {
@@ -841,9 +879,11 @@ final class SessionStoreController {
     }
 
     if (current.syncPhase == SessionSyncPhase.syncing) {
-      _pendingFlushEvents
-          .putIfAbsent(machineId, () => <_PendingEvent>[])
-          .add(_PendingGlobalEvent(event.envelope));
+      if (_activeSyncAttemptId[machineId] != null) {
+        _pendingFlushEvents[machineId]?.add(
+          _PendingGlobalEvent(event.envelope),
+        );
+      }
       return;
     }
 
@@ -900,9 +940,11 @@ final class SessionStoreController {
     }
 
     if (current.syncPhase == SessionSyncPhase.syncing) {
-      _pendingFlushEvents
-          .putIfAbsent(machineId, () => <_PendingEvent>[])
-          .add(_PendingTargetedEvent(event.envelope.data));
+      if (_activeSyncAttemptId[machineId] != null) {
+        _pendingFlushEvents[machineId]?.add(
+          _PendingTargetedEvent(event.envelope.data),
+        );
+      }
       return;
     }
 
@@ -996,8 +1038,7 @@ final class SessionStoreController {
                   p.paneId,
                 ),
               );
-          if (recomputed == expectedStatus &&
-              (expectedStatus == AgentStatus.idle || otherPanesAllStreamed)) {
+          if (recomputed == expectedStatus && otherPanesAllStreamed) {
             _cancelWorkspaceStatusTimer(machineId, wsId);
           }
         }
@@ -1097,28 +1138,19 @@ final class SessionStoreController {
         timeout: snapshotTimeout,
         suppressCoupledRecoveryOnStalledOpen: true,
       );
-    } on SessionSnapshotParseError catch (e) {
+    } on SessionSnapshotParseError {
+      // Silent live reconciliation never degrades an already-live host to syncError/stale.
       final owned = _ownsReconcileAttempt(
         machineId,
         endpointKey,
         gen,
         attemptId,
       );
+      final needsFollowUp =
+          owned && (_needsFollowUpReconcile[machineId] == true);
       _clearActiveReconcileTracking(machineId, attemptId);
-      if (owned) {
-        final state = _machineStates[machineId];
-        if (state != null) {
-          _machineStates[machineId] = state.copyWith(
-            syncPhase: SessionSyncPhase.syncError,
-            freshness: state.snapshot != null
-                ? SessionFreshness.stale
-                : SessionFreshness.none,
-            staleSince: () =>
-                state.snapshot != null ? (state.staleSince ?? _now()) : null,
-            syncError: () => e,
-          );
-          _notify();
-        }
+      if (owned && needsFollowUp) {
+        _scheduleFollowUpReconcile(machineId);
       }
       return;
     } catch (e) {
@@ -1176,6 +1208,7 @@ final class SessionStoreController {
     }
 
     _machineStates[machineId] = latest.copyWith(snapshot: () => nextGraph);
+    _retargetMovedPanesInReplay(machineId, nextGraph, pendingEvents);
     _reconcileNavigationAfterSnapshotReplace(
       machineId: machineId,
       previousGraph: previousGraph,
@@ -1278,6 +1311,31 @@ final class SessionStoreController {
         workspaceLabel: tombstone.workspaceLabel,
         closedAt: tombstone.closedAt,
       );
+    }
+  }
+
+  void _retargetMovedPanesInReplay(
+    String machineId,
+    SessionGraph finalGraph,
+    List<_PendingEvent> replayedEvents,
+  ) {
+    for (final item in replayedEvents) {
+      if (item is! _PendingGlobalEvent) continue;
+      final data = item.envelope.data;
+      if (data is! PaneMovedEvent) continue;
+      if (finalGraph.paneById(data.pane.paneId) == null) continue;
+      final fromKey = PaneKey(machineId, data.previousPaneId);
+      final toKey = PaneKey(machineId, data.pane.paneId);
+      final wasInspected =
+          _isOpenNavigationSlot(fromKey) || _isOpenNavigationSlot(toKey);
+      if (fromKey != toKey && _isOpenNavigationSlot(fromKey)) {
+        _retargetPaneKey(fromKey, toKey);
+      }
+      if (wasInspected &&
+          _scopedWorkspaceKey ==
+              WorkspaceKey(machineId, data.previousWorkspaceId)) {
+        _scopedWorkspaceKey = WorkspaceKey(machineId, data.pane.workspaceId);
+      }
     }
   }
 

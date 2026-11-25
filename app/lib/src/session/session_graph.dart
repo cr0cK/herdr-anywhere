@@ -265,9 +265,12 @@ final class SessionGraph {
         workspaces: final eventWorkspaces,
       ):
         if (isReplay) {
+          final orderedIds = eventWorkspaces.isNotEmpty
+              ? eventWorkspaces.map((w) => w.workspaceId).toList()
+              : workspaceIds;
           final reordered = _reorderWorkspacesIfIdSetMatches(
             workspaces,
-            workspaceIds,
+            orderedIds,
           );
           if (reordered == null) {
             return (graph: this, signals: const SessionReduceSignals());
@@ -796,6 +799,7 @@ final class SessionGraph {
       );
     }
     final existingPane = panes[pIdx];
+    final statusChanged = existingPane.agentStatus != agentStatus;
     final updatedPane = existingPane.copyWith(
       agentStatus: agentStatus,
       agent: agent != null ? () => agent : null,
@@ -838,11 +842,13 @@ final class SessionGraph {
         panes: nextPanes,
         agents: nextAgents,
       ),
-      signals: SessionReduceSignals(
-        resolvedPaneStatusWorkspaceId: existingPane.workspaceId,
-        resolvedPaneId: paneId,
-        paneStatusChanged: true,
-      ),
+      signals: statusChanged
+          ? SessionReduceSignals(
+              resolvedPaneStatusWorkspaceId: existingPane.workspaceId,
+              resolvedPaneId: paneId,
+              paneStatusChanged: true,
+            )
+          : const SessionReduceSignals(),
     );
   }
 
@@ -941,7 +947,10 @@ final class SessionGraph {
 
     nextPanes.add(destPane);
 
-    // Check destination tab ordering against PaneLayoutSnapshot.
+    // Check destination parent presence & tab ordering against PaneLayoutSnapshot.
+    final destParentMissing =
+        !nextWorkspaces.any((w) => w.workspaceId == destPane.workspaceId) ||
+        !nextTabs.any((t) => t.tabId == destPane.tabId);
     var needsUnpositionedReconcile = false;
     final destTabPaneIds = nextPanes
         .where(
@@ -964,6 +973,8 @@ final class SessionGraph {
     } else if (!isReplay && destTabPaneIds.length > 1) {
       needsUnpositionedReconcile = true;
     }
+    final needsReconcile =
+        !isReplay && (destParentMissing || needsUnpositionedReconcile);
 
     if (extractedAgent != null) {
       nextAgents.add(
@@ -990,7 +1001,7 @@ final class SessionGraph {
               destPane.terminalTitleStripped ??
               extractedAgent.terminalTitleStripped,
           stateLabels: destPane.stateLabels,
-          tokens: destPane.tokens,
+          tokens: extractedAgent.tokens,
         ),
       );
     } else if (_shouldSynthesizeAgent(destPane)) {
@@ -1004,6 +1015,33 @@ final class SessionGraph {
       targetTabIds: affectedTabs,
     );
 
+    Map<String, String>? activeTabOverride;
+    if (event.closedTabId != null && event.closedWorkspaceId == null) {
+      WorkspaceInfo? sourceWs;
+      for (final w in nextWorkspaces) {
+        if (w.workspaceId == event.previousWorkspaceId) {
+          sourceWs = w;
+          break;
+        }
+      }
+      if (sourceWs != null && sourceWs.activeTabId == event.closedTabId) {
+        final remainingSourceTabs = nextTabs
+            .where((t) => t.workspaceId == event.previousWorkspaceId)
+            .toList(growable: false);
+        String? replacement;
+        for (final t in remainingSourceTabs) {
+          if (t.focused) {
+            replacement = t.tabId;
+            break;
+          }
+        }
+        replacement ??= remainingSourceTabs.isNotEmpty
+            ? remainingSourceTabs.first.tabId
+            : '';
+        activeTabOverride = {event.previousWorkspaceId: replacement};
+      }
+    }
+
     final affectedWorkspaces = <String>{
       event.previousWorkspaceId,
       destPane.workspaceId,
@@ -1013,6 +1051,7 @@ final class SessionGraph {
       tabs: nextTabs,
       panes: nextPanes,
       targetWorkspaceIds: affectedWorkspaces,
+      activeTabOverride: activeTabOverride,
     );
 
     var nextFocusedWsId = focusedWorkspaceId;
@@ -1047,10 +1086,12 @@ final class SessionGraph {
         worktreeBranchesByWorkspaceId: nextBranches,
       ),
       signals: SessionReduceSignals(
-        needsOrphanReconcile: needsUnpositionedReconcile,
-        orphanReason: needsUnpositionedReconcile
-            ? 'pane_moved into occupied tab ${destPane.tabId} without covering layout'
-            : null,
+        needsOrphanReconcile: needsReconcile,
+        orphanReason: destParentMissing
+            ? 'pane_moved missing destination parent for ${destPane.paneId}'
+            : (needsUnpositionedReconcile
+                  ? 'pane_moved into occupied tab ${destPane.tabId} without covering layout'
+                  : null),
         movedFromPaneId: event.previousPaneId,
         movedToPaneId: destPane.paneId,
         movedFromWorkspaceId: event.previousWorkspaceId,
@@ -1064,6 +1105,9 @@ final class SessionGraph {
   ({SessionGraph graph, SessionReduceSignals signals}) _closeWorkspace(
     String workspaceId,
   ) {
+    if (workspaceById(workspaceId) == null) {
+      return (graph: this, signals: const SessionReduceSignals());
+    }
     final removedPanes = <String>[];
     final nextExited = Set<String>.of(exitedPaneIds);
     for (final p in panes) {
@@ -1130,6 +1174,9 @@ final class SessionGraph {
     required String tabId,
     required String workspaceId,
   }) {
+    if (tabById(tabId) == null) {
+      return (graph: this, signals: const SessionReduceSignals());
+    }
     final removedPanes = <String>[];
     final nextExited = Set<String>.of(exitedPaneIds);
     for (final p in panes) {
@@ -1202,7 +1249,10 @@ final class SessionGraph {
     required String fallbackWorkspaceId,
   }) {
     final existing = paneById(paneId);
-    final targetWorkspaceId = existing?.workspaceId ?? fallbackWorkspaceId;
+    if (existing == null) {
+      return (graph: this, signals: const SessionReduceSignals());
+    }
+    final targetWorkspaceId = existing.workspaceId;
     final nextPanes = panes
         .where((p) => p.paneId != paneId)
         .toList(growable: false);
@@ -1211,13 +1261,11 @@ final class SessionGraph {
         .toList(growable: false);
     final nextExited = Set<String>.of(exitedPaneIds)..remove(paneId);
 
-    final nextTabs = existing == null
-        ? tabs
-        : _recomputeTabStats(
-            tabs: tabs,
-            panes: nextPanes,
-            targetTabIds: {existing.tabId},
-          );
+    final nextTabs = _recomputeTabStats(
+      tabs: tabs,
+      panes: nextPanes,
+      targetTabIds: {existing.tabId},
+    );
     final nextWorkspaces = _recomputeWorkspaceStats(
       workspaces: workspaces,
       tabs: nextTabs,
@@ -1247,9 +1295,7 @@ final class SessionGraph {
         focusedPaneId: () => nextFocusedPaneId,
         exitedPaneIds: nextExited,
       ),
-      signals: SessionReduceSignals(
-        removedPaneIds: existing != null ? [paneId] : const <String>[],
-      ),
+      signals: SessionReduceSignals(removedPaneIds: [paneId]),
     );
   }
 
@@ -1470,7 +1516,7 @@ final class SessionGraph {
       terminalTitleStripped:
           pane.terminalTitleStripped ?? existing?.terminalTitleStripped,
       stateLabels: pane.stateLabels,
-      tokens: pane.tokens,
+      tokens: existing?.tokens ?? const <String, String>{},
     );
   }
 

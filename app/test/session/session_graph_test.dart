@@ -767,6 +767,263 @@ void main() {
       ]);
       expect(reorderedTab.tabById('t-2')?.label, 'fresh-tab-2');
     });
+
+    test('workspace_reordered replay uses workspaces IDs when workspaceIds is a subset, and absent replay closes are no-ops', () {
+      final snapshotGraph = SessionGraph.fromSnapshot(
+        SessionSnapshot(
+          version: '0.9.0',
+          protocol: 22,
+          workspaces: [
+            _ws(
+              'ws-1',
+              number: 1,
+              label: 'fresh-1',
+              agentStatus: AgentStatus.blocked,
+              paneCount: 1,
+              tabCount: 1,
+              activeTabId: 't-1',
+            ),
+            _ws('ws-2', number: 2, label: 'fresh-2'),
+            _ws('ws-3', number: 3, label: 'fresh-3'),
+          ],
+          tabs: [_tab('t-1', 'ws-1', focused: true, paneCount: 1)],
+          panes: [
+            _pane(
+              'p-1',
+              'ws-1',
+              't-1',
+              focused: true,
+              agentStatus: AgentStatus.blocked,
+            ),
+          ],
+          layouts: const [],
+          agents: const [],
+          focusedWorkspaceId: 'ws-1',
+          focusedTabId: 't-1',
+          focusedPaneId: 'p-1',
+        ),
+      );
+
+      final reordered = snapshotGraph.applyEvent(
+        WorkspaceReorderedEvent(
+          workspaceIds: const ['ws-3'],
+          workspaces: [
+            _ws('ws-3', number: 3, label: 'stale-3'),
+            _ws('ws-1', number: 1, label: 'stale-1'),
+            _ws('ws-2', number: 2, label: 'stale-2'),
+          ],
+          beforeWorkspaceId: 'ws-1',
+        ),
+        isBufferReplay: true,
+      );
+      expect(reordered.workspaces.map((w) => w.workspaceId), [
+        'ws-3',
+        'ws-1',
+        'ws-2',
+      ]);
+      expect(reordered.workspaceById('ws-1')?.label, 'fresh-1');
+
+      final afterClosedTab = reordered.applyEvent(
+        const TabClosedEvent(tabId: 't-absent', workspaceId: 'ws-1'),
+        isBufferReplay: true,
+      );
+      expect(identical(afterClosedTab, reordered), isTrue);
+
+      final afterClosedPane = reordered.applyEvent(
+        const PaneClosedEvent(paneId: 'p-absent', workspaceId: 'ws-1'),
+        isBufferReplay: true,
+      );
+      expect(identical(afterClosedPane, reordered), isTrue);
+
+      final afterClosedWs = reordered.applyEvent(
+        const WorkspaceClosedEvent(workspaceId: 'ws-absent'),
+        isBufferReplay: true,
+      );
+      expect(identical(afterClosedWs, reordered), isTrue);
+
+      const wt = WorktreeInfo(
+        path: '/tmp/wt',
+        isBare: false,
+        isDetached: false,
+        isPrunable: false,
+        isLinkedWorktree: true,
+        label: 'wt',
+      );
+      final afterWorktreeRemoved = reordered.applyEvent(
+        const WorktreeRemovedEvent(
+          workspaceId: 'ws-absent',
+          worktree: wt,
+          forced: false,
+        ),
+        isBufferReplay: true,
+      );
+      expect(identical(afterWorktreeRemoved, reordered), isTrue);
+    });
+
+    test('pane_moved orders occupied destination by layout, triggers orphan reconcile on missing layout or parent, updates activeTabId, and preserves AgentInfo.tokens', () {
+      final layout = PaneLayoutSnapshot(
+        workspaceId: 'ws-2',
+        tabId: 't-dest',
+        zoomed: false,
+        area: PaneLayoutRect(x: 0, y: 0, width: 120, height: 40),
+        focusedPaneId: 'p-moved',
+        panes: [
+          PaneLayoutPane(
+            paneId: 'p-moved',
+            focused: true,
+            rect: PaneLayoutRect(x: 0, y: 0, width: 60, height: 40),
+          ),
+          PaneLayoutPane(
+            paneId: 'p-existing',
+            focused: false,
+            rect: PaneLayoutRect(x: 60, y: 0, width: 60, height: 40),
+          ),
+        ],
+        splits: const [],
+      );
+
+      final base = SessionGraph.fromSnapshot(
+        SessionSnapshot(
+          version: '0.9.0',
+          protocol: 22,
+          workspaces: [
+            _ws(
+              'ws-1',
+              number: 1,
+              tabCount: 2,
+              paneCount: 1,
+              activeTabId: 't-src',
+            ),
+            _ws(
+              'ws-2',
+              number: 2,
+              tabCount: 1,
+              paneCount: 1,
+              activeTabId: 't-dest',
+            ),
+          ],
+          tabs: [
+            _tab('t-src', 'ws-1', number: 1, paneCount: 1),
+            _tab('t-sibling', 'ws-1', number: 2, focused: false),
+            _tab('t-dest', 'ws-2', number: 1, paneCount: 1),
+          ],
+          panes: [
+            _pane(
+              'p-1',
+              'ws-1',
+              't-src',
+              agent: 'claude',
+              tokens: const {'CI': 'pane-ci'},
+            ),
+            _pane('p-existing', 'ws-2', 't-dest'),
+          ],
+          layouts: [layout],
+          agents: [
+            AgentInfo(
+              terminalId: 'term-p-1',
+              agentStatus: AgentStatus.working,
+              workspaceId: 'ws-1',
+              tabId: 't-src',
+              paneId: 'p-1',
+              focused: false,
+              revision: 1,
+              agent: 'claude',
+              tokens: const {'AGENT_ONLY': '1', 'CI': 'agent-ci'},
+            ),
+          ],
+        ),
+      );
+
+      final movedWithLayout = base.reduceEvent(
+        PaneMovedEvent(
+          previousPaneId: 'p-1',
+          previousWorkspaceId: 'ws-1',
+          previousTabId: 't-src',
+          closedTabId: 't-src',
+          pane: _pane(
+            'p-moved',
+            'ws-2',
+            't-dest',
+            agent: 'claude',
+            tokens: const {'CI': 'pane-ci-new'},
+          ),
+        ),
+      );
+      expect(movedWithLayout.signals.needsOrphanReconcile, isFalse);
+      expect(movedWithLayout.graph.panesForTab('t-dest').map((p) => p.paneId), [
+        'p-moved',
+        'p-existing',
+      ]);
+      expect(
+        movedWithLayout.graph.workspaceById('ws-1')?.activeTabId,
+        't-sibling',
+      );
+      expect(movedWithLayout.graph.agentForPane('p-moved')?.tokens, {
+        'AGENT_ONLY': '1',
+        'CI': 'agent-ci',
+      });
+
+      final updatedPane = movedWithLayout.graph.applyEvent(
+        PaneUpdatedEvent(
+          pane: _pane(
+            'p-moved',
+            'ws-2',
+            't-dest',
+            agent: 'claude',
+            revision: 2,
+            tokens: const {'CI': 'pane-ci-newer'},
+          ),
+        ),
+      );
+      expect(updatedPane.agentForPane('p-moved')?.tokens, {
+        'AGENT_ONLY': '1',
+        'CI': 'agent-ci',
+      });
+
+      final withoutLayout =
+          SessionGraph.fromSnapshot(
+            SessionSnapshot(
+              version: '0.9.0',
+              protocol: 22,
+              workspaces: [_ws('ws-1', tabCount: 2, paneCount: 2)],
+              tabs: [
+                _tab('t-1', 'ws-1', number: 1, paneCount: 1),
+                _tab('t-2', 'ws-1', number: 2, paneCount: 1),
+              ],
+              panes: [_pane('p-1', 'ws-1', 't-1'), _pane('p-2', 'ws-1', 't-2')],
+              layouts: const [],
+              agents: const [],
+            ),
+          ).reduceEvent(
+            PaneMovedEvent(
+              previousPaneId: 'p-1',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 't-1',
+              pane: _pane('p-1', 'ws-1', 't-2'),
+            ),
+          );
+      expect(withoutLayout.signals.needsOrphanReconcile, isTrue);
+
+      final missingParent = base.reduceEvent(
+        PaneMovedEvent(
+          previousPaneId: 'p-1',
+          previousWorkspaceId: 'ws-1',
+          previousTabId: 't-src',
+          pane: _pane('p-orphan', 'ws-missing', 't-missing'),
+        ),
+      );
+      expect(missingParent.signals.needsOrphanReconcile, isTrue);
+
+      final metaOnly = base.reduceEvent(
+        PaneAgentStatusChangedEventData(
+          paneId: 'p-1',
+          workspaceId: 'ws-1',
+          agentStatus: AgentStatus.idle,
+          title: 'Just title',
+        ),
+      );
+      expect(metaOnly.signals.paneStatusChanged, isFalse);
+    });
   });
 }
 

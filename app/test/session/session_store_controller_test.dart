@@ -1331,6 +1331,533 @@ void main() {
         await store.dispose();
         await pool.dispose();
       });
+
+      test('disconnect RPC error before stateChange transitions cold sync to disconnected and cached sync to stale; flush buffer rejects orphan events', () async {
+        final kv = InMemorySecureKeyValueStore();
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+        );
+        final m1 = _machine('11111111-1111-4111-8111-111111111111');
+        final source = _MutableMachineSource([m1]);
+        var fetchIdx = 0;
+
+        gateway.onCommand = (cmd, gw) {
+          if (cmd is FetchSessionSnapshot) {
+            fetchIdx++;
+            if (fetchIdx == 1) {
+              // Cold sync fails immediately with disconnectedInFlight BEFORE stateChange
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  transportError: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.disconnectedInFlight,
+                    message: 'dropped before stateChange',
+                    isRetryable: true,
+                  ),
+                ),
+              );
+            } else if (fetchIdx == 2) {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: _snapshot(),
+                ),
+              );
+            } else {
+              // Cached resync fails immediately with notConnected BEFORE stateChange
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  transportError: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.notConnected,
+                    message: 'not connected before stateChange',
+                    isRetryable: false,
+                  ),
+                ),
+              );
+            }
+          } else if (cmd is CompleteSessionSync) {
+            gw.emit(
+              SessionSyncCompleted(
+                callId: cmd.callId,
+                result: CompleteSessionSyncResult(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.connectionGeneration,
+                  overflow: false,
+                  flushedCount: 0,
+                ),
+              ),
+            );
+          }
+        };
+
+        final store = SessionStoreController(
+          machineSource: source,
+          transportPool: pool,
+        );
+
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            phase: ConnectionPhase.connected,
+          ),
+        );
+        gateway.emit(
+          SessionSyncBoundary(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            readyForSnapshot: true,
+            overflow: false,
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.disconnected);
+        expect(store.stateFor(m1.id)?.freshness, SessionFreshness.none);
+
+        // Now connect and sync cleanly, then resync and return notConnected before stateChange
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            connectionGeneration: 2,
+            phase: ConnectionPhase.connected,
+          ),
+        );
+        gateway.emit(
+          SessionSyncBoundary(
+            machineId: m1.id,
+            connectionGeneration: 2,
+            readyForSnapshot: true,
+            overflow: false,
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.live);
+
+        await store.resyncMachine(m1.id);
+        await _pumpMicrotasks();
+        expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.stale);
+        expect(store.stateFor(m1.id)?.freshness, SessionFreshness.stale);
+        expect(store.stateFor(m1.id)?.snapshot, isNotNull);
+
+        await store.dispose();
+        await pool.dispose();
+      });
+
+      test('RESYNC pane_moved retargets open pane IDs on both sides of snapshot without false tombstones; silent reconcile parse error keeps host live', () async {
+        final kv = InMemorySecureKeyValueStore();
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+        );
+        final m1 = _machine('11111111-1111-4111-8111-111111111111');
+        final source = _MutableMachineSource([m1]);
+        var fetchIdx = 0;
+
+        final ws1 = WorkspaceInfo(
+          workspaceId: 'ws-1',
+          number: 1,
+          label: 'api',
+          focused: true,
+          paneCount: 1,
+          tabCount: 1,
+          activeTabId: 't-1',
+          agentStatus: AgentStatus.working,
+        );
+        final ws2 = WorkspaceInfo(
+          workspaceId: 'ws-2',
+          number: 2,
+          label: 'mob',
+          focused: false,
+          paneCount: 1,
+          tabCount: 1,
+          activeTabId: 't-2',
+          agentStatus: AgentStatus.working,
+        );
+        const tab1 = TabInfo(
+          tabId: 't-1',
+          workspaceId: 'ws-1',
+          number: 1,
+          label: 'one',
+          focused: true,
+          paneCount: 1,
+          agentStatus: AgentStatus.working,
+        );
+        const tab2 = TabInfo(
+          tabId: 't-2',
+          workspaceId: 'ws-2',
+          number: 1,
+          label: 'two',
+          focused: false,
+          paneCount: 1,
+          agentStatus: AgentStatus.working,
+        );
+        final movedPane = PaneInfo(
+          paneId: 'p-new',
+          terminalId: 'term-1',
+          workspaceId: 'ws-2',
+          tabId: 't-2',
+          focused: true,
+          agentStatus: AgentStatus.working,
+          revision: 2,
+          agent: 'claude',
+        );
+
+        gateway.onCommand = (cmd, gw) {
+          if (cmd is FetchSessionSnapshot) {
+            fetchIdx++;
+            if (fetchIdx == 1) {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: _snapshot(
+                    workspaces: [ws1, ws2],
+                    tabs: [tab1, tab2],
+                  ),
+                ),
+              );
+            } else if (fetchIdx == 2) {
+              // RESYNC #1: snapshot taken BEFORE move; buffered pane_moved re-keys p-1 -> p-new
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: _snapshot(
+                    workspaces: [ws1, ws2],
+                    tabs: [tab1, tab2],
+                  ),
+                ),
+              );
+            } else if (fetchIdx == 3) {
+              // RESYNC #2: snapshot taken AFTER move; replay skips graph move, retargets p-new -> p-new-2
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: _snapshot(
+                    workspaces: [ws1, ws2],
+                    tabs: [tab1, tab2],
+                    panes: [movedPane.copyWith(paneId: 'p-new-2', revision: 3)],
+                  ),
+                ),
+              );
+            } else {
+              // Silent live reconcile returns SessionSnapshotParseError
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  parseError: const SessionSnapshotParseError('corrupt silent'),
+                ),
+              );
+            }
+          } else if (cmd is CompleteSessionSync) {
+            if (fetchIdx == 2) {
+              gw.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(
+                    event: EventKind.paneMoved,
+                    data: PaneMovedEvent(
+                      previousPaneId: 'p-1',
+                      previousWorkspaceId: 'ws-1',
+                      previousTabId: 't-1',
+                      pane: movedPane,
+                    ),
+                  ),
+                ),
+              );
+            } else if (fetchIdx == 3) {
+              gw.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(
+                    event: EventKind.paneMoved,
+                    data: PaneMovedEvent(
+                      previousPaneId: 'p-new',
+                      previousWorkspaceId: 'ws-2',
+                      previousTabId: 't-2',
+                      pane: movedPane.copyWith(paneId: 'p-new-2', revision: 3),
+                    ),
+                  ),
+                ),
+              );
+            }
+            gw.emit(
+              SessionSyncCompleted(
+                callId: cmd.callId,
+                result: CompleteSessionSyncResult(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.connectionGeneration,
+                  overflow: false,
+                  flushedCount: fetchIdx >= 2 ? 1 : 0,
+                ),
+              ),
+            );
+          }
+        };
+
+        final store = SessionStoreController(
+          machineSource: source,
+          transportPool: pool,
+          orphanReconcileDelay: const Duration(milliseconds: 10),
+        );
+
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            phase: ConnectionPhase.connected,
+          ),
+        );
+        gateway.emit(
+          SessionSyncBoundary(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            readyForSnapshot: true,
+            overflow: false,
+          ),
+        );
+        await _pumpMicrotasks();
+
+        store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+        store.expandPane(PaneKey(m1.id, 'p-1'));
+
+        await store.resyncMachine(m1.id);
+        await _pumpMicrotasks();
+        expect(store.snappedPaneKey, PaneKey(m1.id, 'p-new'));
+        expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
+        expect(store.closedPaneTombstones, isEmpty);
+
+        await store.resyncMachine(m1.id);
+        await _pumpMicrotasks();
+        expect(store.snappedPaneKey, PaneKey(m1.id, 'p-new-2'));
+        expect(store.closedPaneTombstones, isEmpty);
+
+        // Trigger silent live reconcile parse error -> host MUST remain live & accept subsequent events!
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: const EventEnvelope(
+              event: EventKind.paneAgentDetected,
+              data: PaneAgentDetectedEvent(
+                paneId: 'missing-pane',
+                workspaceId: 'ws-2',
+                agent: 'codex',
+              ),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.live);
+        expect(store.stateFor(m1.id)?.freshness, SessionFreshness.live);
+
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: EventEnvelope(
+              event: EventKind.paneAgentStatusChanged,
+              data: PaneAgentStatusChangedEventData(
+                paneId: 'p-new-2',
+                workspaceId: 'ws-2',
+                agentStatus: AgentStatus.blocked,
+              ),
+            ),
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.liveBlockedCount, 1);
+
+        await store.dispose();
+        await pool.dispose();
+      });
+
+      test('metadata-only status frame & idle with uncovered sibling do NOT cancel reconcile; throwing MachineShellController listener does not abort transport dispatch', () async {
+        final kv = InMemorySecureKeyValueStore();
+        final machineRepo = SecureMachineRepository(store: kv);
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final m1 = _machine('11111111-1111-4111-8111-111111111111');
+        await knownHostRepo.trustFirstUse(
+          hostPortKey: m1.hostPortKey,
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: testEd25519Key1Fingerprint,
+        );
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+          machineRepository: machineRepo,
+        );
+        final coordinator = MachineStorageCoordinator(
+          machineRepository: machineRepo,
+          knownHostRepository: knownHostRepo,
+          transportPool: pool,
+        );
+        final shell = MachineShellController(
+          machineRepository: machineRepo,
+          knownHostRepository: knownHostRepo,
+          transportPool: pool,
+          coordinator: coordinator,
+        );
+
+        var connectDispatched = false;
+        gateway.onCommand = (cmd, gw) {
+          if (cmd is ConnectMachine) {
+            connectDispatched = true;
+          } else if (cmd is UpdateMachineProfile && cmd.reconnectIfActive) {
+            connectDispatched = true;
+          }
+        };
+        shell.addListener(() {
+          throw StateError('throwing UI listener');
+        });
+        await shell.saveMachine(m1);
+        expect(connectDispatched, isTrue);
+        await shell.dispose();
+        await pool.dispose();
+
+        // Also test metadata-only frame & idle with uncovered sibling
+        final gateway2 = FakeTransportGateway();
+        final pool2 = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway2,
+        );
+        final source2 = _MutableMachineSource([m1]);
+        final ownership = _FakePaneStreamOwnership();
+        var reconcileCount = 0;
+
+        final twoPaneSnap = _snapshot(
+          workspaces: [
+            WorkspaceInfo(
+              workspaceId: 'ws-1',
+              number: 1,
+              label: 'api',
+              focused: true,
+              paneCount: 2,
+              tabCount: 1,
+              activeTabId: 't-1',
+              agentStatus: AgentStatus.working,
+            ),
+          ],
+          panes: [
+            PaneInfo(
+              paneId: 'p-1',
+              terminalId: 't1',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              focused: true,
+              agentStatus: AgentStatus.working,
+              revision: 1,
+            ),
+            PaneInfo(
+              paneId: 'p-2',
+              terminalId: 't2',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              focused: false,
+              agentStatus: AgentStatus.idle,
+              revision: 1,
+            ),
+          ],
+        );
+
+        gateway2.onCommand = (cmd, gw) {
+          if (cmd is FetchSessionSnapshot) {
+            reconcileCount++;
+            gw.emit(
+              SessionSnapshotResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                snapshot: twoPaneSnap,
+              ),
+            );
+          } else if (cmd is CompleteSessionSync) {
+            gw.emit(
+              SessionSyncCompleted(
+                callId: cmd.callId,
+                result: CompleteSessionSyncResult(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.connectionGeneration,
+                  overflow: false,
+                  flushedCount: 0,
+                ),
+              ),
+            );
+          }
+        };
+
+        final store2 = SessionStoreController(
+          machineSource: source2,
+          transportPool: pool2,
+          paneStreamOwnership: ownership,
+          statusReconcileDelay: const Duration(milliseconds: 25),
+        );
+        gateway2.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            phase: ConnectionPhase.connected,
+          ),
+        );
+        gateway2.emit(
+          SessionSyncBoundary(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            readyForSnapshot: true,
+            overflow: false,
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(reconcileCount, 1);
+
+        // workspace_updated(idle) arrives, followed by p-1 -> idle while p-2 is unstreamed!
+        gateway2.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: EventEnvelope(
+              event: EventKind.workspaceUpdated,
+              data: WorkspaceUpdatedEvent(
+                workspace: twoPaneSnap.workspaces.single.copyWith(
+                  agentStatus: AgentStatus.idle,
+                ),
+              ),
+            ),
+          ),
+        );
+        gateway2.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: EventEnvelope(
+              event: EventKind.paneAgentStatusChanged,
+              data: PaneAgentStatusChangedEventData(
+                paneId: 'p-1',
+                workspaceId: 'ws-1',
+                agentStatus: AgentStatus.idle,
+              ),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(reconcileCount, 2);
+
+        await store2.dispose();
+        await pool2.dispose();
+      });
     },
   );
 }
