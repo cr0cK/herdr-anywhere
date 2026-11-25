@@ -1025,7 +1025,7 @@ void main() {
       expect(metaOnly.signals.paneStatusChanged, isFalse);
     });
 
-    test('live close cascades orphaned children when parent record is absent; replay skips absent parent', () {
+    test('close cascades orphaned children in both live and replay when parent record is absent, and is a no-op when no parent or children exist', () {
       final withOrphans = SessionGraph.fromSnapshot(
         SessionSnapshot(
           version: '0.9.0',
@@ -1060,22 +1060,38 @@ void main() {
         ),
       );
 
-      // Replay with missing parent remains a strict no-op.
+      // Absent workspace/tab with zero children is a strict no-op in both live and replay.
+      final noopWs = withOrphans.reduceEvent(
+        const WorkspaceClosedEvent(workspaceId: 'ws-none'),
+        isBufferReplay: true,
+      );
+      expect(identical(noopWs.graph, withOrphans), isTrue);
+      expect(noopWs.signals.removedPaneIds, isEmpty);
+
+      final noopTab = withOrphans.reduceEvent(
+        const TabClosedEvent(tabId: 't-none', workspaceId: 'ws-1'),
+      );
+      expect(identical(noopTab.graph, withOrphans), isTrue);
+      expect(noopTab.signals.removedPaneIds, isEmpty);
+
+      // Replay with matching orphaned children cascades them cleanly.
       final replayWs = withOrphans.reduceEvent(
         const WorkspaceClosedEvent(workspaceId: 'ws-missing'),
         isBufferReplay: true,
       );
-      expect(replayWs.signals.removedPaneIds, isEmpty);
-      expect(replayWs.graph.paneById('p-in-orphan-ws'), isNotNull);
+      expect(replayWs.signals.closedWorkspaceIds, ['ws-missing']);
+      expect(replayWs.signals.removedPaneIds, ['p-in-orphan-ws']);
+      expect(replayWs.graph.tabById('t-orphan-ws'), isNull);
+      expect(replayWs.graph.paneById('p-in-orphan-ws'), isNull);
 
-      final replayTab = withOrphans.reduceEvent(
+      final replayTab = replayWs.graph.reduceEvent(
         const TabClosedEvent(tabId: 't-missing', workspaceId: 'ws-1'),
         isReconcileReplay: true,
       );
-      expect(replayTab.signals.removedPaneIds, isEmpty);
-      expect(replayTab.graph.paneById('p-in-missing-tab'), isNotNull);
+      expect(replayTab.signals.removedPaneIds, ['p-in-missing-tab']);
+      expect(replayTab.graph.paneById('p-in-missing-tab'), isNull);
 
-      // Live WorkspaceClosedEvent cascades orphaned tab/pane/agent.
+      // Live WorkspaceClosedEvent / TabClosedEvent also cascade orphaned children.
       final liveWs = withOrphans.reduceEvent(
         const WorkspaceClosedEvent(workspaceId: 'ws-missing'),
       );
@@ -1085,8 +1101,7 @@ void main() {
       expect(liveWs.graph.paneById('p-in-orphan-ws'), isNull);
       expect(liveWs.graph.agentForPane('p-in-orphan-ws'), isNull);
 
-      // Live TabClosedEvent cascades orphaned pane/agent.
-      final liveTab = liveWs.graph.reduceEvent(
+      final liveTab = withOrphans.reduceEvent(
         const TabClosedEvent(tabId: 't-missing', workspaceId: 'ws-1'),
       );
       expect(liveTab.signals.removedPaneIds, ['p-in-missing-tab']);

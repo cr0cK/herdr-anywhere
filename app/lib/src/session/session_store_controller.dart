@@ -119,6 +119,7 @@ final class SessionStoreController {
   final Map<String, List<_PendingEvent>> _pendingFlushEvents = {};
 
   int _reconcileAttemptSeq = 0;
+  int _tombstoneEpochSeq = 0;
   final Map<String, int> _activeReconcileAttemptId = {};
   final Map<String, bool> _reconcileFetchDispatched = {};
   final Map<String, List<_PendingEvent>> _pendingReconcileEvents = {};
@@ -735,6 +736,7 @@ final class SessionStoreController {
           snapshot,
           serverVersion: transportPool.stateFor(machineId).serverVersion,
         ),
+        previousGraph: priorGraph,
         events: flushEvents,
         isBufferReplay: true,
         isReconcileReplay: false,
@@ -1198,6 +1200,7 @@ final class SessionStoreController {
             previousGraph?.worktreeBranchesByWorkspaceId ??
             const <String, String>{},
       ),
+      previousGraph: previousGraph,
       events: pendingEvents,
       isBufferReplay: false,
       isReconcileReplay: true,
@@ -1322,6 +1325,7 @@ final class SessionStoreController {
   })
   _replayEventsIntoGraph({
     required SessionGraph initialGraph,
+    SessionGraph? previousGraph,
     required List<_PendingEvent> events,
     required bool isBufferReplay,
     required bool isReconcileReplay,
@@ -1332,6 +1336,75 @@ final class SessionStoreController {
     final removedMetaByPaneId = <String, _RemovedReplayPaneMeta>{};
     final releasedReplayPaneIds = <String>{};
     final movedDestinationTabs = <({String workspaceId, String tabId})>{};
+
+    final deferredWorkspaceById = <String, WorkspaceInfo>{
+      if (previousGraph != null)
+        for (final w in previousGraph.workspaces) w.workspaceId: w,
+      for (final w in initialGraph.workspaces) w.workspaceId: w,
+    };
+    final deferredPaneById = <String, PaneInfo>{
+      if (previousGraph != null)
+        for (final p in previousGraph.panes) p.paneId: p,
+      for (final p in initialGraph.panes) p.paneId: p,
+    };
+    final deferredAgentById = <String, AgentInfo?>{
+      if (previousGraph != null)
+        for (final a in previousGraph.agents) a.paneId: a,
+      for (final a in initialGraph.agents) a.paneId: a,
+    };
+
+    void updateDeferredPaneText({
+      required String paneId,
+      AgentStatus? agentStatus,
+      String? agent,
+      String? displayAgent,
+      String? title,
+    }) {
+      if (agent != null || displayAgent != null) {
+        releasedReplayPaneIds.remove(paneId);
+      }
+      final existingPane = deferredPaneById[paneId];
+      if (existingPane != null) {
+        deferredPaneById[paneId] = existingPane.copyWith(
+          agentStatus: agentStatus,
+          agent: agent != null ? () => agent : null,
+          displayAgent: displayAgent != null ? () => displayAgent : null,
+          title: title != null ? () => title : null,
+        );
+      }
+      final existingAgent = deferredAgentById[paneId];
+      if (existingAgent != null) {
+        deferredAgentById[paneId] = existingAgent.copyWith(
+          agentStatus: agentStatus,
+          agent: agent != null ? () => agent : null,
+          displayAgent: displayAgent != null ? () => displayAgent : null,
+          title: title != null ? () => title : null,
+        );
+      }
+    }
+
+    void recordDeferredCloseMeta(String paneId, {PaneInfo? fallbackPane}) {
+      final resolvedPane = deferredPaneById[paneId] ?? fallbackPane;
+      if (resolvedPane == null) return;
+      final isReleased = releasedReplayPaneIds.contains(paneId);
+      final paneMeta = isReleased
+          ? resolvedPane.copyWith(
+              agent: () => null,
+              displayAgent: () => null,
+              agentSession: () => null,
+            )
+          : resolvedPane;
+      removedMetaByPaneId.putIfAbsent(
+        paneId,
+        () => (
+          pane: paneMeta,
+          agent: isReleased ? null : deferredAgentById[paneId],
+          workspace:
+              graph.workspaceById(paneMeta.workspaceId) ??
+              deferredWorkspaceById[paneMeta.workspaceId],
+        ),
+      );
+    }
 
     void flushPreSnapshotAncestors(
       String targetPaneId,
@@ -1405,19 +1478,9 @@ final class SessionStoreController {
           fromWorkspaceId: matched.previousWorkspaceId,
           toWorkspaceId: matched.pane.workspaceId,
         ));
-        final paneMeta = releasedReplayPaneIds.contains(matched.pane.paneId)
-            ? matched.pane.copyWith(
-                agent: () => null,
-                displayAgent: () => null,
-                agentSession: () => null,
-              )
-            : matched.pane;
-        removedMetaByPaneId[matched.pane.paneId] = (
-          pane: paneMeta,
-          agent: null,
-          workspace:
-              graph.workspaceById(matched.pane.workspaceId) ??
-              initialGraph.workspaceById(matched.pane.workspaceId),
+        recordDeferredCloseMeta(
+          matched.pane.paneId,
+          fallbackPane: matched.pane,
         );
       }
     }
@@ -1425,6 +1488,15 @@ final class SessionStoreController {
     for (final item in events) {
       switch (item) {
         case _PendingTargetedEvent(:final data):
+          if (data is PaneAgentStatusChangedSubscriptionEvent) {
+            updateDeferredPaneText(
+              paneId: data.paneId,
+              agentStatus: data.agentStatus,
+              agent: data.agent,
+              displayAgent: data.displayAgent,
+              title: data.title,
+            );
+          }
           graph = graph.applyTargetedEvent(data);
         case _PendingGlobalEvent(:final envelope):
           final reduced = graph.reduceEvent(
@@ -1438,82 +1510,208 @@ final class SessionStoreController {
               removedMetaByPaneId[removedId] = (
                 pane: pane,
                 agent: graph.agentForPane(removedId),
-                workspace: graph.workspaceById(pane.workspaceId),
+                workspace:
+                    graph.workspaceById(pane.workspaceId) ??
+                    deferredWorkspaceById[pane.workspaceId],
               );
             }
           }
           final data = envelope.data;
-          if (data is PaneAgentDetectedEvent) {
-            if (data.released == true) {
-              releasedReplayPaneIds.add(data.paneId);
-            } else {
-              releasedReplayPaneIds.remove(data.paneId);
-            }
-          } else if (data is PaneMovedEvent) {
-            final signals = reduced.signals;
-            if (signals.movedFromPaneId != null &&
-                signals.movedToPaneId != null) {
-              releasedReplayPaneIds.remove(signals.movedToPaneId!);
-              movedDestinationTabs.add((
-                workspaceId: data.pane.workspaceId,
-                tabId: data.pane.tabId,
-              ));
-              flushPreSnapshotAncestors(
-                signals.movedFromPaneId!,
-                signals.movedFromWorkspaceId ?? data.previousWorkspaceId,
+          switch (data) {
+            case WorkspaceCreatedEvent(:final workspace):
+            case WorkspaceUpdatedEvent(:final workspace):
+            case WorkspaceMetadataUpdatedEvent(:final workspace):
+              deferredWorkspaceById[workspace.workspaceId] = workspace;
+            case WorkspaceRenamedEvent(:final workspaceId, :final label):
+              final existingWs = deferredWorkspaceById[workspaceId];
+              if (existingWs != null) {
+                deferredWorkspaceById[workspaceId] = existingWs.copyWith(
+                  label: label,
+                );
+              }
+            case WorkspaceMovedEvent(:final workspaces):
+            case WorkspaceReorderedEvent(:final workspaces):
+              for (final w in workspaces) {
+                deferredWorkspaceById[w.workspaceId] = w;
+              }
+            case WorktreeCreatedEvent(:final workspace):
+            case WorktreeOpenedEvent(:final workspace):
+              deferredWorkspaceById[workspace.workspaceId] = workspace;
+            case WorktreeRemovedEvent(:final workspaceId, :final workspace):
+              if (workspace != null) {
+                deferredWorkspaceById[workspace.workspaceId] = workspace;
+              } else {
+                resolvePreSnapshotClose(workspaceId: workspaceId);
+              }
+            case PaneCreatedEvent(:final pane):
+            case PaneUpdatedEvent(:final pane):
+              deferredPaneById[pane.paneId] = pane;
+              if (pane.agent != null || pane.displayAgent != null) {
+                releasedReplayPaneIds.remove(pane.paneId);
+              }
+              final existingAgent = deferredAgentById[pane.paneId];
+              if (existingAgent != null) {
+                deferredAgentById[pane.paneId] = existingAgent.copyWith(
+                  workspaceId: pane.workspaceId,
+                  tabId: pane.tabId,
+                  agentStatus: pane.agentStatus,
+                  agent: pane.agent != null ? () => pane.agent : null,
+                  displayAgent: pane.displayAgent != null
+                      ? () => pane.displayAgent
+                      : null,
+                  title: pane.title != null ? () => pane.title : null,
+                );
+              }
+            case PaneAgentDetectedEvent(
+              :final paneId,
+              :final agent,
+              :final finalStatus,
+              :final released,
+            ):
+              if (released == true) {
+                releasedReplayPaneIds.add(paneId);
+                deferredAgentById[paneId] = null;
+                final p = deferredPaneById[paneId];
+                if (p != null) {
+                  deferredPaneById[paneId] = p.copyWith(
+                    agentStatus: finalStatus ?? AgentStatus.idle,
+                    agent: () => null,
+                    displayAgent: () => null,
+                    agentSession: () => null,
+                  );
+                }
+              } else {
+                releasedReplayPaneIds.remove(paneId);
+                final p = deferredPaneById[paneId];
+                if (p != null && agent != null) {
+                  deferredPaneById[paneId] = p.copyWith(agent: () => agent);
+                }
+                final a = deferredAgentById[paneId];
+                if (a != null && agent != null) {
+                  deferredAgentById[paneId] = a.copyWith(agent: () => agent);
+                }
+              }
+            case PaneAgentStatusChangedEventData(
+              :final paneId,
+              :final agentStatus,
+              :final agent,
+              :final displayAgent,
+              :final title,
+            ):
+              updateDeferredPaneText(
+                paneId: paneId,
+                agentStatus: agentStatus,
+                agent: agent,
+                displayAgent: displayAgent,
+                title: title,
               );
-              appliedMoves.add((
-                fromPaneId: signals.movedFromPaneId!,
-                toPaneId: signals.movedToPaneId!,
-                fromWorkspaceId:
-                    signals.movedFromWorkspaceId ?? data.previousWorkspaceId,
-                toWorkspaceId:
-                    signals.movedToWorkspaceId ?? data.pane.workspaceId,
-              ));
-            } else {
-              final existingDest = graph.paneById(data.pane.paneId);
-              final existingPrev = graph.paneById(data.previousPaneId);
-              final reflected =
-                  existingDest != null &&
-                  existingDest.workspaceId == data.pane.workspaceId &&
-                  existingDest.tabId == data.pane.tabId &&
-                  existingDest.revision >= data.pane.revision;
-              if (reflected) {
+            case PaneMovedEvent(
+              :final previousPaneId,
+              :final pane,
+              :final createdWorkspace,
+              :final closedTabId,
+              :final closedWorkspaceId,
+            ):
+              if (createdWorkspace != null) {
+                deferredWorkspaceById[createdWorkspace.workspaceId] =
+                    createdWorkspace;
+              }
+              final prevAgent =
+                  graph.agentForPane(previousPaneId) ??
+                  deferredAgentById[previousPaneId];
+              if (releasedReplayPaneIds.contains(previousPaneId) &&
+                  pane.agent == null &&
+                  pane.displayAgent == null) {
+                releasedReplayPaneIds.add(pane.paneId);
+                deferredAgentById[pane.paneId] = null;
+              } else {
+                releasedReplayPaneIds.remove(pane.paneId);
+                deferredAgentById[pane.paneId] = prevAgent?.copyWith(
+                  paneId: pane.paneId,
+                  workspaceId: pane.workspaceId,
+                  tabId: pane.tabId,
+                  agent: () => pane.agent ?? prevAgent.agent,
+                  displayAgent: () =>
+                      pane.displayAgent ?? prevAgent.displayAgent,
+                  title: () => pane.title ?? prevAgent.title,
+                  terminalTitleStripped: () =>
+                      pane.terminalTitleStripped ??
+                      prevAgent.terminalTitleStripped,
+                );
+              }
+              deferredPaneById[pane.paneId] = pane;
+
+              final signals = reduced.signals;
+              if (signals.movedFromPaneId != null &&
+                  signals.movedToPaneId != null) {
+                movedDestinationTabs.add((
+                  workspaceId: pane.workspaceId,
+                  tabId: pane.tabId,
+                ));
                 flushPreSnapshotAncestors(
-                  data.previousPaneId,
-                  data.previousWorkspaceId,
+                  signals.movedFromPaneId!,
+                  signals.movedFromWorkspaceId ?? data.previousWorkspaceId,
                 );
                 appliedMoves.add((
-                  fromPaneId: data.previousPaneId,
-                  toPaneId: data.pane.paneId,
-                  fromWorkspaceId: data.previousWorkspaceId,
-                  toWorkspaceId: data.pane.workspaceId,
+                  fromPaneId: signals.movedFromPaneId!,
+                  toPaneId: signals.movedToPaneId!,
+                  fromWorkspaceId:
+                      signals.movedFromWorkspaceId ?? data.previousWorkspaceId,
+                  toWorkspaceId: signals.movedToWorkspaceId ?? pane.workspaceId,
                 ));
-              } else if ((existingPrev == null && existingDest == null) ||
-                  (existingDest != null &&
-                      existingDest.revision > data.pane.revision &&
-                      (existingPrev == null ||
-                          data.previousPaneId == data.pane.paneId))) {
-                preSnapshotMoves.add(data);
+              } else {
+                final existingDest = graph.paneById(pane.paneId);
+                final existingPrev = graph.paneById(previousPaneId);
+                final reflected =
+                    existingDest != null &&
+                    existingDest.workspaceId == pane.workspaceId &&
+                    existingDest.tabId == pane.tabId &&
+                    existingDest.revision >= pane.revision;
+                if (reflected) {
+                  flushPreSnapshotAncestors(
+                    previousPaneId,
+                    data.previousWorkspaceId,
+                  );
+                  appliedMoves.add((
+                    fromPaneId: previousPaneId,
+                    toPaneId: pane.paneId,
+                    fromWorkspaceId: data.previousWorkspaceId,
+                    toWorkspaceId: pane.workspaceId,
+                  ));
+                } else if ((existingPrev == null && existingDest == null) ||
+                    (existingDest != null &&
+                        existingDest.revision > pane.revision &&
+                        (existingPrev == null ||
+                            previousPaneId == pane.paneId))) {
+                  preSnapshotMoves.add(data);
+                }
               }
-            }
-            if (data.closedTabId != null || data.closedWorkspaceId != null) {
-              resolvePreSnapshotClose(
-                tabId: data.closedTabId,
-                workspaceId: data.closedWorkspaceId,
-                excludePaneId: data.pane.paneId,
-              );
-            }
-          } else if (data is PaneClosedEvent) {
-            if (!reduced.signals.removedPaneIds.contains(data.paneId)) {
-              resolvePreSnapshotClose(paneId: data.paneId);
-            }
-          } else if (data is TabClosedEvent) {
-            resolvePreSnapshotClose(tabId: data.tabId);
-          } else if (data is WorkspaceClosedEvent) {
-            resolvePreSnapshotClose(workspaceId: data.workspaceId);
-          } else if (data is WorktreeRemovedEvent && data.workspace == null) {
-            resolvePreSnapshotClose(workspaceId: data.workspaceId);
+              if (closedTabId != null || closedWorkspaceId != null) {
+                resolvePreSnapshotClose(
+                  tabId: closedTabId,
+                  workspaceId: closedWorkspaceId,
+                  excludePaneId: pane.paneId,
+                );
+              }
+            case PaneClosedEvent(:final paneId):
+              resolvePreSnapshotClose(paneId: paneId);
+              recordDeferredCloseMeta(paneId);
+            case TabClosedEvent(:final tabId):
+              resolvePreSnapshotClose(tabId: tabId);
+              for (final p in deferredPaneById.values) {
+                if (p.tabId == tabId) {
+                  recordDeferredCloseMeta(p.paneId);
+                }
+              }
+            case WorkspaceClosedEvent(:final workspaceId):
+              resolvePreSnapshotClose(workspaceId: workspaceId);
+              for (final p in deferredPaneById.values) {
+                if (p.workspaceId == workspaceId) {
+                  recordDeferredCloseMeta(p.paneId);
+                }
+              }
+            default:
+              break;
           }
           graph = reduced.graph;
       }
@@ -1550,10 +1748,11 @@ final class SessionStoreController {
           .toSet();
       if (tabPaneIds.length > 1) {
         final layout = graph.layoutForTab(dest.workspaceId, dest.tabId);
-        if (layout == null ||
-            !SessionGraph.layoutCoversTabPanes(layout, tabPaneIds)) {
+        if (layout != null &&
+            SessionGraph.layoutCoversTabPanes(layout, tabPaneIds)) {
+          graph = graph.reorderTabByLayout(layout);
+        } else {
           needsUnpositionedReconcile = true;
-          break;
         }
       }
     }
@@ -1651,6 +1850,7 @@ final class SessionStoreController {
       if (_dualRightPaneKey?.machineId == machineId) _dualRightPaneKey!,
     };
     for (final key in openKeys) {
+      if (_closedPaneTombstones.containsKey(key)) continue;
       if (nextGraph.paneById(key.paneId) == null) {
         _captureTombstoneIfOpen(
           key: key,
@@ -1680,6 +1880,30 @@ final class SessionStoreController {
         previousGraph: previousGraph,
         hostShortName: hostShortName,
       );
+      final tombstone = _closedPaneTombstones.remove(key);
+      if (tombstone != null) {
+        // Keep retained tombstones from a superseded endpoint isolated from
+        // any pane IDs emitted or opened on the replacement endpoint.
+        final isolatedKey = PaneKey(
+          machineId,
+          '${key.paneId}#endpoint-tombstone-${++_tombstoneEpochSeq}',
+        );
+        for (var i = 0; i < _expandedPaneKeys.length; i++) {
+          if (_expandedPaneKeys[i] == key) {
+            _expandedPaneKeys[i] = isolatedKey;
+          }
+        }
+        if (_snappedPaneKey == key) _snappedPaneKey = isolatedKey;
+        if (_focusedDetailPaneKey == key) _focusedDetailPaneKey = isolatedKey;
+        if (_dualRightPaneKey == key) _dualRightPaneKey = isolatedKey;
+        _closedPaneTombstones[isolatedKey] = ClosedPaneTombstone(
+          key: isolatedKey,
+          displayName: tombstone.displayName,
+          hostShortName: tombstone.hostShortName,
+          workspaceLabel: tombstone.workspaceLabel,
+          closedAt: tombstone.closedAt,
+        );
+      }
     }
     if (_scopedWorkspaceKey?.machineId == machineId) {
       _scopedWorkspaceKey = null;

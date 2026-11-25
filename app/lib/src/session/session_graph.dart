@@ -168,6 +168,12 @@ final class SessionGraph {
     return List<PaneInfo>.unmodifiable(ordered);
   }
 
+  /// Returns a copy of this graph with panes in [layout.tabId] ordered by [layout].
+  SessionGraph reorderTabByLayout(PaneLayoutSnapshot layout) {
+    final nextPanes = _orderTabPanesByLayout(panes, layout);
+    return _copyWith(panes: nextPanes);
+  }
+
   /// Pure, deterministic Protocol 22 event reducer covering all 26 `EventKind`
   /// variants (`NAV.md` §2.2).
   SessionGraph applyEvent(
@@ -226,7 +232,7 @@ final class SessionGraph {
         );
 
       case WorkspaceClosedEvent(:final workspaceId):
-        return _closeWorkspace(workspaceId, isReplay: isReplay);
+        return _closeWorkspace(workspaceId);
 
       case WorkspaceRenamedEvent(:final workspaceId, :final label):
         final idx = workspaces.indexWhere((w) => w.workspaceId == workspaceId);
@@ -365,7 +371,7 @@ final class SessionGraph {
             signals: const SessionReduceSignals(),
           );
         }
-        return _closeWorkspace(workspaceId, isReplay: isReplay);
+        return _closeWorkspace(workspaceId);
 
       case TabCreatedEvent(:final tab):
         final parentMissing = workspaceById(tab.workspaceId) == null;
@@ -398,11 +404,7 @@ final class SessionGraph {
         );
 
       case TabClosedEvent(:final tabId, :final workspaceId):
-        return _closeTab(
-          tabId: tabId,
-          workspaceId: workspaceId,
-          isReplay: isReplay,
-        );
+        return _closeTab(tabId: tabId, workspaceId: workspaceId);
 
       case TabRenamedEvent(:final tabId, :final label):
         final idx = tabs.indexWhere((t) => t.tabId == tabId);
@@ -1112,13 +1114,9 @@ final class SessionGraph {
   }
 
   ({SessionGraph graph, SessionReduceSignals signals}) _closeWorkspace(
-    String workspaceId, {
-    required bool isReplay,
-  }) {
+    String workspaceId,
+  ) {
     final hasParent = workspaceById(workspaceId) != null;
-    if (isReplay && !hasParent) {
-      return (graph: this, signals: const SessionReduceSignals());
-    }
     final hasChildren =
         tabs.any((t) => t.workspaceId == workspaceId) ||
         panes.any((p) => p.workspaceId == workspaceId) ||
@@ -1193,12 +1191,8 @@ final class SessionGraph {
   ({SessionGraph graph, SessionReduceSignals signals}) _closeTab({
     required String tabId,
     required String workspaceId,
-    required bool isReplay,
   }) {
     final hasParent = tabById(tabId) != null;
-    if (isReplay && !hasParent) {
-      return (graph: this, signals: const SessionReduceSignals());
-    }
     final hasChildren =
         panes.any((p) => p.tabId == tabId) ||
         layouts.any((l) => l.tabId == tabId) ||
@@ -1282,9 +1276,22 @@ final class SessionGraph {
       return (graph: this, signals: const SessionReduceSignals());
     }
     final targetWorkspaceId = existing.workspaceId;
-    final nextPanes = panes
+    var nextPanes = panes
         .where((p) => p.paneId != paneId)
         .toList(growable: false);
+    final tabLayout = layoutForTab(targetWorkspaceId, existing.tabId);
+    if (tabLayout != null) {
+      final remainingTabPaneIds = nextPanes
+          .where(
+            (p) =>
+                p.workspaceId == targetWorkspaceId && p.tabId == existing.tabId,
+          )
+          .map((p) => p.paneId)
+          .toSet();
+      if (layoutCoversTabPanes(tabLayout, remainingTabPaneIds)) {
+        nextPanes = _orderTabPanesByLayout(nextPanes, tabLayout);
+      }
+    }
     final nextAgents = agents
         .where((a) => a.paneId != paneId)
         .toList(growable: false);

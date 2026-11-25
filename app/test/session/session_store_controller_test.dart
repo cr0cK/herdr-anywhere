@@ -2798,15 +2798,14 @@ void main() {
       store2.setFocusedDetailPane(PaneKey(m1.id, 'p-1'));
       store2.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
 
-      // Edit endpoint -> captures tombstone at PaneKey(m1.id, 'p-1').
+      // Edit endpoint -> isolates retained tombstone independently of replacement pane IDs.
       source2.setMachines([m1.copyWith(host: '100.64.0.99')]);
-      expect(
-        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
-        isTrue,
-      );
-      expect(store2.focusedDetailPaneKey, PaneKey(m1.id, 'p-1'));
+      final tombKey2 = store2.focusedDetailPaneKey!;
+      expect(tombKey2, isNot(PaneKey(m1.id, 'p-1')));
+      expect(tombKey2.machineId, m1.id);
+      expect(store2.closedPaneTombstones[tombKey2]?.displayName, 'claude');
 
-      // Replacement endpoint connects and emits live PaneMovedEvent(p-1 -> p-2) AND replayed move.
+      // Replacement endpoint connects, opens live p-2 in dualRightPaneKey, and moves p-2 -> p-1.
       gw2.emitState(
         MachineTransportState(
           machineId: m1.id,
@@ -2838,17 +2837,12 @@ void main() {
         ),
       );
       await _pumpMicrotasks();
-      expect(store2.focusedDetailPaneKey, PaneKey(m1.id, 'p-1'));
-      expect(
-        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
-        isTrue,
-      );
-      expect(
-        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-2')),
-        isFalse,
-      );
+      expect(store2.focusedDetailPaneKey, tombKey2);
+      expect(store2.closedPaneTombstones.containsKey(tombKey2), isTrue);
 
-      // Live move on replacement endpoint also ignores retained tombstone on p-1.
+      // Live move on replacement endpoint onto ID 'p-1' keeps dualRightPaneKey independent of tombKey2;
+      // dismissing tombKey2 leaves the live dualRightPaneKey untouched!
+      store2.setDualRightPane(PaneKey(m1.id, 'p-2'));
       gw2.emit(
         EventReceived(
           machineId: m1.id,
@@ -2856,20 +2850,21 @@ void main() {
           envelope: EventEnvelope(
             event: EventKind.paneMoved,
             data: PaneMovedEvent(
-              previousPaneId: 'p-1',
-              previousWorkspaceId: 'ws-1',
-              previousTabId: 't-1',
-              pane: p2.copyWith(revision: 30),
+              previousPaneId: 'p-2',
+              previousWorkspaceId: 'ws-2',
+              previousTabId: 't-2',
+              pane: initial.panes.single.copyWith(revision: 30),
             ),
           ),
         ),
       );
       await _pumpMicrotasks();
-      expect(store2.focusedDetailPaneKey, PaneKey(m1.id, 'p-1'));
-      expect(
-        store2.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
-        isTrue,
-      );
+      expect(store2.dualRightPaneKey, PaneKey(m1.id, 'p-1'));
+      expect(store2.focusedDetailPaneKey, tombKey2);
+      store2.dismissTombstone(tombKey2);
+      expect(store2.focusedDetailPaneKey, isNull);
+      expect(store2.dualRightPaneKey, PaneKey(m1.id, 'p-1'));
+      expect(store2.closedPaneTombstones, isEmpty);
       await store2.dispose();
       await pool2.dispose();
 
@@ -3056,6 +3051,405 @@ void main() {
       expect(tomb4?.displayName, 'zsh');
       await store4.dispose();
       await pool4.dispose();
+    });
+
+    test('replay handles pane_updated before absent-parent close, pane_updated between deferred move and close, layout becoming covering after buffered close, and deferred metadata across release/codex/AgentInfo.name/buffered workspace', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final m1 = _machine('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+      final initial = _snapshot();
+      final ws3 = WorkspaceInfo(
+        workspaceId: 'ws-3',
+        number: 3,
+        label: 'workspace 3',
+        focused: false,
+        paneCount: 1,
+        tabCount: 1,
+        activeTabId: 't-3',
+        agentStatus: AgentStatus.working,
+      );
+      const t3 = TabInfo(
+        tabId: 't-3',
+        workspaceId: 'ws-3',
+        number: 1,
+        label: 'tab 3',
+        focused: false,
+        paneCount: 1,
+        agentStatus: AgentStatus.working,
+      );
+
+      // A) Replaying pane_updated before tab_closed/workspace_closed cascades orphan in absent parent
+      final gA = SessionGraph.fromSnapshot(
+        _snapshot(workspaces: const [], tabs: const [], panes: const []),
+      );
+      final afterTabClose = gA
+          .applyEvent(
+            PaneUpdatedEvent(pane: initial.panes.single),
+            isBufferReplay: true,
+          )
+          .reduceEvent(
+            const TabClosedEvent(tabId: 't-1', workspaceId: 'ws-1'),
+            isBufferReplay: true,
+          );
+      expect(afterTabClose.graph.panes, isEmpty);
+      expect(afterTabClose.signals.removedPaneIds, ['p-1']);
+
+      final afterWsClose = gA
+          .applyEvent(
+            PaneUpdatedEvent(pane: initial.panes.single),
+            isBufferReplay: true,
+          )
+          .reduceEvent(
+            const WorkspaceClosedEvent(workspaceId: 'ws-1'),
+            isBufferReplay: true,
+          );
+      expect(afterWsClose.graph.panes, isEmpty);
+      expect(afterWsClose.signals.removedPaneIds, ['p-1']);
+
+      // B) Buffered pane_updated between deferred move & close + deferred release->codex->close + buffered workspace label
+      final gwB = FakeTransportGateway();
+      final poolB = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gwB,
+      );
+      var fetchesB = 0;
+      gwB.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          fetchesB++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(
+                panes: fetchesB == 1 ? initial.panes : const [],
+                agents: fetchesB == 1
+                    ? [
+                        AgentInfo(
+                          terminalId: 'term-1',
+                          agentStatus: AgentStatus.working,
+                          workspaceId: 'ws-1',
+                          tabId: 't-1',
+                          paneId: 'p-1',
+                          focused: true,
+                          revision: 1,
+                          name: 'OriginalAgentName',
+                          agent: 'claude',
+                        ),
+                      ]
+                    : const [],
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          if (fetchesB == 2) {
+            final movedP2 = initial.panes.single.copyWith(
+              paneId: 'p-2',
+              workspaceId: 'ws-3',
+              tabId: 't-3',
+              revision: 15,
+            );
+            for (final event in <EventData>[
+              WorkspaceCreatedEvent(workspace: ws3),
+              PaneMovedEvent(
+                previousPaneId: 'p-1',
+                previousWorkspaceId: 'ws-1',
+                previousTabId: 't-1',
+                pane: movedP2,
+              ),
+              const PaneAgentDetectedEvent(
+                paneId: 'p-2',
+                workspaceId: 'ws-3',
+                released: true,
+              ),
+              const PaneAgentDetectedEvent(
+                paneId: 'p-2',
+                workspaceId: 'ws-3',
+                agent: 'codex',
+              ),
+              PaneUpdatedEvent(
+                pane: movedP2.copyWith(
+                  agent: () => null,
+                  displayAgent: () => null,
+                  title: () => 'codex-updated',
+                  revision: 16,
+                ),
+              ),
+              const PaneClosedEvent(paneId: 'p-2', workspaceId: 'ws-3'),
+            ]) {
+              gw.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(event: event.kind, data: event),
+                ),
+              );
+            }
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetchesB == 2 ? 6 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final storeB = SessionStoreController(
+        machineSource: _MutableMachineSource([m1]),
+        transportPool: poolB,
+      );
+      gwB.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gwB.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      storeB.expandPane(PaneKey(m1.id, 'p-1'));
+      await storeB.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      final tombB = storeB.closedPaneTombstones[PaneKey(m1.id, 'p-2')];
+      expect(
+        (tombB?.displayName, tombB?.workspaceLabel),
+        ('codex-updated', '#3 workspace 3'),
+      );
+      await storeB.dispose();
+      await poolB.dispose();
+
+      // C) Cached AgentInfo.name preserved across deferred move -> close without release
+      final gwC = FakeTransportGateway();
+      final poolC = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gwC,
+      );
+      var fetchesC = 0;
+      gwC.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          fetchesC++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(
+                panes: fetchesC == 1 ? initial.panes : const [],
+                agents: fetchesC == 1
+                    ? [
+                        AgentInfo(
+                          terminalId: 'term-1',
+                          agentStatus: AgentStatus.working,
+                          workspaceId: 'ws-1',
+                          tabId: 't-1',
+                          paneId: 'p-1',
+                          focused: true,
+                          revision: 1,
+                          name: 'NamedClaude',
+                          agent: 'claude',
+                        ),
+                      ]
+                    : const [],
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          if (fetchesC == 2) {
+            for (final event in <EventData>[
+              PaneMovedEvent(
+                previousPaneId: 'p-1',
+                previousWorkspaceId: 'ws-1',
+                previousTabId: 't-1',
+                pane: initial.panes.single.copyWith(
+                  paneId: 'p-2',
+                  workspaceId: 'ws-3',
+                  tabId: 't-3',
+                  revision: 15,
+                ),
+              ),
+              const PaneClosedEvent(paneId: 'p-2', workspaceId: 'ws-3'),
+            ]) {
+              gw.emit(
+                EventReceived(
+                  machineId: m1.id,
+                  connectionGeneration: cmd.connectionGeneration,
+                  envelope: EventEnvelope(event: event.kind, data: event),
+                ),
+              );
+            }
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetchesC == 2 ? 2 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final storeC = SessionStoreController(
+        machineSource: _MutableMachineSource([m1]),
+        transportPool: poolC,
+      );
+      gwC.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gwC.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      storeC.expandPane(PaneKey(m1.id, 'p-1'));
+      await storeC.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      expect(
+        storeC.closedPaneTombstones[PaneKey(m1.id, 'p-2')]?.displayName,
+        'NamedClaude',
+      );
+      await storeC.dispose();
+      await poolC.dispose();
+
+      // D) Layout arriving before buffered close removes extra pane applies desktop order once close makes layout covering
+      final gwD = FakeTransportGateway();
+      final poolD = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gwD,
+      );
+      final p2D = initial.panes.single.copyWith(
+        paneId: 'p-2',
+        workspaceId: 'ws-3',
+        tabId: 't-3',
+        revision: 1,
+      );
+      final p3D = initial.panes.single.copyWith(
+        paneId: 'p-3',
+        workspaceId: 'ws-3',
+        tabId: 't-3',
+        revision: 1,
+      );
+      gwD.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(
+                workspaces: [initial.workspaces.single, ws3],
+                tabs: [initial.tabs.single, t3],
+                panes: [initial.panes.single, p2D, p3D],
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          for (final event in <EventData>[
+            PaneMovedEvent(
+              previousPaneId: 'p-1',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 't-1',
+              pane: initial.panes.single.copyWith(
+                workspaceId: 'ws-3',
+                tabId: 't-3',
+                revision: 2,
+              ),
+            ),
+            LayoutUpdatedEvent(
+              layout: PaneLayoutSnapshot(
+                workspaceId: 'ws-3',
+                tabId: 't-3',
+                zoomed: false,
+                area: PaneLayoutRect(x: 0, y: 0, width: 120, height: 40),
+                focusedPaneId: 'p-1',
+                panes: [
+                  PaneLayoutPane(
+                    paneId: 'p-1',
+                    focused: true,
+                    rect: PaneLayoutRect(x: 0, y: 0, width: 60, height: 40),
+                  ),
+                  PaneLayoutPane(
+                    paneId: 'p-2',
+                    focused: false,
+                    rect: PaneLayoutRect(x: 60, y: 0, width: 60, height: 40),
+                  ),
+                ],
+                splits: const [],
+              ),
+            ),
+            const PaneClosedEvent(paneId: 'p-3', workspaceId: 'ws-3'),
+          ]) {
+            gw.emit(
+              EventReceived(
+                machineId: m1.id,
+                connectionGeneration: cmd.connectionGeneration,
+                envelope: EventEnvelope(event: event.kind, data: event),
+              ),
+            );
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 3,
+              ),
+            ),
+          );
+        }
+      };
+      final storeD = SessionStoreController(
+        machineSource: _MutableMachineSource([m1]),
+        transportPool: poolD,
+      );
+      gwD.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gwD.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(
+        storeD
+            .stateFor(m1.id)
+            ?.snapshot
+            ?.panesForTab('t-3')
+            .map((p) => p.paneId)
+            .toList(),
+        ['p-1', 'p-2'],
+      );
+      await storeD.dispose();
+      await poolD.dispose();
     });
   });
 }
