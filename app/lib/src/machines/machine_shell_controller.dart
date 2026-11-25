@@ -16,7 +16,7 @@ typedef LaunchExternalUrl = Future<bool> Function(Uri uri);
 /// Coordinates Machine Management UI state, storage banners, and transport pool
 /// lifecycle across `Machines`, `Add/Edit Machine`, `Security Modals`, and
 /// `Diagnostics`.
-final class MachineShellController {
+final class MachineShellController implements MachineProfileSource {
   MachineShellController({
     required this.machineRepository,
     required this.knownHostRepository,
@@ -70,6 +70,7 @@ final class MachineShellController {
 
   MachineLoadResult get machineLoad => _machineLoad;
   KnownHostLoadResult get knownHostLoad => _knownHostLoad;
+  @override
   List<MachineProfile> get machines => _machineLoad.machines;
   bool get isLoading => _isLoading;
   bool get machinesErrorDismissed => _machinesErrorDismissed;
@@ -91,11 +92,13 @@ final class MachineShellController {
       .quarantinedHostPortKeys
       .difference(_dismissedQuarantinedPins);
 
+  @override
   void addListener(void Function() listener) {
     if (_disposed) return;
     _listeners.add(listener);
   }
 
+  @override
   void removeListener(void Function() listener) {
     _listeners.remove(listener);
   }
@@ -257,6 +260,7 @@ final class MachineShellController {
   int? lastMismatchHandshakeIdFor(String machineId) =>
       transportPool.lastMismatchHandshakeIdFor(machineId);
 
+  @override
   MachineProfile? machineById(String machineId) {
     for (final m in _machineLoad.machines) {
       if (m.id == machineId) return m;
@@ -417,6 +421,11 @@ final class MachineShellController {
       profile,
       stagedTestResult: stagedTestResult,
       bufferUntilSyncComplete: bufferUntilSyncComplete,
+      onMachinesCommitted: (committedMachines) {
+        if (_disposed) return;
+        _machineLoad = committedMachines;
+        _notify();
+      },
     );
     if (result.deferredConnect) {
       _deferredConnectIsNewProfile[result.saved.id] =

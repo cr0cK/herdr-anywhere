@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('protocol and models import only pure-Dart Isolate-safe libraries', () {
+  test('protocol, models, and session import only pure-Dart Isolate-safe libraries', () {
     const allowedDartLibs = <String>{
       'dart:async',
       'dart:convert',
@@ -36,6 +36,38 @@ void main() {
                 reason: '${entity.path} must not import package URI "$uri"',
               );
             }
+          }
+        }
+      }
+    }
+
+    final sessionDir = Directory('lib/src/session');
+    expect(
+      sessionDir.existsSync(),
+      isTrue,
+      reason: 'lib/src/session must exist',
+    );
+    for (final entity in sessionDir.listSync(recursive: true)) {
+      if (entity is File && entity.path.endsWith('.dart')) {
+        final content = entity.readAsStringSync();
+        for (final match in importRegex.allMatches(content)) {
+          final uri = match.group(1)!;
+          if (uri.startsWith('dart:')) {
+            expect(
+              allowedDartLibs.contains(uri),
+              isTrue,
+              reason: '${entity.path} uses disallowed core import "$uri"',
+            );
+          } else if (uri.startsWith('package:')) {
+            final allowedLocalPackage =
+                uri.startsWith('package:herdr_anywhere/src/models/') ||
+                uri.startsWith('package:herdr_anywhere/src/protocol/') ||
+                uri.startsWith('package:herdr_anywhere/src/transport/');
+            expect(
+              allowedLocalPackage,
+              isTrue,
+              reason: '${entity.path} uses disallowed package import "$uri"',
+            );
           }
         }
       }

@@ -4073,6 +4073,240 @@ void main() {
       );
       expect(pongAfterLate.result['type'], 'pong');
     });
+
+    test('NAV-P1: maxPassiveRpcs=5 cap reserves 6th slot for Ping Now, per-category stalled guards do not cross-block, fetchSessionSnapshot parse errors, and expectedConnectionGeneration', () async {
+      final kh = InMemoryKnownHostStore();
+      final p1 = _profile();
+      await kh.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+
+      final passiveExecuteGates = <Completer<HerdrSshExecChannel>>[];
+      var stallSnapshotOnce = false;
+      var returnMalformedSnapshot = false;
+
+      final factory = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        late FakeSshClient client;
+        client = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        client.onExecuteAsync = (cmd) async {
+          final ch = FakeSshExecChannel(command: cmd);
+          client.openedChannels.add(ch);
+          var responded = false;
+          ch.onStdinLine = (line) {
+            if (responded) return;
+            final map = jsonDecode(line) as Map<String, dynamic>;
+            final id = map['id'] as String;
+            final method = map['method'] as String;
+            if (method == 'ping') {
+              responded = true;
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+              );
+              ch.completeRemote();
+            } else if (method == 'events.subscribe') {
+              responded = true;
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"subscription_started"}}\n',
+              );
+            } else if (method == 'pane.read') {
+              if (passiveExecuteGates.isNotEmpty) {
+                return;
+              }
+              responded = true;
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pane_read","read":{"pane_id":"p1","workspace_id":"w1","tab_id":"t1","source":"recent_unwrapped","format":"text","text":"ok","revision":1,"truncated":false}}}\n',
+              );
+              ch.completeRemote();
+            } else if (method == 'session.snapshot') {
+              responded = true;
+              if (returnMalformedSnapshot) {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"session_snapshot","snapshot":{"bad":true}}}\n',
+                );
+              } else {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"session_snapshot","snapshot":{"version":"0.9.0","protocol":22,"workspaces":[],"tabs":[],"panes":[],"layouts":[],"agents":[]}}}\n',
+                );
+              }
+              ch.completeRemote();
+            }
+          };
+
+          // For stalled passive test, check when gates are queued:
+          if (stallSnapshotOnce) {
+            stallSnapshotOnce = false;
+            return Completer<HerdrSshExecChannel>().future;
+          }
+          if (passiveExecuteGates.isNotEmpty) {
+            final gate = passiveExecuteGates.removeAt(0);
+            return gate.future;
+          }
+          return ch;
+        };
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await client.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              client.completeAuth();
+            }
+          }),
+        );
+        return client;
+      });
+
+      final gw = InProcessTransportGateway(clientFactory: factory);
+      final ctrl = TransportPoolController(knownHostStore: kh, gateway: gw);
+      addTearDown(ctrl.dispose);
+
+      final connectedFuture = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl.connectMachine(p1);
+      final connected = await connectedFuture;
+      expect(connected.connectionGeneration, 1);
+
+      // 1) PaneSubscriptionHandle & events carry connectionGeneration; mismatched expectedConnectionGeneration rejects cleanly
+      await expectLater(
+        () => ctrl.openPaneSubscription(p1.id, const [
+          PaneScrollChangedSubscription(paneId: 'p1'),
+        ], expectedConnectionGeneration: 99),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.disconnectedInFlight,
+          ),
+        ),
+      );
+      final handle = await ctrl.openPaneSubscription(p1.id, const [
+        PaneScrollChangedSubscription(paneId: 'p1'),
+      ], expectedConnectionGeneration: 1);
+      expect(handle.connectionGeneration, 1);
+      final started = await handle.events.first;
+      expect(started, isA<PaneSubscriptionStarted>());
+      expect(started.connectionGeneration, 1);
+      final closedFuture = handle.events.firstWhere(
+        (e) => e is PaneSubscriptionClosed,
+      );
+      handle.close();
+      final closedEvt = await closedFuture;
+      expect(closedEvt.connectionGeneration, 1);
+
+      // 2) fetchSessionSnapshot decodes inside isolate & maps FormatException -> SessionSnapshotParseError
+      returnMalformedSnapshot = true;
+      await expectLater(
+        () => ctrl.fetchSessionSnapshot(p1.id),
+        throwsA(isA<SessionSnapshotParseError>()),
+      );
+      returnMalformedSnapshot = false;
+      final goodSnap = await ctrl.fetchSessionSnapshot(p1.id);
+      expect(goodSnap.protocol, 22);
+
+      // 3) Saturate all 5 passive slots with stalled-open passive RPCs;
+      //    6th passive RPC queues, while Ping Now keeps its reserved 6th slot
+      //    and SSH/Channel 2 stay alive!
+      final createdGates = <Completer<HerdrSshExecChannel>>[];
+      for (var i = 0; i < 5; i++) {
+        final gate = Completer<HerdrSshExecChannel>();
+        passiveExecuteGates.add(gate);
+        createdGates.add(gate);
+      }
+      final passiveExpectations = <Future<void>>[
+        for (var i = 0; i < 5; i++)
+          expectLater(
+            ctrl.sendRpc(
+              p1.id,
+              HerdrRequest(
+                id: 'pr-$i',
+                method: 'pane.read',
+                params: {'pane_id': 'p-$i'},
+              ),
+              timeout: const Duration(milliseconds: 30),
+              suppressCoupledRecoveryOnStalledOpen: true,
+            ),
+            throwsA(
+              isA<HerdrTransportError>().having(
+                (e) => e.kind,
+                'kind',
+                HerdrTransportErrorKind.timeout,
+              ),
+            ),
+          ),
+      ];
+      // 6th passive RPC must queue (does not take the 6th reserved interactive slot!)
+      final sixthPassiveFuture = ctrl.sendRpc(
+        p1.id,
+        HerdrRequest(
+          id: 'pr-6',
+          method: 'pane.read',
+          params: const {'pane_id': 'p-6'},
+        ),
+        timeout: const Duration(seconds: 5),
+        suppressCoupledRecoveryOnStalledOpen: true,
+      );
+      var sixthSettled = false;
+      unawaited(
+        sixthPassiveFuture.then(
+          (_) => sixthSettled = true,
+          onError: (_) => sixthSettled = true,
+        ),
+      );
+      await Future.wait(passiveExpectations);
+      expect(sixthSettled, isFalse);
+
+      // Ping Now MUST succeed on the reserved 6th slot & SSH stays connected!
+      final pingOk = await ctrl.sendRpc(
+        p1.id,
+        HerdrRequest.ping(id: 'ping-reserved-6'),
+        suppressCoupledRecoveryOnStalledOpen: true,
+      );
+      expect(pingOk.result['type'], 'pong');
+      expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
+
+      // Complete the 5 stalled passive gates -> queued 6th passive RPC drains & succeeds!
+      for (final gate in createdGates) {
+        final lateCh = FakeSshExecChannel(command: 'bridge');
+        gate.complete(lateCh);
+      }
+      final sixthResult = await sixthPassiveFuture;
+      expect(sixthResult.result['type'], 'pane_read');
+
+      // 4) Per-category stalled guard isolation: stalled session.snapshot does NOT block Ping Now!
+      stallSnapshotOnce = true;
+      await expectLater(
+        () => ctrl.fetchSessionSnapshot(
+          p1.id,
+          timeout: const Duration(milliseconds: 30),
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.timeout,
+          ),
+        ),
+      );
+      final pingWhileSnapshotStalled = await ctrl.sendRpc(
+        p1.id,
+        HerdrRequest.ping(id: 'ping-while-snapshot-stalled'),
+        suppressCoupledRecoveryOnStalledOpen: true,
+      );
+      expect(pingWhileSnapshotStalled.result['type'], 'pong');
+    });
   });
 }
 

@@ -1,0 +1,260 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/session/session.dart';
+
+PaneInfo _pane({
+  String paneId = 'p-1',
+  String? displayAgent,
+  String? agent,
+  String? label,
+  String? terminalTitleStripped,
+  String? title,
+  String? cwd,
+  String? foregroundCwd,
+  Map<String, String> stateLabels = const {},
+  Map<String, String> tokens = const {},
+}) {
+  return PaneInfo(
+    paneId: paneId,
+    terminalId: 't-$paneId',
+    workspaceId: 'ws-1',
+    tabId: 'tab-1',
+    focused: false,
+    agentStatus: AgentStatus.working,
+    revision: 1,
+    displayAgent: displayAgent,
+    agent: agent,
+    label: label,
+    terminalTitleStripped: terminalTitleStripped,
+    title: title,
+    cwd: cwd,
+    foregroundCwd: foregroundCwd,
+    stateLabels: stateLabels,
+    tokens: tokens,
+  );
+}
+
+void main() {
+  group('PanePresentation', () {
+    test('7-step displayName precedence fallback', () {
+      final pFull = _pane(
+        paneId: '42',
+        displayAgent: 'DisplayAgent',
+        agent: 'claude',
+        label: 'PaneLabel',
+        terminalTitleStripped: 'TermStripped',
+        title: 'RawTitle',
+      );
+      final agentNamed = AgentInfo(
+        terminalId: 't-p-1',
+        agentStatus: AgentStatus.working,
+        workspaceId: 'ws-1',
+        tabId: 'tab-1',
+        paneId: '42',
+        focused: false,
+        revision: 1,
+        name: 'AgentName',
+      );
+      expect(PanePresentation.displayName(pFull, agentNamed), 'AgentName');
+      expect(
+        PanePresentation.displayName(
+          pFull,
+          agentNamed.copyWith(name: () => '   '),
+        ),
+        'DisplayAgent',
+      );
+      expect(
+        PanePresentation.displayName(
+          _pane(
+            paneId: '42',
+            agent: 'claude',
+            label: 'PaneLabel',
+            terminalTitleStripped: 'TermStripped',
+            title: 'RawTitle',
+          ),
+        ),
+        'claude',
+      );
+      expect(
+        PanePresentation.displayName(
+          _pane(
+            paneId: '42',
+            label: 'PaneLabel',
+            terminalTitleStripped: 'TermStripped',
+            title: 'RawTitle',
+          ),
+        ),
+        'PaneLabel',
+      );
+      expect(
+        PanePresentation.displayName(
+          _pane(
+            paneId: '42',
+            terminalTitleStripped: 'TermStripped',
+            title: 'RawTitle',
+          ),
+        ),
+        'TermStripped',
+      );
+      expect(
+        PanePresentation.displayName(_pane(paneId: '42', title: 'RawTitle')),
+        'RawTitle',
+      );
+      expect(PanePresentation.displayName(_pane(paneId: '42')), 'Pane 42');
+    });
+
+    test(
+      'metadataTokens enforces precedence, ascending sort, and cap of 3',
+      () {
+        final pane = _pane(
+          stateLabels: const {'PR': 'p-sl', 'GATE': 'p-sl', 'Z': 'p-sl'},
+          tokens: const {'PR': 'p-tok', 'CI': 'ok', 'CONFIRM': 'tag'},
+        );
+        final agent = AgentInfo(
+          terminalId: 't-p-1',
+          agentStatus: AgentStatus.blocked,
+          workspaceId: 'ws-1',
+          tabId: 'tab-1',
+          paneId: 'p-1',
+          focused: false,
+          revision: 1,
+          stateLabels: const {'GATE': 'a-sl', 'PR': 'a-sl', 'ENV': 'prod'},
+          tokens: const {'PR': '#42', 'A': 'top'},
+        );
+
+        final tokens = PanePresentation.metadataTokens(pane, agent);
+        // Merged keys: A(top), CI(ok), CONFIRM(tag), ENV(prod), GATE(a-sl), PR(#42), Z(p-sl)
+        // Sorted ascending & capped at 3: A, CI, CONFIRM.
+        expect(tokens.map((t) => '${t.key}:${t.value}').toList(), [
+          'A:top',
+          'CI:ok',
+          'CONFIRM:tag',
+        ]);
+
+        // Verify exact 4-tier override precedence on same key `PR`:
+        final prOnly = PanePresentation.metadataTokens(
+          _pane(stateLabels: const {'PR': '1'}, tokens: const {'PR': '3'}),
+          agent.copyWith(
+            stateLabels: const {'PR': '2'},
+            tokens: const {'PR': '4'},
+          ),
+        );
+        expect(prOnly.single.value, '4');
+
+        final paneTokenBeatsAgentState = PanePresentation.metadataTokens(
+          _pane(stateLabels: const {'PR': '1'}, tokens: const {'PR': '3'}),
+          agent.copyWith(stateLabels: const {'PR': '2'}, tokens: const {}),
+        );
+        expect(paneTokenBeatsAgentState.single.value, '3');
+
+        final agentStateBeatsPaneState = PanePresentation.metadataTokens(
+          _pane(stateLabels: const {'PR': '1'}, tokens: const {}),
+          agent.copyWith(stateLabels: const {'PR': '2'}, tokens: const {}),
+        );
+        expect(agentStateBeatsPaneState.single.value, '2');
+      },
+    );
+
+    test('zero-RPC workspaceSubtitle, workspaceDetailRows, compactPath, and agentSubtitle', () {
+      final wsPlain = WorkspaceInfo(
+        workspaceId: 'ws-1',
+        number: 1,
+        label: 'api',
+        focused: true,
+        paneCount: 1,
+        tabCount: 1,
+        activeTabId: 't-1',
+        agentStatus: AgentStatus.idle,
+      );
+      expect(PanePresentation.workspaceSubtitle(wsPlain), isNull);
+      expect(
+        PanePresentation.workspaceDetailRows(
+          wsPlain,
+          sessionName: null,
+          agentCount: 1,
+        ),
+        [(label: 'Session', value: 'default · 1 agent')],
+      );
+
+      final wsLinked = WorkspaceInfo(
+        workspaceId: 'ws-2',
+        number: 2,
+        label: 'mob',
+        focused: false,
+        paneCount: 2,
+        tabCount: 1,
+        activeTabId: 't-2',
+        agentStatus: AgentStatus.working,
+        worktree: const WorkspaceWorktreeInfo(
+          repoKey: 'rk',
+          repoName: 'herdr-anywhere',
+          repoRoot: '/Users/alexis/workspace/herdr-anywhere',
+          checkoutPath: '/Users/alexis/workspace/herdr-anywhere-nav',
+          isLinkedWorktree: true,
+        ),
+      );
+      expect(
+        PanePresentation.workspaceSubtitle(wsLinked),
+        'herdr-anywhere · worktree: herdr-anywhere-nav',
+      );
+      expect(
+        PanePresentation.workspaceSubtitle(wsLinked, cachedBranch: 'feat/nav'),
+        'herdr-anywhere · feat/nav · worktree: herdr-anywhere-nav',
+      );
+      expect(
+        PanePresentation.workspaceDetailRows(
+          wsLinked,
+          sessionName: 'work',
+          agentCount: 2,
+          cachedBranch: 'feat/nav',
+        ),
+        [
+          (label: 'Repo', value: 'herdr-anywhere (Linked worktree · feat/nav)'),
+          (label: 'Checkout', value: '~/workspace/herdr-anywhere-nav'),
+          (label: 'Session', value: 'work · 2 agents'),
+        ],
+      );
+
+      final wsSubdir = wsLinked.copyWith(
+        worktree: () => const WorkspaceWorktreeInfo(
+          repoKey: 'rk',
+          repoName: 'monorepo',
+          repoRoot: '/home/dev/monorepo',
+          checkoutPath: '/home/dev/monorepo/apps/mobile',
+          isLinkedWorktree: false,
+        ),
+      );
+      expect(PanePresentation.workspaceSubtitle(wsSubdir), 'monorepo · mobile');
+
+      expect(
+        PanePresentation.compactPath('/Users/alexis/dev/app'),
+        '~/dev/app',
+      );
+      expect(PanePresentation.compactPath('/home/alexis'), '~');
+      expect(PanePresentation.compactPath('/var/log/herdr'), '/var/log/herdr');
+
+      // agentSubtitle skips values equal to displayName
+      expect(
+        PanePresentation.agentSubtitle(
+          _pane(
+            agent: 'claude',
+            terminalTitleStripped: 'claude',
+            title: 'Running tests',
+            foregroundCwd: '/Users/alexis/repo',
+          ),
+        ),
+        'Running tests',
+      );
+      expect(
+        PanePresentation.agentSubtitle(
+          _pane(
+            agent: 'claude',
+            foregroundCwd: '/home/alexis/repo',
+            cwd: '/home/alexis',
+          ),
+        ),
+        '~/repo',
+      );
+    });
+  });
+}

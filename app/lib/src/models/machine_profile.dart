@@ -10,6 +10,14 @@ final RegExp _uuidV4Regex = RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
 );
 
+/// Read-only reactive source of saved [MachineProfile]s for pure-Dart consumers.
+abstract interface class MachineProfileSource {
+  List<MachineProfile> get machines;
+  MachineProfile? machineById(String machineId);
+  void addListener(void Function() listener);
+  void removeListener(void Function() listener);
+}
+
 /// Immutable configuration for a remote Herdr host accessed over Tailscale SSH.
 final class MachineProfile {
   static const int schemaVersion = 1;

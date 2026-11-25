@@ -160,17 +160,22 @@ sealed class PaneSubscriptionEvent {
   const PaneSubscriptionEvent();
 
   String get machineId;
+  int get connectionGeneration;
   int get streamGeneration;
 }
 
 final class PaneSubscriptionStarted extends PaneSubscriptionEvent {
   const PaneSubscriptionStarted({
     required this.machineId,
+    required this.connectionGeneration,
     required this.streamGeneration,
   });
 
   @override
   final String machineId;
+
+  @override
+  final int connectionGeneration;
 
   @override
   final int streamGeneration;
@@ -179,12 +184,16 @@ final class PaneSubscriptionStarted extends PaneSubscriptionEvent {
 final class PaneSubscriptionData extends PaneSubscriptionEvent {
   const PaneSubscriptionData({
     required this.machineId,
+    required this.connectionGeneration,
     required this.streamGeneration,
     required this.envelope,
   });
 
   @override
   final String machineId;
+
+  @override
+  final int connectionGeneration;
 
   @override
   final int streamGeneration;
@@ -195,12 +204,16 @@ final class PaneSubscriptionData extends PaneSubscriptionEvent {
 final class PaneSubscriptionError extends PaneSubscriptionEvent {
   const PaneSubscriptionError({
     required this.machineId,
+    required this.connectionGeneration,
     required this.streamGeneration,
     required this.error,
   });
 
   @override
   final String machineId;
+
+  @override
+  final int connectionGeneration;
 
   @override
   final int streamGeneration;
@@ -212,11 +225,15 @@ final class PaneSubscriptionError extends PaneSubscriptionEvent {
 final class PaneSubscriptionClosed extends PaneSubscriptionEvent {
   const PaneSubscriptionClosed({
     required this.machineId,
+    required this.connectionGeneration,
     required this.streamGeneration,
   });
 
   @override
   final String machineId;
+
+  @override
+  final int connectionGeneration;
 
   @override
   final int streamGeneration;
@@ -375,11 +392,27 @@ final class SendRpc extends TransportCommand {
     required this.request,
     this.timeout = const Duration(seconds: 10),
     this.suppressCoupledRecoveryOnStalledOpen = false,
+    this.isPassiveNav = false,
   });
 
   final String callId;
   final String machineId;
   final HerdrRequest request;
+  final Duration timeout;
+  final bool suppressCoupledRecoveryOnStalledOpen;
+  final bool isPassiveNav;
+}
+
+final class FetchSessionSnapshot extends TransportCommand {
+  const FetchSessionSnapshot({
+    required this.callId,
+    required this.machineId,
+    this.timeout = const Duration(seconds: 10),
+    this.suppressCoupledRecoveryOnStalledOpen = true,
+  });
+
+  final String callId;
+  final String machineId;
   final Duration timeout;
   final bool suppressCoupledRecoveryOnStalledOpen;
 }
@@ -413,6 +446,7 @@ final class OpenPaneSubscription extends TransportCommand {
     required this.streamGeneration,
     required this.subscriptions,
     this.replacesGeneration,
+    this.expectedConnectionGeneration,
   });
 
   final String callId;
@@ -420,6 +454,7 @@ final class OpenPaneSubscription extends TransportCommand {
   final int streamGeneration;
   final List<HerdrSubscription> subscriptions;
   final int? replacesGeneration;
+  final int? expectedConnectionGeneration;
 }
 
 final class ClosePaneSubscription extends TransportCommand {
@@ -581,6 +616,24 @@ final class RpcResponse extends TransportEvent {
   final HerdrTransportError? transportError;
 }
 
+final class SessionSnapshotResponse extends TransportEvent {
+  const SessionSnapshotResponse({
+    required this.callId,
+    required this.machineId,
+    this.snapshot,
+    this.rpcError,
+    this.transportError,
+    this.parseError,
+  });
+
+  final String callId;
+  final String machineId;
+  final SessionSnapshot? snapshot;
+  final HerdrRpcError? rpcError;
+  final HerdrTransportError? transportError;
+  final SessionSnapshotParseError? parseError;
+}
+
 final class SessionSyncBoundary extends TransportEvent {
   const SessionSyncBoundary({
     required this.machineId,
@@ -606,12 +659,14 @@ final class PaneSubscriptionOpenResult extends TransportEvent {
   const PaneSubscriptionOpenResult({
     required this.callId,
     required this.machineId,
+    required this.connectionGeneration,
     required this.streamGeneration,
     this.error,
   });
 
   final String callId;
   final String machineId;
+  final int connectionGeneration;
   final int streamGeneration;
   final HerdrTransportError? error;
 }

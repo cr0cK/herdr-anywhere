@@ -155,3 +155,48 @@ final class HerdrTransportError implements Exception {
       'HerdrTransportError(kind: ${kind.name}, retryable: $isRetryable, '
       'outcomeUnknown: $isOutcomeUnknown, message: $message)';
 }
+
+/// Non-retryable parse error raised when a `session.snapshot` payload violates
+/// the Protocol 22 schema inside `TransportIsolate`.
+final class SessionSnapshotParseError implements Exception {
+  const SessionSnapshotParseError(this.message, [this.cause]);
+
+  final String message;
+  final Object? cause;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionSnapshotParseError &&
+          runtimeType == other.runtimeType &&
+          message == other.message;
+
+  @override
+  int get hashCode => message.hashCode;
+
+  @override
+  String toString() => 'SessionSnapshotParseError: $message';
+}
+
+/// Error raised when `session.snapshot` + `CompleteSessionSync` overflows the
+/// bounded 256-event sync ring buffer across all retry attempts.
+final class SessionSyncOverflowError implements Exception {
+  const SessionSyncOverflowError([
+    this.message = 'Session sync event buffer overflowed across max retries.',
+  ]);
+
+  final String message;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionSyncOverflowError &&
+          runtimeType == other.runtimeType &&
+          message == other.message;
+
+  @override
+  int get hashCode => message.hashCode;
+
+  @override
+  String toString() => 'SessionSyncOverflowError: $message';
+}

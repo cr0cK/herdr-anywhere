@@ -83,6 +83,7 @@ final class MachineStorageCoordinator {
     MachineProfile profile, {
     TestConnectionResult? stagedTestResult,
     bool bufferUntilSyncComplete = true,
+    void Function(MachineLoadResult committedMachines)? onMachinesCommitted,
   }) {
     return coordinatorLock.run(() async {
       final validated = profile.validated();
@@ -253,6 +254,17 @@ final class MachineStorageCoordinator {
         } catch (_) {}
         rethrow;
       }
+
+      // Publish committed profiles before dispatching transport connect/reconnect
+      // so SessionStoreController already recognizes the machine when
+      // SessionSyncBoundary arrives (`NAV.md` §2.1).
+      onMachinesCommitted?.call(
+        MachineLoadResult(
+          status: machineLoad.status,
+          machines: saveResult.machines,
+          quarantined: machineLoad.quarantined,
+        ),
+      );
 
       var deferredConnect = false;
       final pool = transportPool;

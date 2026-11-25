@@ -1,0 +1,1336 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/machines/machines.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/session/session.dart';
+import 'package:herdr_anywhere/src/storage/storage.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+
+import '../machines/test_harness.dart';
+import '../support/mock_ssh_server.dart';
+
+final class _FakePaneStreamOwnership implements PaneStreamOwnership {
+  final Set<(String machineId, int connectionGeneration, int streamGeneration)>
+  ownedStreams = {};
+  final Set<(String machineId, int connectionGeneration, String paneId)>
+  activeStatusStreams = {};
+
+  @override
+  bool isOwnedStream(
+    String machineId,
+    int connectionGeneration,
+    int streamGeneration,
+  ) {
+    return ownedStreams.contains((
+      machineId,
+      connectionGeneration,
+      streamGeneration,
+    ));
+  }
+
+  @override
+  bool hasActiveStatusStream(
+    String machineId,
+    int connectionGeneration,
+    String paneId,
+  ) {
+    return activeStatusStreams.contains((
+      machineId,
+      connectionGeneration,
+      paneId,
+    ));
+  }
+}
+
+final class _MutableMachineSource implements MachineProfileSource {
+  _MutableMachineSource([List<MachineProfile> initial = const []])
+    : _machines = List<MachineProfile>.of(initial);
+
+  final List<MachineProfile> _machines;
+  final List<void Function()> _listeners = [];
+
+  @override
+  List<MachineProfile> get machines =>
+      List<MachineProfile>.unmodifiable(_machines);
+
+  @override
+  MachineProfile? machineById(String machineId) {
+    for (final m in _machines) {
+      if (m.id == machineId) return m;
+    }
+    return null;
+  }
+
+  void setMachines(List<MachineProfile> next) {
+    _machines
+      ..clear()
+      ..addAll(next);
+    for (final l in List<void Function()>.from(_listeners)) {
+      l();
+    }
+  }
+
+  @override
+  void addListener(void Function() listener) => _listeners.add(listener);
+
+  @override
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+}
+
+MachineProfile _machine(
+  String id, {
+  String name = 'MacBook',
+  String host = '100.64.0.10',
+  String? sessionName,
+}) {
+  return MachineProfile(
+    id: id,
+    name: name,
+    host: host,
+    port: 22,
+    username: 'alexis',
+    sessionName: sessionName,
+    createdAt: DateTime.utc(2026, 11, 25),
+  );
+}
+
+SessionSnapshot _snapshot({
+  List<WorkspaceInfo>? workspaces,
+  List<TabInfo>? tabs,
+  List<PaneInfo>? panes,
+  List<PaneLayoutSnapshot>? layouts,
+  List<AgentInfo>? agents,
+  String? focusedWorkspaceId,
+  String? focusedTabId,
+  String? focusedPaneId,
+}) {
+  return SessionSnapshot(
+    version: '0.9.0',
+    protocol: 22,
+    workspaces:
+        workspaces ??
+        [
+          WorkspaceInfo(
+            workspaceId: 'ws-1',
+            number: 1,
+            label: 'api',
+            focused: true,
+            paneCount: 1,
+            tabCount: 1,
+            activeTabId: 't-1',
+            agentStatus: AgentStatus.working,
+          ),
+        ],
+    tabs:
+        tabs ??
+        [
+          const TabInfo(
+            tabId: 't-1',
+            workspaceId: 'ws-1',
+            number: 1,
+            label: 'main',
+            focused: true,
+            paneCount: 1,
+            agentStatus: AgentStatus.working,
+          ),
+        ],
+    panes:
+        panes ??
+        [
+          PaneInfo(
+            paneId: 'p-1',
+            terminalId: 'term-1',
+            workspaceId: 'ws-1',
+            tabId: 't-1',
+            focused: true,
+            agentStatus: AgentStatus.working,
+            revision: 1,
+            agent: 'claude',
+          ),
+        ],
+    layouts: layouts ?? const [],
+    agents: agents ?? const [],
+    focusedWorkspaceId: focusedWorkspaceId ?? 'ws-1',
+    focusedTabId: focusedTabId ?? 't-1',
+    focusedPaneId: focusedPaneId ?? 'p-1',
+  );
+}
+
+Future<void> _pumpMicrotasks([int count = 8]) async {
+  for (var i = 0; i < count; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+void main() {
+  group('SessionStoreController sync & buffering', () {
+    test('early connectionGeneration assignment + _pendingFlushEvents drain including targeted events during manual resync + plugin.list', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+      );
+      final m1 = _machine('11111111-1111-4111-8111-111111111111');
+      final source = _MutableMachineSource([m1]);
+      final ownership = _FakePaneStreamOwnership();
+      var activeStreamGen = 1;
+
+      final snapshotCompleter = Completer<SessionSnapshot>();
+      var syncCount = 0;
+      var resetCount = 0;
+
+      gateway.onCommand = (cmd, gw) {
+        if (cmd is OpenPaneSubscription) {
+          activeStreamGen = cmd.streamGeneration;
+          gw.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+        } else if (cmd is FetchSessionSnapshot) {
+          syncCount++;
+          if (syncCount == 1) {
+            unawaited(
+              snapshotCompleter.future.then(
+                (snap) => gw.emit(
+                  SessionSnapshotResponse(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    snapshot: snap,
+                  ),
+                ),
+              ),
+            );
+          } else {
+            // Manual RESYNC: emit targeted PaneSubscriptionData while syncPhase == syncing!
+            gw.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionData(
+                  machineId: m1.id,
+                  connectionGeneration: 1,
+                  streamGeneration: activeStreamGen,
+                  envelope: SubscriptionEventEnvelope(
+                    event: SubscriptionEventKind.paneAgentStatusChanged,
+                    data: PaneAgentStatusChangedSubscriptionEvent(
+                      paneId: 'p-1',
+                      workspaceId: 'ws-1',
+                      agentStatus: AgentStatus.blocked,
+                      title: 'Buffered during resync',
+                    ),
+                  ),
+                ),
+              ),
+            );
+            gw.emit(
+              SessionSnapshotResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                snapshot: _snapshot(),
+              ),
+            );
+          }
+        } else if (cmd is CompleteSessionSync) {
+          // Emit flushed global event BEFORE SessionSyncCompleted.
+          if (syncCount == 1) {
+            gw.emit(
+              EventReceived(
+                machineId: m1.id,
+                connectionGeneration: cmd.connectionGeneration,
+                envelope: const EventEnvelope(
+                  event: EventKind.paneOutputChanged,
+                  data: PaneOutputChangedEvent(
+                    paneId: 'p-1',
+                    workspaceId: 'ws-1',
+                    revision: 4,
+                  ),
+                ),
+              ),
+            );
+          }
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: syncCount == 1 ? 1 : 0,
+              ),
+            ),
+          );
+        } else if (cmd is ResetSessionSyncBuffer) {
+          resetCount++;
+        } else if (cmd is SendRpc && cmd.request.method == 'plugin.list') {
+          expect(cmd.suppressCoupledRecoveryOnStalledOpen, isTrue);
+          gw.emit(
+            RpcResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              success: HerdrSuccessResponse(
+                id: cmd.request.id,
+                result: {
+                  'type': 'plugin_list',
+                  'plugins': [
+                    {
+                      'plugin_id': 'herdr-greenlight',
+                      'name': 'Greenlight',
+                      'version': '0.1.0',
+                      'manifest_path': '/p/manifest.json',
+                      'plugin_root': '/p',
+                      'enabled': true,
+                    },
+                  ],
+                },
+              ),
+            ),
+          );
+        }
+      };
+
+      final store = SessionStoreController(
+        machineSource: source,
+        transportPool: pool,
+        paneStreamOwnership: ownership,
+      );
+
+      gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+          serverVersion: '0.9.0',
+        ),
+      );
+      gateway.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+
+      // Step 1: connectionGeneration recorded immediately before completeSessionSync.
+      expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.syncing);
+      expect(store.stateFor(m1.id)?.connectionGeneration, 1);
+      expect(store.stateFor(m1.id)?.freshness, SessionFreshness.none);
+
+      snapshotCompleter.complete(_snapshot());
+      await _pumpMicrotasks();
+
+      expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.live);
+      expect(store.stateFor(m1.id)?.freshness, SessionFreshness.live);
+      expect(store.stateFor(m1.id)?.snapshot?.paneById('p-1')?.revision, 4);
+      expect(store.stateFor(m1.id)?.installedPlugins.map((p) => p.pluginId), [
+        'herdr-greenlight',
+      ]);
+
+      // Open a targeted pane subscription stream and register it in ownership
+      final subHandle = await pool.openPaneSubscription(m1.id, const [
+        PaneAgentStatusChangedSubscription(paneId: 'p-1'),
+      ], expectedConnectionGeneration: 1);
+      ownership.ownedStreams.add((m1.id, 1, subHandle.streamGeneration));
+
+      // Manual RESYNC buffers accepted targeted PaneSubscriptionData during syncing!
+      await store.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      expect(resetCount, 1);
+      expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.live);
+      expect(
+        store.stateFor(m1.id)?.snapshot?.paneById('p-1')?.agentStatus,
+        AgentStatus.blocked,
+      );
+      expect(store.liveBlockedCount, 1);
+
+      await store.dispose();
+      await pool.dispose();
+    });
+
+    test('save-before-reload: MachineShellController.saveMachine publishes profile before connectMachine AND unmatched SessionSyncBoundary buffer converges', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final machineRepo = SecureMachineRepository(store: kv);
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final mNew = _machine('22222222-2222-4222-8222-222222222222');
+      await knownHostRepo.trustFirstUse(
+        hostPortKey: mNew.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+        machineRepository: machineRepo,
+      );
+      final coordinator = MachineStorageCoordinator(
+        machineRepository: machineRepo,
+        knownHostRepository: knownHostRepo,
+        transportPool: pool,
+      );
+      final shell = MachineShellController(
+        machineRepository: machineRepo,
+        knownHostRepository: knownHostRepo,
+        transportPool: pool,
+        coordinator: coordinator,
+        bufferUntilSyncComplete: true,
+      );
+      var sawMachineBeforeConnect = false;
+      gateway.onCommand = (cmd, gw) {
+        if (cmd is ConnectMachine) {
+          sawMachineBeforeConnect = shell.machineById(cmd.profile.id) != null;
+          gw.emitState(
+            MachineTransportState(
+              machineId: cmd.profile.id,
+              connectionGeneration: 1,
+              phase: ConnectionPhase.connected,
+            ),
+          );
+          gw.emit(
+            SessionSyncBoundary(
+              machineId: cmd.profile.id,
+              connectionGeneration: 1,
+              readyForSnapshot: true,
+              overflow: false,
+            ),
+          );
+        } else if (cmd is FetchSessionSnapshot) {
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+
+      final store = SessionStoreController(
+        machineSource: shell,
+        transportPool: pool,
+      );
+
+      await shell.saveMachine(mNew);
+      await _pumpMicrotasks();
+      expect(sawMachineBeforeConnect, isTrue);
+      expect(store.stateFor(mNew.id)?.syncPhase, SessionSyncPhase.live);
+
+      // Also verify retained unmatched SessionSyncBoundary when boundary arrives BEFORE source notifies:
+      final mRetained = _machine('33333333-3333-4333-8333-333333333333');
+      final source2 = _MutableMachineSource();
+      final gateway2 = FakeTransportGateway();
+      final pool2 = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway2,
+      );
+      gateway2.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+      final store2 = SessionStoreController(
+        machineSource: source2,
+        transportPool: pool2,
+      );
+      gateway2.emitState(
+        MachineTransportState(
+          machineId: mRetained.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gateway2.emit(
+        SessionSyncBoundary(
+          machineId: mRetained.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(store2.stateFor(mRetained.id), isNull);
+
+      // Now source publishes mRetained -> retained boundary is immediately consumed!
+      source2.setMachines([mRetained]);
+      await _pumpMicrotasks();
+      expect(store2.stateFor(mRetained.id)?.syncPhase, SessionSyncPhase.live);
+
+      await store2.dispose();
+      await pool2.dispose();
+      await store.dispose();
+      await shell.dispose();
+      await pool.dispose();
+    });
+
+    test('overflow retries max 4 fetches -> SessionSyncOverflowError; SessionSnapshotParseError non-retryable; first-sync syncing -> disconnected', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gateway,
+      );
+      final m1 = _machine('11111111-1111-4111-8111-111111111111');
+      final source = _MutableMachineSource([m1]);
+      var snapshotCalls = 0;
+
+      gateway.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          snapshotCalls++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snapshot(),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gw.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: true,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+
+      final store = SessionStoreController(
+        machineSource: source,
+        transportPool: pool,
+        overflowRetryDelay: Duration.zero,
+        snapshotRetryDelay: (_) => Duration.zero,
+      );
+
+      gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gateway.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks(20);
+
+      expect(snapshotCalls, 4);
+      expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.syncError);
+      expect(store.stateFor(m1.id)?.syncError, isA<SessionSyncOverflowError>());
+      expect(store.stateFor(m1.id)?.freshness, SessionFreshness.none);
+
+      // Parse error is non-retryable (1 fetch) -> syncError
+      snapshotCalls = 0;
+      gateway.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          snapshotCalls++;
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              parseError: const SessionSnapshotParseError('bad json'),
+            ),
+          );
+        }
+      };
+      await store.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      expect(snapshotCalls, 1);
+      expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.syncError);
+      expect(
+        store.stateFor(m1.id)?.syncError,
+        isA<SessionSnapshotParseError>(),
+      );
+
+      // Disconnect during first-sync (snapshot == null, syncPhase == syncing) -> disconnected + freshness == none
+      final heldFetch = Completer<void>();
+      gateway.onCommand = (cmd, gw) {
+        if (cmd is FetchSessionSnapshot) {
+          unawaited(
+            heldFetch.future.then((_) {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  transportError: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.disconnectedInFlight,
+                    message: 'disconnected',
+                    isRetryable: true,
+                  ),
+                ),
+              );
+            }),
+          );
+        }
+      };
+      gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gateway.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 2,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.syncing);
+
+      gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 3,
+          phase: ConnectionPhase.reconnecting,
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(store.stateFor(m1.id)?.syncPhase, SessionSyncPhase.disconnected);
+      expect(store.stateFor(m1.id)?.freshness, SessionFreshness.none);
+      heldFetch.complete();
+      await _pumpMicrotasks();
+
+      await store.dispose();
+      await pool.dispose();
+    });
+  });
+
+  group(
+    'SessionStoreController §2.3 live reconciliation & §2.4-2.5 semantics',
+    () {
+      test('pane-A already blocked + unstreamed pane-B blocked + streamed pane-C transition does NOT cancel reconciliation; all-streamed cancels', () async {
+        final kv = InMemorySecureKeyValueStore();
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+        );
+        final m1 = _machine('11111111-1111-4111-8111-111111111111');
+        final source = _MutableMachineSource([m1]);
+        final ownership = _FakePaneStreamOwnership();
+        ownership.ownedStreams.add((m1.id, 1, 1));
+        ownership.ownedStreams.add((m1.id, 1, 2));
+        // Pane A & C have active status streams, Pane B does NOT!
+        ownership.activeStatusStreams.add((m1.id, 1, 'p-a'));
+        ownership.activeStatusStreams.add((m1.id, 1, 'p-c'));
+
+        final initialSnap = _snapshot(
+          workspaces: [
+            WorkspaceInfo(
+              workspaceId: 'ws-1',
+              number: 1,
+              label: 'api',
+              focused: true,
+              paneCount: 3,
+              tabCount: 1,
+              activeTabId: 't-1',
+              agentStatus: AgentStatus.blocked,
+            ),
+          ],
+          panes: [
+            PaneInfo(
+              paneId: 'p-a',
+              terminalId: 'ta',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              focused: true,
+              agentStatus: AgentStatus.blocked,
+              revision: 1,
+              agent: 'claude',
+            ),
+            PaneInfo(
+              paneId: 'p-b',
+              terminalId: 'tb',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              focused: false,
+              agentStatus: AgentStatus.working,
+              revision: 1,
+              agent: 'codex',
+            ),
+            PaneInfo(
+              paneId: 'p-c',
+              terminalId: 'tc',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              focused: false,
+              agentStatus: AgentStatus.working,
+              revision: 1,
+              agent: 'gemini',
+            ),
+          ],
+        );
+
+        final reconciledSnap = _snapshot(
+          workspaces: initialSnap.workspaces,
+          panes: [
+            initialSnap.panes[0],
+            initialSnap.panes[1].copyWith(agentStatus: AgentStatus.blocked),
+            initialSnap.panes[2].copyWith(agentStatus: AgentStatus.done),
+          ],
+        );
+
+        var fetchCalls = 0;
+        gateway.onCommand = (cmd, gw) {
+          if (cmd is FetchSessionSnapshot) {
+            fetchCalls++;
+            gw.emit(
+              SessionSnapshotResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                snapshot: fetchCalls == 1 ? initialSnap : reconciledSnap,
+              ),
+            );
+          } else if (cmd is CompleteSessionSync) {
+            gw.emit(
+              SessionSyncCompleted(
+                callId: cmd.callId,
+                result: CompleteSessionSyncResult(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.connectionGeneration,
+                  overflow: false,
+                  flushedCount: 0,
+                ),
+              ),
+            );
+          }
+        };
+
+        final store = SessionStoreController(
+          machineSource: source,
+          transportPool: pool,
+          paneStreamOwnership: ownership,
+          statusReconcileDelay: const Duration(milliseconds: 25),
+        );
+
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            phase: ConnectionPhase.connected,
+          ),
+        );
+        gateway.emit(
+          SessionSyncBoundary(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            readyForSnapshot: true,
+            overflow: false,
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(fetchCalls, 1);
+
+        // Unstreamed pane B becomes blocked while ws-1 stays blocked -> workspace_updated(blocked)
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: EventEnvelope(
+              event: EventKind.workspaceUpdated,
+              data: WorkspaceUpdatedEvent(
+                workspace: initialSnap.workspaces.single,
+              ),
+            ),
+          ),
+        );
+        // Streamed pane C transitions working -> done BEFORE timer fires.
+        gateway.emit(
+          PaneSubscriptionEventNotification(
+            PaneSubscriptionData(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              streamGeneration: 2,
+              envelope: SubscriptionEventEnvelope(
+                event: SubscriptionEventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedSubscriptionEvent(
+                  paneId: 'p-c',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.done,
+                ),
+              ),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        // Reconciliation MUST NOT have been cancelled by pane C!
+        expect(fetchCalls, 2);
+        expect(
+          store.stateFor(m1.id)?.snapshot?.paneById('p-b')?.agentStatus,
+          AgentStatus.blocked,
+        );
+        expect(store.liveBlockedCount, 2);
+
+        // Now cover pane B with an active status stream -> workspace_updated(blocked) skips reconciliation!
+        ownership.activeStatusStreams.add((m1.id, 1, 'p-b'));
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: EventEnvelope(
+              event: EventKind.workspaceUpdated,
+              data: WorkspaceUpdatedEvent(
+                workspace: initialSnap.workspaces.single,
+              ),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        expect(fetchCalls, 2);
+
+        await store.dispose();
+        await pool.dispose();
+      });
+
+      test('single-owner live reconcile merges global + post-dispatch targeted events and runs _needsFollowUpReconcile', () async {
+        final kv = InMemorySecureKeyValueStore();
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+        );
+        final m1 = _machine('11111111-1111-4111-8111-111111111111');
+        final source = _MutableMachineSource([m1]);
+        final ownership = _FakePaneStreamOwnership();
+
+        final reconcileGate = Completer<void>();
+        var fetchCount = 0;
+
+        gateway.onCommand = (cmd, gw) {
+          if (cmd is OpenPaneSubscription) {
+            gw.emit(
+              PaneSubscriptionOpenResult(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            );
+          } else if (cmd is FetchSessionSnapshot) {
+            fetchCount++;
+            if (fetchCount == 1) {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: _snapshot(),
+                ),
+              );
+            } else if (fetchCount == 2) {
+              unawaited(
+                reconcileGate.future.then((_) {
+                  gw.emit(
+                    SessionSnapshotResponse(
+                      callId: cmd.callId,
+                      machineId: cmd.machineId,
+                      snapshot: _snapshot(),
+                    ),
+                  );
+                }),
+              );
+            } else {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: _snapshot(
+                    panes: [
+                      PaneInfo(
+                        paneId: 'p-1',
+                        terminalId: 'term-1',
+                        workspaceId: 'ws-1',
+                        tabId: 't-1',
+                        focused: true,
+                        agentStatus: AgentStatus.done,
+                        revision: 10,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+          } else if (cmd is CompleteSessionSync) {
+            gw.emit(
+              SessionSyncCompleted(
+                callId: cmd.callId,
+                result: CompleteSessionSyncResult(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.connectionGeneration,
+                  overflow: false,
+                  flushedCount: 0,
+                ),
+              ),
+            );
+          }
+        };
+
+        final store = SessionStoreController(
+          machineSource: source,
+          transportPool: pool,
+          paneStreamOwnership: ownership,
+          orphanReconcileDelay: const Duration(milliseconds: 10),
+          followUpReconcileDelay: const Duration(milliseconds: 10),
+        );
+
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            phase: ConnectionPhase.connected,
+          ),
+        );
+        gateway.emit(
+          SessionSyncBoundary(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            readyForSnapshot: true,
+            overflow: false,
+          ),
+        );
+        await _pumpMicrotasks();
+
+        final subHandle = await pool.openPaneSubscription(m1.id, const [
+          PaneScrollChangedSubscription(paneId: 'p-1'),
+        ], expectedConnectionGeneration: 1);
+        ownership.ownedStreams.add((m1.id, 1, subHandle.streamGeneration));
+
+        // Trigger orphan reconcile via tab_created for missing workspace.
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: const EventEnvelope(
+              event: EventKind.tabCreated,
+              data: TabCreatedEvent(
+                tab: TabInfo(
+                  tabId: 't-orphan',
+                  workspaceId: 'ws-missing',
+                  number: 1,
+                  label: 'orphan',
+                  focused: false,
+                  paneCount: 0,
+                  agentStatus: AgentStatus.idle,
+                ),
+              ),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        expect(fetchCount, 2);
+
+        // While reconcile #2 is in flight: emit global output event, targeted scroll event, and another orphan (sets _needsFollowUpReconcile).
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: const EventEnvelope(
+              event: EventKind.paneOutputChanged,
+              data: PaneOutputChangedEvent(
+                paneId: 'p-1',
+                workspaceId: 'ws-1',
+                revision: 9,
+              ),
+            ),
+          ),
+        );
+        gateway.emit(
+          PaneSubscriptionEventNotification(
+            PaneSubscriptionData(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              streamGeneration: subHandle.streamGeneration,
+              envelope: const SubscriptionEventEnvelope(
+                event: SubscriptionEventKind.paneScrollChanged,
+                data: PaneScrollChangedEvent(
+                  paneId: 'p-1',
+                  workspaceId: 'ws-1',
+                  scroll: PaneScrollInfo(
+                    offsetFromBottom: 5,
+                    maxOffsetFromBottom: 50,
+                    viewportRows: 24,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: const EventEnvelope(
+              event: EventKind.paneAgentDetected,
+              data: PaneAgentDetectedEvent(
+                paneId: 'p-missing',
+                workspaceId: 'ws-1',
+                agent: 'codex',
+              ),
+            ),
+          ),
+        );
+        await _pumpMicrotasks();
+
+        // Complete reconcile #2 -> merges global rev=9 & targeted scroll, then triggers follow-up #3!
+        reconcileGate.complete();
+        await _pumpMicrotasks();
+        expect(store.stateFor(m1.id)?.snapshot?.paneById('p-1')?.revision, 9);
+        expect(
+          store
+              .stateFor(m1.id)
+              ?.snapshot
+              ?.paneById('p-1')
+              ?.scroll
+              ?.offsetFromBottom,
+          5,
+        );
+
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(fetchCount, 3);
+        expect(store.stateFor(m1.id)?.snapshot?.paneById('p-1')?.revision, 10);
+
+        // Unowned stream notification is ignored
+        gateway.emit(
+          PaneSubscriptionEventNotification(
+            PaneSubscriptionData(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              streamGeneration: 999,
+              envelope: SubscriptionEventEnvelope(
+                event: SubscriptionEventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedSubscriptionEvent(
+                  paneId: 'p-1',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.blocked,
+                ),
+              ),
+            ),
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(
+          store.stateFor(m1.id)?.snapshot?.paneById('p-1')?.agentStatus,
+          AgentStatus.done,
+        );
+
+        await store.dispose();
+        await pool.dispose();
+      });
+
+      test('navigation survival: (machineId, paneId) retargeting, ClosedPaneTombstone on tab_closed/workspace_closed/endpointKey edit, stale liveBlockedCount exclusion', () async {
+        final kv = InMemorySecureKeyValueStore();
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+        );
+        final m1 = _machine(
+          '11111111-1111-4111-8111-111111111111',
+          name: 'Mac',
+        );
+        final m2 = _machine(
+          '22222222-2222-4222-8222-222222222222',
+          name: 'Linux',
+          host: '100.64.0.20',
+        );
+        final source = _MutableMachineSource([m1, m2]);
+
+        final snap = _snapshot(
+          workspaces: [
+            WorkspaceInfo(
+              workspaceId: 'ws-1',
+              number: 1,
+              label: 'api',
+              focused: true,
+              paneCount: 2,
+              tabCount: 2,
+              activeTabId: 't-1',
+              agentStatus: AgentStatus.blocked,
+            ),
+            WorkspaceInfo(
+              workspaceId: 'ws-2',
+              number: 2,
+              label: 'mob',
+              focused: false,
+              paneCount: 1,
+              tabCount: 1,
+              activeTabId: 't-3',
+              agentStatus: AgentStatus.idle,
+            ),
+          ],
+          tabs: [
+            const TabInfo(
+              tabId: 't-1',
+              workspaceId: 'ws-1',
+              number: 1,
+              label: 'one',
+              focused: true,
+              paneCount: 1,
+              agentStatus: AgentStatus.blocked,
+            ),
+            const TabInfo(
+              tabId: 't-2',
+              workspaceId: 'ws-1',
+              number: 2,
+              label: 'two',
+              focused: false,
+              paneCount: 1,
+              agentStatus: AgentStatus.working,
+            ),
+            const TabInfo(
+              tabId: 't-3',
+              workspaceId: 'ws-2',
+              number: 1,
+              label: 'three',
+              focused: true,
+              paneCount: 1,
+              agentStatus: AgentStatus.idle,
+            ),
+          ],
+          panes: [
+            PaneInfo(
+              paneId: 'p-1',
+              terminalId: 't1',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              focused: true,
+              agentStatus: AgentStatus.blocked,
+              revision: 1,
+              agent: 'claude',
+            ),
+            PaneInfo(
+              paneId: 'p-2',
+              terminalId: 't2',
+              workspaceId: 'ws-1',
+              tabId: 't-2',
+              focused: false,
+              agentStatus: AgentStatus.working,
+              revision: 1,
+              agent: 'codex',
+            ),
+            PaneInfo(
+              paneId: 'p-3',
+              terminalId: 't3',
+              workspaceId: 'ws-2',
+              tabId: 't-3',
+              focused: false,
+              agentStatus: AgentStatus.idle,
+              revision: 1,
+              agent: 'zsh',
+            ),
+          ],
+        );
+
+        gateway.onCommand = (cmd, gw) {
+          if (cmd is FetchSessionSnapshot) {
+            gw.emit(
+              SessionSnapshotResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                snapshot: snap,
+              ),
+            );
+          } else if (cmd is CompleteSessionSync) {
+            gw.emit(
+              SessionSyncCompleted(
+                callId: cmd.callId,
+                result: CompleteSessionSyncResult(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.connectionGeneration,
+                  overflow: false,
+                  flushedCount: 0,
+                ),
+              ),
+            );
+          }
+        };
+
+        final store = SessionStoreController(
+          machineSource: source,
+          transportPool: pool,
+        );
+        expect(store.activeHostScope, isNull); // > 1 host defaults to ALL HOSTS
+
+        for (final m in [m1, m2]) {
+          gateway.emitState(
+            MachineTransportState(
+              machineId: m.id,
+              connectionGeneration: 1,
+              phase: ConnectionPhase.connected,
+            ),
+          );
+          gateway.emit(
+            SessionSyncBoundary(
+              machineId: m.id,
+              connectionGeneration: 1,
+              readyForSnapshot: true,
+              overflow: false,
+            ),
+          );
+        }
+        await _pumpMicrotasks();
+        expect(store.liveBlockedCount, 2);
+
+        // Disconnect m2 -> stale host excluded from liveBlockedCount, listed in staleBlockedAgents!
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m2.id,
+            connectionGeneration: 1,
+            phase: ConnectionPhase.reconnecting,
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.stateFor(m2.id)?.freshness, SessionFreshness.stale);
+        expect(store.liveBlockedCount, 1);
+        expect(store.liveBlockedAgents.single.machine.id, m1.id);
+        expect(store.staleBlockedAgents.single.machine.id, m2.id);
+
+        // Scope to ws-1 and expand p-1, then move p-1 -> p-1-moved in ws-2!
+        store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+        store.expandPane(PaneKey(m1.id, 'p-1'));
+        store.expandPane(PaneKey(m1.id, 'p-2'), snap: false);
+
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: EventEnvelope(
+              event: EventKind.paneMoved,
+              data: PaneMovedEvent(
+                previousPaneId: 'p-1',
+                previousWorkspaceId: 'ws-1',
+                previousTabId: 't-1',
+                pane: PaneInfo(
+                  paneId: 'p-1-moved',
+                  terminalId: 't1',
+                  workspaceId: 'ws-2',
+                  tabId: 't-3',
+                  focused: true,
+                  agentStatus: AgentStatus.blocked,
+                  revision: 2,
+                  agent: 'claude',
+                ),
+              ),
+            ),
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.snappedPaneKey, PaneKey(m1.id, 'p-1-moved'));
+        expect(store.expandedPaneKeys, contains(PaneKey(m1.id, 'p-1-moved')));
+        expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
+
+        // Close tab t-2 -> p-2 transitions to ClosedPaneTombstone
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: const EventEnvelope(
+              event: EventKind.tabClosed,
+              data: TabClosedEvent(tabId: 't-2', workspaceId: 'ws-1'),
+            ),
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(
+          store.closedPaneTombstones[PaneKey(m1.id, 'p-2')]?.displayName,
+          'codex',
+        );
+        expect(
+          store.closedPaneTombstones[PaneKey(m1.id, 'p-2')]?.workspaceLabel,
+          '#1 api',
+        );
+
+        // Close workspace ws-2 -> p-1-moved transitions to ClosedPaneTombstone & scopedWorkspaceKey clears
+        gateway.emit(
+          EventReceived(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            envelope: const EventEnvelope(
+              event: EventKind.workspaceClosed,
+              data: WorkspaceClosedEvent(workspaceId: 'ws-2'),
+            ),
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.scopedWorkspaceKey, isNull);
+        expect(
+          store.closedPaneTombstones[PaneKey(m1.id, 'p-1-moved')]?.displayName,
+          'claude',
+        );
+
+        // Edit m1 endpointKey -> evicts session state
+        final m1Edited = m1.copyWith(host: '100.64.0.99');
+        source.setMachines([m1Edited, m2]);
+        await _pumpMicrotasks();
+        expect(store.stateFor(m1.id)?.snapshot, isNull);
+        expect(store.stateFor(m1.id)?.freshness, SessionFreshness.none);
+
+        // Delete m1 -> purges m1 state & tombstones and auto-scopes single remaining host m2
+        source.setMachines([m2]);
+        await _pumpMicrotasks();
+        expect(store.stateFor(m1.id), isNull);
+        expect(
+          store.closedPaneTombstones.keys.where((k) => k.machineId == m1.id),
+          isEmpty,
+        );
+        expect(store.activeHostScope, m2.id);
+
+        await store.dispose();
+        await pool.dispose();
+      });
+    },
+  );
+}
