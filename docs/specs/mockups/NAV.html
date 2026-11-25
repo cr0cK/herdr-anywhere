@@ -43,7 +43,7 @@
     --ok-bg: #16a34a18;
     --warn: #92400e;
     --warn-bg: #d9770618;
-    --danger: #c81e1e;
+    --danger: #b91c1c;
     --danger-fg: #ffffff;
     --danger-bg: #dc262618;
     --neutral-bg: #64748b18;
@@ -700,8 +700,8 @@
     overflow: hidden;
   }
   .pane-col + .pane-col { border-left: 1px solid var(--border); }
-  .cli-row.selected { background: var(--sel-bg); box-shadow: inset -2px 0 0 var(--accent); }
-  .cli-row.selected .cli-row-sub { color: var(--fg); opacity: 0.78; }
+  .cli-row.selected { background: color-mix(in srgb, var(--sel-bg), var(--surface)); box-shadow: inset -2px 0 0 var(--accent); }
+  .cli-row.selected .cli-row-sub { color: var(--fg); }
   .dock-inline {
     display: flex;
     align-items: center;
@@ -857,7 +857,7 @@
           <div class="cli-row-sub">Auto-retry paused — inspect key change</div>
         </div>
         <button class="cli-btn danger-out" data-goto="SSH-TOFU-MISMATCH">KEY</button>
-        <button class="cli-btn" data-goto="SSH-DIAG-ERR">DIAG</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT</button>
       </div>
     </div>
 
@@ -884,10 +884,13 @@
         <div class="cli-field"><label>SSH Username *</label><input class="cli-input" value="alexis" readonly></div>
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
           <div class="cli-field"><label>Port</label><input class="cli-input" value="22" readonly></div>
-          <div class="cli-field"><label>Auth Mode</label><input class="cli-input" value="Tailscale SSH (none)" readonly></div>
+          <div class="cli-field"><label>Auth Mode</label><input class="cli-input" value="Tailscale SSH (Keyless)" readonly></div>
         </div>
         <div class="cli-field"><label>Herdr Session (Optional)</label><input class="cli-input" value="default" readonly></div>
-        <div class="cli-field"><label>Custom Socket Path (Advanced)</label><input class="cli-input" value="~/.config/herdr/herdr.sock" readonly></div>
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" value="~/.config/herdr/herdr.sock" readonly>
+        </details>
         <div class="cli-row" style="border:1px solid var(--border)">
           <span class="mono" style="flex:1;font-size:11.5px">AUTO-CONNECT ON LAUNCH</span>
           <span class="chip c-ok"><span class="ck">ON</span></span>
@@ -922,10 +925,13 @@
         <div class="cli-field"><label>SSH Username *</label><input class="cli-input" value="alexis" readonly></div>
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
           <div class="cli-field"><label>Port</label><input class="cli-input" value="22" readonly></div>
-          <div class="cli-field"><label>Auth Mode</label><input class="cli-input" value="Tailscale SSH (none)" readonly></div>
+          <div class="cli-field"><label>Auth Mode</label><input class="cli-input" value="Tailscale SSH (Keyless)" readonly></div>
         </div>
         <div class="cli-field"><label>Herdr Session (Optional)</label><input class="cli-input" value="default" readonly></div>
-        <div class="cli-field"><label>Custom Socket Path (Advanced)</label><input class="cli-input" value="~/.config/herdr/herdr.sock" readonly></div>
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" value="~/.config/herdr/herdr.sock" readonly>
+        </details>
         <div class="cli-row" style="border:1px solid var(--border)">
           <span class="mono" style="flex:1;font-size:11.5px">AUTO-CONNECT ON LAUNCH</span>
           <span class="chip c-ok"><span class="ck">ON</span></span>
@@ -973,8 +979,8 @@
         <div class="cli-field"><label>Previous (trusted 2026-11-22)</label><div class="fp-box">SHA256:4aB8cD2eF6gH0iJ4kL8mN2oP6qR0sT4uV8wX2yZ6aBc</div></div>
         <div class="cli-field"><label>Presented Now</label><div class="fp-box" style="border-color:var(--danger)">SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy</div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <button class="cli-btn accent" data-goto="SSH-DIAG-ERR">CANCEL (SAFE)</button>
-          <button class="cli-btn danger-out" data-goto="SSH-DIAG-OK">REPLACE KEY</button>
+          <button class="cli-btn accent" data-goto="SSH-MACHINES">CANCEL (SAFE)</button>
+          <button class="cli-btn danger-out" data-goto="SSH-MACHINES">REPLACE KEY</button>
         </div>
       </div>
     </div>
@@ -1099,7 +1105,7 @@
     <div style="padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <button class="cli-btn danger" data-goto="SSH-TOFU-MISMATCH">REVIEW KEY CHANGE</button>
       <button class="cli-btn" data-goto="SSH-FORM">EDIT PROFILE</button>
-      <button class="cli-btn accent" data-goto="SSH-TOFU-MISMATCH">RETRY</button>
+      <button class="cli-btn accent" data-goto="SSH-DIAG-OK" title="Fresh SSH handshake + full TOFU check">RETRY</button>
       <button class="cli-btn" data-goto="SSH-DIAG-DISC">FORGET KEY</button>
     </div>
   </div>
@@ -1134,6 +1140,7 @@
             <span class="dot blk"></span>
             <span>#1 api</span>
             <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span>
+            <span class="chip c-neu"><span class="ck">WT</span></span>
           </div>
           <div class="ws-hdr-meta">herdr-api · worktree: feat/nav</div>
         </div>
@@ -1180,7 +1187,6 @@
             <span class="dot run"></span>
             <span>#2 mobile</span>
             <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span>
-            <span class="chip c-neu"><span class="ck">WT</span></span>
           </div>
           <div class="ws-hdr-meta">herdr-anywhere · main</div>
         </div>
@@ -1244,7 +1250,7 @@
         <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>mbp-m3 ▾</button>
       </div>
       <div class="cli-topbar-scroll">
-        <button class="cli-cell-btn active" data-goto="FEED-BY-WS">ALL</button>
+        <button class="cli-cell-btn active" data-goto="FEED-SCOPED-HOST">ALL</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
       </div>
@@ -1259,7 +1265,7 @@
     <div class="cli-scroll">
       <div class="ws-hdr">
         <div class="ws-hdr-main" data-goto="FEED-SCOPED-WS">
-          <div class="ws-hdr-title"><span class="dot blk"></span><span>#1 api</span></div>
+          <div class="ws-hdr-title"><span class="dot blk"></span><span>#1 api</span><span class="chip c-neu"><span class="ck">WT</span></span></div>
           <div class="ws-hdr-meta">herdr-api · worktree: feat/nav</div>
         </div>
         <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="WS-DETAIL">⋮</button>
@@ -1277,7 +1283,7 @@
       </div>
       <div class="ws-hdr">
         <div class="ws-hdr-main" data-goto="FEED-SCOPED-WS">
-          <div class="ws-hdr-title"><span class="dot run"></span><span>#2 mobile</span><span class="chip c-neu"><span class="ck">WT</span></span></div>
+          <div class="ws-hdr-title"><span class="dot run"></span><span>#2 mobile</span></div>
           <div class="ws-hdr-meta">herdr-anywhere · main</div>
         </div>
         <button class="cli-btn" style="min-height:24px;padding:2px 7px" data-goto="WS-DETAIL">⋮</button>
@@ -1304,9 +1310,9 @@
         <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>mbp-m3 ▾</button>
       </div>
       <div class="cli-topbar-scroll">
-        <button class="cli-cell-btn" data-goto="FEED-BY-WS">ALL</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-HOST">ALL</button>
         <button class="cli-cell-btn active" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
-        <button class="cli-cell-btn" data-goto="FEED-BY-WS"><span class="dot run"></span>2:mob</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
       </div>
       <div class="cli-topbar-pin">
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
@@ -1427,23 +1433,26 @@
         <button class="cli-cell-btn" data-goto="FEED-BY-WS"><span class="dot idl"></span>1:api</button>
       </div>
       <div class="cli-topbar-pin">
-        <button class="cli-cell-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+        <button class="cli-cell-btn" data-goto="NAV-TRIAGE">!0</button>
       </div>
     </div>
     <div class="banner warn">
       <b>SYNCING LIVE SESSION…</b>
       <span class="mono" style="font-size:11px">Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…</span>
-      <button class="cli-btn accent" data-goto="FEED-BY-WS">SIMULATE SYNC COMPLETE ›</button>
+      <div style="display:flex;gap:6px">
+        <button class="cli-btn accent" data-goto="FEED-BY-WS">SIMULATE SYNC COMPLETE ›</button>
+        <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
+      </div>
     </div>
-    <div class="cli-scroll" style="opacity:0.78">
+    <div class="cli-scroll">
       <div class="ws-hdr">
         <div class="ws-hdr-main">
           <div class="ws-hdr-title">#1 api <span class="chip c-neu"><span class="ck">STALE</span></span></div>
         </div>
       </div>
-      <div class="cli-row agent-row st-idl" data-goto="FEED-STALE">
+      <div class="cli-row agent-row st-blk" data-goto="FEED-STALE">
         <div class="cli-row-main">
-          <div class="cli-row-top"><span class="chip c-neu"><span class="ck">BLK</span><span class="cv">stale</span></span><span class="cli-row-name">claude-1</span></div>
+          <div class="cli-row-top"><span class="chip c-neu"><span class="ck">STALE</span></span><span class="cli-row-name">claude-1</span></div>
           <div class="cli-row-sub">Prior cached output visible during reconnect sync</div>
         </div>
       </div>
@@ -1464,7 +1473,6 @@
       <b>SESSION SYNC FAILED · linux-dev</b>
       <span>SSH + Channel 2 open, but initial <span class="mono">session.snapshot</span> timed out after 3 retries.</span>
       <div style="display:flex;gap:6px">
-        <button class="cli-btn accent" data-goto="FEED-SYNCING">RESYNC NOW</button>
         <button class="cli-btn" data-goto="SSH-DIAG-OK">DIAG</button>
       </div>
     </div>
@@ -1501,15 +1509,15 @@
         <button class="cli-btn" data-goto="SSH-DIAG-ERR">DIAG</button>
       </div>
     </div>
-    <div class="cli-scroll" style="opacity:0.78">
+    <div class="cli-scroll">
       <div class="ws-hdr">
         <div class="ws-hdr-main">
           <div class="ws-hdr-title">#1 ci-runner <span class="chip c-neu"><span class="ck">STALE</span></span></div>
         </div>
       </div>
-      <div class="cli-row st-idl" data-goto="FEED-STALE">
+      <div class="cli-row agent-row st-blk" data-goto="FEED-STALE">
         <div class="cli-row-main">
-          <div class="cli-row-top"><span class="chip c-neu"><span class="ck">BLK</span><span class="cv">stale</span></span><span class="cli-row-name">codex-ci</span></div>
+          <div class="cli-row-top"><span class="chip c-neu"><span class="ck">STALE</span></span><span class="cli-row-name">codex-ci</span></div>
           <div class="cli-row-sub">Cached output — reconnect to interact</div>
         </div>
       </div>
@@ -1538,7 +1546,7 @@
   </div>
 </template>
 
-<template data-state id="NAV-HOST-SWITCHER" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Multi-host switcher + V2 plugin slot" data-label="NAV — host switcher &amp; V2 plugin hook" data-route="/feed#hosts" data-rules="NAV 4.3 & 5 PluginExtensionRegistry" data-kind="happy">
+<template data-state id="NAV-HOST-SWITCHER" data-screen="2 · NAV (Prop D + Workspaces)" data-summary="Multi-host switcher + V2 plugin slot" data-label="NAV — host switcher &amp; V2 plugin hook" data-route="/feed#hosts" data-rules="NAV 4.2 & 5 PluginExtensionRegistry" data-kind="happy">
   <div class="phone">
     <div class="cli-topbar"><span class="cli-cell-btn active">ALL HOSTS</span></div>
     <div class="overlay-scrim">
@@ -1694,14 +1702,13 @@ Allow Claude to execute this command?
       <button class="cli-btn" style="min-height:24px;padding:2px 6px" data-goto="FEED-BY-WS">▾</button>
       <span class="chip c-blk"><span class="ck">BLK</span></span>
       <div class="cli-row-name" style="flex:1">claude-1 <span class="term-dim mono" style="margin-left:4px">mbp-m3│1:api</span></div>
-      <button class="cli-btn accent" style="min-height:24px;padding:2px 6px" data-goto="FEED-NAV-PREVIEW">RETRY</button>
     </div>
     <div class="banner danger">
       <b>PREVIEW PARSE ERROR (FormatException)</b>
       <span>Last valid read preserved below. Channel 2 stream remains healthy.</span>
-      <button class="cli-btn accent" data-goto="FEED-NAV-PREVIEW">RETRY READ</button>
+      <button class="cli-btn accent" data-goto="FEED-NAV-PREVIEW">RETRY</button>
     </div>
-    <div class="term-stage" style="opacity:0.68">
+    <div class="term-stage">
       <div class="term-stream"><span class="term-dim">Cached preview before error (rev:418)</span>
 test transport::tests::mux_pool_ok ... ok
 test session::tests::sync_boundary_ok ... ok</div>
@@ -2011,7 +2018,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
   </div>
 </template>
 
-<template data-state id="TERM-PANE-CLOSED" data-screen="3 · Terminal &amp; Accordion" data-summary="Pane closed on host while expanded" data-label="Terminal — pane closed gracefully" data-route="/feed#closed" data-rules="NAV 2.5 &amp; 4.5 Pane closed survival" data-kind="edge">
+<template data-state id="TERM-PANE-CLOSED" data-screen="3 · Terminal &amp; Accordion" data-summary="Pane closed on host while expanded" data-label="Terminal — pane closed gracefully" data-route="/feed#closed" data-rules="NAV 2.5 &amp; 4.2 Pane closed survival" data-kind="edge">
   <div class="phone">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
@@ -2053,9 +2060,9 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
       </div>
       <div class="cli-topbar-scroll">
         <span class="cli-cell-btn active">ALL</span>
-        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
-        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL"><span class="dot run"></span>2:mob</button>
-        <button class="cli-cell-btn" data-goto="TERM-NEXT-BLK"><span class="dot blk"></span>1:prod</button>
+        <button class="cli-cell-btn" data-goto="LAND-FEED-SPLIT"><span class="dot blk"></span>1:api</button>
+        <button class="cli-cell-btn" data-goto="LAND-FEED-SPLIT"><span class="dot run"></span>2:mob</button>
+        <button class="cli-cell-btn" data-goto="LAND-FEED-SPLIT"><span class="dot blk"></span>1:prod</button>
       </div>
       <div class="cli-topbar-pin">
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
@@ -2068,7 +2075,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
         <div class="cli-scroll">
           <div class="ws-hdr">
             <div class="ws-hdr-main" data-goto="WS-DETAIL">
-              <div class="ws-hdr-title"><span class="dot blk"></span>#1 api <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span></div>
+              <div class="ws-hdr-title"><span class="dot blk"></span>#1 api <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span> <span class="chip c-neu"><span class="ck">WT</span></span></div>
             </div>
             <button class="cli-btn" style="padding:2px 5px" data-goto="WS-DETAIL">⋮</button>
           </div>
@@ -2078,13 +2085,13 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
               <div class="cli-row-sub">cargo test --workspace?</div>
             </div>
           </button>
-          <button class="cli-row agent-row st-run" data-goto="TAB-DUAL-TERM">
+          <button class="cli-row agent-row st-run" data-goto="LAND-FEED-SPLIT">
             <div class="cli-row-main">
               <div class="cli-row-top"><span class="cli-row-name">codex-review</span></div>
               <div class="cli-row-sub">reviewing NAV.md diff</div>
             </div>
           </button>
-          <button class="cli-row agent-row st-ok" data-goto="FEED-BY-WS">
+          <button class="cli-row agent-row st-ok" data-goto="LAND-FEED-SPLIT">
             <div class="cli-row-main">
               <div class="cli-row-top"><span class="cli-row-name">test-watcher</span></div>
               <div class="cli-row-sub">42 passed, 0 failed</div>
@@ -2093,7 +2100,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
 
           <div class="ws-hdr">
             <div class="ws-hdr-main" data-goto="WS-DETAIL">
-              <div class="ws-hdr-title"><span class="dot run"></span>#2 mobile <span class="chip c-neu"><span class="ck">WT</span></span></div>
+              <div class="ws-hdr-title"><span class="dot run"></span>#2 mobile</div>
             </div>
           </div>
           <button class="cli-row agent-row st-run" data-goto="LAND-TERM-FULL">
@@ -2108,7 +2115,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
               <div class="ws-hdr-title"><span class="dot blk"></span>#1 prod <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">linux</span></span></div>
             </div>
           </div>
-          <button class="cli-row agent-row st-blk" data-goto="TERM-NEXT-BLK">
+          <button class="cli-row agent-row st-blk" data-goto="LAND-FEED-SPLIT">
             <div class="cli-row-main">
               <div class="cli-row-top"><span class="cli-row-name">codex-deploy</span></div>
               <div class="cli-row-sub">Push tag v0.2.0?</div>
@@ -2212,9 +2219,9 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
       </div>
       <div class="cli-topbar-scroll">
         <span class="cli-cell-btn active">ALL</span>
-        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
-        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
-        <button class="cli-cell-btn" data-goto="TERM-NEXT-BLK"><span class="dot blk"></span>1:prod</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL"><span class="dot blk"></span>1:api</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL"><span class="dot run"></span>2:mob</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL"><span class="dot blk"></span>1:prod</button>
       </div>
       <div class="cli-topbar-pin">
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2 TRIAGE</button>
@@ -2227,7 +2234,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
         <div class="cli-scroll">
           <div class="ws-hdr">
             <div class="ws-hdr-main" data-goto="WS-DETAIL">
-              <div class="ws-hdr-title"><span class="dot blk"></span>#1 api <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span> </div>
+              <div class="ws-hdr-title"><span class="dot blk"></span>#1 api <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span> <span class="chip c-neu"><span class="ck">WT</span></span></div>
               <div class="ws-hdr-meta">herdr-api · worktree: feat/nav</div>
             </div>
             <button class="cli-btn" style="padding:3px 6px" data-goto="WS-DETAIL">⋮</button>
@@ -2248,7 +2255,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
               <div class="cli-row-sub">Running adversarial diff review on NAV.md…</div>
             </div>
           </button>
-          <button class="cli-row agent-row st-ok" data-goto="FEED-BY-WS">
+          <button class="cli-row agent-row st-ok" data-goto="TAB-MASTER-DETAIL">
             <div class="cli-row-main">
               <div class="cli-row-top"><span class="cli-row-name">test-watcher</span></div>
               <div class="cli-row-sub">42 passed, 0 failed</div>
@@ -2257,7 +2264,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
 
           <div class="ws-hdr">
             <div class="ws-hdr-main" data-goto="WS-DETAIL">
-              <div class="ws-hdr-title"><span class="dot run"></span>#2 mobile <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span> <span class="chip c-neu"><span class="ck">WT</span></span></div>
+              <div class="ws-hdr-title"><span class="dot run"></span>#2 mobile <span class="chip c-neu"><span class="ck">HOST</span><span class="cv">mbp-m3</span></span></div>
               <div class="ws-hdr-meta">herdr-anywhere · main</div>
             </div>
             <button class="cli-btn" style="padding:3px 6px" data-goto="WS-DETAIL">⋮</button>
@@ -2268,7 +2275,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
               <div class="cli-row-sub">flutter test test/session_store_test.dart</div>
             </div>
           </button>
-          <button class="cli-row agent-row st-idl" data-goto="LAND-TERM-FULL">
+          <button class="cli-row agent-row st-idl" data-goto="TAB-MASTER-DETAIL">
             <div class="cli-row-main">
               <div class="cli-row-top"><span class="cli-row-name">zsh</span></div>
               <div class="cli-row-sub">~/dev/herdr-anywhere/app % (TUI raw demo)</div>
@@ -2282,7 +2289,7 @@ Push annotated tag <span class="term-warn">v0.2.0</span> to origin?
             </div>
             <button class="cli-btn" style="padding:3px 6px" data-goto="WS-DETAIL">⋮</button>
           </div>
-          <button class="cli-row agent-row st-blk" data-goto="TERM-NEXT-BLK">
+          <button class="cli-row agent-row st-blk" data-goto="TAB-MASTER-DETAIL">
             <div class="cli-row-main">
               <div class="cli-row-top"><span class="cli-row-name">codex-deploy</span><span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span><span class="chip c-neu"><span class="ck">CONFIRM</span><span class="cv">tag</span></span></div>
               <div class="cli-row-sub">Push annotated tag v0.2.0 to origin?</div>
@@ -2341,7 +2348,7 @@ test api::tests::workspace_scope_filter_ok ... <span class="term-ok">ok</span>
           </div>
         </div>
 
-        <button class="peek-bar" data-goto="TERM-NEXT-BLK">
+        <button class="peek-bar" data-goto="TAB-MASTER-DETAIL">
           <span><span class="term-blk">!2</span> · next blocked: <span class="hi">codex-deploy</span> <span class="term-dim">(linux-dev · 1:prod)</span></span>
           <span class="term-acc">JUMP →</span>
         </button>
@@ -2358,15 +2365,14 @@ test api::tests::workspace_scope_filter_ok ... <span class="term-ok">ok</span>
         <button class="cli-cell-btn" data-goto="NAV-HOST-SWITCHER"><span class="dot ok"></span>ALL HOSTS ▾</button>
       </div>
       <div class="cli-topbar-scroll">
-        <button class="cli-cell-btn active" data-goto="FEED-SCOPED-WS">1:api</button>
+        <button class="cli-cell-btn active" data-goto="TAB-MASTER-DETAIL">1:api</button>
         <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL">2:mob</button>
-        <button class="cli-cell-btn" data-goto="TERM-NEXT-BLK">1:prod</button>
+        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL">1:prod</button>
       </div>
       <div class="cli-topbar-pin">
         <span class="chip c-acc" style="margin:auto 6px"><span class="ck">STREAMS</span><span class="cv">2/2</span></span>
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
         <button class="cli-cell-btn" data-goto="SSH-MACHINES">HOSTS</button>
-        <button class="cli-cell-btn" data-goto="TAB-MASTER-DETAIL">1-PANE</button>
       </div>
     </div>
 
@@ -2422,7 +2428,7 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
           <div class="term-stream"><span class="term-dim">mbp-m3 │ ~/dev/herdr-api-nav · stream: targeted #2</span>
 <span class="term-acc">$ codex exec review --pr 42 docs/specs/NAV.md</span>
 [diff] Checking NAV §2.5 pane-closed lifecycle...
-[diff] Checking SSH §5.4 max-2 targeted stream budget...
+[diff] Checking SSH §3.3 max-2 targeted stream budget...
 <span class="term-ok">✓</span> Verified: dual-pane obeys max=2 targeted streams
 <span class="term-ok">✓</span> Verified: no implicit background PTY polling
 <span class="term-warn">…</span> Scanning keyboard focus transitions on Tablet…
@@ -2444,8 +2450,8 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
     <div class="pane-swap-bar">
       <span>SWAP RIGHT PANE (MAX 2):</span>
       <button class="cli-btn" style="padding:2px 7px" data-goto="TAB-DUAL-TERM"><span class="dot run"></span>claude-ui</button>
-      <button class="cli-btn" style="padding:2px 7px" data-goto="TERM-NEXT-BLK"><span class="dot blk"></span>codex-deploy</button>
-      <button class="cli-btn" style="padding:2px 7px" data-goto="LAND-TERM-FULL"><span class="dot idl"></span>zsh (raw)</button>
+      <button class="cli-btn" style="padding:2px 7px" data-goto="TAB-DUAL-TERM"><span class="dot blk"></span>codex-deploy</button>
+      <button class="cli-btn" style="padding:2px 7px" data-goto="TAB-DUAL-TERM"><span class="dot idl"></span>zsh (raw)</button>
     </div>
   </div>
 </template>
