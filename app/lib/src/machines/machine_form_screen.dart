@@ -46,6 +46,13 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   late bool _advancedExpanded;
   int _advancedSectionEpoch = 0;
 
+  final GlobalKey _saveBannerKey = GlobalKey();
+  final GlobalKey _nameFieldKey = GlobalKey();
+  final GlobalKey _hostFieldKey = GlobalKey();
+  final GlobalKey _usernameFieldKey = GlobalKey();
+  final GlobalKey _sessionFieldKey = GlobalKey();
+  final GlobalKey _socketFieldKey = GlobalKey();
+
   String? _nameError;
   String? _hostError;
   String? _usernameError;
@@ -162,6 +169,17 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     _onConnectionSettingsChanged(clearHostHint: true);
   }
 
+  void _scrollToKey(GlobalKey key) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = key.currentContext;
+      if (!mounted || ctx == null) return;
+      unawaited(
+        Scrollable.ensureVisible(ctx, duration: Duration.zero, alignment: 0.1),
+      );
+    });
+  }
+
   MachineProfile? _validateAndBuildProfile() {
     String? nameErr;
     String? hostErr;
@@ -227,6 +245,16 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         validName == null ||
         validHost == null ||
         validUsername == null) {
+      final firstInvalidKey = nameErr != null
+          ? _nameFieldKey
+          : hostErr != null
+          ? _hostFieldKey
+          : usernameErr != null
+          ? _usernameFieldKey
+          : sessionErr != null
+          ? _sessionFieldKey
+          : _socketFieldKey;
+      _scrollToKey(firstInvalidKey);
       return null;
     }
 
@@ -491,6 +519,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } on StorageUnavailableException catch (e) {
       unawaited(widget.controller.reloadStores(connectAuto: false));
       if (!mounted) return;
@@ -498,6 +527,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } on KnownHostStoreCorruptException catch (e) {
       unawaited(widget.controller.refreshKnownHostsOnly());
       if (!mounted) return;
@@ -505,6 +535,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } on KnownHostStoreUnavailableException catch (e) {
       unawaited(widget.controller.refreshKnownHostsOnly());
       if (!mounted) return;
@@ -512,12 +543,14 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
-        _saveErrorMessage = 'Failed to save machine profile: $e';
+        _saveErrorMessage = 'Failed to save host: $e';
       });
+      _scrollToKey(_saveBannerKey);
     }
   }
 
@@ -611,6 +644,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         existing != null &&
         widget.controller.isHostPortKeyQuarantined(existing.hostPortKey);
 
+    final viewportSize = MediaQuery.sizeOf(context);
+    final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
+
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -619,31 +655,35 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         }
       },
       child: HerdrScaffold(
-        appBar: HerdrAppBar(
-          title: widget.isEditing ? 'Edit Machine' : 'Add Machine',
-          leading: HerdrIconButton(
-            icon: Icons.chevron_left,
-            tooltip: 'Back',
-            onPressed: () {
-              if (_isTesting) {
-                _abortInFlightProbe(markUserCancelled: true);
-              }
-              Navigator.of(context).maybePop();
-            },
-          ),
-          actions: [
-            HerdrPrimaryButton(
-              label: 'Save',
-              compact: true,
-              onPressed: _isBusy ? null : _onSave,
+        appBar: HerdrTopBar(
+          compact: isLandscape,
+          leading: [
+            HerdrTopBarCellButton(
+              label: '‹ HOSTS',
+              semanticLabel: 'Back',
+              compact: isLandscape,
+              onPressed: () {
+                if (_isTesting) {
+                  _abortInFlightProbe(markUserCancelled: true);
+                }
+                Navigator.of(context).maybePop();
+              },
             ),
           ],
+          middle: Align(
+            alignment: Alignment.centerLeft,
+            child: HerdrTopBarCellButton(
+              label: widget.isEditing ? 'EDIT HOST' : 'NEW HOST',
+              active: true,
+              compact: isLandscape,
+            ),
+          ),
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            HerdrSpacing.space16,
-            HerdrSpacing.space14,
-            HerdrSpacing.space16,
+            HerdrSpacing.space12,
+            HerdrSpacing.space12,
+            HerdrSpacing.space12,
             HerdrSpacing.space20,
           ),
           child: Column(
@@ -651,8 +691,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             children: [
               if (_saveErrorMessage != null) ...[
                 HerdrBanner(
+                  key: _saveBannerKey,
                   tone: HerdrTone.danger,
-                  title: 'Unable to save machine',
+                  title: 'Unable to save host',
                   message: _saveErrorMessage,
                 ),
                 const SizedBox(height: HerdrSpacing.space12),
@@ -666,6 +707,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 const SizedBox(height: HerdrSpacing.space12),
               ],
               HerdrTextField(
+                key: _nameFieldKey,
                 label: 'Display Name',
                 controller: _nameController,
                 hintText: 'Mac Studio',
@@ -678,6 +720,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               ),
               const SizedBox(height: HerdrSpacing.space12),
               HerdrTextField(
+                key: _hostFieldKey,
                 label: 'Tailscale Host (MagicDNS or 100.x.y.z)',
                 controller: _hostController,
                 hintText: 'mac-studio.tail91a.ts.net',
@@ -703,6 +746,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   Expanded(
                     flex: 2,
                     child: HerdrTextField(
+                      key: _usernameFieldKey,
                       label: 'SSH Username',
                       controller: _usernameController,
                       hintText: 'alexis',
@@ -728,12 +772,13 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               ),
               const SizedBox(height: HerdrSpacing.space12),
               const HerdrReadOnlyBadge(
-                fieldLabel: 'Authentication Mode',
+                fieldLabel: 'Auth Mode',
                 label: 'Tailscale SSH (Keyless)',
                 badgeText: 'V1',
               ),
               const SizedBox(height: HerdrSpacing.space12),
               HerdrTextField(
+                key: _sessionFieldKey,
                 label: 'Herdr Session Name (optional)',
                 controller: _sessionNameController,
                 hintText: 'default (~/.config/herdr/herdr.sock)',
@@ -748,12 +793,13 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               const SizedBox(height: HerdrSpacing.space12),
               HerdrCollapsibleSection(
                 key: ValueKey<String>('advanced-$_advancedSectionEpoch'),
-                title: 'Advanced (Custom Socket Path)',
+                title: 'Custom Socket Path (Advanced)',
                 initiallyExpanded: _advancedExpanded,
                 onExpansionChanged: (expanded) {
                   _advancedExpanded = expanded;
                 },
                 child: HerdrTextField(
+                  key: _socketFieldKey,
                   label: 'Custom Socket Path (optional override)',
                   controller: _customSocketController,
                   hintText: '/run/user/1000/herdr.sock',
@@ -827,7 +873,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 const HerdrBanner(
                   tone: HerdrTone.warn,
                   title: 'Test Connection paused (known_hosts unavailable)',
-                  message: 'Resolve the known_hosts storage banner on the Machines screen before testing connections.',
+                  message: 'Resolve the known_hosts storage banner on the Hosts screen before testing connections.',
                 ),
               ],
               const SizedBox(height: HerdrSpacing.space14),
@@ -852,7 +898,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   children: [
                     const Expanded(
                       child: HerdrSecondaryButton(
-                        label: 'Test Connection',
+                        label: 'TEST CONNECTION',
                         expanded: true,
                         onPressed: null,
                       ),
@@ -860,25 +906,58 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                     const SizedBox(width: HerdrSpacing.space8),
                     Expanded(
                       child: HerdrSecondaryButton(
-                        label: 'Cancel Test',
+                        label: 'CANCEL TEST',
                         expanded: true,
                         onPressed: _onCancelTest,
                       ),
                     ),
                   ],
                 ),
-              ] else
-                HerdrSecondaryButton(
-                  label: 'Test Connection',
+                const SizedBox(height: HerdrSpacing.space8),
+                HerdrPrimaryButton(
+                  label: (!widget.isEditing && _autoConnect)
+                      ? 'SAVE & CONNECT'
+                      : 'SAVE',
                   expanded: true,
-                  onPressed:
-                      (_isBusy ||
-                          widget
-                              .controller
-                              .areAllConnectionsBlockedByKnownHosts)
-                      ? null
-                      : _onTestConnection,
+                  onPressed: null,
                 ),
+              ] else if (_testResult != null) ...[
+                HerdrPrimaryButton(
+                  label: (!widget.isEditing && _autoConnect)
+                      ? 'SAVE & CONNECT'
+                      : 'SAVE',
+                  expanded: true,
+                  onPressed: _isBusy ? null : _onSave,
+                ),
+              ] else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: HerdrSecondaryButton(
+                        label: 'TEST CONNECTION',
+                        expanded: true,
+                        onPressed:
+                            (_isBusy ||
+                                widget
+                                    .controller
+                                    .areAllConnectionsBlockedByKnownHosts)
+                            ? null
+                            : _onTestConnection,
+                      ),
+                    ),
+                    const SizedBox(width: HerdrSpacing.space8),
+                    Expanded(
+                      child: HerdrPrimaryButton(
+                        label: (!widget.isEditing && _autoConnect)
+                            ? 'SAVE & CONNECT'
+                            : 'SAVE',
+                        expanded: true,
+                        onPressed: _isBusy ? null : _onSave,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (widget.isEditing) ...[
                 const SizedBox(height: HerdrSpacing.space10),
                 HerdrDangerOutlineButton(

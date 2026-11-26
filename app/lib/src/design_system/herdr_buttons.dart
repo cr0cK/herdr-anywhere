@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'chip_layout_metrics.dart';
 import 'herdr_theme.dart';
 
 ButtonStyle _sharedButtonStyle({
@@ -8,32 +9,29 @@ ButtonStyle _sharedButtonStyle({
   required Color foregroundColor,
   Color? borderColor,
   required bool compact,
+  Size minimumSize = const Size(48, 48),
+  MaterialTapTargetSize tapTargetSize = MaterialTapTargetSize.padded,
+  EdgeInsetsGeometry? paddingOverride,
 }) {
   final radius = compact ? tokens.radiusControlCompact : tokens.radiusControl;
-  final padding = compact
-      ? const EdgeInsets.symmetric(
-          horizontal: HerdrSpacing.space12,
-          vertical: HerdrSpacing.space8,
-        )
-      : const EdgeInsets.symmetric(
-          horizontal: HerdrSpacing.space14,
-          vertical: HerdrSpacing.space10,
-        );
+  final padding = paddingOverride ?? herdrButtonPadding(compact: compact);
 
   return ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll<Size>(Size(48, 48)),
-    tapTargetSize: MaterialTapTargetSize.padded,
+    minimumSize: WidgetStatePropertyAll<Size>(minimumSize),
+    tapTargetSize: tapTargetSize,
     visualDensity: VisualDensity.standard,
     padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(padding),
     backgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
       if (states.contains(WidgetState.disabled)) {
-        return backgroundColor.withValues(alpha: 0.45);
+        return backgroundColor == Colors.transparent
+            ? Colors.transparent
+            : tokens.surfaceElevated;
       }
       return backgroundColor;
     }),
     foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
       if (states.contains(WidgetState.disabled)) {
-        return foregroundColor.withValues(alpha: 0.55);
+        return tokens.muted;
       }
       return foregroundColor;
     }),
@@ -47,19 +45,18 @@ ButtonStyle _sharedButtonStyle({
       }
       return null;
     }),
-    side: borderColor == null
-        ? null
-        : WidgetStateProperty.resolveWith<BorderSide>((states) {
-            final resolved = states.contains(WidgetState.disabled)
-                ? borderColor.withValues(alpha: 0.45)
-                : borderColor;
-            return BorderSide(color: resolved);
-          }),
+    side: WidgetStateProperty.resolveWith<BorderSide?>((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return BorderSide(color: tokens.borderStrong);
+      }
+      if (borderColor == null) return null;
+      return BorderSide(color: borderColor);
+    }),
     shape: WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
     ),
     textStyle: WidgetStatePropertyAll<TextStyle>(
-      TextStyle(fontSize: compact ? 12 : 14, fontWeight: FontWeight.w600),
+      herdrButtonTextStyle(tokens, compact: compact),
     ),
     elevation: const WidgetStatePropertyAll<double>(0),
   );
@@ -73,7 +70,7 @@ Widget _buttonChild(String label, IconData? icon) {
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Icon(icon, size: 18),
+      Icon(icon, size: 16),
       const SizedBox(width: HerdrSpacing.space6),
       Flexible(child: Text(label, textAlign: TextAlign.center)),
     ],
@@ -120,7 +117,7 @@ class HerdrPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Secondary bordered button (`surfaceElevated` / `fg`) with `>= 48x48dp` target.
+/// Secondary bordered button (`surfaceElevated` / `fg` / `borderStrong`) with `>= 48x48dp` target.
 class HerdrSecondaryButton extends StatelessWidget {
   const HerdrSecondaryButton({
     super.key,
@@ -148,7 +145,7 @@ class HerdrSecondaryButton extends StatelessWidget {
           tokens: tokens,
           backgroundColor: tokens.surfaceElevated,
           foregroundColor: tokens.fg,
-          borderColor: tokens.border,
+          borderColor: tokens.borderStrong,
           compact: compact,
         ),
         child: _buttonChild(label, icon),
@@ -230,6 +227,348 @@ class HerdrDangerOutlineButton extends StatelessWidget {
   }
 }
 
+/// Dashed transparent non-interactive button slot (`FUTURE SPEC` / disabled actions).
+class HerdrDisabledButton extends StatelessWidget {
+  const HerdrDisabledButton({
+    super.key,
+    required this.label,
+    this.compact = false,
+    this.expanded = false,
+    this.minHeight,
+    this.minWidth,
+  });
+
+  final String label;
+  final bool compact;
+  final bool expanded;
+  final double? minHeight;
+  final double? minWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final resolvedMinHeight = minHeight ?? 48;
+    final resolvedMinWidth = minWidth ?? 48;
+    final padding = compact
+        ? const EdgeInsets.symmetric(
+            horizontal: HerdrSpacing.space10,
+            vertical: HerdrSpacing.space6,
+          )
+        : const EdgeInsets.symmetric(
+            horizontal: HerdrSpacing.space12,
+            vertical: HerdrSpacing.space10,
+          );
+
+    final widget = Semantics(
+      button: true,
+      enabled: false,
+      label: label,
+      child: CustomPaint(
+        painter: _DashedBorderPainter(color: tokens.borderStrong),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: resolvedMinWidth,
+            minHeight: resolvedMinHeight,
+          ),
+          child: Padding(
+            padding: padding,
+            child: Center(
+              widthFactor: expanded ? null : 1,
+              child: ExcludeSemantics(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.monoBody.copyWith(
+                    color: tokens.muted,
+                    fontSize: compact ? 11 : 12,
+                    height: 1.15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return expanded ? SizedBox(width: double.infinity, child: widget) : widget;
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+
+    const dash = 4.0;
+    const gap = 3.0;
+    const left = 0.5;
+    const top = 0.5;
+    final right = size.width - 0.5;
+    final bottom = size.height - 0.5;
+
+    void drawDashedLine(Offset start, Offset end) {
+      final delta = end - start;
+      final length = delta.distance;
+      if (length <= 0) return;
+      final dir = delta / length;
+      var pos = 0.0;
+      while (pos < length) {
+        final segEnd = (pos + dash).clamp(0.0, length);
+        canvas.drawLine(start + dir * pos, start + dir * segEnd, paint);
+        pos += dash + gap;
+      }
+    }
+
+    drawDashedLine(const Offset(left, top), Offset(right, top));
+    drawDashedLine(Offset(right, top), Offset(right, bottom));
+    drawDashedLine(Offset(right, bottom), Offset(left, bottom));
+    drawDashedLine(Offset(left, bottom), const Offset(left, top));
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// Visual variant for [HerdrInlineCliButton].
+enum HerdrInlineCliButtonVariant { secondary, accent, danger, dangerOutline }
+
+/// Dense-chrome inline CLI action button (`minHeight: 36dp`, `minWidth: 44dp`
+/// default for host rows; `22–24dp` for section/accordion triggers) per `NAV.md` §4.0.
+class HerdrInlineCliButton extends StatelessWidget {
+  const HerdrInlineCliButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.variant = HerdrInlineCliButtonVariant.secondary,
+    this.minHeight = 36,
+    this.minWidth = 44,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: HerdrSpacing.space8,
+      vertical: HerdrSpacing.space4,
+    ),
+    this.semanticLabel,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final HerdrInlineCliButtonVariant variant;
+  final double minHeight;
+  final double minWidth;
+  final EdgeInsetsGeometry padding;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final child = ExcludeSemantics(
+      excluding: semanticLabel != null,
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+      ),
+    );
+
+    final Widget button = switch (variant) {
+      HerdrInlineCliButtonVariant.accent => FilledButton(
+        onPressed: onPressed,
+        style: _sharedButtonStyle(
+          tokens: tokens,
+          backgroundColor: tokens.accent,
+          foregroundColor: tokens.accentFg,
+          compact: true,
+          minimumSize: Size(minWidth, minHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          paddingOverride: padding,
+        ),
+        child: child,
+      ),
+      HerdrInlineCliButtonVariant.danger => FilledButton(
+        onPressed: onPressed,
+        style: _sharedButtonStyle(
+          tokens: tokens,
+          backgroundColor: tokens.danger,
+          foregroundColor: tokens.dangerFg,
+          compact: true,
+          minimumSize: Size(minWidth, minHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          paddingOverride: padding,
+        ),
+        child: child,
+      ),
+      HerdrInlineCliButtonVariant.dangerOutline => OutlinedButton(
+        onPressed: onPressed,
+        style: _sharedButtonStyle(
+          tokens: tokens,
+          backgroundColor: Colors.transparent,
+          foregroundColor: tokens.danger,
+          borderColor: tokens.danger,
+          compact: true,
+          minimumSize: Size(minWidth, minHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          paddingOverride: padding,
+        ),
+        child: child,
+      ),
+      HerdrInlineCliButtonVariant.secondary => OutlinedButton(
+        onPressed: onPressed,
+        style: _sharedButtonStyle(
+          tokens: tokens,
+          backgroundColor: tokens.surfaceElevated,
+          foregroundColor: tokens.fg,
+          borderColor: tokens.borderStrong,
+          compact: true,
+          minimumSize: Size(minWidth, minHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          paddingOverride: padding,
+        ),
+        child: child,
+      ),
+    };
+
+    if (semanticLabel == null) return button;
+    return MergeSemantics(
+      child: Semantics(label: semanticLabel, child: button),
+    );
+  }
+}
+
+/// Topbar cell trigger designed for `HerdrTopBar` (`38dp` / `32dp` compact chrome).
+class HerdrTopBarCellButton extends StatelessWidget {
+  const HerdrTopBarCellButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.dotTone,
+    this.active = false,
+    this.tone,
+    this.compact = false,
+    this.showRightBorder = false,
+    this.showLeftBorder = false,
+    this.semanticLabel,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final HerdrTone? dotTone;
+  final bool active;
+  final HerdrTone? tone;
+  final bool compact;
+  final bool showRightBorder;
+  final bool showLeftBorder;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final isDisabled = onPressed == null && !active;
+
+    late final Color bgColor;
+    late final Color fgColor;
+    if (active) {
+      bgColor = tokens.surfaceElevated;
+      fgColor = tokens.accent;
+    } else if (tone == HerdrTone.accent) {
+      bgColor = tokens.accent;
+      fgColor = tokens.accentFg;
+    } else if (tone == HerdrTone.danger) {
+      bgColor = tokens.dangerBg;
+      fgColor = tokens.danger;
+    } else if (tone == HerdrTone.warn) {
+      bgColor = tokens.warnBg;
+      fgColor = tokens.warn;
+    } else {
+      bgColor = Colors.transparent;
+      fgColor = tokens.fg;
+    }
+
+    final resolvedFg = isDisabled ? tokens.muted : fgColor;
+    final height = compact ? 32.0 : 38.0;
+
+    final content = Container(
+      height: height,
+      constraints: const BoxConstraints(minWidth: 40),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 9),
+      decoration: BoxDecoration(
+        color: isDisabled && tone == HerdrTone.accent
+            ? tokens.surfaceElevated
+            : bgColor,
+        border: Border(
+          left: showLeftBorder
+              ? BorderSide(color: tokens.border)
+              : BorderSide.none,
+          right: showRightBorder
+              ? BorderSide(color: tokens.border)
+              : BorderSide.none,
+          bottom: active
+              ? BorderSide(color: tokens.accent, width: 2)
+              : BorderSide.none,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (dotTone != null) ...[
+            Container(
+              width: 6,
+              height: 6,
+              color: tokens.tonePalette(dotTone!).foreground,
+            ),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.monoBody.copyWith(
+                fontSize: 11,
+                height: 1.0,
+                fontWeight: FontWeight.w600,
+                color: resolvedFg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final interactive = onPressed == null
+        ? content
+        : Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: BorderRadius.circular(tokens.radiusControlCompact),
+              child: content,
+            ),
+          );
+
+    if (semanticLabel == null) return interactive;
+    return Semantics(
+      button: onPressed != null,
+      enabled: onPressed != null,
+      label: semanticLabel,
+      onTap: onPressed,
+      child: ExcludeSemantics(child: interactive),
+    );
+  }
+}
+
 /// Bordered icon button guaranteed `>= 48x48dp` hit target.
 class HerdrIconButton extends StatelessWidget {
   const HerdrIconButton({
@@ -248,7 +587,7 @@ class HerdrIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final button = IconButton(
+    return IconButton(
       onPressed: onPressed,
       tooltip: tooltip,
       icon: Icon(icon, size: 20, semanticLabel: semanticLabel),
@@ -258,14 +597,13 @@ class HerdrIconButton extends StatelessWidget {
         visualDensity: VisualDensity.standard,
         backgroundColor: tokens.surfaceElevated,
         foregroundColor: tokens.fg,
-        disabledBackgroundColor: tokens.surfaceElevated.withValues(alpha: 0.45),
-        disabledForegroundColor: tokens.muted.withValues(alpha: 0.55),
-        side: BorderSide(color: tokens.border),
+        disabledBackgroundColor: tokens.surfaceElevated,
+        disabledForegroundColor: tokens.muted,
+        side: BorderSide(color: tokens.borderStrong),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(tokens.radiusControl),
         ),
       ),
     );
-    return button;
   }
 }

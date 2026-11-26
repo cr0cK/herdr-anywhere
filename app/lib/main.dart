@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import 'src/design_system/design_system.dart';
@@ -8,8 +11,30 @@ import 'src/models/models.dart';
 import 'src/storage/storage.dart';
 import 'src/transport/transport.dart';
 
+bool _fontLicensesRegistered = false;
+
+/// Registers SIL OFL-1.1 license notices for bundled `Inter` and
+/// `JetBrains Mono` font families with Flutter's [LicenseRegistry].
+void registerBundledFontLicenses() {
+  if (_fontLicensesRegistered) return;
+  _fontLicensesRegistered = true;
+  LicenseRegistry.addLicense(() async* {
+    final interLicense = await rootBundle.loadString(
+      'assets/fonts/OFL-Inter.txt',
+    );
+    yield LicenseEntryWithLineBreaks(const <String>['Inter'], interLicense);
+    final jbMonoLicense = await rootBundle.loadString(
+      'assets/fonts/OFL-JetBrainsMono.txt',
+    );
+    yield LicenseEntryWithLineBreaks(const <String>[
+      'JetBrains Mono',
+    ], jbMonoLicense);
+  });
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  registerBundledFontLicenses();
   runApp(const MyApp());
 }
 
@@ -57,6 +82,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    registerBundledFontLicenses();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_bootstrap());
   }
@@ -176,6 +202,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       darkTheme: HerdrTheme.dark(),
       themeMode: ThemeMode.system,
       themeAnimationDuration: Duration.zero,
+      scrollBehavior: const HerdrScrollBehavior(),
       initialRoute: '/machines',
       onGenerateInitialRoutes: (String initialRoute) => <Route<dynamic>>[
         _onGenerateRoute(RouteSettings(name: initialRoute)),
@@ -242,7 +269,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_initError != null) {
       return HerdrScaffold(
         appBar: const HerdrAppBar(
-          title: 'Machines',
+          title: 'Hosts',
           subtitle: 'Initialization error',
           automaticallyImplyLeading: false,
         ),
@@ -250,7 +277,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           padding: const EdgeInsets.all(HerdrSpacing.space16),
           child: HerdrBanner(
             tone: HerdrTone.danger,
-            title: 'Failed to initialize machine storage',
+            title: 'Failed to initialize host storage',
             message: '$_initError',
           ),
         ),
@@ -261,7 +288,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (controller == null) {
       return const HerdrScaffold(
         appBar: HerdrAppBar(
-          title: 'Machines',
+          title: 'Hosts',
           subtitle: 'Tailscale SSH • Protocol 22',
           automaticallyImplyLeading: false,
         ),

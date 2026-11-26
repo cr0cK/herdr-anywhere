@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -103,7 +104,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
           await tester.pumpAndSettle();
 
           expect(find.text('Trust "Workstation Linux"?'), findsOneWidget);
@@ -133,8 +134,8 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('Machines'), findsOneWidget);
-          expect(find.text('Connected'), findsOneWidget);
+          expect(find.text('HOSTS (1)'), findsOneWidget);
+          expect(find.text('LIVE'), findsOneWidget);
           final pin = await harness.knownHostRepo.getPin(m1.hostPortKey);
           expect(pin?.fingerprintSha256, _fp2);
         },
@@ -238,7 +239,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'Connect').first);
+          await tester.tap(find.widgetWithText(FilledButton, 'CONN').first);
           await tester.pumpAndSettle();
 
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
@@ -258,14 +259,15 @@ void main() {
             find.widgetWithText(FilledButton, 'Cancel (Keep Existing Pin)'),
           );
           await tester.pumpAndSettle();
-          expect(find.text('Inspect Mismatch'), findsOneWidget);
+          expect(find.text('KEY'), findsWidgets);
           expect(
             (await harness.knownHostRepo.getPin(m1.hostPortKey))
                 ?.fingerprintSha256,
             _fp1,
           );
 
-          // Open Diagnostics -> DIAG-ERROR shows hostKeyMismatch hints referencing tailscale status & /etc/ssh.
+          // Open Diagnostics -> DIAG-ERROR shows hostKeyMismatch hints referencing tailscale status & /etc/ssh,
+          // and Review Key Change once in body (never in HerdrTopBar).
           await tester.tap(find.text('Build Rig').first);
           await tester.pumpAndSettle();
           expect(
@@ -274,6 +276,17 @@ void main() {
           );
           expect(find.textContaining('tailscale status'), findsOneWidget);
           expect(find.textContaining('/etc/ssh'), findsOneWidget);
+          expect(
+            find.widgetWithText(FilledButton, 'Review Key Change'),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('Review Key Change'),
+            ),
+            findsNothing,
+          );
 
           // Reopen TOFU-MISMATCH via Review Key Change and replace pin.
           await tester.ensureVisible(
@@ -304,6 +317,42 @@ void main() {
             isTrue,
           );
           expect(find.text('Protocol & Server'), findsOneWidget);
+
+          // Simulate hostKeyMismatch on Diagnostics -> RETRY triggers retryInteractive (RetryMachine).
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.error,
+              intent: ConnectionIntent.manualActive,
+              error: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.hostKeyMismatch,
+                message: 'Host key mismatch.',
+                isRetryable: false,
+              ),
+              mismatchDetails: HostKeyMismatchDetails(
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp2,
+                expectedPinVersion: 2,
+                hostPortKey: m1.hostPortKey,
+                previousKeyType: 'ssh-ed25519',
+                previousFingerprintSha256: _fp1,
+                previousTrustedAt: oldPin.trustedAt,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          harness.gateway.sentCommands.clear();
+          await tester.ensureVisible(
+            find.widgetWithText(FilledButton, 'RETRY'),
+          );
+          await tester.tap(find.widgetWithText(FilledButton, 'RETRY'));
+          await tester.pumpAndSettle();
+          expect(
+            harness.gateway.sentCommands.whereType<RetryMachine>().any(
+              (c) => c.machineId == m1.id,
+            ),
+            isTrue,
+          );
         },
       );
 
@@ -351,7 +400,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
           await tester.pumpAndSettle();
 
           expect(
@@ -669,7 +718,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Open DIAG-CONNECTED.
-          await tester.tap(find.widgetWithText(FilledButton, 'Diagnostics'));
+          await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
           await tester.pumpAndSettle();
 
           expectAtLeast48DpHitBox(
@@ -788,7 +837,7 @@ void main() {
           expect(await harness.knownHostRepo.getPin(m1.hostPortKey), isNull);
 
           // Return to Machines, open Quarantined Host Diagnostics -> DIAG-ERROR redacts URL and enables Forget Host Key.
-          await tester.tap(find.byTooltip('Back'));
+          await tester.tap(find.bySemanticsLabel('Back'));
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text('Quarantined Host'));
           await tester.tap(find.text('Quarantined Host'));
@@ -873,7 +922,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
           await tester.pumpAndSettle();
           expect(
             find.text('Tailnet Re-authentication Required'),
@@ -906,7 +955,7 @@ void main() {
           );
           expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
           expect(find.text('Disconnected'), findsWidgets);
-          expect(find.widgetWithText(FilledButton, 'Connect'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, 'CONN'), findsOneWidget);
         },
       );
 
@@ -961,7 +1010,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
           await tester.pumpAndSettle();
           await tester.tap(
             find.widgetWithText(FilledButton, "I've Authenticated"),
@@ -995,7 +1044,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
-          expect(find.text('Connected'), findsOneWidget);
+          expect(find.text('LIVE'), findsOneWidget);
         },
       );
 
@@ -1055,7 +1104,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.byTooltip('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1064,10 +1113,10 @@ void main() {
           await tester.enterText(fields.at(2), 'alexis');
 
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
@@ -1153,7 +1202,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.byTooltip('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1162,10 +1211,10 @@ void main() {
           await tester.enterText(fields.at(2), 'alexis');
 
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
@@ -1267,7 +1316,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.byTooltip('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1276,10 +1325,10 @@ void main() {
           await tester.enterText(fields.at(2), 'alexis');
 
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
@@ -1368,7 +1417,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Diagnostics'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
     await tester.pumpAndSettle();
     expect(find.text('Protocol & Server'), findsOneWidget);
 
@@ -1410,7 +1459,7 @@ void main() {
       );
       await tester.tap(find.widgetWithText(OutlinedButton, 'Edit Profile'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit Machine'), findsOneWidget);
+      expect(find.text('EDIT HOST'), findsOneWidget);
 
       // Fail Save with locked store (StorageUnavailableException) while Diagnostics is underneath.
       harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
@@ -1422,11 +1471,12 @@ void main() {
         find.byType(TextFormField).first,
         'Direct Mac Renamed',
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
+      await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
       await tester.pumpAndSettle();
 
       // Edit form stays mounted showing inline error & user draft.
-      expect(find.text('Edit Machine'), findsOneWidget);
+      expect(find.text('EDIT HOST'), findsOneWidget);
       expect(find.text('Direct Mac Renamed'), findsOneWidget);
       expect(find.textContaining('locked'), findsWidgets);
 
@@ -1440,7 +1490,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await tester.pumpAndSettle();
 
-      expect(find.text('No saved hosts'), findsOneWidget);
+      expect(find.text('NO HOSTS'), findsOneWidget);
     },
   );
 
@@ -1495,12 +1545,12 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
       await tester.pumpAndSettle();
 
       expect(find.text('Updating connection…'), findsNothing);
       expect(find.byType(Dialog), findsNothing);
-      expect(find.text('Connected'), findsWidgets);
+      expect(find.text('LIVE'), findsWidgets);
     },
   );
 
@@ -1560,7 +1610,7 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.tap(find.bySemanticsLabel('Add Host'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -1569,9 +1619,9 @@ void main() {
       await tester.enterText(fields.at(2), 'alexis');
 
       await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Test Connection'),
+        find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'TEST CONNECTION'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -1615,7 +1665,7 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Add Machine'));
+      await tester.tap(find.bySemanticsLabel('Add Host'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -1624,9 +1674,9 @@ void main() {
       await tester.enterText(fields.at(2), 'alexis');
 
       await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Test Connection'),
+        find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Test Connection'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'TEST CONNECTION'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Trust "TOFU Only Probe"?'), findsOneWidget);
@@ -1742,7 +1792,7 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, "I've Authenticated"));
       await tester.pump();
@@ -1844,7 +1894,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Diagnostics'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Ping Now'));
@@ -1953,6 +2003,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tailnet Re-authentication Required'), findsNothing);
       expect(find.byType(Dialog), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'MachineDiagnosticsScreen uses 32dp topbar in 844x390 landscape',
+    (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(844, 390);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Diag Land',
+        host: 'diag-land.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {
+          machinesStorageKey: _encodeMachines([m1]),
+        },
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DIAG: Diag Land'), findsOneWidget);
+      expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
     },
   );
 }

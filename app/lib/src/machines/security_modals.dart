@@ -36,6 +36,7 @@ Future<bool> showHerdrConfirmModal({
         badgeTone: badgeTone,
         badgeLabel: badgeLabel,
         dismissible: false,
+        destructive: isDanger,
         actions: [
           HerdrSecondaryButton(
             label: cancelLabel,

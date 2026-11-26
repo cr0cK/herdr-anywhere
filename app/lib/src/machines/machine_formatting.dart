@@ -187,10 +187,10 @@ List<String> troubleshootingHintsForError(HerdrTransportError? error) {
       'Ensure the remote Herdr server supports Protocol 22 `events.subscribe` selectors.',
     ],
     HerdrTransportErrorKind.knownHostStoreCorrupt => const <String>[
-      'Resolve the corrupt known-host pin banner on the Machines screen or use Forget Host Key below.',
+      'Resolve the corrupt known-host pin banner on the Hosts screen or use Forget Host Key below.',
     ],
     HerdrTransportErrorKind.storageUnavailable => const <String>[
-      'Unlock your device Keychain / Keystore and tap Retry Read on the Machines screen.',
+      'Unlock your device Keychain / Keystore and tap Retry Read on the Hosts screen.',
     ],
     HerdrTransportErrorKind.networkError ||
     HerdrTransportErrorKind.timeout ||

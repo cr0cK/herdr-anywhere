@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
@@ -66,26 +67,47 @@ void main() {
           addTearDown(harness.dispose);
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.byTooltip('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
-          expect(find.text('Add Machine'), findsOneWidget);
+          expect(find.text('NEW HOST'), findsOneWidget);
+          expect(find.text('Auth Mode'), findsOneWidget);
           expect(find.text('Tailscale SSH (Keyless)'), findsOneWidget);
           expect(find.text('V1'), findsOneWidget);
           expect(find.text('22'), findsOneWidget);
           expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+          expect(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+            findsOneWidget,
+          );
+
+          // Toggling Auto-connect off switches footer CTA to SAVE, then back to SAVE & CONNECT.
+          await tester.ensureVisible(find.byType(HerdrSwitch));
+          await tester.tap(find.byType(HerdrSwitch));
+          await tester.pumpAndSettle();
+          expect(find.widgetWithText(FilledButton, 'SAVE'), findsOneWidget);
+          expect(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+            findsNothing,
+          );
+          await tester.tap(find.byType(HerdrSwitch));
+          await tester.pumpAndSettle();
+          expect(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+            findsOneWidget,
+          );
 
           expectAtLeast48DpHitBox(
             tester,
-            find.widgetWithText(FilledButton, 'Save'),
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
           );
           expectAtLeast48DpHitBox(
             tester,
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           expectAtLeast48DpHitBox(
             tester,
-            find.widgetWithText(InkWell, 'Advanced (Custom Socket Path)'),
+            find.widgetWithText(InkWell, 'Custom Socket Path (Advanced)'),
           );
           expectAtLeast48DpHitBox(tester, find.byType(HerdrSwitch));
 
@@ -98,7 +120,7 @@ void main() {
           expect(find.text(tailscaleHostWarningHint), findsOneWidget);
 
           // Enter invalid fields including customSocketPath inside Advanced.
-          await tester.tap(find.text('Advanced (Custom Socket Path)'));
+          await tester.tap(find.text('Custom Socket Path (Advanced)'));
           await tester.pumpAndSettle();
           await tester.enterText(
             _fieldInputByLabel('Custom Socket Path (optional override)'),
@@ -112,7 +134,10 @@ void main() {
             _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
             'bad host name',
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+          await tester.ensureVisible(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+          );
+          await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
           await tester.pumpAndSettle();
 
           expect(
@@ -204,7 +229,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.byTooltip('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           await tester.enterText(
@@ -218,10 +243,10 @@ void main() {
           await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
 
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
@@ -244,24 +269,35 @@ void main() {
           expect(find.text('0.9.0 (Protocol 22)'), findsOneWidget);
           expect(find.text('subscription_started (24 kinds)'), findsOneWidget);
           expect(find.textContaining('staged until Save'), findsOneWidget);
+          expect(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+            findsNothing,
+          );
           expect(await harness.knownHostRepo.listPins(), isEmpty);
 
-          // Changing host immediately discards staged TOFU trust!
+          // Changing host immediately discards staged TOFU trust and reveals TEST CONNECTION!
           await tester.enterText(
             _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
             'other.tail91a.ts.net',
           );
           await tester.pumpAndSettle();
           expect(find.text('Connection verified (RPC + Events)'), findsNothing);
+          expect(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+            findsOneWidget,
+          );
 
           // Save with new host does NOT persist the discarded staged pin.
-          await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+          await tester.ensureVisible(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+          );
+          await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
           await tester.pumpAndSettle();
           expect(find.text('Mac Studio'), findsOneWidget);
           expect(await harness.knownHostRepo.listPins(), isEmpty);
 
           // Now add a second machine, run Test Connection -> TOFU -> Save persists pin.
-          await tester.tap(find.byTooltip('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
           await tester.enterText(
             _fieldInputByLabel('Display Name'),
@@ -274,10 +310,10 @@ void main() {
           await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
 
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
@@ -291,7 +327,10 @@ void main() {
             findsOneWidget,
           );
 
-          await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+          await tester.ensureVisible(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+          );
+          await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
           await tester.pumpAndSettle();
           final savedPins = await harness.knownHostRepo.listPins();
           expect(savedPins.length, 1);
@@ -299,7 +338,7 @@ void main() {
           expect(savedPins.first.fingerprintSha256, _fp1);
 
           // Test FORM-TEST-ERROR flow.
-          await tester.tap(find.byTooltip('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
           await tester.enterText(_fieldInputByLabel('Display Name'), 'Broken');
           await tester.enterText(
@@ -309,10 +348,10 @@ void main() {
           await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
 
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Test Connection'),
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
@@ -373,10 +412,10 @@ void main() {
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
 
           // Open Edit for m1.
-          await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').first);
+          await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').first);
           await tester.pumpAndSettle();
 
-          expect(find.text('Edit Machine'), findsOneWidget);
+          expect(find.text('EDIT HOST'), findsOneWidget);
           expect(find.text('Pinned Host Key'), findsOneWidget);
           expect(find.text('Trusted'), findsOneWidget);
           expect(find.textContaining(_fp1), findsOneWidget);
@@ -399,13 +438,14 @@ void main() {
           expect(await harness.knownHostRepo.getPin(m2.hostPortKey), isNotNull);
 
           // Edit m2 host -> conditional cleanup removes old unreferenced pin & triggers reconnect.
-          await tester.tap(find.widgetWithText(OutlinedButton, 'Edit').first);
+          await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').first);
           await tester.pumpAndSettle();
           await tester.enterText(
             _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
             '100.88.14.10',
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+          await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
+          await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
           await tester.pumpAndSettle();
 
           expect(await harness.knownHostRepo.getPin(m2.hostPortKey), isNull);
@@ -420,6 +460,21 @@ void main() {
     });
   }
 
+  double relativeLuminance(Color c) {
+    double channel(double v) => v <= 0.03928
+        ? v / 12.92
+        : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    return 0.2126 * channel(c.r) +
+        0.7152 * channel(c.g) +
+        0.0722 * channel(c.b);
+  }
+
+  double contrastRatio(Color fg, Color bg) {
+    final l1 = relativeLuminance(fg);
+    final l2 = relativeLuminance(bg);
+    return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05);
+  }
+
   group('MachineFormScreen probe lock & cancel', () {
     testWidgets(
       'disables Save/Test Connection while probe is in flight and aborts probe on Back navigation',
@@ -429,7 +484,7 @@ void main() {
 
         await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.tap(find.bySemanticsLabel('Add Host'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -443,35 +498,37 @@ void main() {
         await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
 
         await tester.ensureVisible(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.tap(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.pump();
 
         // In-flight: Save and Test Connection disabled; Cancel Test visible.
         expect(
           tester
-              .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+              )
               .onPressed,
           isNull,
         );
         expect(
           tester
               .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Test Connection'),
+                find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
               )
               .onPressed,
           isNull,
         );
         expect(
-          find.widgetWithText(OutlinedButton, 'Cancel Test'),
+          find.widgetWithText(OutlinedButton, 'CANCEL TEST'),
           findsOneWidget,
         );
 
         // Navigate Back while probe is in flight -> CancelTestConnection sent.
-        await tester.tap(find.byTooltip('Back'));
+        await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
         expect(
           harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
@@ -525,7 +582,7 @@ void main() {
 
         await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.tap(find.bySemanticsLabel('Add Host'));
         await tester.pumpAndSettle();
 
         await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha');
@@ -536,10 +593,10 @@ void main() {
         await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
 
         await tester.ensureVisible(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.tap(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -549,13 +606,13 @@ void main() {
         expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
 
         // Backing out after FORM-TEST-OK never persists profile or staged pin.
-        await tapBottomRightEdge(tester, find.byTooltip('Back'));
-        expect(find.text('No saved hosts'), findsOneWidget);
+        await tapBottomRightEdge(tester, find.bySemanticsLabel('Back'));
+        expect(find.text('NO HOSTS'), findsOneWidget);
         expect(await harness.knownHostRepo.listPins(), isEmpty);
 
         // A -> B -> A host change while probe is in flight aborts probe immediately.
         harness.gateway.onCommand = null;
-        await tester.tap(find.byTooltip('Add Machine'));
+        await tester.tap(find.bySemanticsLabel('Add Host'));
         await tester.pumpAndSettle();
         await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha 2');
         await tester.enterText(
@@ -564,10 +621,10 @@ void main() {
         );
         await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
         await tester.ensureVisible(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.tap(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.pump();
 
@@ -586,7 +643,7 @@ void main() {
         );
         await tester.pump();
         expect(
-          find.widgetWithText(OutlinedButton, 'Cancel Test'),
+          find.widgetWithText(OutlinedButton, 'CANCEL TEST'),
           findsNothing,
         );
 
@@ -629,10 +686,10 @@ void main() {
         };
 
         await tester.ensureVisible(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.tap(
-          find.widgetWithText(OutlinedButton, 'Test Connection'),
+          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -644,9 +701,151 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Connection verified (RPC + Events)'), findsNothing);
 
-        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
         await tester.pumpAndSettle();
         expect(await harness.knownHostRepo.listPins(), isEmpty);
+      },
+    );
+
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'disabled TEST CONNECTION and SAVE & CONNECT buttons meet >= 4.5:1 WCAG contrast (${brightness.name} theme)',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final harness = MachineUiHarness();
+          addTearDown(harness.dispose);
+
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+          await tester.tap(find.bySemanticsLabel('Add Host'));
+          await tester.pumpAndSettle();
+
+          await tester.enterText(_fieldInputByLabel('Display Name'), 'Probe');
+          await tester.enterText(
+            _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+            'probe.tail91a.ts.net',
+          );
+          await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+          await tester.ensureVisible(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          await tester.pump();
+
+          final tokens = brightness == Brightness.dark
+              ? HerdrThemeTokens.dark()
+              : HerdrThemeTokens.light();
+          const disabledState = <WidgetState>{WidgetState.disabled};
+
+          final saveBtn = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+          );
+          final testBtn = tester.widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          expect(saveBtn.onPressed, isNull);
+          expect(testBtn.onPressed, isNull);
+
+          final saveBgRaw = saveBtn.style!.backgroundColor!.resolve(
+            disabledState,
+          )!;
+          final saveBg = Color.alphaBlend(saveBgRaw, tokens.bg);
+          final saveFg = Color.alphaBlend(
+            saveBtn.style!.foregroundColor!.resolve(disabledState)!,
+            saveBg,
+          );
+          expect(contrastRatio(saveFg, saveBg), greaterThanOrEqualTo(4.5));
+
+          final testBgRaw = testBtn.style!.backgroundColor!.resolve(
+            disabledState,
+          )!;
+          final testBg = Color.alphaBlend(testBgRaw, tokens.bg);
+          final testFg = Color.alphaBlend(
+            testBtn.style!.foregroundColor!.resolve(disabledState)!,
+            testBg,
+          );
+          expect(contrastRatio(testFg, testBg), greaterThanOrEqualTo(4.5));
+        },
+      );
+    }
+
+    testWidgets(
+      'short viewport 844x390 landscape uses 32dp topbar and scrolls back to first invalid field and save error banner',
+      (WidgetTester tester) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = const Size(844, 390);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Add Host'));
+        await tester.pumpAndSettle();
+
+        expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
+
+        // Scroll down to footer actions and submit with empty Display Name.
+        final saveButton = find.widgetWithText(FilledButton, 'SAVE & CONNECT');
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(saveButton);
+        await tester.pumpAndSettle();
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        final displayNameError = find.text(
+          'Display name must be between 1 and 64 characters.',
+        );
+        expect(displayNameError, findsOneWidget);
+        final errorRect = tester.getRect(displayNameError);
+        expect(errorRect.top, greaterThanOrEqualTo(32.0));
+        expect(errorRect.bottom, lessThanOrEqualTo(390.0));
+
+        // Now fill valid inputs, simulate secure storage write failure, scroll
+        // back to footer, submit, and confirm the top error banner scrolls visible.
+        await tester.ensureVisible(_fieldInputByLabel('Display Name'));
+        await tester.enterText(_fieldInputByLabel('Display Name'), 'Short');
+        await tester.ensureVisible(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        );
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          'short.tail91a.ts.net',
+        );
+        await tester.ensureVisible(_fieldInputByLabel('SSH Username'));
+        await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+        harness.kvStore.simulatedWriteError = Exception('Storage locked');
+
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(saveButton);
+        await tester.pumpAndSettle();
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        final saveBanner = find.text('Unable to save host');
+        expect(saveBanner, findsOneWidget);
+        final bannerRect = tester.getRect(saveBanner);
+        expect(bannerRect.top, greaterThanOrEqualTo(32.0));
+        expect(bannerRect.bottom, lessThanOrEqualTo(390.0));
       },
     );
   });

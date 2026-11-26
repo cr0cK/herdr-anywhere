@@ -266,13 +266,34 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final viewportSize = MediaQuery.sizeOf(context);
+    final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
     final machine = widget.controller.machineById(widget.machineId);
     if (machine == null) {
+      final fallbackTopBar = HerdrTopBar(
+        compact: isLandscape,
+        leading: [
+          HerdrTopBarCellButton(
+            label: '‹ HOSTS',
+            semanticLabel: 'Back',
+            compact: isLandscape,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ],
+        middle: Align(
+          alignment: Alignment.centerLeft,
+          child: HerdrTopBarCellButton(
+            label: 'DIAGNOSTICS',
+            active: true,
+            compact: isLandscape,
+          ),
+        ),
+      );
       if (widget.controller.machineLoad.status == MachineStoreStatus.locked) {
         return HerdrScaffold(
-          appBar: const HerdrAppBar(title: 'Diagnostics'),
+          appBar: fallbackTopBar,
           body: Padding(
-            padding: const EdgeInsets.all(HerdrSpacing.space16),
+            padding: const EdgeInsets.all(HerdrSpacing.space12),
             child: HerdrBanner(
               tone: HerdrTone.warn,
               title: 'Secure storage temporarily unavailable',
@@ -290,9 +311,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       }
       if (widget.controller.machineLoad.isBlocked) {
         return HerdrScaffold(
-          appBar: const HerdrAppBar(title: 'Diagnostics'),
+          appBar: fallbackTopBar,
           body: Padding(
-            padding: const EdgeInsets.all(HerdrSpacing.space16),
+            padding: const EdgeInsets.all(HerdrSpacing.space12),
             child: HerdrBanner(
               tone: HerdrTone.danger,
               title: 'Saved machine store corrupted',
@@ -301,9 +322,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           ),
         );
       }
-      return const HerdrScaffold(
-        appBar: HerdrAppBar(title: 'Diagnostics'),
-        body: Center(child: CircularProgressIndicator()),
+      return HerdrScaffold(
+        appBar: fallbackTopBar,
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -318,18 +339,44 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         widget.controller.areAllConnectionsBlockedByKnownHosts;
 
     return HerdrScaffold(
-      appBar: HerdrAppBar(
-        title: machine.name,
-        subtitle: 'Diagnostics',
-        actions: [
-          HerdrStatusPill(tone: pill.tone, label: pill.label, showDot: true),
+      appBar: HerdrTopBar(
+        compact: isLandscape,
+        leading: [
+          HerdrTopBarCellButton(
+            label: '‹ HOSTS',
+            semanticLabel: 'Back',
+            compact: isLandscape,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ],
+        middle: Align(
+          alignment: Alignment.centerLeft,
+          child: HerdrTopBarCellButton(
+            label: 'DIAG: ${machine.name}',
+            active: true,
+            compact: isLandscape,
+          ),
+        ),
+        trailing: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: HerdrSpacing.space8,
+            ),
+            child: Center(
+              child: HerdrStatusPill(
+                tone: pill.tone,
+                label: pill.label,
+                showDot: true,
+              ),
+            ),
+          ),
         ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          HerdrSpacing.space16,
-          HerdrSpacing.space14,
-          HerdrSpacing.space16,
+          HerdrSpacing.space12,
+          HerdrSpacing.space12,
+          HerdrSpacing.space12,
           HerdrSpacing.space20,
         ),
         child: Column(
@@ -707,7 +754,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         ),
         const SizedBox(height: HerdrSpacing.space8),
         HerdrPrimaryButton(
-          label: 'Retry Connection',
+          label: 'RETRY',
           expanded: true,
           onPressed: connectionsBlocked
               ? null
@@ -718,7 +765,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           children: [
             Expanded(
               child: HerdrPrimaryButton(
-                label: isReconnecting ? 'Retry Now' : 'Retry Connection',
+                label: isReconnecting ? 'Retry Now' : 'RETRY',
                 expanded: true,
                 onPressed: connectionsBlocked
                     ? null

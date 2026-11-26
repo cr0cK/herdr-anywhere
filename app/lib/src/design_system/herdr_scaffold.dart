@@ -35,6 +35,191 @@ class HerdrScaffold extends StatelessWidget {
   }
 }
 
+/// Fixed 3-slot CLI top bar (`38dp` Portrait/Tablet, `32dp` Landscape) with
+/// pinned left/right slots and flexible center strip per `NAV.md` §4.1.
+class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
+  const HerdrTopBar({
+    super.key,
+    this.leading = const <Widget>[],
+    this.middle,
+    this.trailing = const <Widget>[],
+    this.compact = false,
+  });
+
+  final List<Widget> leading;
+  final Widget? middle;
+  final List<Widget> trailing;
+  final bool compact;
+
+  double get _height => compact ? 32 : 38;
+
+  @override
+  Size get preferredSize => Size.fromHeight(_height);
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final clampedScaler = MediaQuery.textScalerOf(context)
+        .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        border: Border(bottom: BorderSide(color: tokens.border)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: clampedScaler),
+          child: SizedBox(
+            height: _height,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (leading.isNotEmpty)
+                  Container(
+                    decoration: BoxDecoration(
+                      border: (middle != null || trailing.isNotEmpty)
+                          ? Border(right: BorderSide(color: tokens.border))
+                          : null,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: leading,
+                    ),
+                  ),
+                Expanded(child: middle ?? const SizedBox.shrink()),
+                if (trailing.isNotEmpty)
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border(left: BorderSide(color: tokens.border)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: trailing,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact telemetry / scope info strip (`28dp` Portrait/Tablet, `22dp` Landscape).
+class HerdrTelemetryBar extends StatelessWidget {
+  const HerdrTelemetryBar({
+    super.key,
+    required this.leading,
+    this.trailing,
+    this.compact = false,
+    this.topBorder = false,
+    this.bottomBorder = true,
+  });
+
+  final Widget leading;
+  final Widget? trailing;
+  final bool compact;
+  final bool topBorder;
+  final bool bottomBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    return Container(
+      height: compact ? 22 : 28,
+      padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space8),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        border: Border(
+          top: topBorder ? BorderSide(color: tokens.border) : BorderSide.none,
+          bottom: bottomBorder
+              ? BorderSide(color: tokens.border)
+              : BorderSide.none,
+        ),
+      ),
+      child: DefaultTextStyle(
+        style: tokens.monoBody.copyWith(
+          color: tokens.muted,
+          fontSize: compact ? 10.5 : 11,
+          height: 1.1,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        child: Row(
+          children: [
+            Expanded(child: leading),
+            if (trailing != null) ...[
+              const SizedBox(width: HerdrSpacing.space6),
+              trailing!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom peek / jump bar (`32dp` Portrait/Tablet, `26dp` Landscape) per
+/// `NAV.md` §4.1–§4.3.
+class HerdrPeekBar extends StatelessWidget {
+  const HerdrPeekBar({
+    super.key,
+    required this.leading,
+    this.trailing,
+    this.onTap,
+    this.compact = false,
+  });
+
+  final Widget leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final content = Container(
+      height: compact ? 26 : 32,
+      padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space10),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: tokens.border),
+          bottom: BorderSide(color: tokens.border),
+        ),
+      ),
+      child: DefaultTextStyle(
+        style: tokens.monoBody.copyWith(
+          color: tokens.fg,
+          fontSize: 11,
+          height: 1.0,
+          fontWeight: FontWeight.w600,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        child: Row(
+          children: [
+            Expanded(child: leading),
+            if (trailing != null) ...[
+              const SizedBox(width: HerdrSpacing.space8),
+              trailing!,
+            ],
+          ],
+        ),
+      ),
+    );
+
+    return Material(
+      color: tokens.surfaceElevated,
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+    );
+  }
+}
+
 /// Top app bar styled with `surface` background and `1px` bottom `border`.
 class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
   const HerdrAppBar({
@@ -53,7 +238,7 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool automaticallyImplyLeading;
 
   @override
-  Size get preferredSize => const Size.fromHeight(72);
+  Size get preferredSize => const Size.fromHeight(64);
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +268,7 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
           data: MediaQuery.of(context).copyWith(textScaler: clampedScaler),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: HerdrSpacing.space16,
+              horizontal: HerdrSpacing.space12,
               vertical: HerdrSpacing.space8,
             ),
             child: Row(
@@ -101,9 +286,9 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: tokens.monoBody.copyWith(
                           color: tokens.fg,
-                          fontSize: 17,
+                          fontSize: 15,
                           height: 1.2,
                           fontWeight: FontWeight.w700,
                         ),
@@ -113,7 +298,7 @@ class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
                           subtitle!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: tokens.monoBody.copyWith(
                             color: tokens.muted,
                             fontSize: 11,
                             height: 1.2,

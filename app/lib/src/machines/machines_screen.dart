@@ -273,97 +273,119 @@ class _MachinesScreenState extends State<MachinesScreen> {
     final connectionsBlocked =
         widget.controller.areAllConnectionsBlockedByKnownHosts;
 
-    final connectedCount = machines
-        .where(
-          (m) =>
-              widget.controller.stateFor(m.id).phase ==
-              ConnectionPhase.connected,
-        )
-        .length;
-
-    final subtitle = switch (machineLoad.status) {
-      MachineStoreStatus.corrupt => 'Secure storage unreadable',
-      MachineStoreStatus.locked => 'Storage locked',
-      MachineStoreStatus.partialError =>
-        '${machines.length} ${machines.length == 1 ? 'host' : 'hosts'} • partial load warning',
-      MachineStoreStatus.ready =>
-        machines.isEmpty
-            ? 'Tailscale SSH • Protocol 22'
-            : '${machines.length} ${machines.length == 1 ? 'host' : 'hosts'} • $connectedCount connected',
-    };
-
     final showReconnectAll = machines.isNotEmpty || machineLoad.isBlocked;
+    final showEmpty = !machineLoad.isBlocked && machines.isEmpty;
+    final viewportSize = MediaQuery.sizeOf(context);
+    final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
+
+    final storageBanners = _buildStorageBanners(
+      context,
+      machineLoad: machineLoad,
+      knownHostLoad: knownHostLoad,
+    );
 
     return HerdrScaffold(
-      appBar: HerdrAppBar(
-        title: 'Machines',
-        subtitle: subtitle,
-        automaticallyImplyLeading: false,
-        actions: [
+      appBar: HerdrTopBar(
+        compact: isLandscape,
+        leading: [
+          HerdrTopBarCellButton(
+            label: 'HOSTS (${machines.length})',
+            active: true,
+            compact: isLandscape,
+          ),
+        ],
+        trailing: [
           if (showReconnectAll)
-            HerdrSecondaryButton(
-              label: 'Reconnect All',
-              compact: true,
+            HerdrTopBarCellButton(
+              label: 'RECONNECT',
+              semanticLabel: 'Reconnect All',
+              compact: isLandscape,
+              showRightBorder: true,
               onPressed: widget.controller.canReconnectAll
                   ? widget.controller.reconnectAll
                   : null,
             ),
-          HerdrIconButton(
-            icon: Icons.add,
-            tooltip: 'Add Machine',
-            semanticLabel: 'Add Machine',
+          HerdrTopBarCellButton(
+            label: showEmpty ? '+ ADD HOST' : '+ ADD',
+            tone: HerdrTone.accent,
+            semanticLabel: 'Add Host',
+            compact: isLandscape,
             onPressed: widget.controller.canAddMachine ? _openAddMachine : null,
           ),
         ],
       ),
       body: widget.controller.isLoading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                HerdrSpacing.space16,
-                HerdrSpacing.space14,
-                HerdrSpacing.space16,
-                HerdrSpacing.space20,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_recoveryErrorMessage != null) ...[
-                    HerdrBanner(
-                      tone: HerdrTone.danger,
-                      title: 'Storage action failed',
-                      message: _recoveryErrorMessage,
-                      actions: [
-                        HerdrSecondaryButton(
-                          label: 'Dismiss',
-                          compact: true,
-                          onPressed: () {
-                            setState(() => _recoveryErrorMessage = null);
-                          },
-                        ),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showEmpty)
+                  HerdrTelemetryBar(
+                    compact: isLandscape,
+                    leading: const Text('TAILSCALE SSH │ PROTOCOL 22'),
+                    trailing: const Text('KEYLESS'),
+                  ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_recoveryErrorMessage != null ||
+                            storageBanners.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              HerdrSpacing.space12,
+                              HerdrSpacing.space10,
+                              HerdrSpacing.space12,
+                              HerdrSpacing.space10,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_recoveryErrorMessage != null) ...[
+                                  HerdrBanner(
+                                    tone: HerdrTone.danger,
+                                    title: 'Storage action failed',
+                                    message: _recoveryErrorMessage,
+                                    actions: [
+                                      HerdrSecondaryButton(
+                                        label: 'Dismiss',
+                                        compact: true,
+                                        onPressed: () {
+                                          setState(
+                                            () => _recoveryErrorMessage = null,
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                  if (storageBanners.isNotEmpty)
+                                    const SizedBox(
+                                      height: HerdrSpacing.space10,
+                                    ),
+                                ],
+                                ...storageBanners,
+                              ],
+                            ),
+                          ),
+                        if (showEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(HerdrSpacing.space12),
+                            child: _buildEmptyState(context),
+                          )
+                        else if (!machineLoad.isBlocked)
+                          for (final machine in machines)
+                            _buildMachineRow(
+                              context,
+                              machine: machine,
+                              state: widget.controller.stateFor(machine.id),
+                              connectionsBlocked: connectionsBlocked,
+                            ),
                       ],
                     ),
-                    const SizedBox(height: HerdrSpacing.space10),
-                  ],
-                  ..._buildStorageBanners(
-                    context,
-                    machineLoad: machineLoad,
-                    knownHostLoad: knownHostLoad,
                   ),
-                  if (!machineLoad.isBlocked && machines.isEmpty)
-                    _buildEmptyState(context)
-                  else if (!machineLoad.isBlocked)
-                    for (var i = 0; i < machines.length; i++) ...[
-                      if (i > 0) const SizedBox(height: HerdrSpacing.space12),
-                      _buildMachineCard(
-                        context,
-                        machine: machines[i],
-                        state: widget.controller.stateFor(machines[i].id),
-                        connectionsBlocked: connectionsBlocked,
-                      ),
-                    ],
-                ],
-              ),
+                ),
+              ],
             ),
     );
   }
@@ -497,44 +519,36 @@ class _MachinesScreenState extends State<MachinesScreen> {
         if (i > 0) const SizedBox(height: HerdrSpacing.space10),
         banners[i],
       ],
-      const SizedBox(height: HerdrSpacing.space12),
     ];
   }
 
   Widget _buildEmptyState(BuildContext context) {
     final tokens = context.herdrTheme;
     return HerdrCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: HerdrSpacing.space16,
-        vertical: HerdrSpacing.space20,
-      ),
+      padding: const EdgeInsets.all(HerdrSpacing.space16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const HerdrStatusPill(
-            tone: HerdrTone.neutral,
-            label: 'No saved hosts',
-          ),
-          const SizedBox(height: HerdrSpacing.space12),
+          const HerdrChip(tone: HerdrTone.neutral, label: 'NO HOSTS'),
+          const SizedBox(height: HerdrSpacing.space10),
           Text(
-            'Connect to your Herdr machines',
-            textAlign: TextAlign.center,
-            style: TextStyle(
+            'Connect a Herdr host',
+            style: tokens.monoBody.copyWith(
               color: tokens.fg,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: HerdrSpacing.space8),
           Text(
-            'Add a machine on your active Tailscale network with Tailscale SSH enabled (tailscale up --ssh). No extra host daemon or SSH keys required.',
-            textAlign: TextAlign.center,
+            'Add a machine reachable on your active Tailscale tailnet (tailscale up --ssh). No extra host daemon or SSH private keys needed.',
             style: TextStyle(color: tokens.muted, fontSize: 12.5, height: 1.45),
           ),
           const SizedBox(height: HerdrSpacing.space14),
           HerdrPrimaryButton(
-            label: 'Add Machine',
+            label: '+ ADD TAILSCALE HOST',
             expanded: true,
             onPressed: _openAddMachine,
           ),
@@ -543,207 +557,182 @@ class _MachinesScreenState extends State<MachinesScreen> {
     );
   }
 
-  Widget _buildMachineCard(
+  Widget _buildMachineRow(
     BuildContext context, {
     required MachineProfile machine,
     required MachineTransportState state,
     required bool connectionsBlocked,
   }) {
-    final tokens = context.herdrTheme;
-    final pill = statusPillForState(state);
     final hasSession =
         machine.sessionName != null && machine.sessionName!.isNotEmpty;
     final hasCustomSocket =
         machine.customSocketPath != null &&
         machine.customSocketPath!.isNotEmpty;
-    final targetLine =
-        '${formatMachineTarget(machine)}${hasSession ? ' • session: ${machine.sessionName}' : ''}';
-
+    final sessionMeta = hasSession ? ' │ sess:${machine.sessionName}' : '';
     final socketLabel = hasCustomSocket
         ? 'custom sock'
         : hasSession
-        ? 'session: ${machine.sessionName}'
+        ? 'sess:${machine.sessionName}'
         : 'default sock';
 
-    final Widget statusSubtitle;
-    if (state.phase == ConnectionPhase.connected) {
-      final rttSuffix = state.lastPingRtt != null
-          ? ' • ${state.lastPingRtt!.inMilliseconds} ms'
-          : '';
-      statusSubtitle = Row(
-        children: [
-          Expanded(
-            child: Text(
-              'herdr ${state.serverVersion ?? '0.9.0'} • p22$rttSuffix',
-              style: TextStyle(color: tokens.muted, fontSize: 12),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: HerdrSpacing.space8),
-          Flexible(
-            child: Text(
-              socketLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: tokens.muted, fontSize: 12),
-            ),
-          ),
-        ],
-      );
-    } else {
-      final detailText = switch (state.phase) {
-        ConnectionPhase.connecting => formatSubStage(state.subStage),
-        ConnectionPhase.reconnecting =>
-          '${redactAuthCheckUrls(state.error?.message ?? 'Transient failure')}${formatRetryCountdown(state.nextRetryAt, widget.controller.now())}',
-        ConnectionPhase.awaitingHostKey =>
-          state.hostKeyChallenge?.isMismatch == true
-              ? 'Host key mismatch requires review'
-              : 'Verify SSH host key (TOFU)',
-        ConnectionPhase.awaitingAuthCheck => 'Tailscale SSH check mode pending',
-        ConnectionPhase.error =>
-          state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch
-              ? 'Host key mismatch detected on reconnect'
-              : redactAuthCheckUrls(state.error?.message ?? 'Connection error'),
-        ConnectionPhase.disconnected =>
-          state.diagnosticsNote == 'hostKeyRejected'
-              ? 'Host key verification cancelled'
-              : 'Disconnected',
-        ConnectionPhase.connected => '',
-      };
-      statusSubtitle = Text(
-        detailText,
-        style: TextStyle(color: tokens.muted, fontSize: 12),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      );
-    }
+    final HerdrTone rowTone;
+    final HerdrChip statusChip;
+    final String metaLine;
+    final String? subtitleLine;
+    final Widget primaryAction;
 
-    final Widget primaryAction = switch (state.phase) {
-      ConnectionPhase.connected => HerdrPrimaryButton(
-        label: 'Diagnostics',
-        compact: true,
-        expanded: true,
-        onPressed: () => _openDiagnostics(machine),
-      ),
-      ConnectionPhase.disconnected => HerdrPrimaryButton(
-        label: 'Connect',
-        compact: true,
-        expanded: true,
-        onPressed: connectionsBlocked
-            ? null
-            : () => widget.controller.connectInteractive(machine),
-      ),
-      ConnectionPhase.connecting => HerdrSecondaryButton(
-        label: 'Cancel',
-        compact: true,
-        expanded: true,
-        onPressed: () => widget.controller.disconnectMachine(machine.id),
-      ),
-      ConnectionPhase.reconnecting => HerdrPrimaryButton(
-        label: 'Retry Now',
-        compact: true,
-        expanded: true,
-        onPressed: connectionsBlocked
-            ? null
-            : () => widget.controller.retryInteractive(machine),
-      ),
-      ConnectionPhase.awaitingHostKey =>
-        state.hostKeyChallenge?.isMismatch == true
-            ? HerdrDangerButton(
-                label: 'Inspect Mismatch',
-                compact: true,
-                expanded: true,
+    switch (state.phase) {
+      case ConnectionPhase.connected:
+        rowTone = HerdrTone.ok;
+        final rttMs = state.lastPingRtt?.inMilliseconds;
+        statusChip = HerdrChip(
+          tone: HerdrTone.ok,
+          label: 'LIVE',
+          value: rttMs != null ? '${rttMs}ms' : null,
+        );
+        metaLine =
+            '${formatMachineTarget(machine)}$sessionMeta │ herdr ${state.serverVersion ?? '0.9.0'} • $socketLabel';
+        subtitleLine = null;
+        primaryAction = HerdrInlineCliButton(
+          label: 'DIAG',
+          semanticLabel: 'Diagnostics for ${machine.name}',
+          onPressed: () => _openDiagnostics(machine),
+        );
+      case ConnectionPhase.disconnected:
+        rowTone = HerdrTone.neutral;
+        statusChip = const HerdrChip(tone: HerdrTone.neutral, label: 'OFF');
+        metaLine = '${formatMachineTarget(machine)}$sessionMeta';
+        subtitleLine = state.diagnosticsNote == 'hostKeyRejected'
+            ? 'Host key verification cancelled'
+            : 'Disconnected';
+        primaryAction = HerdrInlineCliButton(
+          label: 'CONN',
+          variant: HerdrInlineCliButtonVariant.accent,
+          semanticLabel: 'Connect ${machine.name}',
+          onPressed: connectionsBlocked
+              ? null
+              : () => widget.controller.connectInteractive(machine),
+        );
+      case ConnectionPhase.connecting:
+        rowTone = HerdrTone.warn;
+        statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'CONN');
+        metaLine = '${formatMachineTarget(machine)}$sessionMeta';
+        subtitleLine = formatSubStage(state.subStage);
+        primaryAction = HerdrInlineCliButton(
+          label: 'STOP',
+          semanticLabel: 'Cancel connection to ${machine.name}',
+          onPressed: () => widget.controller.disconnectMachine(machine.id),
+        );
+      case ConnectionPhase.reconnecting:
+        rowTone = HerdrTone.warn;
+        statusChip = HerdrChip(
+          tone: HerdrTone.warn,
+          label: 'RETRY',
+          value: state.attempt > 0 ? '#${state.attempt}' : null,
+        );
+        metaLine = '${formatMachineTarget(machine)}$sessionMeta';
+        subtitleLine =
+            '${redactAuthCheckUrls(state.error?.message ?? 'Transient failure')}${formatRetryCountdown(state.nextRetryAt, widget.controller.now())}';
+        primaryAction = HerdrInlineCliButton(
+          label: 'RETRY',
+          variant: HerdrInlineCliButtonVariant.accent,
+          semanticLabel: 'Retry connection to ${machine.name}',
+          onPressed: connectionsBlocked
+              ? null
+              : () => widget.controller.retryInteractive(machine),
+        );
+      case ConnectionPhase.awaitingHostKey:
+        final isMismatch = state.hostKeyChallenge?.isMismatch == true;
+        rowTone = isMismatch ? HerdrTone.danger : HerdrTone.warn;
+        statusChip = HerdrChip(
+          tone: isMismatch ? HerdrTone.danger : HerdrTone.warn,
+          label: isMismatch ? 'KEY' : 'TOFU',
+        );
+        metaLine = '${formatMachineTarget(machine)}$sessionMeta';
+        subtitleLine = isMismatch
+            ? 'Host key mismatch requires review'
+            : 'Verify SSH host key (TOFU)';
+        primaryAction = isMismatch
+            ? HerdrInlineCliButton(
+                label: 'KEY',
+                variant: HerdrInlineCliButtonVariant.dangerOutline,
+                semanticLabel: 'Inspect host key mismatch for ${machine.name}',
                 onPressed: () =>
                     _openSecurityModal(machine, openedFromMismatchError: false),
               )
-            : HerdrPrimaryButton(
-                label: 'Verify Host Key',
-                compact: true,
-                expanded: true,
+            : HerdrInlineCliButton(
+                label: 'VERIFY',
+                variant: HerdrInlineCliButtonVariant.accent,
+                semanticLabel: 'Verify host key for ${machine.name}',
                 onPressed: () =>
                     _openSecurityModal(machine, openedFromMismatchError: false),
-              ),
-      ConnectionPhase.awaitingAuthCheck => HerdrPrimaryButton(
-        label: 'Tailscale Check',
-        compact: true,
-        expanded: true,
-        onPressed: () =>
-            _openSecurityModal(machine, openedFromMismatchError: false),
-      ),
-      ConnectionPhase.error =>
-        state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch
-            ? HerdrDangerButton(
-                label: 'Inspect Mismatch',
-                compact: true,
-                expanded: true,
+              );
+      case ConnectionPhase.awaitingAuthCheck:
+        rowTone = HerdrTone.warn;
+        statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'AUTH');
+        metaLine = '${formatMachineTarget(machine)}$sessionMeta';
+        subtitleLine = 'Tailscale SSH check approval required';
+        primaryAction = HerdrInlineCliButton(
+          label: 'VERIFY',
+          variant: HerdrInlineCliButtonVariant.accent,
+          semanticLabel: 'Verify Tailscale SSH check for ${machine.name}',
+          onPressed: () =>
+              _openSecurityModal(machine, openedFromMismatchError: false),
+        );
+      case ConnectionPhase.error:
+        final isMismatch =
+            state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch;
+        rowTone = HerdrTone.danger;
+        statusChip = const HerdrChip(tone: HerdrTone.danger, label: 'ERR');
+        metaLine = isMismatch
+            ? '${formatMachineTarget(machine)}$sessionMeta │ hostKeyMismatch'
+            : '${formatMachineTarget(machine)}$sessionMeta';
+        subtitleLine = isMismatch
+            ? 'Auto-retry paused — inspect key change'
+            : redactAuthCheckUrls(state.error?.message ?? 'Connection error');
+        primaryAction = isMismatch
+            ? HerdrInlineCliButton(
+                label: 'KEY',
+                variant: HerdrInlineCliButtonVariant.dangerOutline,
+                semanticLabel: 'Review host key mismatch for ${machine.name}',
                 onPressed: () =>
                     _openSecurityModal(machine, openedFromMismatchError: true),
               )
-            : HerdrPrimaryButton(
-                label: 'Retry',
-                compact: true,
-                expanded: true,
+            : HerdrInlineCliButton(
+                label: 'RETRY',
+                variant: HerdrInlineCliButtonVariant.accent,
+                semanticLabel: 'Retry connection to ${machine.name}',
                 onPressed: connectionsBlocked
                     ? null
                     : () => widget.controller.retryInteractive(machine),
-              ),
-    };
+              );
+    }
 
-    return HerdrCard(
+    final statusLabel = statusPillForState(state).label;
+    return HerdrCliRow(
+      tone: rowTone,
+      title: machine.name,
+      leadingChips: [statusChip],
+      meta: metaLine,
+      subtitle: subtitleLine,
+      semanticLabel: [
+        machine.name,
+        statusLabel,
+        metaLine,
+        if (subtitleLine != null &&
+            subtitleLine.isNotEmpty &&
+            subtitleLine.toLowerCase() != statusLabel.toLowerCase())
+          subtitleLine,
+      ].join(', '),
       onTap: () => _onTapCard(machine, state),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      machine.name,
-                      style: TextStyle(
-                        color: tokens.fg,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: HerdrSpacing.space4),
-                    Text(
-                      targetLine,
-                      style: tokens.monoBody.copyWith(color: tokens.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: HerdrSpacing.space10),
-              HerdrStatusPill(
-                tone: pill.tone,
-                label: pill.label,
-                showDot: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: HerdrSpacing.space10),
-          statusSubtitle,
-          const SizedBox(height: HerdrSpacing.space10),
-          Row(
-            children: [
-              Expanded(child: primaryAction),
-              const SizedBox(width: HerdrSpacing.space8),
-              Expanded(
-                child: HerdrSecondaryButton(
-                  label: 'Edit',
-                  compact: true,
-                  expanded: true,
-                  onPressed: () => _openEditMachine(machine),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      actions: [
+        primaryAction,
+        HerdrInlineCliButton(
+          label: 'EDIT',
+          semanticLabel: 'Edit ${machine.name}',
+          onPressed: () => _openEditMachine(machine),
+        ),
+      ],
     );
   }
 }
