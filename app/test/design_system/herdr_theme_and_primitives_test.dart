@@ -1424,6 +1424,7 @@ void main() {
           // neither multiword key truncates.
           await tester.pumpWidget(
             MaterialApp(
+              key: const ValueKey('word-spaced-app'),
               theme: theme.copyWith(
                 textTheme: theme.textTheme.copyWith(
                   bodyMedium: theme.textTheme.bodyMedium?.copyWith(
@@ -1433,7 +1434,7 @@ void main() {
               ),
               home: const Scaffold(
                 body: SizedBox(
-                  width: 146,
+                  width: 172,
                   child: HerdrCliRow(
                     key: Key('word-spaced-cli'),
                     tone: HerdrTone.neutral,
@@ -1455,6 +1456,7 @@ void main() {
               ),
             ),
           );
+          await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           for (final keyText in const ['A B', 'C D']) {
             final wordSpacedPara = tester.renderObject<RenderParagraph>(
@@ -1463,6 +1465,7 @@ void main() {
                 matching: find.text(keyText),
               ),
             );
+            expect(wordSpacedPara.text.style?.wordSpacing, 8.0);
             expect(wordSpacedPara.didExceedMaxLines, isFalse);
           }
         },
@@ -1570,9 +1573,13 @@ void main() {
             ),
           );
           expect(tester.getSize(accentRule).height, 2.0);
-          final titleBeforeScroll = tester.getRect(
-            find.text('Pinned Modal Title'),
+          final titleFinder = find.text('Pinned Modal Title');
+          final titlePara = tester.renderObject<RenderParagraph>(titleFinder);
+          expect(
+            titlePara.text.style?.decoration,
+            anyOf(isNull, TextDecoration.none),
           );
+          final titleBeforeScroll = tester.getRect(titleFinder);
           final lowestBtnRect = tester.getRect(find.text('Lowest Action'));
           expect(lowestBtnRect.bottom, lessThanOrEqualTo(390));
 

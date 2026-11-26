@@ -48,23 +48,29 @@ class HerdrModalDialog extends StatelessWidget {
     final topRuleWidth = isDanger ? 3.0 : 2.0;
     final maxDialogHeight = MediaQuery.sizeOf(context).height - 32;
 
-    final inheritedStyle = DefaultTextStyle.of(context).style;
-    final titleStyle = inheritedStyle.merge(
-      tokens.monoBody.copyWith(
-        color: tokens.fg,
-        fontSize: 15,
-        height: 1.25,
-        fontWeight: FontWeight.w700,
-      ),
+    final rawTitleStyle = tokens.monoBody.copyWith(
+      color: tokens.fg,
+      fontSize: 15,
+      height: 1.25,
+      fontWeight: FontWeight.w700,
     );
+    final dialogBaseStyle =
+        Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
     final textScaler = MediaQuery.textScalerOf(context);
     final dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final iconTheme = IconTheme.of(context);
+    final resolvedIconSize = (iconTheme.applyTextScaling ?? false)
+        ? textScaler.scale(16.0)
+        : 16.0;
 
     double estimateChromeHeight(double dialogWidth) {
       final innerW = dialogWidth - HerdrSpacing.space14 * 2;
       final safeInnerW = innerW > 80 ? innerW : 80.0;
       final titlePainter = TextPainter(
-        text: TextSpan(text: title, style: titleStyle),
+        text: TextSpan(
+          text: title,
+          style: dialogBaseStyle.merge(rawTitleStyle),
+        ),
         textDirection: dir,
         textScaler: textScaler,
       )..layout(maxWidth: safeInnerW);
@@ -73,7 +79,7 @@ class HerdrModalDialog extends StatelessWidget {
 
       var badgeH = 0.0;
       if (badgeTone != null && badgeLabel != null) {
-        final badgeStyle = inheritedStyle.merge(
+        final badgeStyle = dialogBaseStyle.merge(
           tokens.monoBody.copyWith(
             fontSize: 10,
             height: 1.2,
@@ -121,17 +127,20 @@ class HerdrModalDialog extends StatelessWidget {
             return 48.0 > fallback ? 48.0 : fallback;
           }
           final pad = herdrButtonPadding(compact: meta.compact);
-          final iconReserve = meta.hasIcon ? (16.0 + HerdrSpacing.space6) : 0.0;
+          final iconReserve = meta.hasIcon
+              ? (resolvedIconSize + HerdrSpacing.space6)
+              : 0.0;
           final labelMaxW = colW - pad.horizontal - iconReserve;
-          final btnStyle = inheritedStyle.merge(
-            herdrButtonTextStyle(tokens, compact: meta.compact),
-          );
+          final btnStyle = herdrButtonTextStyle(tokens, compact: meta.compact);
           final p = TextPainter(
             text: TextSpan(text: meta.label, style: btnStyle),
             textDirection: dir,
             textScaler: textScaler,
           )..layout(maxWidth: labelMaxW > 1 ? labelMaxW : 1);
-          final h = p.height + pad.vertical + 2.0;
+          final contentH = meta.hasIcon && resolvedIconSize > p.height
+              ? resolvedIconSize
+              : p.height;
+          final h = contentH + pad.vertical + 2.0;
           p.dispose();
           return 48.0 > h ? 48.0 : h;
         }
@@ -175,7 +184,7 @@ class HerdrModalDialog extends StatelessWidget {
             ),
             const SizedBox(height: HerdrSpacing.space8),
           ],
-          Text(title, style: titleStyle),
+          Text(title, style: rawTitleStyle),
         ],
       ),
     );
@@ -300,8 +309,8 @@ class HerdrBottomSheet extends StatelessWidget {
   final bool dangerAccent;
 
   /// Fallback max width when rendered standalone outside [HerdrBottomSheet.show].
-  /// When opened via [HerdrBottomSheet.show], the route's `maxWidth` takes
-  /// precedence so the scrim hit surface and painted sheet always match.
+  /// When opened via [HerdrBottomSheet.show], both route and sheet use the
+  /// route's width cap.
   final double? maxWidth;
   final double? maxHeightFactor;
 
