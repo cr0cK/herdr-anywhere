@@ -1252,15 +1252,19 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxHeight < 185) {
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                banner,
-                SizedBox(height: 160, child: content),
-              ],
-            ),
+          final maxBannerHeight = (constraints.maxHeight - 64).clamp(
+            48.0,
+            constraints.maxHeight,
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxBannerHeight),
+                child: SingleChildScrollView(child: banner),
+              ),
+              Expanded(child: content),
+            ],
           );
         }
         return Column(
@@ -1598,18 +1602,37 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       connectionsBlocked: connectionsBlocked,
     );
 
-    return CustomScrollView(
-      slivers: [
-        if (topSections.isNotEmpty)
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: topSections,
-            ),
-          ),
-        ...bodySlivers,
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep chrome pinned above the list at normal heights; fold into a
+        // single CustomScrollView only when vertical space cannot fit both.
+        final foldChromeIntoScroll =
+            topSections.isNotEmpty &&
+            (constraints.maxHeight < 120 ||
+                (showTopHostBanner && constraints.maxHeight < 300));
+        if (foldChromeIntoScroll) {
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: topSections,
+                ),
+              ),
+              ...bodySlivers,
+            ],
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...topSections,
+            Expanded(child: CustomScrollView(slivers: bodySlivers)),
+          ],
+        );
+      },
     );
   }
 

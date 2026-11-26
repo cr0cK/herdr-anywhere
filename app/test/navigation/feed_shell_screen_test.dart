@@ -1695,13 +1695,33 @@ void main() {
           expect(find.text('CI'), findsOneWidget);
           expect(find.text('ok'), findsOneWidget);
 
-          // Short landscape windows (600x180, 600x250, 600x320) with scoped workspace + offline syncError banner (!connectionsBlocked) must not overflow.
+          // Short landscape windows (600x180, 600x250, 600x320) with scoped workspace + tall multiline syncError banner must not overflow or nest vertical scrollables.
           await _setViewport(tester, const Size(600, 180));
           await tester.tap(find.text('☰ RAIL'));
           await tester.pumpAndSettle();
           harness.sessionStore.setHostScope(_m1.id);
           harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
           harness.nextSnapshots.remove(_m1.id);
+          final prevOnCommand = harness.gateway.onCommand;
+          harness.gateway.onCommand = (cmd, gw) {
+            if (cmd is FetchSessionSnapshot &&
+                cmd.machineId == _m1.id &&
+                harness.nextSnapshots[_m1.id] == null) {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  transportError: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.timeout,
+                    message: 'Sync line 1\nSync line 2\nSync line 3\nSync line 4\nSync line 5\nSync line 6',
+                    isRetryable: false,
+                  ),
+                ),
+              );
+              return;
+            }
+            prevOnCommand?.call(cmd, gw);
+          };
           harness.emitConnectedSyncing(_m1.id);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
@@ -1710,11 +1730,28 @@ void main() {
           await _setViewport(tester, const Size(600, 320));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          final railFinder = find.byKey(const ValueKey<String>('feed_rail'));
+          final verticalScrollablesInRail = find.descendant(
+            of: railFinder,
+            matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            ),
+          );
+          expect(verticalScrollablesInRail, findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('test-watcher'),
+            80,
+            scrollable: verticalScrollablesInRail,
+          );
+          expect(find.text('test-watcher'), findsOneWidget);
+
           await _setViewport(tester, const Size(600, 250));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          expect(verticalScrollablesInRail, findsOneWidget);
 
           // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x180, and 1024x768.
+          harness.gateway.onCommand = prevOnCommand;
           await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
           harness.sessionStore.setHostScope(null);
           await _setViewport(tester, const Size(844, 390));
