@@ -1606,9 +1606,22 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Fold chrome + banners into one CustomScrollView only at extreme sub-110dp heights.
-        if (constraints.maxHeight < 110 &&
-            (pinnedChrome.isNotEmpty || bannerWidgets.isNotEmpty)) {
+        final reservedChromeHeight =
+            (showScopedHostBar ? (isLandscape ? 22.0 : 26.0) : 0.0) +
+            (scopedWsHostGroup != null ? (isLandscape ? 54.0 : 62.0) : 0.0);
+        final minListHeight = (hostScopeGroups.isEmpty || showEmptyLive)
+            ? 80.0
+            : 48.0;
+        final maxBannerHeight =
+            (constraints.maxHeight - reservedChromeHeight - minListHeight)
+                .clamp(0.0, constraints.maxHeight);
+
+        // Fold chrome/banners into one CustomScrollView whenever space is too
+        // short to keep compact chrome pinned or give banners >= 64dp.
+        final foldIntoScroll =
+            (pinnedChrome.isNotEmpty && constraints.maxHeight < 110) ||
+            (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
+        if (foldIntoScroll) {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
@@ -1622,16 +1635,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
             ],
           );
         }
-
-        final reservedChromeHeight =
-            (showScopedHostBar ? (isLandscape ? 22.0 : 26.0) : 0.0) +
-            (scopedWsHostGroup != null ? (isLandscape ? 54.0 : 62.0) : 0.0);
-        final minListHeight = (hostScopeGroups.isEmpty || showEmptyLive)
-            ? 80.0
-            : 48.0;
-        final maxBannerHeight =
-            (constraints.maxHeight - reservedChromeHeight - minListHeight)
-                .clamp(0.0, constraints.maxHeight);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

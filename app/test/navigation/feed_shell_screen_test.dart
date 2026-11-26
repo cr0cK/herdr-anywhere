@@ -1751,6 +1751,7 @@ void main() {
               (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
             ),
           );
+          final headerBtnRectBefore = tester.getRect(find.text('⋮'));
           final bannerRectBefore = tester.getRect(find.text('BLK (1)'));
           final syncBannerScrollable = find.descendant(
             of: find.ancestor(
@@ -1764,19 +1765,30 @@ void main() {
             80,
             scrollable: syncBannerScrollable,
           );
+          await tester.pumpAndSettle();
+          expect(
+            tester.state<ScrollableState>(syncBannerScrollable).position.pixels,
+            greaterThan(0),
+          );
           expect(find.text('RESYNC'), findsOneWidget);
           await tester.scrollUntilVisible(
             find.text('test-watcher'),
             80,
             scrollable: railFeedScrollable,
           );
+          await tester.pumpAndSettle();
+          expect(
+            tester.state<ScrollableState>(railFeedScrollable).position.pixels,
+            greaterThan(0),
+          );
           expect(find.text('test-watcher'), findsOneWidget);
+          expect(tester.getRect(find.text('⋮')), equals(headerBtnRectBefore));
           expect(
             tester.getRect(find.text('BLK (1)')),
             equals(bannerRectBefore),
           );
 
-          // Reset both scrollables and verify 600x320 & 600x250 reach bottom row with zero enclosing scrollables.
+          // Reset both scrollables and verify 600x320, 600x250, and 600x142 reach bottom row & recovery actions with zero enclosing scrollables.
           tester.state<ScrollableState>(railFeedScrollable).position.jumpTo(0);
           await _setViewport(tester, const Size(600, 320));
           await tester.pumpAndSettle();
@@ -1797,6 +1809,24 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
           expect(railFeedScrollable, findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('test-watcher'),
+            80,
+            scrollable: railFeedScrollable,
+          );
+          expect(find.text('test-watcher'), findsOneWidget);
+
+          await _setViewport(tester, const Size(600, 142));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(enclosingVerticalScrollables, findsNothing);
+          expect(railFeedScrollable, findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('RESYNC'),
+            80,
+            scrollable: railFeedScrollable,
+          );
+          expect(find.text('RESYNC'), findsOneWidget);
           await tester.scrollUntilVisible(
             find.text('test-watcher'),
             80,
@@ -1839,9 +1869,15 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
 
+          await _setViewport(tester, const Size(600, 142));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(enclosingVerticalScrollables, findsNothing);
+
           await _setViewport(tester, const Size(600, 72));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          expect(tester.getSize(railFinder).height, equals(40.0));
 
           await _setViewport(tester, const Size(600, 250));
           await tester.pumpAndSettle();
