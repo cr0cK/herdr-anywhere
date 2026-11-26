@@ -1208,6 +1208,71 @@ void main() {
       expect(afterMove.paneById('p-2')?.title, 'snapshot-dest');
       expect(afterMove.tabById('t-1')?.paneCount, 0);
       expect(afterMove.tabById('t-2')?.paneCount, 1);
+
+      // Reflected move with closedTabId & closedWorkspaceId cascades replayed source tab & workspace
+      final destOnly = SessionGraph.fromSnapshot(
+        SessionSnapshot(
+          version: '0.9.0',
+          protocol: 22,
+          workspaces: [
+            _ws(
+              'ws-dest',
+              number: 2,
+              tabCount: 1,
+              paneCount: 1,
+              activeTabId: 't-dest',
+            ),
+          ],
+          tabs: [
+            _tab('t-dest', 'ws-dest', number: 1, paneCount: 1, focused: true),
+          ],
+          panes: [
+            _pane(
+              'p-2',
+              'ws-dest',
+              't-dest',
+              agentStatus: AgentStatus.working,
+              revision: 10,
+            ),
+          ],
+          layouts: const [],
+          agents: const [],
+        ),
+      );
+      final withRecreatedSource = destOnly
+          .applyEvent(
+            WorkspaceCreatedEvent(workspace: _ws('ws-src', number: 1)),
+            isBufferReplay: true,
+          )
+          .applyEvent(
+            TabCreatedEvent(tab: _tab('t-src', 'ws-src', number: 1)),
+            isBufferReplay: true,
+          )
+          .applyEvent(
+            PaneUpdatedEvent(pane: _pane('p-1', 'ws-src', 't-src')),
+            isBufferReplay: true,
+          );
+      final afterReflectedClose = withRecreatedSource.applyEvent(
+        PaneMovedEvent(
+          previousPaneId: 'p-1',
+          previousWorkspaceId: 'ws-src',
+          previousTabId: 't-src',
+          closedTabId: 't-src',
+          closedWorkspaceId: 'ws-src',
+          pane: _pane(
+            'p-2',
+            'ws-dest',
+            't-dest',
+            agentStatus: AgentStatus.working,
+            revision: 10,
+          ),
+        ),
+        isBufferReplay: true,
+      );
+      expect(afterReflectedClose.workspaceById('ws-src'), isNull);
+      expect(afterReflectedClose.tabById('t-src'), isNull);
+      expect(afterReflectedClose.paneById('p-1'), isNull);
+      expect(afterReflectedClose.paneById('p-2'), isNotNull);
     });
   });
 }

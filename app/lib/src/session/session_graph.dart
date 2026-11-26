@@ -871,10 +871,11 @@ final class SessionGraph {
                   existingDest.tabId == destPane.tabId &&
                   existingDest.revision >= destPane.revision) ||
               existingDest.revision > destPane.revision)) {
-        if (event.previousPaneId != destPane.paneId && existingPrev != null) {
-          return _removeObsoleteMovedSourcePane(existingPrev);
-        }
-        return (graph: this, signals: const SessionReduceSignals());
+        return _cleanupReflectedMovedSource(
+          event: event,
+          existingDest: existingDest,
+          existingPrev: existingPrev,
+        );
       }
       if (existingPrev == null && existingDest == null) {
         return (graph: this, signals: const SessionReduceSignals());
@@ -1113,6 +1114,49 @@ final class SessionGraph {
         closedWorkspaceIds: closedWorkspaces,
         removedPaneIds: removedPanes,
       ),
+    );
+  }
+
+  ({SessionGraph graph, SessionReduceSignals signals})
+  _cleanupReflectedMovedSource({
+    required PaneMovedEvent event,
+    required PaneInfo existingDest,
+    required PaneInfo? existingPrev,
+  }) {
+    var nextGraph = this;
+    final closedWorkspaces = <String>[];
+    final removedPanes = <String>[];
+    if (event.previousPaneId != existingDest.paneId && existingPrev != null) {
+      nextGraph = nextGraph._removeObsoleteMovedSourcePane(existingPrev).graph;
+    }
+    if (event.closedTabId != null && event.closedTabId != existingDest.tabId) {
+      final closed = nextGraph._closeTab(
+        tabId: event.closedTabId!,
+        workspaceId: event.previousWorkspaceId,
+      );
+      nextGraph = closed.graph;
+      removedPanes.addAll(closed.signals.removedPaneIds);
+    }
+    if (event.closedWorkspaceId != null &&
+        event.closedWorkspaceId != existingDest.workspaceId) {
+      final closed = nextGraph._closeWorkspace(event.closedWorkspaceId!);
+      nextGraph = closed.graph;
+      closedWorkspaces.addAll(closed.signals.closedWorkspaceIds);
+      removedPanes.addAll(closed.signals.removedPaneIds);
+    }
+    if (identical(nextGraph, this) &&
+        closedWorkspaces.isEmpty &&
+        removedPanes.isEmpty) {
+      return (graph: this, signals: const SessionReduceSignals());
+    }
+    return (
+      graph: nextGraph,
+      signals: (closedWorkspaces.isEmpty && removedPanes.isEmpty)
+          ? const SessionReduceSignals()
+          : SessionReduceSignals(
+              closedWorkspaceIds: closedWorkspaces,
+              removedPaneIds: removedPanes,
+            ),
     );
   }
 

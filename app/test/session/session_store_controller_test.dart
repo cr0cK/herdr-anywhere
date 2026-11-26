@@ -3865,5 +3865,106 @@ void main() {
       await store.dispose();
       await pool.dispose();
     });
+
+    test('display-only host rename during in-flight resync applies updated hostShortName to buffered tombstone', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final m1 = _machine(
+        'ffffffff-ffff-4fff-8fff-ffffffffffff',
+        name: 'BeforeRename',
+        host: '100.64.0.10',
+      );
+      final initial = _snapshot();
+      final gw = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw,
+      );
+      var fetches = 0;
+      FetchSessionSnapshot? pendingFetch2;
+      gw.onCommand = (cmd, g) {
+        if (cmd is FetchSessionSnapshot) {
+          fetches++;
+          if (fetches == 2) {
+            pendingFetch2 = cmd;
+            return;
+          }
+          g.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: initial,
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          g.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: fetches == 2 ? 1 : 0,
+              ),
+            ),
+          );
+        }
+      };
+      final source = _MutableMachineSource([m1]);
+      final store = SessionStoreController(
+        machineSource: source,
+        transportPool: pool,
+      );
+      gw.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+      store.expandPane(PaneKey(m1.id, 'p-1'));
+
+      final resyncFut = store.resyncMachine(m1.id);
+      await _pumpMicrotasks();
+      expect(pendingFetch2, isNotNull);
+
+      // Display-only rename while resync snapshot fetch is still in flight
+      source.setMachines([m1.copyWith(name: 'AfterRename')]);
+      gw.emit(
+        const EventReceived(
+          machineId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+          connectionGeneration: 1,
+          envelope: EventEnvelope(
+            event: EventKind.paneClosed,
+            data: PaneClosedEvent(paneId: 'p-1', workspaceId: 'ws-1'),
+          ),
+        ),
+      );
+      gw.emit(
+        SessionSnapshotResponse(
+          callId: pendingFetch2!.callId,
+          machineId: m1.id,
+          snapshot: initial,
+        ),
+      );
+      await resyncFut;
+      await _pumpMicrotasks();
+      expect(
+        store.closedPaneTombstones[PaneKey(m1.id, 'p-1')]?.hostShortName,
+        'AfterRename',
+      );
+
+      await store.dispose();
+      await pool.dispose();
+    });
   });
 }

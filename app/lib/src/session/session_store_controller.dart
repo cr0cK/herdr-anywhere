@@ -768,11 +768,13 @@ final class SessionStoreController {
       );
 
       _applyReplayedMoves(machineId, replayed.appliedMoves);
+      final currentHostName =
+          machineSource.machineById(machineId)?.name ?? machine.name;
       _reconcileNavigationAfterSnapshotReplace(
         machineId: machineId,
         previousGraph: priorGraph,
         nextGraph: graph,
-        hostShortName: machine.name,
+        hostShortName: currentHostName,
         removedMetaByPaneId: replayed.removedMetaByPaneId,
         releasedReplayPaneIds: replayed.releasedReplayPaneIds,
       );
@@ -1224,11 +1226,13 @@ final class SessionStoreController {
     // Do NOT re-apply _applyReplayedMoves during live reconcile: every event in
     // pendingEvents was already processed live by _onEventReceived -> _reconcileNavigationAfterSignals,
     // so replaying navigation side-effects here could overwrite newer user actions (e.g. setScopedWorkspace).
+    final currentHostName =
+        machineSource.machineById(machineId)?.name ?? machine.name;
     _reconcileNavigationAfterSnapshotReplace(
       machineId: machineId,
       previousGraph: previousGraph,
       nextGraph: nextGraph,
-      hostShortName: machine.name,
+      hostShortName: currentHostName,
       removedMetaByPaneId: replayed.removedMetaByPaneId,
       releasedReplayPaneIds: replayed.releasedReplayPaneIds,
     );
