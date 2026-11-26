@@ -325,6 +325,41 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _closeAllStreamsImmediately();
   }
 
+  bool _isLayoutSlotActive(PaneKey key) {
+    if (_singleColumnMode) {
+      return sessionStore.expandedPaneKeys.contains(key) ||
+          _effectiveSnappedKey() == key;
+    }
+    return sessionStore.focusedDetailPaneKey == key ||
+        sessionStore.dualRightPaneKey == key;
+  }
+
+  bool _pruneInactiveSlotState() {
+    var degradedChanged = false;
+    // Clear stale degradation markers on generation changes, non-live hosts,
+    // OR when the user folds/closes the navigation slot (while preserving
+    // markers for accordions merely scrolled off-screen).
+    for (final key in _degraded.keys.toList()) {
+      final session = sessionStore.stateFor(key.machineId);
+      final degraded = _degraded[key]!;
+      final slotClosed = !_isLayoutSlotActive(key);
+      if (slotClosed ||
+          session == null ||
+          session.connectionGeneration != degraded.connectionGeneration ||
+          (session.syncPhase != SessionSyncPhase.live &&
+              session.syncPhase != SessionSyncPhase.syncing)) {
+        _degraded.remove(key);
+        degradedChanged = true;
+      }
+    }
+    for (final key in _slotAttemptTokens.keys.toList()) {
+      if (!_isLayoutSlotActive(key)) {
+        _bumpAttemptToken(key);
+      }
+    }
+    return degradedChanged;
+  }
+
   /// Switches between single-column Proposal D target selection and
   /// Landscape/Tablet target selection.
   void setSingleColumnMode(bool isSingleColumn) {
@@ -332,6 +367,9 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _singleColumnMode = isSingleColumn;
     _multiOpenDebounceTimer?.cancel();
     _multiOpenDebounceTimer = null;
+    if (_pruneInactiveSlotState()) {
+      _notify();
+    }
     _reconcileAll();
   }
 
@@ -419,28 +457,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
   void _onStoreChanged() {
     if (_disposed) return;
-    var degradedChanged = false;
-    // Clear stale degradation markers on generation changes, non-live hosts,
-    // OR when the user folds/closes the navigation slot (while preserving
-    // markers for accordions merely scrolled off-screen).
-    for (final key in _degraded.keys.toList()) {
-      final session = sessionStore.stateFor(key.machineId);
-      final degraded = _degraded[key]!;
-      final slotClosed = !sessionStore.isOpenNavigationSlot(key);
-      if (slotClosed ||
-          session == null ||
-          session.connectionGeneration != degraded.connectionGeneration ||
-          (session.syncPhase != SessionSyncPhase.live &&
-              session.syncPhase != SessionSyncPhase.syncing)) {
-        _degraded.remove(key);
-        degradedChanged = true;
-      }
-    }
-    for (final key in _slotAttemptTokens.keys.toList()) {
-      if (!sessionStore.isOpenNavigationSlot(key)) {
-        _bumpAttemptToken(key);
-      }
-    }
+    final degradedChanged = _pruneInactiveSlotState();
     if (sessionStore.expandedPaneKeys.isEmpty ||
         _effectiveSnappedKey() != null) {
       _multiOpenDebounceTimer?.cancel();
@@ -822,7 +839,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
                 postSession.syncPhase == SessionSyncPhase.live &&
                 postSession.connectionGeneration == currentGen &&
                 postDesired.contains(targetKey) &&
-                sessionStore.isOpenNavigationSlot(targetKey);
+                _isLayoutSlotActive(targetKey);
             if (sameGenLive) {
               _degraded[targetKey] = _DegradedSlot(
                 connectionGeneration: currentGen,
@@ -961,7 +978,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       if (_disposed ||
           isPausedOrInactive ||
           attemptToken != _currentAttemptToken(key) ||
-          !sessionStore.isOpenNavigationSlot(key)) {
+          !_isLayoutSlotActive(key)) {
         return false;
       }
       final existingSlot = _slots[key];

@@ -922,6 +922,11 @@ void main() {
       };
 
       final p1 = PaneKey(m1.id, 'p1');
+      // Even with focusedDetailPaneKey retained from a prior split layout,
+      // portrait fold + immediate re-expand must invalidate the stale attempt.
+      coord.setSingleColumnMode(false);
+      store.setFocusedDetailPane(p1);
+      coord.setSingleColumnMode(true);
       store.expandPane(p1, snap: true);
       await _pumpMicrotasks();
       expect(openCalls, 1);
@@ -933,6 +938,112 @@ void main() {
       await _pumpMicrotasks();
       openGate1.complete();
       await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+    });
+
+    test('pre-ack not_found during RESYNC does not poison slot and reopens post-sync', () async {
+      await syncLive(m1.id, 1, _snap(['p1']));
+      final p1 = PaneKey(m1.id, 'p1');
+
+      final openGate1 = Completer<void>();
+      final snapGate = Completer<SessionSnapshot>();
+      var openCalls = 0;
+      late int firstStreamGen;
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          openCalls++;
+          final currentCall = openCalls;
+          if (currentCall == 1) {
+            firstStreamGen = cmd.streamGeneration;
+            unawaited(
+              openGate1.future.then((_) {
+                gateway.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: 1,
+                    streamGeneration: cmd.streamGeneration,
+                  ),
+                );
+              }),
+            );
+          } else {
+            gateway.emit(
+              PaneSubscriptionOpenResult(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            );
+            gateway.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionStarted(
+                  machineId: cmd.machineId,
+                  connectionGeneration: 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              ),
+            );
+          }
+        } else if (cmd is FetchSessionSnapshot) {
+          unawaited(
+            snapGate.future.then(
+              (s) => gateway.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: s,
+                ),
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gateway.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+
+      store.expandPane(p1, snap: true);
+      await _pumpMicrotasks();
+      expect(openCalls, 1);
+
+      // Start RESYNC before OpenPaneSubscription completes, then accept the
+      // same-generation handle mid-sync and deliver a pre-ack not_found.
+      unawaited(store.resyncMachine(m1.id));
+      await _pumpMicrotasks();
+      expect(store.stateFor(m1.id)!.syncPhase, SessionSyncPhase.syncing);
+
+      openGate1.complete();
+      await _pumpMicrotasks();
+
+      gw.emit(
+        PaneSubscriptionEventNotification(
+          PaneSubscriptionError(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            streamGeneration: firstStreamGen,
+            error: const HerdrRpcError(code: 'not_found', message: 'not found'),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isDegraded, isFalse);
+
+      // Complete RESYNC with p1 still present -> fresh stream opens cleanly.
+      snapGate.complete(_snap(['p1']));
+      await _pumpMicrotasks();
+      expect(store.stateFor(m1.id)!.syncPhase, SessionSyncPhase.live);
+      expect(openCalls, 2);
       expect(coord.slotStateFor(p1).isLive, isTrue);
     });
   });

@@ -1008,6 +1008,23 @@ void main() {
                 ),
               ),
             );
+          } else if (cmd is ReadPaneOutput) {
+            gw.emit(
+              PaneReadResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                result: PaneReadResult(
+                  paneId: cmd.paneId,
+                  workspaceId: cmd.machineId == m1.id ? 'ws-1' : 'ws-2',
+                  tabId: cmd.machineId == m1.id ? 'tab-ws-1' : 'tab-ws-2',
+                  source: cmd.source,
+                  format: cmd.format,
+                  text: 'hello from ${cmd.paneId}',
+                  revision: 10,
+                  truncated: false,
+                ),
+              ),
+            );
           } else if (cmd is OpenPaneSubscription) {
             final streamConnGen = cmd.expectedConnectionGeneration ?? 1;
             gw.emit(
@@ -1111,8 +1128,10 @@ void main() {
         await tester.tap(find.text('‹ FEED'));
         await tester.pumpAndSettle();
 
-        // Snap boot-agent on m1, open host switcher via W1 -> or simply jump from
-        // ALL HOSTS directly with snapped m1 set right before switching host scope!
+        // Inject foreign snap & tombstone on m1 while scoped to Linux Box,
+        // then expand m2's linux-agent with snap=false (multi-open only!):
+        // verify m2 streams live output while foreign snap on m1 stays intact
+        // AND foreign tombstone on m1 stays hidden in m2's scoped feed.
         final feedStore = tester
             .widget<FeedShellScreen>(find.byType(FeedShellScreen))
             .sessionStore;
@@ -1120,21 +1139,46 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Linux Box').last);
         await tester.pumpAndSettle();
-        // Inject foreign snap on m1 while on Linux Box scope, then expand linux-agent:
+        final foreignClosedKey = PaneKey(m1.id, 'p1-closed');
+        feedStore.expandPane(foreignClosedKey, snap: false);
+        feedStore.markPaneClosed(foreignClosedKey);
         feedStore.expandPane(PaneKey(m1.id, 'p1'), snap: true);
         await tester.pumpAndSettle();
         expect(find.text('Linux Box ▾'), findsOneWidget);
         expect(find.text('boot-agent'), findsNothing);
+        expect(find.text('PANE CLOSED ON HOST'), findsNothing);
 
         gateway.sentCommands.clear();
-        await tester.tap(find.text('linux-agent').first);
+        feedStore.expandPane(PaneKey(m2.id, 'p2'), snap: false);
         await tester.pumpAndSettle();
-        expect(
-          gateway.sentCommands.whereType<OpenPaneSubscription>().any(
-            (c) => c.machineId == m2.id && _subPaneId(c) == 'p2',
-          ),
-          isTrue,
-        );
+        final m2Open = gateway.sentCommands
+            .whereType<OpenPaneSubscription>()
+            .where((c) => c.machineId == m2.id && _subPaneId(c) == 'p2')
+            .toList();
+        expect(m2Open, hasLength(1));
+        expect(feedStore.snappedPaneKey, PaneKey(m1.id, 'p1'));
+        expect(find.textContaining('hello from p2'), findsOneWidget);
+
+        // Scoped FOLD ALL folds only m2's pane while preserving m1's state.
+        await tester.tap(find.text('FOLD ALL (1)'));
+        await tester.pumpAndSettle();
+        expect(find.text('FOLD ALL (1)'), findsNothing);
+        expect(feedStore.snappedPaneKey, PaneKey(m1.id, 'p1'));
+        expect(find.text('PANE CLOSED ON HOST'), findsNothing);
+
+        // Switching back to ALL HOSTS preserves m1's snapped/expanded/tombstone state.
+        await tester.tap(find.text('Linux Box ▾'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('All Live Hosts').last);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('hello from p1'), findsOneWidget);
+        expect(feedStore.snappedPaneKey, PaneKey(m1.id, 'p1'));
+        feedStore.setSnappedPane(null);
+        await tester.pumpAndSettle();
+        expect(feedStore.activeHostScope, isNull);
+        expect(find.text('FOLD ALL (2)'), findsOneWidget);
+        expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
+        expect(feedStore.expandedPaneKeys, contains(PaneKey(m1.id, 'p1')));
       },
     );
 
@@ -1239,6 +1283,23 @@ void main() {
                   connectionGeneration: cmd.connectionGeneration,
                   overflow: false,
                   flushedCount: 0,
+                ),
+              ),
+            );
+          } else if (cmd is ReadPaneOutput) {
+            gw.emit(
+              PaneReadResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                result: PaneReadResult(
+                  paneId: cmd.paneId,
+                  workspaceId: cmd.machineId == m1.id ? 'ws-1' : 'ws-2',
+                  tabId: cmd.machineId == m1.id ? 'tab-ws-1' : 'tab-ws-2',
+                  source: cmd.source,
+                  format: cmd.format,
+                  text: 'hello from ${cmd.paneId}',
+                  revision: 10,
+                  truncated: false,
                 ),
               ),
             );

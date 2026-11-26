@@ -2310,11 +2310,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final bool showTopHostBanner =
         (isSingleHostScoped && nonLiveHosts.isNotEmpty) || allNonLiveShared;
 
+    final hasScopedTombstones = widget.sessionStore.closedPaneTombstones.keys
+        .any((k) => activeHostScope == null || k.machineId == activeHostScope);
     final bool showEmptyLive =
         hasAnyLiveHost &&
         totalHostScopeWorkspaces == 0 &&
         nonLiveHosts.isEmpty &&
-        widget.sessionStore.closedPaneTombstones.isEmpty;
+        !hasScopedTombstones;
 
     final showHostChipOnWorkspace =
         activeHostScope == null && widget.machineController.machines.length > 1;
@@ -3018,8 +3020,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       ];
     }
 
+    final scopedHostId = widget.sessionStore.activeHostScope;
     final feedTombstones = widget.sessionStore.closedPaneTombstones.values
-        .where((t) => t.key != stagedLeftTombstoneKey)
+        .where(
+          (t) =>
+              t.key != stagedLeftTombstoneKey &&
+              (scopedHostId == null || t.key.machineId == scopedHostId),
+        )
         .toList(growable: false);
 
     final expandedPaneKeys = widget.sessionStore.expandedPaneKeys;
