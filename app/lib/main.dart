@@ -269,7 +269,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_initError != null) {
       return HerdrScaffold(
         appBar: const HerdrAppBar(
-          title: 'Machines',
+          title: 'Hosts',
           subtitle: 'Initialization error',
           automaticallyImplyLeading: false,
         ),
@@ -277,7 +277,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           padding: const EdgeInsets.all(HerdrSpacing.space16),
           child: HerdrBanner(
             tone: HerdrTone.danger,
-            title: 'Failed to initialize machine storage',
+            title: 'Failed to initialize host storage',
             message: '$_initError',
           ),
         ),
@@ -288,7 +288,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (controller == null) {
       return const HerdrScaffold(
         appBar: HerdrAppBar(
-          title: 'Machines',
+          title: 'Hosts',
           subtitle: 'Tailscale SSH • Protocol 22',
           automaticallyImplyLeading: false,
         ),

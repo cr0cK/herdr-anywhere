@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
@@ -63,7 +64,7 @@ String _encodeKnownHosts({
 }
 
 Finder _addHostTopBarButton() => find.byWidgetPredicate(
-  (w) => w is HerdrTopBarCellButton && w.semanticLabel == 'Add Machine',
+  (w) => w is HerdrTopBarCellButton && w.semanticLabel == 'Add Host',
 );
 
 Finder _reconnectTopBarButton() => find.byWidgetPredicate(
@@ -260,12 +261,24 @@ void main() {
             ),
             _machine(
               id: '77777777-7777-4777-8777-777777777777',
-              name: 'Host OtherError',
+              name: 'Host AuthCheck',
               host: 'h7.ts.net',
             ),
+            _machine(
+              id: '88888888-8888-4888-8888-888888888888',
+              name: 'Host KeyMismatchError',
+              host: 'h8.ts.net',
+            ),
+            _machine(
+              id: '99999999-9999-4999-8999-999999999999',
+              name: 'Host OtherError',
+              host: 'h9.ts.net',
+            ),
           ];
+          var openedConnectedTap = false;
           final harness = MachineUiHarness(
             initialKv: {machinesStorageKey: _encodeMachines(hosts)},
+            onOpenConnectedMachine: (_) => openedConnectedTap = true,
           );
           addTearDown(harness.dispose);
 
@@ -327,6 +340,36 @@ void main() {
           harness.gateway.emitState(
             MachineTransportState(
               machineId: hosts[6].id,
+              phase: ConnectionPhase.awaitingAuthCheck,
+              authCheck: AuthCheckState(
+                handshakeId: 3,
+                authUrl: 'https://login.tailscale.com/a/host7',
+                startedAt: DateTime.utc(2026, 11, 24),
+              ),
+            ),
+          );
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: hosts[7].id,
+              phase: ConnectionPhase.error,
+              error: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.hostKeyMismatch,
+                message: 'Host key changed',
+                isRetryable: false,
+              ),
+              hostKeyChallenge: HostKeyChallenge(
+                correlationId: hosts[7].id,
+                handshakeId: 4,
+                hostPortKey: hosts[7].hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp2,
+                isMismatch: true,
+              ),
+            ),
+          );
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: hosts[8].id,
               phase: ConnectionPhase.error,
               error: const HerdrTransportError(
                 kind: HerdrTransportErrorKind.timeout,
@@ -337,20 +380,153 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('DIAG'), findsOneWidget);
-          expect(find.text('CONN'), findsWidgets);
-          expect(find.text('STOP'), findsOneWidget);
-          expect(find.text('RETRY'), findsNWidgets(3)); // chip + 2 buttons
-          expect(find.text('VERIFY'), findsOneWidget);
-          expect(find.text('KEY'), findsNWidgets(2)); // chip + button
-          expect(find.text('EDIT'), findsNWidgets(7));
+          Future<void> expectRowPair(
+            String hostName,
+            String chipLabel,
+            String primaryButtonLabel,
+          ) async {
+            final titleFinder = find.text(hostName);
+            await tester.scrollUntilVisible(
+              titleFinder,
+              150,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
+            final rowFinder = find.ancestor(
+              of: titleFinder,
+              matching: find.byType(HerdrCliRow),
+            );
+            expect(rowFinder, findsOneWidget);
+            expect(
+              find.descendant(
+                of: rowFinder,
+                matching: find.byWidgetPredicate(
+                  (w) => w is HerdrChip && w.label == chipLabel,
+                ),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: rowFinder,
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is HerdrInlineCliButton &&
+                      w.label == primaryButtonLabel,
+                ),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: rowFinder,
+                matching: find.byWidgetPredicate(
+                  (w) => w is HerdrInlineCliButton && w.label == 'EDIT',
+                ),
+              ),
+              findsOneWidget,
+            );
+          }
 
-          // Edge-tap inline DIAG button (bottom-right 2px inside) opens Diagnostics.
+          await expectRowPair('Host Connected', 'LIVE', 'DIAG');
+          await expectRowPair('Host Disconnected', 'OFF', 'CONN');
+          await expectRowPair('Host Connecting', 'CONN', 'STOP');
+          await expectRowPair('Host Reconnecting', 'RETRY', 'RETRY');
+          await expectRowPair('Host TofuFirst', 'TOFU', 'VERIFY');
+          await expectRowPair('Host TofuMismatch', 'KEY', 'KEY');
+          await expectRowPair('Host AuthCheck', 'AUTH', 'VERIFY');
+          await expectRowPair('Host KeyMismatchError', 'ERR', 'KEY');
+          await expectRowPair('Host OtherError', 'ERR', 'RETRY');
+
+          // Scroll back to top and edge-tap both inline buttons on Host Connected
+          // without triggering the row's onTap callback.
+          await tester.scrollUntilVisible(
+            find.text('Host Connected'),
+            -150,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          final connectedRow = find.ancestor(
+            of: find.text('Host Connected'),
+            matching: find.byType(HerdrCliRow),
+          );
+
           await tapBottomRightEdge(
             tester,
-            find.widgetWithText(OutlinedButton, 'DIAG'),
+            find.descendant(
+              of: connectedRow,
+              matching: find.widgetWithText(OutlinedButton, 'DIAG'),
+            ),
           );
+          expect(openedConnectedTap, isFalse);
           expect(find.text('DIAG: Host Connected'), findsOneWidget);
+
+          await tester.tap(find.bySemanticsLabel('Back'));
+          await tester.pumpAndSettle();
+
+          await tapBottomRightEdge(
+            tester,
+            find.descendant(
+              of: find.ancestor(
+                of: find.text('Host Connected'),
+                matching: find.byType(HerdrCliRow),
+              ),
+              matching: find.widgetWithText(OutlinedButton, 'EDIT'),
+            ),
+          );
+          expect(openedConnectedTap, isFalse);
+          expect(find.text('EDIT HOST'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'uses 32dp topbar in 844x390 landscape and exposes HerdrCliRow SemanticsAction.tap separately from EDIT',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          tester.view.devicePixelRatio = 1.0;
+          tester.view.physicalSize = const Size(844, 390);
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          final m1 = _machine(
+            id: '11111111-1111-4111-8111-111111111111',
+            name: 'Landscape Host',
+            host: 'land.ts.net',
+          );
+          final harness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([m1]),
+            },
+          );
+          addTearDown(harness.dispose);
+
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
+          final semHandle = tester.ensureSemantics();
+          try {
+            final rowNode = tester.getSemantics(
+              find.bySemanticsLabel(RegExp(r'^Landscape Host,')),
+            );
+            expect(
+              rowNode.getSemanticsData().hasAction(SemanticsAction.tap),
+              isTrue,
+            );
+            final editNode = tester.getSemantics(
+              find.bySemanticsLabel('Edit Landscape Host'),
+            );
+            expect(editNode.id, isNot(rowNode.id));
+            expect(
+              editNode.getSemanticsData().hasAction(SemanticsAction.tap),
+              isTrue,
+            );
+          } finally {
+            semHandle.dispose();
+          }
         },
       );
 

@@ -607,6 +607,26 @@ void main() {
             greaterThanOrEqualTo(4.5),
           );
 
+          // Verify disabled button contrast >= 4.5:1 across all ButtonStyleButtons.
+          for (final button in <ButtonStyleButton>[
+            primaryButton,
+            secondaryButton,
+            dangerButton,
+            outlineButton,
+          ]) {
+            final disabledBg = button.style!.backgroundColor!.resolve({
+              WidgetState.disabled,
+            })!;
+            final disabledFg = button.style!.foregroundColor!.resolve({
+              WidgetState.disabled,
+            })!;
+            final effectiveBg = disabledBg.a == 0 ? tokens.surface : disabledBg;
+            expect(
+              _contrastRatio(disabledFg, effectiveBg),
+              greaterThanOrEqualTo(4.5),
+            );
+          }
+
           await tester.tap(find.byKey(const Key('btn-primary')));
           await tester.tap(find.byKey(const Key('btn-secondary')));
           await tester.tap(find.byKey(const Key('btn-danger')));
@@ -1081,10 +1101,7 @@ void main() {
           expect((sec1.height - sec2.height).abs(), 0);
           expect(tester.getSize(find.byKey(const Key('telem-bar'))).height, 28);
           expect(tester.getSize(find.byKey(const Key('peek-bar'))).height, 32);
-          expect(
-            tester.getSize(find.byKey(const Key('ws-hdr'))).height,
-            greaterThanOrEqualTo(44),
-          );
+          expect(tester.getSize(find.byKey(const Key('ws-hdr'))).height, 44);
           expect(
             tester.getSize(find.byKey(const Key('agent-row-selected'))).height,
             50,
@@ -1126,19 +1143,41 @@ void main() {
             tokens.borderStrong,
           );
 
-          // Semantics labels present on TopBar !N, WorkspaceHeader, and AgentRow.
+          // Semantics labels AND tap actions live on the same single node per control.
+          final topbarTriageFinder = find.bySemanticsLabel(
+            'Blocked agents attention: 2 blocked',
+          );
+          final wsHdrFinder = find.bySemanticsLabel(
+            'Workspace #1 api, status blocked',
+          );
+          final agentRowFinder = find.bySemanticsLabel(
+            'Agent claude-1, status blocked',
+          );
+          expect(topbarTriageFinder, findsOneWidget);
+          expect(wsHdrFinder, findsOneWidget);
+          expect(agentRowFinder, findsOneWidget);
           expect(
-            find.bySemanticsLabel('Blocked agents attention: 2 blocked'),
+            find.bySemanticsLabel('Workspace details for #1 api'),
             findsOneWidget,
           );
-          expect(
-            find.bySemanticsLabel('Workspace #1 api, status blocked'),
-            findsOneWidget,
+
+          tester.semantics.tap(
+            find.semantics.byLabel('Blocked agents attention: 2 blocked'),
           );
-          expect(
-            find.bySemanticsLabel('Agent claude-1, status blocked'),
-            findsOneWidget,
+          tester.semantics.tap(
+            find.semantics.byLabel('Workspace #1 api, status blocked'),
           );
+          tester.semantics.tap(
+            find.semantics.byLabel('Agent claude-1, status blocked'),
+          );
+          await tester.pump();
+          expect(topBarTriageTapped, isTrue);
+          expect(wsTapped, isTrue);
+          expect(agentTapped, isTrue);
+
+          topBarTriageTapped = false;
+          wsTapped = false;
+          agentTapped = false;
           semanticsHandle.dispose();
 
           // WCAG >= 4.5:1 contrast across all HerdrChip variants (including danger
@@ -1190,7 +1229,167 @@ void main() {
       );
 
       testWidgets(
-        'HerdrBottomSheet scrolls cleanly at 844x390 Landscape without clipping',
+        'HerdrAgentRow & HerdrWorkspaceHeader keep name visible with 3 long tokens at 250dp rail width',
+        (tester) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: HerdrScaffold(
+                body: SizedBox(
+                  width: 250,
+                  child: Column(
+                    children: [
+                      const HerdrWorkspaceHeader(
+                        key: Key('rail-ws-hdr'),
+                        title: '#1 super-long-workspace-title',
+                        tone: HerdrTone.warn,
+                        compact: true,
+                        trailingChips: [
+                          HerdrChip(
+                            label: 'HOST',
+                            value: 'very-long-hostname-identifier',
+                          ),
+                          HerdrChip(label: 'WT', value: 'feature/very-long'),
+                        ],
+                      ),
+                      HerdrAgentRow(
+                        key: const Key('rail-agent-row'),
+                        tone: HerdrTone.danger,
+                        name: 'claude-code-agent-alpha',
+                        compact: true,
+                        chips: const [
+                          HerdrChip(
+                            tone: HerdrTone.ok,
+                            label: 'BUILD',
+                            value: 'extremely-long-status-value',
+                          ),
+                          HerdrChip(
+                            tone: HerdrTone.warn,
+                            label: 'PR',
+                            value: '#1234567890',
+                          ),
+                          HerdrChip(
+                            tone: HerdrTone.accent,
+                            label: 'TAG',
+                            value: 'release-candidate-very-long',
+                          ),
+                        ],
+                        subtitle: 'Waiting for approval',
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getSize(find.byKey(const Key('rail-ws-hdr'))).height,
+            32,
+          );
+          expect(
+            tester.getSize(find.byKey(const Key('rail-agent-row'))).height,
+            44,
+          );
+          expect(
+            tester.getSize(find.text('claude-code-agent-alpha')).width,
+            greaterThan(32),
+          );
+        },
+      );
+
+      testWidgets(
+        'HerdrModalDialog pins header and actions above scrollable body at 844x390 Landscape (2dp accent vs 3dp danger)',
+        (tester) async {
+          tester.view.physicalSize = const Size(844, 390);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          var confirmed = false;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Builder(
+                builder: (context) => HerdrScaffold(
+                  body: Center(
+                    child: HerdrPrimaryButton(
+                      label: 'Open Tall Modal',
+                      onPressed: () {
+                        HerdrModalDialog.show<void>(
+                          context: context,
+                          builder: (_) => HerdrModalDialog(
+                            badgeTone: HerdrTone.warn,
+                            badgeLabel: 'Tailscale SSH Check Mode',
+                            title: 'Pinned Modal Title',
+                            actions: [
+                              HerdrSecondaryButton(
+                                label: 'Action 1',
+                                onPressed: () {},
+                              ),
+                              HerdrSecondaryButton(
+                                label: 'Action 2',
+                                onPressed: () {},
+                              ),
+                              HerdrSecondaryButton(
+                                label: 'Action 3',
+                                onPressed: () {},
+                              ),
+                              HerdrPrimaryButton(
+                                label: 'Lowest Action',
+                                onPressed: () {
+                                  confirmed = true;
+                                  Navigator.of(context).pop();
+                                },
+                              ),
+                            ],
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (var i = 0; i < 14; i++)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text('Body line $i'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          await tester.tap(find.text('Open Tall Modal'));
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          final titleBeforeScroll = tester.getRect(
+            find.text('Pinned Modal Title'),
+          );
+          final lowestBtnRect = tester.getRect(find.text('Lowest Action'));
+          expect(lowestBtnRect.bottom, lessThanOrEqualTo(390));
+
+          // Scroll body down -> pinned title stays stationary at exact same Y!
+          await tester.drag(find.text('Body line 0'), const Offset(0, -150));
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.text('Pinned Modal Title')),
+            titleBeforeScroll,
+          );
+
+          await tester.tap(find.text('Lowest Action'));
+          await tester.pumpAndSettle();
+          expect(confirmed, isTrue);
+        },
+      );
+
+      testWidgets(
+        'HerdrBottomSheet scrolls cleanly to last row and dismisses on scrim tap at 844x390 Landscape',
         (tester) async {
           tester.view.physicalSize = const Size(844, 390);
           tester.view.devicePixelRatio = 1.0;
@@ -1207,6 +1406,7 @@ void main() {
                       onPressed: () {
                         HerdrBottomSheet.show<void>(
                           context: context,
+                          isDismissible: true,
                           builder: (_) => HerdrBottomSheet(
                             header: const HerdrSectionHeader(
                               title: 'WORKSPACE #1 api',
@@ -1237,6 +1437,25 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.text('WORKSPACE #1 API'), findsOneWidget);
           expect(find.text('agent-0'), findsOneWidget);
+
+          // Scroll body to bottom so agent-11 is visible & reachable.
+          await tester.scrollUntilVisible(
+            find.text('agent-11'),
+            100,
+            scrollable: find.descendant(
+              of: find.byType(HerdrBottomSheet),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('agent-11'), findsOneWidget);
+
+          // Tapping scrim above the sheet dismisses the sheet cleanly.
+          final sheetRect = tester.getRect(find.byType(HerdrBottomSheet));
+          expect(sheetRect.top, greaterThan(20));
+          await tester.tapAt(Offset(sheetRect.center.dx, 10));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrBottomSheet), findsNothing);
         },
       );
     });
@@ -1269,8 +1488,46 @@ void main() {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec, contains('assets/fonts/OFL-Inter.txt'));
       expect(pubspec, contains('assets/fonts/OFL-JetBrainsMono.txt'));
-      expect(pubspec, contains('family: Inter'));
-      expect(pubspec, contains('family: JetBrains Mono'));
+
+      final expectedFonts = <({String family, String asset, int weight})>[
+        (family: 'Inter', asset: 'assets/fonts/Inter-Regular.ttf', weight: 400),
+        (family: 'Inter', asset: 'assets/fonts/Inter-Medium.ttf', weight: 500),
+        (
+          family: 'Inter',
+          asset: 'assets/fonts/Inter-SemiBold.ttf',
+          weight: 600,
+        ),
+        (family: 'Inter', asset: 'assets/fonts/Inter-Bold.ttf', weight: 700),
+        (
+          family: 'JetBrains Mono',
+          asset: 'assets/fonts/JetBrainsMonoNL-Regular.ttf',
+          weight: 400,
+        ),
+        (
+          family: 'JetBrains Mono',
+          asset: 'assets/fonts/JetBrainsMonoNL-Medium.ttf',
+          weight: 500,
+        ),
+        (
+          family: 'JetBrains Mono',
+          asset: 'assets/fonts/JetBrainsMonoNL-SemiBold.ttf',
+          weight: 600,
+        ),
+        (
+          family: 'JetBrains Mono',
+          asset: 'assets/fonts/JetBrainsMonoNL-Bold.ttf',
+          weight: 700,
+        ),
+      ];
+      for (final entry in expectedFonts) {
+        expect(
+          RegExp(
+            'family:\\s*${RegExp.escape(entry.family)}[\\s\\S]*?asset:\\s*${RegExp.escape(entry.asset)}\\s+weight:\\s*${entry.weight}',
+          ).hasMatch(pubspec),
+          isTrue,
+          reason: 'Missing or mismatched pubspec font entry for $entry',
+        );
+      }
 
       final notice = File('../NOTICE').readAsStringSync();
       expect(notice, contains('Inter Font Family'));

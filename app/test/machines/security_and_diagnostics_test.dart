@@ -1104,7 +1104,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1202,7 +1202,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1316,7 +1316,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1610,7 +1610,7 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Add Machine'));
+      await tester.tap(find.bySemanticsLabel('Add Host'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -1665,7 +1665,7 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Add Machine'));
+      await tester.tap(find.bySemanticsLabel('Add Host'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -2003,6 +2003,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tailnet Re-authentication Required'), findsNothing);
       expect(find.byType(Dialog), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'MachineDiagnosticsScreen uses 32dp topbar in 844x390 landscape',
+    (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(844, 390);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final m1 = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Diag Land',
+        host: 'diag-land.tail91a.ts.net',
+      );
+      final harness = MachineUiHarness(
+        initialKv: {
+          machinesStorageKey: _encodeMachines([m1]),
+        },
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DIAG: Diag Land'), findsOneWidget);
+      expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
     },
   );
 }

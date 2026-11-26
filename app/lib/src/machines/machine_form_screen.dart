@@ -46,6 +46,13 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   late bool _advancedExpanded;
   int _advancedSectionEpoch = 0;
 
+  final GlobalKey _saveBannerKey = GlobalKey();
+  final GlobalKey _nameFieldKey = GlobalKey();
+  final GlobalKey _hostFieldKey = GlobalKey();
+  final GlobalKey _usernameFieldKey = GlobalKey();
+  final GlobalKey _sessionFieldKey = GlobalKey();
+  final GlobalKey _socketFieldKey = GlobalKey();
+
   String? _nameError;
   String? _hostError;
   String? _usernameError;
@@ -162,6 +169,16 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     _onConnectionSettingsChanged(clearHostHint: true);
   }
 
+  void _scrollToKey(GlobalKey key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = key.currentContext;
+      if (!mounted || ctx == null) return;
+      unawaited(
+        Scrollable.ensureVisible(ctx, duration: Duration.zero, alignment: 0.1),
+      );
+    });
+  }
+
   MachineProfile? _validateAndBuildProfile() {
     String? nameErr;
     String? hostErr;
@@ -227,6 +244,16 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         validName == null ||
         validHost == null ||
         validUsername == null) {
+      final firstInvalidKey = nameErr != null
+          ? _nameFieldKey
+          : hostErr != null
+          ? _hostFieldKey
+          : usernameErr != null
+          ? _usernameFieldKey
+          : sessionErr != null
+          ? _sessionFieldKey
+          : _socketFieldKey;
+      _scrollToKey(firstInvalidKey);
       return null;
     }
 
@@ -491,6 +518,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } on StorageUnavailableException catch (e) {
       unawaited(widget.controller.reloadStores(connectAuto: false));
       if (!mounted) return;
@@ -498,6 +526,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } on KnownHostStoreCorruptException catch (e) {
       unawaited(widget.controller.refreshKnownHostsOnly());
       if (!mounted) return;
@@ -505,6 +534,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } on KnownHostStoreUnavailableException catch (e) {
       unawaited(widget.controller.refreshKnownHostsOnly());
       if (!mounted) return;
@@ -512,12 +542,14 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _isSaving = false;
         _saveErrorMessage = e.message;
       });
+      _scrollToKey(_saveBannerKey);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
         _saveErrorMessage = 'Failed to save machine profile: $e';
       });
+      _scrollToKey(_saveBannerKey);
     }
   }
 
@@ -611,6 +643,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         existing != null &&
         widget.controller.isHostPortKeyQuarantined(existing.hostPortKey);
 
+    final viewportSize = MediaQuery.sizeOf(context);
+    final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
+
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -620,10 +655,12 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       },
       child: HerdrScaffold(
         appBar: HerdrTopBar(
+          compact: isLandscape,
           leading: [
             HerdrTopBarCellButton(
               label: '‹ HOSTS',
               semanticLabel: 'Back',
+              compact: isLandscape,
               onPressed: () {
                 if (_isTesting) {
                   _abortInFlightProbe(markUserCancelled: true);
@@ -637,6 +674,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             child: HerdrTopBarCellButton(
               label: widget.isEditing ? 'EDIT HOST' : 'NEW HOST',
               active: true,
+              compact: isLandscape,
             ),
           ),
         ),
@@ -652,6 +690,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             children: [
               if (_saveErrorMessage != null) ...[
                 HerdrBanner(
+                  key: _saveBannerKey,
                   tone: HerdrTone.danger,
                   title: 'Unable to save machine',
                   message: _saveErrorMessage,
@@ -667,6 +706,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 const SizedBox(height: HerdrSpacing.space12),
               ],
               HerdrTextField(
+                key: _nameFieldKey,
                 label: 'Display Name',
                 controller: _nameController,
                 hintText: 'Mac Studio',
@@ -679,6 +719,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               ),
               const SizedBox(height: HerdrSpacing.space12),
               HerdrTextField(
+                key: _hostFieldKey,
                 label: 'Tailscale Host (MagicDNS or 100.x.y.z)',
                 controller: _hostController,
                 hintText: 'mac-studio.tail91a.ts.net',
@@ -704,6 +745,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   Expanded(
                     flex: 2,
                     child: HerdrTextField(
+                      key: _usernameFieldKey,
                       label: 'SSH Username',
                       controller: _usernameController,
                       hintText: 'alexis',
@@ -735,6 +777,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               ),
               const SizedBox(height: HerdrSpacing.space12),
               HerdrTextField(
+                key: _sessionFieldKey,
                 label: 'Herdr Session Name (optional)',
                 controller: _sessionNameController,
                 hintText: 'default (~/.config/herdr/herdr.sock)',
@@ -755,6 +798,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   _advancedExpanded = expanded;
                 },
                 child: HerdrTextField(
+                  key: _socketFieldKey,
                   label: 'Custom Socket Path (optional override)',
                   controller: _customSocketController,
                   hintText: '/run/user/1000/herdr.sock',
@@ -828,7 +872,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 const HerdrBanner(
                   tone: HerdrTone.warn,
                   title: 'Test Connection paused (known_hosts unavailable)',
-                  message: 'Resolve the known_hosts storage banner on the Machines screen before testing connections.',
+                  message: 'Resolve the known_hosts storage banner on the Hosts screen before testing connections.',
                 ),
               ],
               const SizedBox(height: HerdrSpacing.space14),

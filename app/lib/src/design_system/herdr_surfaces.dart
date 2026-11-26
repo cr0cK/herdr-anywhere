@@ -261,6 +261,7 @@ class HerdrWorkspaceHeader extends StatelessWidget {
                 Container(width: 6, height: 6, color: dotColor),
                 const SizedBox(width: HerdrSpacing.space6),
                 Flexible(
+                  flex: 2,
                   child: Text(
                     title,
                     maxLines: 1,
@@ -273,10 +274,19 @@ class HerdrWorkspaceHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                for (final chip in trailingChips) ...[
-                  const SizedBox(width: HerdrSpacing.space6),
-                  chip,
-                ],
+                if (trailingChips.isNotEmpty)
+                  Flexible(
+                    flex: 3,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final chip in trailingChips) ...[
+                          const SizedBox(width: HerdrSpacing.space6),
+                          Flexible(child: chip),
+                        ],
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -323,6 +333,7 @@ class HerdrWorkspaceHeader extends StatelessWidget {
             container: true,
             button: onTap != null,
             label: semanticLabel,
+            onTap: onTap,
             child: ExcludeSemantics(child: mainContent),
           );
 
@@ -343,10 +354,11 @@ class HerdrWorkspaceHeader extends StatelessWidget {
                 : Material(
                     color: Colors.transparent,
                     child: InkWell(
+                      excludeFromSemantics: semanticLabel != null,
                       onTap: onTap,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: compact ? 32 : 44,
+                          minHeight: compact ? 31 : 43,
                         ),
                         child: Align(
                           alignment: Alignment.centerLeft,
@@ -428,6 +440,7 @@ class HerdrAgentRow extends StatelessWidget {
           child: Row(
             children: [
               Flexible(
+                flex: 2,
                 child: Text(
                   name,
                   maxLines: 1,
@@ -441,10 +454,19 @@ class HerdrAgentRow extends StatelessWidget {
                   ),
                 ),
               ),
-              for (final chip in chips) ...[
-                const SizedBox(width: HerdrSpacing.space6),
-                chip,
-              ],
+              if (chips.isNotEmpty)
+                Flexible(
+                  flex: 3,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final chip in chips) ...[
+                        const SizedBox(width: HerdrSpacing.space6),
+                        Flexible(child: chip),
+                      ],
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
@@ -490,6 +512,7 @@ class HerdrAgentRow extends StatelessWidget {
             button: onTap != null,
             selected: selected,
             label: semanticLabel,
+            onTap: onTap,
             child: ExcludeSemantics(child: mainColumn),
           );
 
@@ -510,7 +533,13 @@ class HerdrAgentRow extends StatelessWidget {
 
     return Material(
       color: bgColor,
-      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+      child: onTap == null
+          ? content
+          : InkWell(
+              excludeFromSemantics: semanticLabel != null,
+              onTap: onTap,
+              child: content,
+            ),
     );
   }
 }
@@ -553,6 +582,76 @@ class HerdrCliRow extends StatelessWidget {
     final railColor = tokens.tonePalette(tone).border;
     final bgColor = selected ? tokens.selectedRowSurface : tokens.surface;
 
+    final mainInfoColumn = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (final chip in leadingChips) ...[
+              chip,
+              const SizedBox(width: HerdrSpacing.space6),
+            ],
+            Flexible(
+              flex: 2,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: HerdrTypography.uiFamily,
+                  color: tokens.fg,
+                  fontSize: 12.5,
+                  height: 18 / 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (trailingTitleChips.isNotEmpty)
+              Flexible(
+                flex: 3,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final chip in trailingTitleChips) ...[
+                      const SizedBox(width: HerdrSpacing.space6),
+                      Flexible(child: chip),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+        if (meta != null && meta!.isNotEmpty) ...[
+          const SizedBox(height: 3),
+          Text(
+            meta!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.monoBody.copyWith(
+              color: tokens.muted,
+              fontSize: 11,
+              height: 1.25,
+            ),
+          ),
+        ],
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: HerdrTypography.uiFamily,
+              color: selected ? tokens.fg : tokens.muted,
+              fontSize: 11.5,
+              height: 1.25,
+            ),
+          ),
+        ],
+      ],
+    );
+
     final rowContent = Container(
       constraints: BoxConstraints(minHeight: minHeight),
       decoration: BoxDecoration(
@@ -572,69 +671,16 @@ class HerdrCliRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Semantics(
-              container: true,
-              label: semanticLabel,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      for (final chip in leadingChips) ...[
-                        chip,
-                        const SizedBox(width: HerdrSpacing.space6),
-                      ],
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: HerdrTypography.uiFamily,
-                            color: tokens.fg,
-                            fontSize: 12.5,
-                            height: 18 / 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      for (final chip in trailingTitleChips) ...[
-                        const SizedBox(width: HerdrSpacing.space6),
-                        chip,
-                      ],
-                    ],
+            child: semanticLabel == null
+                ? mainInfoColumn
+                : Semantics(
+                    container: true,
+                    button: onTap != null,
+                    selected: selected,
+                    label: semanticLabel,
+                    onTap: onTap,
+                    child: ExcludeSemantics(child: mainInfoColumn),
                   ),
-                  if (meta != null && meta!.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      meta!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tokens.monoBody.copyWith(
-                        color: tokens.muted,
-                        fontSize: 11,
-                        height: 1.25,
-                      ),
-                    ),
-                  ],
-                  if (subtitle != null && subtitle!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: HerdrTypography.uiFamily,
-                        color: selected ? tokens.fg : tokens.muted,
-                        fontSize: 11.5,
-                        height: 1.25,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
           ),
           if (actions.isNotEmpty) ...[
             const SizedBox(width: HerdrSpacing.space8),
@@ -659,7 +705,11 @@ class HerdrCliRow extends StatelessWidget {
       color: bgColor,
       child: onTap == null
           ? rowContent
-          : InkWell(onTap: onTap, child: rowContent),
+          : InkWell(
+              excludeFromSemantics: semanticLabel != null,
+              onTap: onTap,
+              child: rowContent,
+            ),
     );
   }
 }

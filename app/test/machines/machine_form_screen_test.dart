@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
@@ -66,7 +67,7 @@ void main() {
           addTearDown(harness.dispose);
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           expect(find.text('NEW HOST'), findsOneWidget);
@@ -228,7 +229,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
 
           await tester.enterText(
@@ -296,7 +297,7 @@ void main() {
           expect(await harness.knownHostRepo.listPins(), isEmpty);
 
           // Now add a second machine, run Test Connection -> TOFU -> Save persists pin.
-          await tester.tap(find.bySemanticsLabel('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
           await tester.enterText(
             _fieldInputByLabel('Display Name'),
@@ -337,7 +338,7 @@ void main() {
           expect(savedPins.first.fingerprintSha256, _fp1);
 
           // Test FORM-TEST-ERROR flow.
-          await tester.tap(find.bySemanticsLabel('Add Machine'));
+          await tester.tap(find.bySemanticsLabel('Add Host'));
           await tester.pumpAndSettle();
           await tester.enterText(_fieldInputByLabel('Display Name'), 'Broken');
           await tester.enterText(
@@ -459,6 +460,21 @@ void main() {
     });
   }
 
+  double relativeLuminance(Color c) {
+    double channel(double v) => v <= 0.03928
+        ? v / 12.92
+        : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    return 0.2126 * channel(c.r) +
+        0.7152 * channel(c.g) +
+        0.0722 * channel(c.b);
+  }
+
+  double contrastRatio(Color fg, Color bg) {
+    final l1 = relativeLuminance(fg);
+    final l2 = relativeLuminance(bg);
+    return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05);
+  }
+
   group('MachineFormScreen probe lock & cancel', () {
     testWidgets(
       'disables Save/Test Connection while probe is in flight and aborts probe on Back navigation',
@@ -468,7 +484,7 @@ void main() {
 
         await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel('Add Machine'));
+        await tester.tap(find.bySemanticsLabel('Add Host'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -566,7 +582,7 @@ void main() {
 
         await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel('Add Machine'));
+        await tester.tap(find.bySemanticsLabel('Add Host'));
         await tester.pumpAndSettle();
 
         await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha');
@@ -596,7 +612,7 @@ void main() {
 
         // A -> B -> A host change while probe is in flight aborts probe immediately.
         harness.gateway.onCommand = null;
-        await tester.tap(find.bySemanticsLabel('Add Machine'));
+        await tester.tap(find.bySemanticsLabel('Add Host'));
         await tester.pumpAndSettle();
         await tester.enterText(_fieldInputByLabel('Display Name'), 'Alpha 2');
         await tester.enterText(
@@ -691,6 +707,143 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
         await tester.pumpAndSettle();
         expect(await harness.knownHostRepo.listPins(), isEmpty);
+      },
+    );
+
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'disabled TEST CONNECTION and SAVE & CONNECT buttons meet >= 4.5:1 WCAG contrast (${brightness.name} theme)',
+        (WidgetTester tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final harness = MachineUiHarness();
+          addTearDown(harness.dispose);
+
+          await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+          await tester.tap(find.bySemanticsLabel('Add Host'));
+          await tester.pumpAndSettle();
+
+          await tester.enterText(_fieldInputByLabel('Display Name'), 'Probe');
+          await tester.enterText(
+            _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+            'probe.tail91a.ts.net',
+          );
+          await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+
+          await tester.ensureVisible(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          await tester.pump();
+
+          final tokens = brightness == Brightness.dark
+              ? HerdrThemeTokens.dark()
+              : HerdrThemeTokens.light();
+          const disabledState = <WidgetState>{WidgetState.disabled};
+
+          final saveBtn = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+          );
+          final testBtn = tester.widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          expect(saveBtn.onPressed, isNull);
+          expect(testBtn.onPressed, isNull);
+
+          final saveFg = saveBtn.style!.foregroundColor!.resolve(
+            disabledState,
+          )!;
+          final saveBgRaw = saveBtn.style!.backgroundColor!.resolve(
+            disabledState,
+          )!;
+          final saveBg = saveBgRaw.a == 0 ? tokens.bg : saveBgRaw;
+          expect(contrastRatio(saveFg, saveBg), greaterThanOrEqualTo(4.5));
+
+          final testFg = testBtn.style!.foregroundColor!.resolve(
+            disabledState,
+          )!;
+          final testBgRaw = testBtn.style!.backgroundColor!.resolve(
+            disabledState,
+          )!;
+          final testBg = testBgRaw.a == 0 ? tokens.bg : testBgRaw;
+          expect(contrastRatio(testFg, testBg), greaterThanOrEqualTo(4.5));
+        },
+      );
+    }
+
+    testWidgets(
+      'short viewport 844x390 landscape uses 32dp topbar and scrolls back to first invalid field and save error banner',
+      (WidgetTester tester) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = const Size(844, 390);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Add Host'));
+        await tester.pumpAndSettle();
+
+        expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
+
+        // Scroll down to footer actions and submit with empty Display Name.
+        final saveButton = find.widgetWithText(FilledButton, 'SAVE & CONNECT');
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(saveButton);
+        await tester.pumpAndSettle();
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        final displayNameError = find.text(
+          'Display name must be between 1 and 64 characters.',
+        );
+        expect(displayNameError, findsOneWidget);
+        final errorRect = tester.getRect(displayNameError);
+        expect(errorRect.top, greaterThanOrEqualTo(32.0));
+        expect(errorRect.bottom, lessThanOrEqualTo(390.0));
+
+        // Now fill valid inputs, simulate secure storage write failure, scroll
+        // back to footer, submit, and confirm the top error banner scrolls visible.
+        await tester.ensureVisible(_fieldInputByLabel('Display Name'));
+        await tester.enterText(_fieldInputByLabel('Display Name'), 'Short');
+        await tester.ensureVisible(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+        );
+        await tester.enterText(
+          _fieldInputByLabel('Tailscale Host (MagicDNS or 100.x.y.z)'),
+          'short.tail91a.ts.net',
+        );
+        await tester.ensureVisible(_fieldInputByLabel('SSH Username'));
+        await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+        harness.kvStore.simulatedWriteError = Exception('Storage locked');
+
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(saveButton);
+        await tester.pumpAndSettle();
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        final saveBanner = find.text('Unable to save machine');
+        expect(saveBanner, findsOneWidget);
+        final bannerRect = tester.getRect(saveBanner);
+        expect(bannerRect.top, greaterThanOrEqualTo(32.0));
+        expect(bannerRect.bottom, lessThanOrEqualTo(390.0));
       },
     );
   });

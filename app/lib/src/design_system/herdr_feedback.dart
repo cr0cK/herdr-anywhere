@@ -10,54 +10,66 @@ class HerdrChip extends StatelessWidget {
     required this.label,
     this.value,
     this.tone = HerdrTone.neutral,
+    this.maxWidth = 128,
   });
 
   final String label;
   final String? value;
   final HerdrTone tone;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final palette = tokens.tonePalette(tone);
 
-    return Container(
-      height: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      color: palette.background,
-      alignment: Alignment.center,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(
-            label.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: tokens.monoBody.copyWith(
-              color: palette.foreground,
-              fontSize: 9.5,
-              height: 18 / 9.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.38,
-            ),
-          ),
-          if (value != null) ...[
-            const SizedBox(width: HerdrSpacing.space4),
-            Text(
-              value!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tokens.monoBody.copyWith(
-                color: tokens.fg,
-                fontSize: 11,
-                height: 18 / 11,
-                fontWeight: FontWeight.w500,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: maxWidth,
+        minHeight: 18,
+        maxHeight: 18,
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        color: palette.background,
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.monoBody.copyWith(
+                  color: palette.foreground,
+                  fontSize: 9.5,
+                  height: 18 / 9.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.38,
+                ),
               ),
             ),
+            if (value != null) ...[
+              const SizedBox(width: HerdrSpacing.space4),
+              Flexible(
+                child: Text(
+                  value!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.monoBody.copyWith(
+                    color: tokens.fg,
+                    fontSize: 11,
+                    height: 18 / 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

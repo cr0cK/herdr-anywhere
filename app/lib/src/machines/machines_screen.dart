@@ -275,6 +275,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
 
     final showReconnectAll = machines.isNotEmpty || machineLoad.isBlocked;
     final showEmpty = !machineLoad.isBlocked && machines.isEmpty;
+    final viewportSize = MediaQuery.sizeOf(context);
+    final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
 
     final storageBanners = _buildStorageBanners(
       context,
@@ -284,10 +286,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
 
     return HerdrScaffold(
       appBar: HerdrTopBar(
+        compact: isLandscape,
         leading: [
           HerdrTopBarCellButton(
             label: 'HOSTS (${machines.length})',
             active: true,
+            compact: isLandscape,
           ),
         ],
         trailing: [
@@ -295,6 +299,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
             HerdrTopBarCellButton(
               label: 'RECONNECT',
               semanticLabel: 'Reconnect All',
+              compact: isLandscape,
               showRightBorder: true,
               onPressed: widget.controller.canReconnectAll
                   ? widget.controller.reconnectAll
@@ -303,7 +308,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
           HerdrTopBarCellButton(
             label: showEmpty ? '+ ADD HOST' : '+ ADD',
             tone: HerdrTone.accent,
-            semanticLabel: 'Add Machine',
+            semanticLabel: 'Add Host',
+            compact: isLandscape,
             onPressed: widget.controller.canAddMachine ? _openAddMachine : null,
           ),
         ],
@@ -314,9 +320,10 @@ class _MachinesScreenState extends State<MachinesScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (showEmpty)
-                  const HerdrTelemetryBar(
-                    leading: Text('TAILSCALE SSH │ PROTOCOL 22'),
-                    trailing: Text('KEYLESS'),
+                  HerdrTelemetryBar(
+                    compact: isLandscape,
+                    leading: const Text('TAILSCALE SSH │ PROTOCOL 22'),
+                    trailing: const Text('KEYLESS'),
                   ),
                 Expanded(
                   child: SingleChildScrollView(

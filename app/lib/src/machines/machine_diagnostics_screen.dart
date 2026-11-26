@@ -266,19 +266,27 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final viewportSize = MediaQuery.sizeOf(context);
+    final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
     final machine = widget.controller.machineById(widget.machineId);
     if (machine == null) {
       final fallbackTopBar = HerdrTopBar(
+        compact: isLandscape,
         leading: [
           HerdrTopBarCellButton(
             label: '‹ HOSTS',
             semanticLabel: 'Back',
+            compact: isLandscape,
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ],
-        middle: const Align(
+        middle: Align(
           alignment: Alignment.centerLeft,
-          child: HerdrTopBarCellButton(label: 'DIAGNOSTICS', active: true),
+          child: HerdrTopBarCellButton(
+            label: 'DIAGNOSTICS',
+            active: true,
+            compact: isLandscape,
+          ),
         ),
       );
       if (widget.controller.machineLoad.status == MachineStoreStatus.locked) {
@@ -332,10 +340,12 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
 
     return HerdrScaffold(
       appBar: HerdrTopBar(
+        compact: isLandscape,
         leading: [
           HerdrTopBarCellButton(
             label: '‹ HOSTS',
             semanticLabel: 'Back',
+            compact: isLandscape,
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ],
@@ -344,6 +354,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           child: HerdrTopBarCellButton(
             label: 'DIAG: ${machine.name}',
             active: true,
+            compact: isLandscape,
           ),
         ),
         trailing: [

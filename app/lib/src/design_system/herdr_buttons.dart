@@ -32,13 +32,15 @@ ButtonStyle _sharedButtonStyle({
     padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(padding),
     backgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
       if (states.contains(WidgetState.disabled)) {
-        return backgroundColor.withValues(alpha: 0.45);
+        return backgroundColor == Colors.transparent
+            ? Colors.transparent
+            : tokens.surfaceElevated;
       }
       return backgroundColor;
     }),
     foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
       if (states.contains(WidgetState.disabled)) {
-        return foregroundColor.withValues(alpha: 0.55);
+        return tokens.muted;
       }
       return foregroundColor;
     }),
@@ -52,14 +54,13 @@ ButtonStyle _sharedButtonStyle({
       }
       return null;
     }),
-    side: borderColor == null
-        ? null
-        : WidgetStateProperty.resolveWith<BorderSide>((states) {
-            final resolved = states.contains(WidgetState.disabled)
-                ? borderColor.withValues(alpha: 0.45)
-                : borderColor;
-            return BorderSide(color: resolved);
-          }),
+    side: WidgetStateProperty.resolveWith<BorderSide?>((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return BorderSide(color: tokens.borderStrong);
+      }
+      if (borderColor == null) return null;
+      return BorderSide(color: borderColor);
+    }),
     shape: WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
     ),
@@ -384,11 +385,14 @@ class HerdrInlineCliButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final child = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
+    final child = ExcludeSemantics(
+      excluding: semanticLabel != null,
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+      ),
     );
 
     final Widget button = switch (variant) {
@@ -449,7 +453,9 @@ class HerdrInlineCliButton extends StatelessWidget {
     };
 
     if (semanticLabel == null) return button;
-    return Semantics(label: semanticLabel, child: button);
+    return MergeSemantics(
+      child: Semantics(label: semanticLabel, child: button),
+    );
   }
 }
 
@@ -570,6 +576,7 @@ class HerdrTopBarCellButton extends StatelessWidget {
       button: onPressed != null,
       enabled: onPressed != null,
       label: semanticLabel,
+      onTap: onPressed,
       child: ExcludeSemantics(child: interactive),
     );
   }
