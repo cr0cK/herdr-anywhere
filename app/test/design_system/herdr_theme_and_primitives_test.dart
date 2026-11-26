@@ -1344,21 +1344,6 @@ void main() {
                         ],
                       ),
                       const DefaultTextStyle(
-                        style: TextStyle(wordSpacing: 8.0),
-                        child: HerdrCliRow(
-                          key: Key('word-spaced-cli'),
-                          tone: HerdrTone.neutral,
-                          title: 'Host',
-                          trailingTitleChips: [
-                            HerdrChip(
-                              tone: HerdrTone.ok,
-                              label: 'A B',
-                              value: 'long-value',
-                            ),
-                          ],
-                        ),
-                      ),
-                      const DefaultTextStyle(
                         style: TextStyle(letterSpacing: 2.0),
                         child: HerdrChip(
                           key: Key('letter-spaced-chip'),
@@ -1427,7 +1412,42 @@ void main() {
             );
             expect(para.didExceedMaxLines, isFalse);
           }
-          // Multiword key with inherited wordSpacing stays untruncated.
+          // HerdrCliRow with 2 wide leading chips still gives title >= 80dp.
+          expect(
+            tester.getSize(find.text('mac-studio-prod.tailnet')).width,
+            greaterThanOrEqualTo(80),
+          );
+
+          // Inherited wordSpacing in Material bodyMedium is honored by the allocator.
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme.copyWith(
+                textTheme: theme.textTheme.copyWith(
+                  bodyMedium: theme.textTheme.bodyMedium?.copyWith(
+                    wordSpacing: 8.0,
+                  ),
+                ),
+              ),
+              home: const Scaffold(
+                body: SizedBox(
+                  width: 196,
+                  child: HerdrCliRow(
+                    key: Key('word-spaced-cli'),
+                    tone: HerdrTone.neutral,
+                    title: 'Host',
+                    trailingTitleChips: [
+                      HerdrChip(
+                        tone: HerdrTone.ok,
+                        label: 'A B',
+                        value: 'long-value',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull);
           final wordSpacedPara = tester.renderObject<RenderParagraph>(
             find.descendant(
               of: find.byKey(const Key('word-spaced-cli')),
@@ -1435,11 +1455,6 @@ void main() {
             ),
           );
           expect(wordSpacedPara.didExceedMaxLines, isFalse);
-          // HerdrCliRow with 2 wide leading chips still gives title >= 80dp.
-          expect(
-            tester.getSize(find.text('mac-studio-prod.tailnet')).width,
-            greaterThanOrEqualTo(80),
-          );
         },
       );
 
@@ -1604,75 +1619,78 @@ void main() {
           await tester.tap(find.text('Lowest Action'));
           await tester.pumpAndSettle();
 
-          // 4. Narrow 320x510 phone with 180dp inset + 2x textScale on realistic
-          // host-key mismatch dialog: full badge fits without ellipsis and BOTH
-          // Cancel & Replace actions scroll into view cleanly.
-          tester.view.physicalSize = const Size(320, 510);
+          // 4. Narrow 320x510 AND 390x560 phones with 180dp inset + 2x textScale
+          // on realistic host-key mismatch dialog: full badge fits without ellipsis
+          // and BOTH Cancel & Replace actions scroll into view cleanly.
           tester.platformDispatcher.textScaleFactorTestValue = 2.0;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: theme,
-              home: Builder(
-                builder: (ctx) => HerdrScaffold(
-                  body: Center(
-                    child: HerdrPrimaryButton(
-                      label: 'Open 2x Modal',
-                      onPressed: () {
-                        HerdrModalDialog.show<void>(
-                          context: ctx,
-                          builder: (_) => HerdrModalDialog(
-                            badgeTone: HerdrTone.danger,
-                            badgeLabel: 'Security Warning • Key Changed',
-                            title: 'Remote Host Key Changed!',
-                            actions: [
-                              HerdrPrimaryButton(
-                                label: 'Cancel (Keep Existing Pin)',
-                                onPressed: () => Navigator.of(ctx).pop(),
-                              ),
-                              HerdrDangerOutlineButton(
-                                label: 'Replace & Trust New Key',
-                                onPressed: () {},
-                              ),
-                            ],
-                            child: const Text('Fingerprint details'),
-                          ),
-                        );
-                      },
+          for (final viewport in const [Size(320, 510), Size(390, 560)]) {
+            tester.view.physicalSize = viewport;
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: theme,
+                home: Builder(
+                  builder: (ctx) => HerdrScaffold(
+                    body: Center(
+                      child: HerdrPrimaryButton(
+                        label: 'Open 2x Modal',
+                        onPressed: () {
+                          HerdrModalDialog.show<void>(
+                            context: ctx,
+                            builder: (_) => HerdrModalDialog(
+                              badgeTone: HerdrTone.danger,
+                              badgeLabel: 'Security Warning • Key Changed',
+                              title: 'Remote Host Key Changed!',
+                              actions: [
+                                HerdrPrimaryButton(
+                                  label: 'Cancel (Keep Existing Pin)',
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                ),
+                                HerdrDangerOutlineButton(
+                                  label: 'Replace & Trust New Key',
+                                  onPressed: () {},
+                                ),
+                              ],
+                              child: const Text('Fingerprint details'),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.tap(find.text('Open 2x Modal'));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          final badgePara = tester.renderObject<RenderParagraph>(
-            find.text('Security Warning • Key Changed'),
-          );
-          expect(badgePara.didExceedMaxLines, isFalse);
-          for (final actionLabel in const [
-            'Cancel (Keep Existing Pin)',
-            'Replace & Trust New Key',
-          ]) {
-            await tester.scrollUntilVisible(
-              find.text(actionLabel),
-              80,
-              scrollable: find.descendant(
-                of: find.byType(HerdrModalDialog),
-                matching: find.byType(Scrollable),
-              ),
             );
+            await tester.tap(find.text('Open 2x Modal'));
             await tester.pumpAndSettle();
-            expect(
-              tester.getRect(find.text(actionLabel)).bottom,
-              lessThanOrEqualTo(330),
+            expect(tester.takeException(), isNull);
+            final badgePara = tester.renderObject<RenderParagraph>(
+              find.text('Security Warning • Key Changed'),
             );
+            expect(badgePara.didExceedMaxLines, isFalse);
+            final maxVisibleBottom = viewport.height - 180.0;
+            for (final actionLabel in const [
+              'Cancel (Keep Existing Pin)',
+              'Replace & Trust New Key',
+            ]) {
+              await tester.scrollUntilVisible(
+                find.text(actionLabel),
+                80,
+                scrollable: find.descendant(
+                  of: find.byType(HerdrModalDialog),
+                  matching: find.byType(Scrollable),
+                ),
+              );
+              await tester.pumpAndSettle();
+              expect(
+                tester.getRect(find.text(actionLabel)).bottom,
+                lessThanOrEqualTo(maxVisibleBottom),
+              );
+            }
+            await tester.tap(find.text('Cancel (Keep Existing Pin)'));
+            await tester.pumpAndSettle();
+            expect(find.byType(HerdrModalDialog), findsNothing);
           }
-          await tester.tap(find.text('Cancel (Keep Existing Pin)'));
-          await tester.pumpAndSettle();
-          expect(find.byType(HerdrModalDialog), findsNothing);
         },
       );
 
@@ -1797,7 +1815,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(HerdrBottomSheet), findsNothing);
 
-          // Custom show(maxWidth: 720) paints sheet at full 720dp on 900dp viewport.
+          // Custom show(maxWidth: 720) paints sheet & header at full 720dp on 900dp
+          // viewport even when constructor specifies maxWidth: 620, and side scrim dismisses.
           tester.view.physicalSize = const Size(900, 600);
           await tester.pumpWidget(
             MaterialApp(
@@ -1812,6 +1831,7 @@ void main() {
                           context: ctx,
                           maxWidth: 720,
                           builder: (_) => const HerdrBottomSheet(
+                            maxWidth: 620,
                             header: HerdrSectionHeader(title: 'WIDE SHEET'),
                             body: Text('Custom width'),
                           ),
@@ -1825,7 +1845,17 @@ void main() {
           );
           await tester.tap(find.text('Open Wide Sheet'));
           await tester.pumpAndSettle();
-          expect(tester.getSize(find.byType(HerdrBottomSheet)).width, 720.0);
+          final paintedRule = find.descendant(
+            of: find.byType(HerdrBottomSheet),
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.color == tokens.accent,
+            ),
+          );
+          expect(tester.getSize(paintedRule).width, 720.0);
+          expect(tester.getSize(find.byType(HerdrSectionHeader)).width, 720.0);
+          await tester.tapAt(const Offset(80, 560));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrBottomSheet), findsNothing);
         },
       );
     });

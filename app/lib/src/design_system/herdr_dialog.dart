@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'herdr_buttons.dart';
 import 'herdr_feedback.dart';
 import 'herdr_theme.dart';
 
@@ -57,33 +58,85 @@ class HerdrModalDialog extends StatelessWidget {
 
     double estimateChromeHeight(double dialogWidth) {
       final innerW = dialogWidth - HerdrSpacing.space14 * 2;
+      final safeInnerW = innerW > 80 ? innerW : 80.0;
       final titlePainter = TextPainter(
         text: TextSpan(text: title, style: titleStyle),
         textDirection: dir,
         textScaler: textScaler,
-      )..layout(maxWidth: innerW > 80 ? innerW : 80);
-      final badgeH = (badgeTone != null && badgeLabel != null)
-          ? textScaler.scale(14) + 14 + HerdrSpacing.space8
-          : 0.0;
+      )..layout(maxWidth: safeInnerW);
+
+      var badgeH = 0.0;
+      if (badgeTone != null && badgeLabel != null) {
+        final badgePainter = TextPainter(
+          text: TextSpan(
+            text: badgeLabel,
+            style: tokens.monoBody.copyWith(
+              fontSize: 10,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
+          ),
+          textDirection: dir,
+          textScaler: textScaler,
+        )..layout(maxWidth: safeInnerW > 14 ? safeInnerW - 14 : safeInnerW);
+        badgeH = badgePainter.height + 6.0 + HerdrSpacing.space8;
+      }
+
       final headerH =
           HerdrSpacing.space14 +
           HerdrSpacing.space10 +
           badgeH +
           titlePainter.height;
-      final actionRows = actions.isEmpty ? 0 : (actions.length + 1) ~/ 2;
-      // Scale estimated row height when text scale increases or narrow dialogs wrap labels.
-      final scaledRow = textScaler.scale(42.0) + 12.0;
-      final estRowH =
-          (48.0 > scaledRow ? 48.0 : scaledRow) +
-          (dialogWidth < 340 && actions.isNotEmpty
-              ? textScaler.scale(16.0)
-              : 0.0);
-      final actionsH = actions.isEmpty
-          ? 0.0
-          : HerdrSpacing.space14 * 2 +
-                actionRows * estRowH +
-                (actionRows - 1) * HerdrSpacing.space8 +
-                1.0;
+
+      var actionsH = 0.0;
+      if (actions.isNotEmpty) {
+        final colW = actions.length == 1
+            ? safeInnerW
+            : (safeInnerW - HerdrSpacing.space8) / 2;
+        final labelMaxW = colW > 30 ? colW - 28 : colW;
+        final btnStyle = tokens.monoBody.copyWith(
+          fontSize: 12.5,
+          height: 1.1,
+          fontWeight: FontWeight.w600,
+        );
+
+        double actionHeight(Widget action) {
+          final String? label = switch (action) {
+            HerdrPrimaryButton(:final label) => label,
+            HerdrSecondaryButton(:final label) => label,
+            HerdrDangerButton(:final label) => label,
+            HerdrDangerOutlineButton(:final label) => label,
+            _ => null,
+          };
+          if (label == null) {
+            final fallback = textScaler.scale(48.0) * 2;
+            return 48.0 > fallback ? 48.0 : fallback;
+          }
+          final p = TextPainter(
+            text: TextSpan(text: label, style: btnStyle),
+            textDirection: dir,
+            textScaler: textScaler,
+          )..layout(maxWidth: labelMaxW);
+          final h = p.height + 22.0;
+          return 48.0 > h ? 48.0 : h;
+        }
+
+        final rowCount = (actions.length + 1) ~/ 2;
+        var totalRowsH = 0.0;
+        for (var i = 0; i < actions.length; i += 2) {
+          final h1 = actionHeight(actions[i]);
+          final h2 = (i + 1 < actions.length)
+              ? actionHeight(actions[i + 1])
+              : 0.0;
+          totalRowsH += h1 > h2 ? h1 : h2;
+        }
+        actionsH =
+            HerdrSpacing.space14 * 2 +
+            totalRowsH +
+            (rowCount - 1) * HerdrSpacing.space8 +
+            1.0;
+      }
       // Reserve >= 64dp for scrollable body before pinning header & actions.
       return topRuleWidth + headerH + 1.0 + actionsH + 64.0;
     }
@@ -264,7 +317,7 @@ class HerdrBottomSheet extends StatelessWidget {
     final topColor = dangerAccent ? tokens.danger : tokens.accent;
     final topWidth = dangerAccent ? 3.0 : 2.0;
     final resolvedMaxWidth =
-        maxWidth ?? _HerdrBottomSheetMaxWidthScope.maybeOf(context) ?? 620;
+        _HerdrBottomSheetMaxWidthScope.maybeOf(context) ?? maxWidth ?? 620;
 
     return SafeArea(
       top: false,
