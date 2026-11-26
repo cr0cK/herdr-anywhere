@@ -25,8 +25,10 @@ class HerdrChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final palette = tokens.tonePalette(tone);
-    final labelStyle = chipLabelTextStyle(tokens, palette.foreground);
-    final valueStyle = chipValueTextStyle(tokens);
+    final labelStyle = DefaultTextStyle.of(context).style
+        .merge(chipLabelTextStyle(tokens, palette.foreground));
+    final valueStyle = DefaultTextStyle.of(context).style
+        .merge(chipValueTextStyle(tokens));
     final upperLabel = label.toUpperCase();
     final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
 
@@ -53,7 +55,12 @@ class HerdrChip extends StatelessWidget {
         labelStyle,
         textDirection: textDirection,
       );
-      if (keyWidth >= innerAvail - HerdrSpacing.space4) {
+      final maxKeyWithValue = clampDouble(
+        innerAvail - HerdrSpacing.space4,
+        0,
+        innerAvail,
+      );
+      if (keyWidth >= maxKeyWithValue) {
         return Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -65,7 +72,10 @@ class HerdrChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          labelWidget,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxKeyWithValue),
+            child: labelWidget,
+          ),
           const SizedBox(width: HerdrSpacing.space4),
           Flexible(
             child: Text(
@@ -137,14 +147,18 @@ class HerdrStatusPill extends StatelessWidget {
             Container(width: 6, height: 6, color: palette.foreground),
             const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: tokens.monoBody.copyWith(
-              color: palette.foreground,
-              fontSize: 10,
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.monoBody.copyWith(
+                color: palette.foreground,
+                fontSize: 10,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
             ),
           ),
         ],

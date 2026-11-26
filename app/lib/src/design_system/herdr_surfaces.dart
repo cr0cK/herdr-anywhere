@@ -769,6 +769,15 @@ class _TitleAndChipsLine extends StatelessWidget {
         }
 
         final totalW = constraints.maxWidth;
+        final titleDesired =
+            measureTextWidth(
+              context,
+              title.data ?? '',
+              DefaultTextStyle.of(context).style.merge(title.style),
+              textDirection: dir,
+            ) +
+            0.5;
+
         final leadBounds = [
           for (final c in leadingChips) _chipBounds(context, c, tokens, dir),
         ];
@@ -776,9 +785,26 @@ class _TitleAndChipsLine extends StatelessWidget {
             ? 0.0
             : leadBounds.fold<double>(0, (s, b) => s + b.desired) +
                   _gap * leadBounds.length;
+        final trailBounds = [
+          for (final c in trailingChips) _chipBounds(context, c, tokens, dir),
+        ];
+        final trailDesired = trailBounds.isEmpty
+            ? 0.0
+            : trailBounds.fold<double>(0, (s, b) => s + b.desired) +
+                  _gap * trailBounds.length;
+
+        // Reserve only what title actually needs (capped when chips compete) so
+        // short titles like "API" let leading WORKFLOW/REVISION chips fit cleanly.
+        final minTitleReserve = trailBounds.isEmpty
+            ? (titleDesired < totalW * 0.38 ? titleDesired : totalW * 0.38)
+            : (titleDesired < totalW * 0.24 ? titleDesired : totalW * 0.24);
         final leadBudget = leadBounds.isEmpty
             ? 0.0
-            : (leadDesired < totalW * 0.48 ? leadDesired : totalW * 0.48);
+            : clampDouble(
+                leadDesired,
+                0,
+                clampDouble(totalW - minTitleReserve, 0, totalW),
+              );
         final leadAllocs = distributeChipWidths(
           keyMinWidths: [for (final b in leadBounds) b.keyMin],
           desiredWidths: [for (final b in leadBounds) b.desired],
@@ -791,21 +817,9 @@ class _TitleAndChipsLine extends StatelessWidget {
                   _gap * leadAllocs.length;
 
         final afterLead = clampDouble(totalW - leadUsed, 0, totalW);
-        final titleDesired =
-            measureTextWidth(
-              context,
-              title.data ?? '',
-              title.style ?? DefaultTextStyle.of(context).style,
-              textDirection: dir,
-            ) +
-            0.5;
-
-        final trailBounds = [
-          for (final c in trailingChips) _chipBounds(context, c, tokens, dir),
-        ];
-        final trailDesired = trailBounds.isEmpty
+        final trailKeyMinSum = trailBounds.isEmpty
             ? 0.0
-            : trailBounds.fold<double>(0, (s, b) => s + b.desired) +
+            : trailBounds.fold<double>(0, (s, b) => s + b.keyMin) +
                   _gap * trailBounds.length;
 
         final double titleW;
@@ -814,9 +828,15 @@ class _TitleAndChipsLine extends StatelessWidget {
         } else if (titleDesired + trailDesired <= afterLead) {
           titleW = titleDesired;
         } else {
-          final minTitle = afterLead * 0.28;
-          final leftover = clampDouble(afterLead - trailDesired, 0, afterLead);
-          final cap = leftover > minTitle ? leftover : minTitle;
+          final leftoverForTitle = clampDouble(
+            afterLead - trailKeyMinSum,
+            0,
+            afterLead,
+          );
+          final minTitleFloor = afterLead * 0.18;
+          final cap = leftoverForTitle > minTitleFloor
+              ? leftoverForTitle
+              : minTitleFloor;
           titleW = titleDesired < cap ? titleDesired : cap;
         }
 

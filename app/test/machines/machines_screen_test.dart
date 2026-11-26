@@ -552,24 +552,51 @@ void main() {
             name: 'Landscape Host',
             host: 'land.ts.net',
           );
+          final m2 = _machine(
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Error Host',
+            host: 'err.ts.net',
+          );
           final harness = MachineUiHarness(
             initialKv: {
-              machinesStorageKey: _encodeMachines([m1]),
+              machinesStorageKey: _encodeMachines([m1, m2]),
             },
           );
           addTearDown(harness.dispose);
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: m2.id,
+              phase: ConnectionPhase.error,
+              error: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.timeout,
+                message: 'Handshake timed out',
+                isRetryable: true,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
 
           expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
           final semHandle = tester.ensureSemantics();
           try {
+            // Disconnected row does not duplicate "Disconnected" in semantics label.
             final rowNode = tester.getSemantics(
-              find.bySemanticsLabel(RegExp(r'^Landscape Host,.*Disconnected$')),
+              find.bySemanticsLabel(
+                RegExp(r'^Landscape Host, Disconnected,(?!.*Disconnected).*$'),
+              ),
             );
             expect(
               rowNode.getSemanticsData().hasAction(SemanticsAction.tap),
               isTrue,
+            );
+            // Error row includes subtitle explanation in semantics label.
+            expect(
+              find.bySemanticsLabel(
+                RegExp(r'^Error Host, Error, .*Handshake timed out$'),
+              ),
+              findsOneWidget,
             );
             final editNode = tester.getSemantics(
               find.bySemanticsLabel('Edit Landscape Host'),

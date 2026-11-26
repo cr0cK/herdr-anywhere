@@ -46,6 +46,41 @@ class HerdrModalDialog extends StatelessWidget {
     final topRuleWidth = isDanger ? 3.0 : 2.0;
     final maxDialogHeight = MediaQuery.sizeOf(context).height - 32;
 
+    final titleStyle = tokens.monoBody.copyWith(
+      color: tokens.fg,
+      fontSize: 15,
+      height: 1.25,
+      fontWeight: FontWeight.w700,
+    );
+    final textScaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
+
+    double estimateChromeHeight(double dialogWidth) {
+      final innerW = dialogWidth - HerdrSpacing.space14 * 2;
+      final titlePainter = TextPainter(
+        text: TextSpan(text: title, style: titleStyle),
+        textDirection: dir,
+        textScaler: textScaler,
+      )..layout(maxWidth: innerW > 80 ? innerW : 80);
+      final badgeH = (badgeTone != null && badgeLabel != null)
+          ? textScaler.scale(14) + 14 + HerdrSpacing.space8
+          : 0.0;
+      final headerH =
+          HerdrSpacing.space14 +
+          HerdrSpacing.space10 +
+          badgeH +
+          titlePainter.height;
+      final actionRows = actions.isEmpty ? 0 : (actions.length + 1) ~/ 2;
+      final actionsH = actions.isEmpty
+          ? 0.0
+          : HerdrSpacing.space14 * 2 +
+                actionRows * 48.0 +
+                (actionRows - 1) * HerdrSpacing.space8 +
+                1.0;
+      // Reserve >= 64dp for scrollable body before pinning header & actions.
+      return topRuleWidth + headerH + 1.0 + actionsH + 64.0;
+    }
+
     final headerWidget = Padding(
       padding: const EdgeInsets.fromLTRB(
         HerdrSpacing.space14,
@@ -64,15 +99,7 @@ class HerdrModalDialog extends StatelessWidget {
             ),
             const SizedBox(height: HerdrSpacing.space8),
           ],
-          Text(
-            title,
-            style: tokens.monoBody.copyWith(
-              color: tokens.fg,
-              fontSize: 15,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text(title, style: titleStyle),
         ],
       ),
     );
@@ -93,7 +120,6 @@ class HerdrModalDialog extends StatelessWidget {
         insetPadding: const EdgeInsets.all(HerdrSpacing.space16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(tokens.radiusModal),
-          side: BorderSide(color: tokens.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
@@ -103,52 +129,73 @@ class HerdrModalDialog extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final useUnifiedScroll = constraints.maxHeight < 280;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(height: topRuleWidth, color: topRuleColor),
-                  if (useUnifiedScroll)
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            headerWidget,
-                            Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: tokens.border,
-                            ),
-                            Padding(padding: bodyPadding, child: child),
-                            if (actionsBlock != null) ...[
+              final dialogW = constraints.maxWidth.isFinite
+                  ? constraints.maxWidth
+                  : 420.0;
+              final useUnifiedScroll =
+                  constraints.maxHeight < estimateChromeHeight(dialogW);
+              final framedBody = DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: tokens.border),
+                    right: BorderSide(color: tokens.border),
+                    bottom: BorderSide(color: tokens.border),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (useUnifiedScroll)
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              headerWidget,
                               Divider(
                                 height: 1,
                                 thickness: 1,
                                 color: tokens.border,
                               ),
-                              actionsBlock,
+                              Padding(padding: bodyPadding, child: child),
+                              if (actionsBlock != null) ...[
+                                Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: tokens.border,
+                                ),
+                                actionsBlock,
+                              ],
                             ],
-                          ],
+                          ),
+                        ),
+                      )
+                    else ...[
+                      headerWidget,
+                      Divider(height: 1, thickness: 1, color: tokens.border),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: bodyPadding,
+                          child: child,
                         ),
                       ),
-                    )
-                  else ...[
-                    headerWidget,
-                    Divider(height: 1, thickness: 1, color: tokens.border),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        padding: bodyPadding,
-                        child: child,
-                      ),
-                    ),
-                    if (actionsBlock != null) ...[
-                      Divider(height: 1, thickness: 1, color: tokens.border),
-                      actionsBlock,
+                      if (actionsBlock != null) ...[
+                        Divider(height: 1, thickness: 1, color: tokens.border),
+                        actionsBlock,
+                      ],
                     ],
                   ],
+                ),
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(height: topRuleWidth, color: topRuleColor),
+                  Flexible(child: framedBody),
                 ],
               );
             },
@@ -168,14 +215,14 @@ class HerdrBottomSheet extends StatelessWidget {
     required this.header,
     required this.body,
     this.dangerAccent = false,
-    this.maxWidth = 620,
+    this.maxWidth,
     this.maxHeightFactor,
   });
 
   final Widget header;
   final Widget body;
   final bool dangerAccent;
-  final double maxWidth;
+  final double? maxWidth;
   final double? maxHeightFactor;
 
   static Future<T?> show<T>({
@@ -206,6 +253,7 @@ class HerdrBottomSheet extends StatelessWidget {
         maxHeightFactor ?? (isLandscape ? 0.92 : 0.85);
     final topColor = dangerAccent ? tokens.danger : tokens.accent;
     final topWidth = dangerAccent ? 3.0 : 2.0;
+    final resolvedMaxWidth = maxWidth ?? 620;
 
     return SafeArea(
       top: false,
@@ -214,7 +262,7 @@ class HerdrBottomSheet extends StatelessWidget {
         heightFactor: 1.0,
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: maxWidth,
+            maxWidth: resolvedMaxWidth,
             maxHeight: size.height * resolvedMaxHeightFactor,
           ),
           child: Material(

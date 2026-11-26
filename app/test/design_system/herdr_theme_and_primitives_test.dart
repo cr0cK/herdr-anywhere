@@ -1310,6 +1310,25 @@ void main() {
                           ),
                         ],
                       ),
+                      const HerdrCliRow(
+                        key: Key('rail-cli-short-title'),
+                        tone: HerdrTone.ok,
+                        title: 'API',
+                        leadingChips: [
+                          HerdrChip(tone: HerdrTone.ok, label: 'WORKFLOW'),
+                          HerdrChip(tone: HerdrTone.accent, label: 'REV'),
+                        ],
+                      ),
+                      const DefaultTextStyle(
+                        style: TextStyle(letterSpacing: 2.0),
+                        child: HerdrChip(
+                          key: Key('letter-spaced-chip'),
+                          tone: HerdrTone.ok,
+                          label: 'BUILD',
+                          value: 'ok',
+                          maxWidth: 48,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1348,6 +1367,16 @@ void main() {
               isFalse,
               reason: 'Chip key $keyText must not truncate before value',
             );
+          }
+          // Short title "API" yields room so WORKFLOW and REV fit untruncated.
+          for (final keyText in const ['WORKFLOW', 'REV', 'API']) {
+            final para = tester.renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byKey(const Key('rail-cli-short-title')),
+                matching: find.text(keyText),
+              ),
+            );
+            expect(para.didExceedMaxLines, isFalse);
           }
           // HerdrCliRow with 2 wide leading chips still gives title >= 80dp.
           expect(
@@ -1476,9 +1505,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(confirmed, isTrue);
 
-          // 2. Destructive (3dp danger) rule even without badge.
+          // 2. Destructive (3dp danger) rule even without badge, and Dialog
+          // has no outer top border overlapping the 2dp/3dp top rule.
           await tester.tap(find.text('Open Danger Modal'));
           await tester.pumpAndSettle();
+          final dialogWidget = tester.widget<Dialog>(find.byType(Dialog));
+          expect(
+            (dialogWidget.shape! as RoundedRectangleBorder).side,
+            BorderSide.none,
+          );
           final dangerRule = find.descendant(
             of: find.byType(HerdrModalDialog),
             matching: find.byWidgetPredicate(
@@ -1508,6 +1543,65 @@ void main() {
           expect(
             tester.getRect(find.text('Lowest Action')).bottom,
             lessThanOrEqualTo(210),
+          );
+          await tester.tap(find.text('Lowest Action'));
+          await tester.pumpAndSettle();
+
+          // 4. Narrow 320x510 phone with 180dp inset + 2x textScale and long
+          // 64-char host title + Security Warning badge: zero overflow & scrollable.
+          tester.view.physicalSize = const Size(320, 510);
+          tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Builder(
+                builder: (ctx) => HerdrScaffold(
+                  body: Center(
+                    child: HerdrPrimaryButton(
+                      label: 'Open 2x Modal',
+                      onPressed: () {
+                        HerdrModalDialog.show<void>(
+                          context: ctx,
+                          builder: (_) => HerdrModalDialog(
+                            badgeTone: HerdrTone.danger,
+                            badgeLabel: 'Security Warning • Key Changed',
+                            title: 'Trust "prod-cluster-host-name-with-exactly-sixty-four-characters-ok"?',
+                            actions: [
+                              HerdrSecondaryButton(
+                                label: 'Cancel',
+                                onPressed: () => Navigator.of(ctx).pop(),
+                              ),
+                              HerdrPrimaryButton(
+                                label: 'Trust & Connect',
+                                onPressed: () {},
+                              ),
+                            ],
+                            child: const Text('Fingerprint details'),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Open 2x Modal'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.scrollUntilVisible(
+            find.text('Cancel'),
+            80,
+            scrollable: find.descendant(
+              of: find.byType(HerdrModalDialog),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.text('Cancel')).bottom,
+            lessThanOrEqualTo(330),
           );
         },
       );

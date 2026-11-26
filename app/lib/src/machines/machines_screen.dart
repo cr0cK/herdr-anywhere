@@ -708,6 +708,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
               );
     }
 
+    final statusLabel = statusPillForState(state).label;
     return HerdrCliRow(
       tone: rowTone,
       title: machine.name,
@@ -716,9 +717,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
       subtitle: subtitleLine,
       semanticLabel: [
         machine.name,
-        statusPillForState(state).label,
+        statusLabel,
         metaLine,
-        if (subtitleLine != null && subtitleLine.isNotEmpty) subtitleLine,
+        if (subtitleLine != null &&
+            subtitleLine.isNotEmpty &&
+            subtitleLine.toLowerCase() != statusLabel.toLowerCase())
+          subtitleLine,
       ].join(', '),
       onTap: () => _onTapCard(machine, state),
       actions: [
