@@ -175,6 +175,40 @@ List<HerdrChip> buildAgentRowChips(
   ]);
 }
 
+/// Builds metadata, status, host, and workspace chips shared by `.acc-hdr`
+/// (`FeedStageHeader`) and `LAND-TERM-FULL` topbar (`NAV.md` §3, §4.3).
+List<HerdrChip> buildStageMetadataChips(
+  ResolvedFeedAgent agent, {
+  required bool showHostChip,
+  required bool showWorkspaceChip,
+}) {
+  final metadataChips = PanePresentation.metadataTokens(
+    agent.pane,
+    agent.agent,
+  );
+  return List<HerdrChip>.unmodifiable([
+    if (agent.isStale) const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
+    for (final token in metadataChips)
+      HerdrChip(
+        tone: toneForMetadataToken(token),
+        label: token.key,
+        value: token.value,
+      ),
+    if (showHostChip)
+      HerdrChip(
+        tone: HerdrTone.neutral,
+        label: 'HOST',
+        value: agent.machine.name,
+      ),
+    if (showWorkspaceChip)
+      HerdrChip(
+        tone: HerdrTone.accent,
+        label: 'WS',
+        value: compactWorkspaceTabLabel(agent.workspace),
+      ),
+  ]);
+}
+
 /// Builds `HerdrChip` list for a workspace header (`HOST`, `WT`, `STALE`).
 List<HerdrChip> buildWorkspaceHeaderChips({
   required MachineProfile machine,

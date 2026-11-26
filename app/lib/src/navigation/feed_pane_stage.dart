@@ -54,33 +54,11 @@ class FeedStageHeader extends StatelessWidget {
         ? tokens.accent
         : tokens.tonePalette(tone).border;
 
-    final metadataChips = PanePresentation.metadataTokens(
-      agent.pane,
-      agent.agent,
+    final chips = buildStageMetadataChips(
+      agent,
+      showHostChip: showHostChip,
+      showWorkspaceChip: showWorkspaceChip,
     );
-
-    final chips = <Widget>[
-      if (agent.isStale)
-        const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
-      for (final token in metadataChips)
-        HerdrChip(
-          tone: toneForMetadataToken(token),
-          label: token.key,
-          value: token.value,
-        ),
-      if (showHostChip)
-        HerdrChip(
-          tone: HerdrTone.neutral,
-          label: 'HOST',
-          value: agent.machine.name,
-        ),
-      if (showWorkspaceChip)
-        HerdrChip(
-          tone: HerdrTone.accent,
-          label: 'WS',
-          value: compactWorkspaceTabLabel(agent.workspace),
-        ),
-    ];
 
     return Container(
       height: _height,

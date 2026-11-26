@@ -889,13 +889,26 @@ void main() {
           await tester.pumpAndSettle();
           expect(openedFromSheet, PaneKey(_m1.id, 'pane-2'));
 
-          // Landscape 844x390 WS-DETAIL scroll safety (zero overflow).
+          // Landscape 844x390 WS-DETAIL scroll safety (zero overflow) & active scroll.
           await _setViewport(tester, const Size(844, 390));
           await tester.pumpAndSettle();
           await tester.tap(find.text('⋮'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('WORKSPACE ACTIONS'), findsOneWidget);
+          expect(find.text('WORKSPACE #1 API │ MBP-M3'), findsOneWidget);
+          final sheetScrollable = find.descendant(
+            of: find.byType(HerdrBottomSheet),
+            matching: find.byType(Scrollable),
+          );
+          await tester.scrollUntilVisible(
+            find.text('CLOSE WS'),
+            80,
+            scrollable: sheetScrollable,
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('WORKSPACE #1 API │ MBP-M3'), findsOneWidget);
+          expect(find.text('CLOSE WS'), findsOneWidget);
         },
       );
 
@@ -1488,6 +1501,7 @@ void main() {
             harness.sessionStore.scopedWorkspaceKey,
             WorkspaceKey(_m1.id, 'ws-a'),
           );
+          expect(harness.sessionStore.dualRightPaneKey, isNull);
           expect(find.text('AGENTS (2)'), findsOneWidget);
         },
       );
@@ -1608,6 +1622,267 @@ void main() {
             PaneKey(_m2.id, 'pane-m2-1'),
           );
           expect(harness.sessionStore.dualRightPaneKey, isNull);
+        },
+      );
+
+      testWidgets(
+        'Long 64-char host name at 390x780 clips safely with full semanticLabel and keeps ribbon & triage visible',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          const longName =
+              'super-long-production-kubernetes-build-host-name-exceeding-64ch';
+          final longHost = _machine(
+            id: _m1.id,
+            name: longName,
+            host: 'long.tail91a.ts.net',
+          );
+          final harness = _FeedTestHarness(machines: [longHost]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(longHost.id, _sampleM1Snapshot());
+          harness.sessionStore.setHostScope(longHost.id);
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(find.text('ALL'), findsOneWidget);
+          expect(find.text('!1'), findsOneWidget);
+          expect(tester.getRect(find.text('!1')).right, lessThanOrEqualTo(390));
+          expect(
+            find.bySemanticsLabel('Switch host, current $longName ▾'),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        'KNOWN HOSTS STORAGE BLOCKED banner stays visible in LAND-TERM-FULL and TAB-DUAL-TERM',
+        (tester) async {
+          await _setViewport(tester, const Size(844, 390));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          var hostsOpened = 0;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () => hostsOpened++,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Enter LAND-TERM-FULL and verify metadata chips + block banner.
+          await tester.tap(find.text('⤢'));
+          await tester.pumpAndSettle();
+          expect(find.text('PR'), findsOneWidget);
+          expect(find.text('#42'), findsOneWidget);
+          expect(find.text('CI'), findsOneWidget);
+          expect(find.text('ok'), findsOneWidget);
+
+          await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
+          await harness.machineController.refreshKnownHostsOnly();
+          await tester.pumpAndSettle();
+          expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
+          await tester.tap(find.text('OPEN HOSTS (/machines)'));
+          await tester.pumpAndSettle();
+          expect(hostsOpened, 1);
+
+          // Resize to tablet 1024x768, restore clean pins? No, verify TAB-DUAL-TERM still surfaces banner.
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'Route return re-triggers pending security challenge on focused machine and TAB-DUAL-TERM respects scoped workspace + filter',
+        (tester) async {
+          await _setViewport(tester, const Size(1024, 768));
+          final harness = _FeedTestHarness(
+            machines: [_m1, _m2],
+            pins: [
+              KnownHostPin(
+                hostPortKey: _m1.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                version: 1,
+                trustedAt: DateTime.utc(2026, 11, 20),
+              ),
+            ],
+          );
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          final navKey = GlobalKey<NavigatorState>();
+          await tester.pumpWidget(
+            MaterialApp(
+              navigatorKey: navKey,
+              theme: HerdrTheme.light(),
+              darkTheme: HerdrTheme.dark(),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              themeAnimationDuration: Duration.zero,
+              scrollBehavior: const HerdrScrollBehavior(),
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Scope to ws-1 (3 agents: 1 blocked, 1 working, 1 done), then filter DONE (<2 matching).
+          harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.done);
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrDisabledButton), findsOneWidget);
+
+          // Reset filter to ALL -> ws-1 has 3 agents; enter dual mode and check ☰ LIST clears dualRightPaneKey.
+          harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.all);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(FeedDualSwapBar),
+              matching: find.text('claude-ui'),
+            ),
+            findsNothing,
+          );
+          await tester.tap(find.text('☰ LIST'));
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.dualRightPaneKey, isNull);
+
+          // Push secondary route over /feed, trigger mismatch while covered, then pop back -> modal opens automatically.
+          navKey.currentState!.push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const HerdrScaffold(body: Text('HOSTS ROUTE')),
+            ),
+          );
+          await tester.pumpAndSettle();
+          harness.machineController.connectInteractive(_m1);
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: _m1.id,
+              phase: ConnectionPhase.awaitingHostKey,
+              hostKeyChallenge: HostKeyChallenge(
+                correlationId: _m1.id,
+                handshakeId: 7,
+                hostPortKey: _m1.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp2,
+                isMismatch: true,
+                previousPin: KnownHostPin(
+                  hostPortKey: _m1.hostPortKey,
+                  keyType: 'ssh-ed25519',
+                  fingerprintSha256: _fp1,
+                  version: 1,
+                  trustedAt: DateTime.utc(2026, 11, 20),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Remote Host Key Changed!'), findsNothing);
+
+          navKey.currentState!.pop();
+          await tester.pumpAndSettle();
+          expect(find.text('Remote Host Key Changed!'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'FEED-SCOPED-WS from ALL HOSTS preserves online SESSION SYNC FAILED banner and open sheets react live',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          MachineProfile? diagTarget;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenDiagnostics: (m) => diagTarget = m,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Fail m1 sync while keeping cached snapshot and online connected phase.
+          harness.nextSnapshots.remove(_m1.id);
+          harness.emitConnectedSyncing(_m1.id);
+          await tester.pumpAndSettle();
+
+          // Scope into m1 ws-1 from ALL HOSTS -> online syncError banner stays visible.
+          await tester.tap(find.text('1:api'));
+          await tester.pumpAndSettle();
+          expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
+          expect(find.text('RESYNC'), findsOneWidget);
+          await tester.tap(find.text('DIAG'));
+          await tester.pumpAndSettle();
+          expect(diagTarget?.id, _m1.id);
+
+          // Open NAV-HOST-SWITCHER and verify live update when m1 syncs back online.
+          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.pumpAndSettle();
+          expect(find.text('SYNC ERR'), findsOneWidget);
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await tester.pumpAndSettle();
+          expect(find.text('SYNC ERR'), findsNothing);
+          await tester.tap(find.text('ESC'));
+          await tester.pumpAndSettle();
+
+          // Open NAV-TRIAGE and verify live update when m2 pane clears blocked status.
+          await tester.tap(find.text('!2'));
+          await tester.pumpAndSettle();
+          expect(find.text('NEEDS ATTENTION (2)'), findsOneWidget);
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m2.id,
+              connectionGeneration: harness.sessionStore
+                  .stateFor(_m2.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'pane-m2-1',
+                  workspaceId: 'ws-m2-1',
+                  agentStatus: AgentStatus.working,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('NEEDS ATTENTION (1)'), findsOneWidget);
         },
       );
     });
