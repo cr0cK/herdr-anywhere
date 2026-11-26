@@ -53,7 +53,16 @@ class FeedShellScreen extends StatefulWidget {
   State<FeedShellScreen> createState() => _FeedShellScreenState();
 }
 
+final class _PinnedFeedScrollController extends ScrollController {
+  double savedOffset = 0.0;
+
+  @override
+  double get initialScrollOffset => savedOffset;
+}
+
 class _FeedShellScreenState extends State<FeedShellScreen> {
+  final _PinnedFeedScrollController _pinnedFeedScrollController =
+      _PinnedFeedScrollController();
   bool _landscapeFullTerm = false;
   bool _tabletDualMode = false;
   bool _initialPaneSyncScheduled = false;
@@ -126,6 +135,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
 
   @override
   void dispose() {
+    _pinnedFeedScrollController.dispose();
     _observedRoute?.secondaryAnimation?.removeStatusListener(
       _onSecondaryAnimationStatus,
     );
@@ -1623,7 +1633,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
             (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
         if (foldIntoScroll) {
           return CustomScrollView(
-            key: const PageStorageKey<String>('feed_rail_scroll'),
             slivers: [
               SliverToBoxAdapter(
                 child: Column(
@@ -1641,7 +1650,9 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ...pinnedChrome,
-            if (bannerWidgets.isNotEmpty)
+            if (bannerWidgets.isEmpty)
+              const SizedBox.shrink()
+            else
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxBannerHeight),
                 child: SingleChildScrollView(
@@ -1654,9 +1665,19 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
                 ),
               ),
             Expanded(
-              child: CustomScrollView(
-                key: const PageStorageKey<String>('feed_rail_scroll'),
-                slivers: bodySlivers,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.depth == 0 &&
+                      notification.metrics.axis == Axis.vertical) {
+                    _pinnedFeedScrollController.savedOffset =
+                        notification.metrics.pixels;
+                  }
+                  return false;
+                },
+                child: CustomScrollView(
+                  controller: _pinnedFeedScrollController,
+                  slivers: bodySlivers,
+                ),
               ),
             ),
           ],

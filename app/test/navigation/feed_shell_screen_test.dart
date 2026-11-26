@@ -1838,7 +1838,13 @@ void main() {
             80,
             scrollable: railFeedScrollable,
           );
+          await tester.pumpAndSettle();
           expect(find.text('test-watcher'), findsOneWidget);
+          final pinnedOffsetAt250 = tester
+              .state<ScrollableState>(railFeedScrollable)
+              .position
+              .pixels;
+          expect(pinnedOffsetAt250, greaterThan(0));
 
           await _setViewport(tester, const Size(600, 142));
           await tester.pumpAndSettle();
@@ -1854,6 +1860,12 @@ void main() {
             findsOneWidget,
           );
           expect(railFeedScrollable, findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('RESYNC'),
+            80,
+            scrollable: railFeedScrollable,
+          );
+          expect(find.text('RESYNC'), findsOneWidget);
           expect(
             find.ancestor(
               of: find.text('RESYNC'),
@@ -1862,17 +1874,32 @@ void main() {
             findsOneWidget,
           );
           await tester.scrollUntilVisible(
-            find.text('RESYNC'),
-            80,
-            scrollable: railFeedScrollable,
-          );
-          expect(find.text('RESYNC'), findsOneWidget);
-          await tester.scrollUntilVisible(
             find.text('test-watcher'),
             80,
             scrollable: railFeedScrollable,
           );
+          await tester.pumpAndSettle();
           expect(find.text('test-watcher'), findsOneWidget);
+          expect(
+            find.ancestor(
+              of: find.text('test-watcher'),
+              matching: find.byType(CustomScrollView),
+            ),
+            findsOneWidget,
+          );
+          final foldedOffsetAt142 = tester
+              .state<ScrollableState>(railFeedScrollable)
+              .position
+              .pixels;
+          expect(foldedOffsetAt142, greaterThan(pinnedOffsetAt250));
+
+          // Returning to 600x250 restores the pinned list offset without leaking 600x142 folded banner scroll progress.
+          await _setViewport(tester, const Size(600, 250));
+          await tester.pumpAndSettle();
+          expect(
+            tester.state<ScrollableState>(railFeedScrollable).position.pixels,
+            equals(pinnedOffsetAt250),
+          );
 
           // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x250, 600x180, 600x72, and 1024x768.
           harness.gateway.onCommand = prevOnCommand;
