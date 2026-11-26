@@ -670,7 +670,7 @@ void main() {
       // Scroll during debounce: intervening store update must NOT apply pending ranking early.
       gw.sentCommands.clear();
       coord.setMultiOpenVisibleTargets([p2, p3], immediate: false);
-      store.setAgentStatusFilter(AgentStatusFilter.all);
+      store.setAgentStatusFilter(AgentStatusFilter.blocked);
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p3).phase, PaneStreamPhase.inactive);
 
@@ -683,6 +683,24 @@ void main() {
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p2).phase, PaneStreamPhase.inactive);
       expect(coord.slotStateFor(p3).phase, PaneStreamPhase.inactive);
+      store.setAgentStatusFilter(AgentStatusFilter.all);
+      await _pumpMicrotasks();
+
+      // Debounced initial empty viewport (`[]`) after fresh expand opens 0 fallback streams.
+      store.foldAllPanes();
+      await _pumpMicrotasks();
+      store.expandPane(p1, snap: false);
+      store.expandPane(p2, snap: false);
+      coord.setMultiOpenVisibleTargets(const [], immediate: false);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).phase, PaneStreamPhase.inactive);
+      expect(coord.slotStateFor(p2).phase, PaneStreamPhase.inactive);
+      store.foldAllPanes();
+      await _pumpMicrotasks();
+      store.expandPane(p1, snap: false);
+      store.expandPane(p2, snap: false);
+      store.expandPane(p3, snap: false);
 
       // Multi-open pane_moved retargets ranking & triggers atomic replacesGeneration.
       coord.setMultiOpenVisibleTargets([p2, p3], immediate: true);
@@ -757,6 +775,102 @@ void main() {
       coord.setRouteActive(false, owner: oldOwner);
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p2).isLive, isTrue);
+    });
+
+    test('delayed pre-ack not_found verifier after retryStream replacement becomes active cannot tombstone live pane', () async {
+      await syncLive(m1.id, 1, _snap(['p1']), autoAckStreams: false);
+
+      final verifyReadGate = Completer<PaneReadResult>();
+      final p1 = PaneKey(m1.id, 'p1');
+      store.expandPane(p1, snap: true);
+      await _pumpMicrotasks();
+      final open1 = gw.sentCommands.whereType<OpenPaneSubscription>().single;
+
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is FetchSessionSnapshot) {
+          gateway.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: _snap(['p1']),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gateway.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        } else if (cmd is ReadPaneOutput) {
+          unawaited(
+            verifyReadGate.future.then(
+              (r) => gateway.emit(
+                PaneReadResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  result: r,
+                ),
+              ),
+              onError: (Object err) => gateway.emit(
+                PaneReadResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  rpcError: err is HerdrRpcError ? err : null,
+                ),
+              ),
+            ),
+          );
+        } else if (cmd is OpenPaneSubscription) {
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionStarted(
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            ),
+          );
+        }
+      };
+
+      // Pre-ack not_found triggers _verifyPreAckNotFound waiting on verifyReadGate.
+      gw.emit(
+        PaneSubscriptionEventNotification(
+          PaneSubscriptionError(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            streamGeneration: open1.streamGeneration,
+            error: const HerdrRpcError(code: 'not_found', message: 'not found'),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+
+      // User retries stream -> replacement reaches active!
+      coord.retryStream(p1);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+
+      // Delayed pre-ack pane.read returns not_found -> must NOT tombstone live pane!
+      verifyReadGate.completeError(
+        const HerdrRpcError(code: 'not_found', message: 'stale not found'),
+      );
+      await _pumpMicrotasks();
+      expect(store.closedPaneTombstones.containsKey(p1), isFalse);
     });
   });
 }

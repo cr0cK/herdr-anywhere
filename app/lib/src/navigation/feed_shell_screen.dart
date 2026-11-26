@@ -79,6 +79,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   final Map<PaneKey, GlobalKey> _multiAccordionKeys = <PaneKey, GlobalKey>{};
   final Object _routeActivationToken = Object();
   Set<PaneKey> _lastReportedVisiblePanes = const <PaneKey>{};
+  List<PaneKey> _lastSyncedExpandedKeys = const <PaneKey>[];
+  bool _multiOpenScrollActive = false;
   bool? _lastReportedSingleColumn;
 
   bool get _hasCustomBodyBuilder =>
@@ -787,10 +789,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       }
     }
 
+    final scopedExpandedCount = resolvedHostScope == null
+        ? widget.sessionStore.expandedPaneKeys.length
+        : widget.sessionStore.expandedPaneKeys
+              .where((k) => k.machineId == resolvedHostScope)
+              .length;
     final isSingleColumnMultiOpen =
         mode == FeedLayoutMode.singleColumn &&
         snappedKey == null &&
-        widget.sessionStore.expandedPaneKeys.isNotEmpty;
+        scopedExpandedCount > 0;
 
     _syncActiveCoordinatorAndPreview(
       mode: mode,
@@ -857,9 +864,17 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final Set<PaneKey> nextVisible;
     if (isSingle) {
       if (snappedAgent != null) {
+        _lastSyncedExpandedKeys = const <PaneKey>[];
         nextVisible = <PaneKey>{snappedAgent.key};
       } else if (isSingleColumnMultiOpen) {
-        if (!_visibleSyncScheduled) {
+        final expandedKeys = widget.sessionStore.expandedPaneKeys;
+        final expandedChanged = !_listEquals(
+          _lastSyncedExpandedKeys,
+          expandedKeys,
+        );
+        _lastSyncedExpandedKeys = List<PaneKey>.of(expandedKeys);
+        if ((expandedChanged || !_multiOpenScrollActive) &&
+            !_visibleSyncScheduled) {
           _visibleSyncScheduled = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _visibleSyncScheduled = false;
@@ -868,6 +883,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         }
         return;
       } else {
+        _lastSyncedExpandedKeys = const <PaneKey>[];
         nextVisible = const <PaneKey>{};
       }
     } else if (effectiveTabletDual) {
@@ -890,8 +906,17 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   void _measureMultiOpenVisibleAccordions({required bool immediate}) {
     if (!mounted) return;
-    final expandedKeys = widget.sessionStore.expandedPaneKeys;
-    if (expandedKeys.isEmpty || widget.sessionStore.snappedPaneKey != null) {
+    final activeHostScope = widget.sessionStore.activeHostScope;
+    final expandedKeys = activeHostScope == null
+        ? widget.sessionStore.expandedPaneKeys
+        : widget.sessionStore.expandedPaneKeys
+              .where((k) => k.machineId == activeHostScope)
+              .toList(growable: false);
+    final rawSnapped = widget.sessionStore.snappedPaneKey;
+    final hasEffectiveSnap =
+        rawSnapped != null &&
+        (activeHostScope == null || rawSnapped.machineId == activeHostScope);
+    if (expandedKeys.isEmpty || hasEffectiveSnap) {
       return;
     }
     final scrollContext = _multiFeedScrollKey.currentContext;
@@ -949,6 +974,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (a.length != b.length) return false;
     for (final item in a) {
       if (!b.contains(item)) return false;
+    }
+    return true;
+  }
+
+  static bool _listEquals(List<PaneKey> a, List<PaneKey> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
     }
     return true;
   }
@@ -1080,7 +1113,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required ResolvedFeedAgent? snappedAgent,
     required bool isSingleColumnMultiOpen,
   }) {
-    final expandedCount = widget.sessionStore.expandedPaneKeys.length;
+    final activeHostScope = widget.sessionStore.activeHostScope;
+    final expandedCount = activeHostScope == null
+        ? widget.sessionStore.expandedPaneKeys.length
+        : widget.sessionStore.expandedPaneKeys
+              .where((k) => k.machineId == activeHostScope)
+              .length;
     final List<Widget> middleWidgets;
     if (isSingleColumnMultiOpen) {
       middleWidgets = [
@@ -2357,12 +2395,24 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             onNotification: (notification) {
               if (notification.depth == 0 &&
                   notification.metrics.axis == Axis.vertical &&
-                  mode == FeedLayoutMode.singleColumn &&
-                  widget.sessionStore.snappedPaneKey == null &&
-                  widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                _measureMultiOpenVisibleAccordions(
-                  immediate: notification is ScrollEndNotification,
-                );
+                  mode == FeedLayoutMode.singleColumn) {
+                if (notification is ScrollStartNotification) {
+                  _multiOpenScrollActive = true;
+                } else if (notification is ScrollEndNotification) {
+                  _multiOpenScrollActive = false;
+                }
+                final activeHostScope = widget.sessionStore.activeHostScope;
+                final rawSnapped = widget.sessionStore.snappedPaneKey;
+                final hasEffectiveSnap =
+                    rawSnapped != null &&
+                    (activeHostScope == null ||
+                        rawSnapped.machineId == activeHostScope);
+                if (!hasEffectiveSnap &&
+                    widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                  _measureMultiOpenVisibleAccordions(
+                    immediate: notification is ScrollEndNotification,
+                  );
+                }
               }
               return false;
             },
@@ -2422,12 +2472,25 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                       PageStorage.maybeOf(
                         scrollContext,
                       )?.writeState(scrollContext, notification.metrics.pixels);
-                      if (mode == FeedLayoutMode.singleColumn &&
-                          widget.sessionStore.snappedPaneKey == null &&
-                          widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                        _measureMultiOpenVisibleAccordions(
-                          immediate: notification is ScrollEndNotification,
-                        );
+                      if (mode == FeedLayoutMode.singleColumn) {
+                        if (notification is ScrollStartNotification) {
+                          _multiOpenScrollActive = true;
+                        } else if (notification is ScrollEndNotification) {
+                          _multiOpenScrollActive = false;
+                        }
+                        final activeHostScope =
+                            widget.sessionStore.activeHostScope;
+                        final rawSnapped = widget.sessionStore.snappedPaneKey;
+                        final hasEffectiveSnap =
+                            rawSnapped != null &&
+                            (activeHostScope == null ||
+                                rawSnapped.machineId == activeHostScope);
+                        if (!hasEffectiveSnap &&
+                            widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                          _measureMultiOpenVisibleAccordions(
+                            immediate: notification is ScrollEndNotification,
+                          );
+                        }
                       }
                     }
                     return false;

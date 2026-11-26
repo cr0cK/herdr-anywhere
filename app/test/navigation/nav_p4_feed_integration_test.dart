@@ -952,10 +952,11 @@ void main() {
           ],
         );
         gateway.onCommand = (cmd, gw) {
-          if (cmd is ConnectMachine && cmd.profile.id == m1.id) {
+          if (cmd is ConnectMachine &&
+              (cmd.profile.id == m1.id || cmd.profile.id == m2.id)) {
             gw.emitState(
               MachineTransportState(
-                machineId: m1.id,
+                machineId: cmd.profile.id,
                 phase: ConnectionPhase.connected,
                 serverVersion: '0.9.0',
                 connectionGeneration: 1,
@@ -964,7 +965,7 @@ void main() {
             );
             gw.emit(
               SessionSyncBoundary(
-                machineId: m1.id,
+                machineId: cmd.profile.id,
                 connectionGeneration: 1,
                 readyForSnapshot: true,
                 overflow: false,
@@ -976,6 +977,14 @@ void main() {
                 callId: cmd.callId,
                 machineId: cmd.machineId,
                 snapshot: snap1,
+              ),
+            );
+          } else if (cmd is FetchSessionSnapshot && cmd.machineId == m2.id) {
+            gw.emit(
+              SessionSnapshotResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                snapshot: _snapshot(workspaces: [], tabs: [], panes: []),
               ),
             );
           } else if (cmd is CompleteSessionSync) {
@@ -1048,29 +1057,24 @@ void main() {
           isTrue,
         );
 
-        // Return to feed list, open m2 scope from Hosts -> ignores snapped pane on m1.
-        await tester.tap(find.text('‹ LIST'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('boot-agent').first);
-        await tester.pumpAndSettle();
+        // Keep m1 pane snapped while opening m2 scope from Hosts -> ignores snapped m1 pane.
         await tester.tap(find.text('‹ LIST'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('ALL HOSTS ▾'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('MANAGE HOSTS (/machines)'));
         await tester.pumpAndSettle();
-        gateway.emitState(
-          MachineTransportState(
-            machineId: m2.id,
-            phase: ConnectionPhase.connected,
-            serverVersion: '0.9.0',
-            connectionGeneration: 1,
-          ),
-        );
+        await tester.tap(find.bySemanticsLabel('Connect Linux Box'));
         await tester.pumpAndSettle();
+        expect(find.widgetWithText(OutlinedButton, 'DIAG'), findsNWidgets(2));
+        tester
+            .widget<MachinesScreen>(find.byType(MachinesScreen))
+            .sessionStore!
+            .expandPane(PaneKey(m1.id, 'p1'), snap: true);
         await tester.tap(find.text('Linux Box'));
         await tester.pumpAndSettle();
         expect(find.text('Linux Box ▾'), findsOneWidget);
+        expect(find.byType(FeedAccordionHeader), findsNothing);
         expect(find.text('boot-agent'), findsNothing);
       },
     );

@@ -513,7 +513,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         candidate,
         stagedTestResult: staged,
       );
-      if (!mounted || (route != null && !route.isCurrent)) return;
+      if (!mounted) return;
+      if (route != null && !route.isCurrent) {
+        setState(() => _isSaving = false);
+        return;
+      }
       if (!widget.isEditing &&
           saveResult.saved.autoConnect &&
           !saveResult.knownHostsBlocked &&

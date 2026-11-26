@@ -41,6 +41,7 @@ final class _PreviewSlotEntry {
   int? lastFetchedRevision;
 
   bool inFlight = false;
+  Future<PaneReadResult>? sharedFlight;
   bool wasActive = false;
   bool pendingEventTrigger = false;
   bool pendingManualRefresh = false;
@@ -375,9 +376,14 @@ final class PanePreviewController {
     });
   }
 
-  void _onSharedFlightSettled(_PreviewSlotEntry entry) {
+  void _onSharedFlightSettled(
+    _PreviewSlotEntry entry,
+    Future<PaneReadResult> flight,
+  ) {
     if (_disposed) return;
-    if (identical(_entries[entry.key], entry)) {
+    if (identical(_entries[entry.key], entry) &&
+        identical(entry.sharedFlight, flight)) {
+      entry.sharedFlight = null;
       entry.inFlight = false;
       entry.isLoading = false;
       entry.isRefreshing = false;
@@ -419,12 +425,15 @@ final class PanePreviewController {
           entry.isRefreshing != wasRefreshing) {
         _notify();
       }
-      unawaited(
-        existingFlight.then<void>(
-          (_) => _onSharedFlightSettled(entry),
-          onError: (_) => _onSharedFlightSettled(entry),
-        ),
-      );
+      if (!identical(entry.sharedFlight, existingFlight)) {
+        entry.sharedFlight = existingFlight;
+        unawaited(
+          existingFlight.then<void>(
+            (_) => _onSharedFlightSettled(entry, existingFlight),
+            onError: (_) => _onSharedFlightSettled(entry, existingFlight),
+          ),
+        );
+      }
       return;
     }
 
