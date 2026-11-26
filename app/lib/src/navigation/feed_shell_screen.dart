@@ -1252,9 +1252,10 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxHeight < 185) {
-          final maxBannerHeight = constraints.maxHeight > 64
-              ? constraints.maxHeight - 64
-              : constraints.maxHeight * 0.6;
+          final maxBannerHeight = (constraints.maxHeight - 40).clamp(
+            0.0,
+            constraints.maxHeight,
+          );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1588,42 +1589,33 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           )
         : const <Widget>[];
 
-    final bodySlivers = <Widget>[
-      if (bannerWidgets.isNotEmpty)
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: bannerWidgets,
-          ),
-        ),
-      ..._buildFeedSlivers(
-        context,
-        mode: mode,
-        hostScopeGroups: hostScopeGroups,
-        scopedGroups: scopedGroups,
-        nonLiveHosts: nonLiveHosts,
-        showTopHostBanner: showTopHostBanner,
-        showEmptyLive: showEmptyLive,
-        showHostChipOnWorkspace: showHostChipOnWorkspace,
-        scopedWsGroup: scopedWsGroup,
-        selectedKey: selectedKey,
-        stagedLeftTombstoneKey: stagedLeftTombstoneKey,
-        connectionsBlocked: connectionsBlocked,
-      ),
-    ];
+    final bodySlivers = _buildFeedSlivers(
+      context,
+      mode: mode,
+      hostScopeGroups: hostScopeGroups,
+      scopedGroups: scopedGroups,
+      nonLiveHosts: nonLiveHosts,
+      showTopHostBanner: showTopHostBanner,
+      showEmptyLive: showEmptyLive,
+      showHostChipOnWorkspace: showHostChipOnWorkspace,
+      scopedWsGroup: scopedWsGroup,
+      selectedKey: selectedKey,
+      stagedLeftTombstoneKey: stagedLeftTombstoneKey,
+      connectionsBlocked: connectionsBlocked,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Keep compact scope chrome pinned unless height cannot fit it.
-        if (pinnedChrome.isNotEmpty && constraints.maxHeight < 100) {
+        // Fold chrome + banners into one CustomScrollView only at extreme sub-110dp heights.
+        if (constraints.maxHeight < 110 &&
+            (pinnedChrome.isNotEmpty || bannerWidgets.isNotEmpty)) {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
-                  children: pinnedChrome,
+                  children: [...pinnedChrome, ...bannerWidgets],
                 ),
               ),
               ...bodySlivers,
@@ -1631,10 +1623,32 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           );
         }
 
+        final reservedChromeHeight =
+            (showScopedHostBar ? (isLandscape ? 22.0 : 26.0) : 0.0) +
+            (scopedWsHostGroup != null ? (isLandscape ? 54.0 : 62.0) : 0.0);
+        final minListHeight = (hostScopeGroups.isEmpty || showEmptyLive)
+            ? 80.0
+            : 48.0;
+        final maxBannerHeight =
+            (constraints.maxHeight - reservedChromeHeight - minListHeight)
+                .clamp(0.0, constraints.maxHeight);
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ...pinnedChrome,
+            if (bannerWidgets.isNotEmpty)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxBannerHeight),
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: bannerWidgets,
+                  ),
+                ),
+              ),
             Expanded(child: CustomScrollView(slivers: bodySlivers)),
           ],
         );

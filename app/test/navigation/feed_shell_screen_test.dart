@@ -1731,17 +1731,16 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
 
-          // Even at 844x390 with a 20-line syncError banner + scoped workspace, zero overflow & rows remain reachable.
+          // Even at 844x390 with a 20-line syncError banner + scoped workspace, workspace header + filter strip stay pinned while banner & list scroll independently without overflow.
           await _setViewport(tester, const Size(844, 390));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-
-          await _setViewport(tester, const Size(600, 320));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
           final railFinder = find.byKey(const ValueKey<String>('feed_rail'));
-          final verticalScrollablesInRail = find.descendant(
-            of: railFinder,
+          final railFeedScrollable = find.descendant(
+            of: find.descendant(
+              of: railFinder,
+              matching: find.byType(CustomScrollView),
+            ),
             matching: find.byWidgetPredicate(
               (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
             ),
@@ -1752,34 +1751,60 @@ void main() {
               (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
             ),
           );
-          expect(enclosingVerticalScrollables, findsNothing);
-          expect(verticalScrollablesInRail, findsOneWidget);
+          final bannerRectBefore = tester.getRect(find.text('BLK (1)'));
+          final syncBannerScrollable = find.descendant(
+            of: find.ancestor(
+              of: find.text('SESSION SYNC FAILED · mbp-m3'),
+              matching: find.byType(SingleChildScrollView),
+            ),
+            matching: find.byType(Scrollable),
+          );
+          await tester.scrollUntilVisible(
+            find.text('RESYNC'),
+            80,
+            scrollable: syncBannerScrollable,
+          );
+          expect(find.text('RESYNC'), findsOneWidget);
           await tester.scrollUntilVisible(
             find.text('test-watcher'),
             80,
-            scrollable: verticalScrollablesInRail,
+            scrollable: railFeedScrollable,
+          );
+          expect(find.text('test-watcher'), findsOneWidget);
+          expect(
+            tester.getRect(find.text('BLK (1)')),
+            equals(bannerRectBefore),
+          );
+
+          // Reset both scrollables and verify 600x320 & 600x250 reach bottom row with zero enclosing scrollables.
+          tester.state<ScrollableState>(railFeedScrollable).position.jumpTo(0);
+          await _setViewport(tester, const Size(600, 320));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(enclosingVerticalScrollables, findsNothing);
+          expect(railFeedScrollable, findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('test-watcher'),
+            80,
+            scrollable: railFeedScrollable,
           );
           expect(find.text('test-watcher'), findsOneWidget);
 
-          // Reset scroll position to top, resize to 600x250, verify single scrollable reaches bottom row without enclosing scrollable.
-          tester
-              .state<ScrollableState>(verticalScrollablesInRail)
-              .position
-              .jumpTo(0);
+          tester.state<ScrollableState>(railFeedScrollable).position.jumpTo(0);
           await tester.pumpAndSettle();
           await _setViewport(tester, const Size(600, 250));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
-          expect(verticalScrollablesInRail, findsOneWidget);
+          expect(railFeedScrollable, findsOneWidget);
           await tester.scrollUntilVisible(
             find.text('test-watcher'),
             80,
-            scrollable: verticalScrollablesInRail,
+            scrollable: railFeedScrollable,
           );
           expect(find.text('test-watcher'), findsOneWidget);
 
-          // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x250, 600x180, and 1024x768.
+          // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x250, 600x180, 600x72, and 1024x768.
           harness.gateway.onCommand = prevOnCommand;
           await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
           harness.sessionStore.setHostScope(null);
@@ -1796,21 +1821,33 @@ void main() {
           await tester.pumpAndSettle();
           expect(hostsOpened, 1);
 
-          // Extreme short landscape window (600x180) and 600x250 blocked-storage checks.
+          // Extreme short landscape windows (600x180, 600x72) and 600x250 blocked-storage checks.
           await _setViewport(tester, const Size(600, 180));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
+          final blockedBannerScroll = tester.widget<SingleChildScrollView>(
+            find.ancestor(
+              of: find.text('KNOWN HOSTS STORAGE BLOCKED'),
+              matching: find.byType(SingleChildScrollView),
+            ),
+          );
+          expect(blockedBannerScroll.primary, isFalse);
 
           await tester.tap(find.text('☰ RAIL'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
+
+          await _setViewport(tester, const Size(600, 72));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
           await _setViewport(tester, const Size(600, 250));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
-          expect(verticalScrollablesInRail, findsOneWidget);
+          expect(railFeedScrollable, findsOneWidget);
           harness.sessionStore.setScopedWorkspace(null);
           await tester.pumpAndSettle();
 
