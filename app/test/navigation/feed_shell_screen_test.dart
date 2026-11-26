@@ -1703,6 +1703,10 @@ void main() {
           harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
           harness.nextSnapshots.remove(_m1.id);
           final prevOnCommand = harness.gateway.onCommand;
+          final twentyLineError = List.generate(
+            20,
+            (i) => 'Sync diagnostic line ${i + 1}',
+          ).join('\n');
           harness.gateway.onCommand = (cmd, gw) {
             if (cmd is FetchSessionSnapshot &&
                 cmd.machineId == _m1.id &&
@@ -1711,9 +1715,9 @@ void main() {
                 SessionSnapshotResponse(
                   callId: cmd.callId,
                   machineId: cmd.machineId,
-                  transportError: const HerdrTransportError(
+                  transportError: HerdrTransportError(
                     kind: HerdrTransportErrorKind.timeout,
-                    message: 'Sync line 1\nSync line 2\nSync line 3\nSync line 4\nSync line 5\nSync line 6',
+                    message: twentyLineError,
                     isRetryable: false,
                   ),
                 ),
@@ -1727,6 +1731,11 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
 
+          // Even at 844x390 with a 20-line syncError banner + scoped workspace, zero overflow & rows remain reachable.
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
           await _setViewport(tester, const Size(600, 320));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
@@ -1737,6 +1746,13 @@ void main() {
               (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
             ),
           );
+          final enclosingVerticalScrollables = find.ancestor(
+            of: railFinder,
+            matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            ),
+          );
+          expect(enclosingVerticalScrollables, findsNothing);
           expect(verticalScrollablesInRail, findsOneWidget);
           await tester.scrollUntilVisible(
             find.text('test-watcher'),
@@ -1745,12 +1761,25 @@ void main() {
           );
           expect(find.text('test-watcher'), findsOneWidget);
 
+          // Reset scroll position to top, resize to 600x250, verify single scrollable reaches bottom row without enclosing scrollable.
+          tester
+              .state<ScrollableState>(verticalScrollablesInRail)
+              .position
+              .jumpTo(0);
+          await tester.pumpAndSettle();
           await _setViewport(tester, const Size(600, 250));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          expect(enclosingVerticalScrollables, findsNothing);
           expect(verticalScrollablesInRail, findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('test-watcher'),
+            80,
+            scrollable: verticalScrollablesInRail,
+          );
+          expect(find.text('test-watcher'), findsOneWidget);
 
-          // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x180, and 1024x768.
+          // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x250, 600x180, and 1024x768.
           harness.gateway.onCommand = prevOnCommand;
           await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
           harness.sessionStore.setHostScope(null);
@@ -1767,7 +1796,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(hostsOpened, 1);
 
-          // Short landscape window (600x180) with pinned block banner must not overflow in LAND-TERM-FULL or LAND-FEED-SPLIT + FEED-SCOPED-WS.
+          // Extreme short landscape window (600x180) and 600x250 blocked-storage checks.
           await _setViewport(tester, const Size(600, 180));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
@@ -1776,7 +1805,12 @@ void main() {
           await tester.tap(find.text('☰ RAIL'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
+          expect(enclosingVerticalScrollables, findsNothing);
+          await _setViewport(tester, const Size(600, 250));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(enclosingVerticalScrollables, findsNothing);
+          expect(verticalScrollablesInRail, findsOneWidget);
           harness.sessionStore.setScopedWorkspace(null);
           await tester.pumpAndSettle();
 

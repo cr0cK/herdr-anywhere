@@ -1252,16 +1252,15 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxHeight < 185) {
-          final maxBannerHeight = (constraints.maxHeight - 64).clamp(
-            48.0,
-            constraints.maxHeight,
-          );
+          final maxBannerHeight = constraints.maxHeight > 64
+              ? constraints.maxHeight - 64
+              : constraints.maxHeight * 0.6;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxBannerHeight),
-                child: SingleChildScrollView(child: banner),
+                child: SingleChildScrollView(primary: false, child: banner),
               ),
               Expanded(child: content),
             ],
@@ -1539,7 +1538,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     final showHostChipOnWorkspace =
         activeHostScope == null && widget.machineController.machines.length > 1;
 
-    final topSections = <Widget>[
+    final pinnedChrome = <Widget>[
       if (showScopedHostBar)
         HerdrTelemetryBar(
           compact: isLandscape,
@@ -1578,46 +1577,53 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           hostGroup: scopedWsHostGroup,
           wsGroup: scopedWsGroup,
         ),
-      if (showTopHostBanner)
-        ..._buildTopNonLiveBanner(
-          context,
-          hostScopeGroups: hostScopeGroups,
-          nonLiveHosts: nonLiveHosts,
-          connectionsBlocked: connectionsBlocked,
-        ),
     ];
 
-    final bodySlivers = _buildFeedSlivers(
-      context,
-      mode: mode,
-      hostScopeGroups: hostScopeGroups,
-      scopedGroups: scopedGroups,
-      nonLiveHosts: nonLiveHosts,
-      showTopHostBanner: showTopHostBanner,
-      showEmptyLive: showEmptyLive,
-      showHostChipOnWorkspace: showHostChipOnWorkspace,
-      scopedWsGroup: scopedWsGroup,
-      selectedKey: selectedKey,
-      stagedLeftTombstoneKey: stagedLeftTombstoneKey,
-      connectionsBlocked: connectionsBlocked,
-    );
+    final bannerWidgets = showTopHostBanner
+        ? _buildTopNonLiveBanner(
+            context,
+            hostScopeGroups: hostScopeGroups,
+            nonLiveHosts: nonLiveHosts,
+            connectionsBlocked: connectionsBlocked,
+          )
+        : const <Widget>[];
+
+    final bodySlivers = <Widget>[
+      if (bannerWidgets.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: bannerWidgets,
+          ),
+        ),
+      ..._buildFeedSlivers(
+        context,
+        mode: mode,
+        hostScopeGroups: hostScopeGroups,
+        scopedGroups: scopedGroups,
+        nonLiveHosts: nonLiveHosts,
+        showTopHostBanner: showTopHostBanner,
+        showEmptyLive: showEmptyLive,
+        showHostChipOnWorkspace: showHostChipOnWorkspace,
+        scopedWsGroup: scopedWsGroup,
+        selectedKey: selectedKey,
+        stagedLeftTombstoneKey: stagedLeftTombstoneKey,
+        connectionsBlocked: connectionsBlocked,
+      ),
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Keep chrome pinned above the list at normal heights; fold into a
-        // single CustomScrollView only when vertical space cannot fit both.
-        final foldChromeIntoScroll =
-            topSections.isNotEmpty &&
-            (constraints.maxHeight < 120 ||
-                (showTopHostBanner && constraints.maxHeight < 300));
-        if (foldChromeIntoScroll) {
+        // Keep compact scope chrome pinned unless height cannot fit it.
+        if (pinnedChrome.isNotEmpty && constraints.maxHeight < 100) {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
-                  children: topSections,
+                  children: pinnedChrome,
                 ),
               ),
               ...bodySlivers,
@@ -1628,7 +1634,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ...topSections,
+            ...pinnedChrome,
             Expanded(child: CustomScrollView(slivers: bodySlivers)),
           ],
         );
