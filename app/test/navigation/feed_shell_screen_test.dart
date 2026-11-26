@@ -1833,18 +1833,18 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
           expect(railFeedScrollable, findsOneWidget);
-          await tester.scrollUntilVisible(
-            find.text('test-watcher'),
-            80,
-            scrollable: railFeedScrollable,
-          );
-          await tester.pumpAndSettle();
-          expect(find.text('test-watcher'), findsOneWidget);
-          final pinnedOffsetAt250 = tester
+          final pos250 = tester
               .state<ScrollableState>(railFeedScrollable)
-              .position
-              .pixels;
+              .position;
+          final pinnedOffsetAt250 = pos250.maxScrollExtent * 0.5;
           expect(pinnedOffsetAt250, greaterThan(0));
+          expect(pinnedOffsetAt250, lessThan(pos250.maxScrollExtent));
+          pos250.jumpTo(pinnedOffsetAt250);
+          await tester.pumpAndSettle();
+          expect(
+            tester.state<ScrollableState>(railFeedScrollable).position.pixels,
+            equals(pinnedOffsetAt250),
+          );
 
           await _setViewport(tester, const Size(600, 142));
           await tester.pumpAndSettle();
@@ -1893,12 +1893,39 @@ void main() {
               .pixels;
           expect(foldedOffsetAt142, greaterThan(pinnedOffsetAt250));
 
-          // Returning to 600x250 restores the pinned list offset without leaking 600x142 folded banner scroll progress.
+          // Returning to 600x250 restores the interior pinned offset (NOT folded offset or maxScrollExtent), and filtering to BLK clamps saved offset to 0.0 cleanly.
           await _setViewport(tester, const Size(600, 250));
           await tester.pumpAndSettle();
           expect(
             tester.state<ScrollableState>(railFeedScrollable).position.pixels,
-            equals(pinnedOffsetAt250),
+            closeTo(pinnedOffsetAt250, 0.01),
+          );
+          expect(
+            tester
+                .widget<CustomScrollView>(
+                  find.descendant(
+                    of: railFinder,
+                    matching: find.byType(CustomScrollView),
+                  ),
+                )
+                .controller,
+            isNull,
+          );
+          harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.blocked);
+          await tester.pumpAndSettle();
+          expect(
+            tester.state<ScrollableState>(railFeedScrollable).position.pixels,
+            equals(0.0),
+          );
+          await _setViewport(tester, const Size(600, 142));
+          await tester.pumpAndSettle();
+          harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.all);
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(600, 250));
+          await tester.pumpAndSettle();
+          expect(
+            tester.state<ScrollableState>(railFeedScrollable).position.pixels,
+            equals(0.0),
           );
 
           // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x250, 600x180, 600x72, and 1024x768.

@@ -53,16 +53,7 @@ class FeedShellScreen extends StatefulWidget {
   State<FeedShellScreen> createState() => _FeedShellScreenState();
 }
 
-final class _PinnedFeedScrollController extends ScrollController {
-  double savedOffset = 0.0;
-
-  @override
-  double get initialScrollOffset => savedOffset;
-}
-
 class _FeedShellScreenState extends State<FeedShellScreen> {
-  final _PinnedFeedScrollController _pinnedFeedScrollController =
-      _PinnedFeedScrollController();
   bool _landscapeFullTerm = false;
   bool _tabletDualMode = false;
   bool _initialPaneSyncScheduled = false;
@@ -135,7 +126,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
 
   @override
   void dispose() {
-    _pinnedFeedScrollController.dispose();
     _observedRoute?.secondaryAnimation?.removeStatusListener(
       _onSecondaryAnimationStatus,
     );
@@ -1665,18 +1655,35 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
                 ),
               ),
             Expanded(
-              child: NotificationListener<ScrollNotification>(
+              child: NotificationListener<ScrollMetricsNotification>(
                 onNotification: (notification) {
                   if (notification.depth == 0 &&
                       notification.metrics.axis == Axis.vertical) {
-                    _pinnedFeedScrollController.savedOffset =
-                        notification.metrics.pixels;
+                    PageStorage.maybeOf(notification.context)?.writeState(
+                      notification.context,
+                      notification.metrics.pixels,
+                    );
                   }
                   return false;
                 },
-                child: CustomScrollView(
-                  controller: _pinnedFeedScrollController,
-                  slivers: bodySlivers,
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    final scrollContext = notification.context;
+                    if (notification.depth == 0 &&
+                        notification.metrics.axis == Axis.vertical &&
+                        scrollContext != null) {
+                      PageStorage.maybeOf(
+                        scrollContext,
+                      )?.writeState(scrollContext, notification.metrics.pixels);
+                    }
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    key: const PageStorageKey<String>(
+                      'feed_rail_pinned_scroll',
+                    ),
+                    slivers: bodySlivers,
+                  ),
                 ),
               ),
             ),
@@ -2352,7 +2359,17 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       }
     }
 
-    return [SliverList(delegate: SliverChildListDelegate(items))];
+    return [
+      SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => KeyedSubtree(
+            key: PageStorageKey<int>(index),
+            child: items[index],
+          ),
+          childCount: items.length,
+        ),
+      ),
+    ];
   }
 
   Widget _buildInlineNonLiveHostRow(
