@@ -1123,6 +1123,12 @@ final class SessionStoreController {
     });
   }
 
+  /// Triggers an immediate single-owner silent `session.snapshot` reconcile
+  /// while [machineId] is `live` (e.g., to verify a pre-ack `'not_found'`
+  /// targeted subscription error before mounting `TERM-PANE-CLOSED`).
+  Future<void> reconcileMachineNow(String machineId) =>
+      _runLiveReconcile(machineId);
+
   Future<void> _runLiveReconcile(String machineId) async {
     if (_disposed) return;
     if (_activeReconcileAttemptId[machineId] != null) {

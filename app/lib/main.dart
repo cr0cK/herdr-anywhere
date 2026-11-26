@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'src/design_system/design_system.dart';
 import 'src/machines/machines.dart';
 import 'src/models/models.dart';
+import 'src/navigation/navigation.dart';
+import 'src/session/session.dart';
 import 'src/storage/storage.dart';
 import 'src/transport/transport.dart';
 
@@ -39,7 +41,8 @@ void main() {
 }
 
 /// Root application shell configured with [ThemeMode.system],
-/// [HerdrThemeTokens], lifecycle forwarding, and the Machine Management UI.
+/// [HerdrThemeTokens], lifecycle forwarding, session sync bootstrap, and adaptive
+/// `/feed` + `/machines` routing.
 class MyApp extends StatefulWidget {
   const MyApp({
     super.key,
@@ -50,8 +53,12 @@ class MyApp extends StatefulWidget {
     this.storeLock,
     this.onOpenConnectedMachine,
     this.launchExternalUrl,
-    this.bufferUntilSyncComplete = false,
+    this.bufferUntilSyncComplete = true,
     this.now,
+    this.paneBodyBuilder,
+    this.paneHeaderActionsBuilder,
+    this.pluginRegistry = const PluginExtensionRegistry.empty(),
+    this.initialRoute,
   });
 
   final MachineRepository? machineRepository;
@@ -64,16 +71,31 @@ class MyApp extends StatefulWidget {
   final LaunchExternalUrl? launchExternalUrl;
   final bool bufferUntilSyncComplete;
   final DateTime Function()? now;
+  final PaneTerminalBuilder? paneBodyBuilder;
+  final PaneTerminalHeaderActionsBuilder? paneHeaderActionsBuilder;
+  final PluginExtensionRegistry pluginRegistry;
+  @visibleForTesting
+  final String? initialRoute;
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final _RouteTrackerObserver _routeObserver = _RouteTrackerObserver(
+    (String? name) => _topRouteName = name,
+  );
+
   MachineShellController? _controller;
+  SessionStoreController? _sessionStore;
+  PaneStreamCoordinator? _paneStreamCoordinator;
   TransportPoolController? _ownedPool;
   Object? _initError;
   bool _disposed = false;
+  bool _initialRouteResolved = false;
+  int _lastKnownMachineCount = 0;
+  String? _topRouteName;
   final ValueNotifier<int> _bootstrapVersion = ValueNotifier<int>(0);
   late TransportAppLifecycle _latestTransportLifecycle =
       _mapLifecycle(WidgetsBinding.instance.lifecycleState) ??
@@ -139,24 +161,58 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         transportPool: pool,
         coordinator: coordinator,
         launchExternalUrl: widget.launchExternalUrl,
-        onOpenConnectedMachine: widget.onOpenConnectedMachine,
+        onOpenConnectedMachine:
+            widget.onOpenConnectedMachine ?? _defaultOpenConnectedMachine,
         bufferUntilSyncComplete: widget.bufferUntilSyncComplete,
         now: widget.now,
       );
 
+      final ownership = DelegatingPaneStreamOwnership();
+      final sessionStore = SessionStoreController(
+        machineSource: controller,
+        transportPool: pool,
+        paneStreamOwnership: ownership,
+        now: widget.now,
+      );
+      final paneStreamCoordinator = PaneStreamCoordinator(
+        sessionStore: sessionStore,
+        transportPool: pool,
+      );
+      ownership.delegate = paneStreamCoordinator;
+
       if (_disposed) {
+        await paneStreamCoordinator.dispose();
+        await sessionStore.dispose();
         await controller.dispose();
         return;
       }
 
+      controller.addListener(_onControllerChanged);
+
       setState(() {
         _controller = controller;
+        _sessionStore = sessionStore;
+        _paneStreamCoordinator = paneStreamCoordinator;
       });
       _bootstrapVersion.value++;
       if (_latestTransportLifecycle != TransportAppLifecycle.resumed) {
-        controller.setAppLifecycle(_latestTransportLifecycle);
+        _applyLifecycle(_latestTransportLifecycle);
       }
       await controller.initialize();
+      if (_disposed || !mounted) return;
+
+      _lastKnownMachineCount = controller.machines.length;
+      if (widget.initialRoute == null && !_initialRouteResolved) {
+        _initialRouteResolved = true;
+        final openMachines =
+            controller.machineLoad.isBlocked ||
+            controller.areAllConnectionsBlockedByKnownHosts ||
+            controller.machines.isEmpty;
+        final targetRoute = openMachines ? '/machines' : '/feed';
+        _scheduleSingleRootNavigation(targetRoute);
+      } else {
+        _initialRouteResolved = true;
+      }
     } catch (e) {
       if (!_disposed && mounted) {
         setState(() {
@@ -165,6 +221,79 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         _bootstrapVersion.value++;
       }
     }
+  }
+
+  void _onControllerChanged() {
+    final controller = _controller;
+    if (_disposed || !mounted || controller == null) return;
+    final previousCount = _lastKnownMachineCount;
+    final currentCount = controller.machines.length;
+    _lastKnownMachineCount = currentCount;
+
+    final topRoute = _topRouteName;
+    if (_initialRouteResolved &&
+        previousCount > 0 &&
+        currentCount == 0 &&
+        topRoute != null &&
+        Uri.tryParse(topRoute)?.path == '/feed') {
+      _resetToMachinesRoot();
+    }
+  }
+
+  void _defaultOpenConnectedMachine(MachineProfile machine) {
+    _openFeedForHost(machine.id);
+  }
+
+  void _openFeedRoot() {
+    _scheduleSingleRootNavigation('/feed');
+  }
+
+  void _openFeedForHost(String machineId) {
+    final encodedId = Uri.encodeQueryComponent(machineId);
+    _scheduleSingleRootNavigation('/feed?host=$encodedId');
+  }
+
+  void _resetToMachinesRoot() {
+    _scheduleSingleRootNavigation('/machines');
+  }
+
+  void _openHostsFromFeed() {
+    _navigatorKey.currentState?.pushNamed('/machines');
+  }
+
+  void _openDiagnosticsFromFeed(MachineProfile machine) {
+    final encodedId = Uri.encodeComponent(machine.id);
+    _navigatorKey.currentState?.pushNamed('/machines/$encodedId/diagnostics');
+  }
+
+  void _scheduleSingleRootNavigation(String routeName) {
+    final nav = _navigatorKey.currentState;
+    if (nav != null) {
+      unawaited(
+        nav.pushAndRemoveUntil<void>(
+          _onGenerateRoute(
+            RouteSettings(name: routeName),
+            zeroTransition: true,
+          ),
+          (_) => false,
+        ),
+      );
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_disposed || !mounted) return;
+      final deferredNav = _navigatorKey.currentState;
+      if (deferredNav == null) return;
+      unawaited(
+        deferredNav.pushAndRemoveUntil<void>(
+          _onGenerateRoute(
+            RouteSettings(name: routeName),
+            zeroTransition: true,
+          ),
+          (_) => false,
+        ),
+      );
+    });
   }
 
   static TransportAppLifecycle? _mapLifecycle(AppLifecycleState? state) {
@@ -176,19 +305,29 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     };
   }
 
+  void _applyLifecycle(TransportAppLifecycle mapped) {
+    _controller?.setAppLifecycle(mapped);
+    _paneStreamCoordinator?.setLifecyclePaused(
+      mapped != TransportAppLifecycle.resumed,
+    );
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final mapped = _mapLifecycle(state);
     if (mapped == null) return;
     _latestTransportLifecycle = mapped;
-    _controller?.setAppLifecycle(mapped);
+    _applyLifecycle(mapped);
   }
 
   @override
   void dispose() {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    _controller?.removeListener(_onControllerChanged);
     _bootstrapVersion.dispose();
+    unawaited(_paneStreamCoordinator?.dispose());
+    unawaited(_sessionStore?.dispose());
     unawaited(_controller?.dispose());
     unawaited(_ownedPool?.dispose());
     super.dispose();
@@ -196,29 +335,79 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final initialRoute = widget.initialRoute ?? '/';
     return MaterialApp(
+      navigatorKey: _navigatorKey,
+      navigatorObservers: <NavigatorObserver>[_routeObserver],
       title: 'herdr-anywhere',
       theme: HerdrTheme.light(),
       darkTheme: HerdrTheme.dark(),
       themeMode: ThemeMode.system,
       themeAnimationDuration: Duration.zero,
       scrollBehavior: const HerdrScrollBehavior(),
-      initialRoute: '/machines',
-      onGenerateInitialRoutes: (String initialRoute) => <Route<dynamic>>[
-        _onGenerateRoute(RouteSettings(name: initialRoute)),
-      ],
+      initialRoute: initialRoute,
+      onGenerateInitialRoutes: (String resolvedInitialRoute) =>
+          <Route<dynamic>>[
+            _onGenerateRoute(RouteSettings(name: resolvedInitialRoute)),
+          ],
       onGenerateRoute: _onGenerateRoute,
     );
   }
 
-  Route<dynamic> _onGenerateRoute(RouteSettings settings) {
-    final name = settings.name ?? '/machines';
-    if (name == '/' || name == '/machines') {
-      return MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/machines'),
+  Route<T> _buildRoute<T>({
+    required RouteSettings settings,
+    required WidgetBuilder builder,
+    bool zeroTransition = false,
+  }) {
+    if (zeroTransition) {
+      return PageRouteBuilder<T>(
+        settings: settings,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => builder(context),
+      );
+    }
+    return MaterialPageRoute<T>(settings: settings, builder: builder);
+  }
+
+  Route<dynamic> _onGenerateRoute(
+    RouteSettings settings, {
+    bool zeroTransition = false,
+  }) {
+    final name = settings.name ?? '/';
+    final uri = Uri.tryParse(name);
+
+    if (name == '/') {
+      return _buildRoute<void>(
+        settings: const RouteSettings(name: '/'),
+        zeroTransition: zeroTransition,
         builder: (_) => ValueListenableBuilder<int>(
           valueListenable: _bootstrapVersion,
-          builder: (context, _, _) => _buildHome(),
+          builder: (context, _, _) => _buildBootstrapPlaceholder(),
+        ),
+      );
+    }
+
+    if (uri != null && uri.path == '/feed') {
+      final rawHost = uri.queryParameters['host'];
+      final hostScope = (rawHost == null || rawHost.isEmpty) ? null : rawHost;
+      return _buildRoute<void>(
+        settings: RouteSettings(name: name),
+        zeroTransition: zeroTransition,
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _bootstrapVersion,
+          builder: (context, _, _) => _buildFeedHome(hostScope: hostScope),
+        ),
+      );
+    }
+
+    if (name == '/machines') {
+      return _buildRoute<void>(
+        settings: const RouteSettings(name: '/machines'),
+        zeroTransition: zeroTransition,
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _bootstrapVersion,
+          builder: (context, _, _) => _buildMachinesHome(),
         ),
       );
     }
@@ -228,7 +417,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       if (name == '/machines/new') {
         return MaterialPageRoute<bool>(
           settings: settings,
-          builder: (_) => MachineFormScreen(controller: controller),
+          builder: (_) => MachineFormScreen(
+            controller: controller,
+            onOpenFeedForHost: _openFeedForHost,
+            onResetToMachines: _resetToMachinesRoot,
+          ),
         );
       }
       final editMatch = RegExp(r'^/machines/([^/]+)/edit$').firstMatch(name);
@@ -239,6 +432,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           builder: (_) => MachineFormScreen(
             controller: controller,
             existingProfile: controller.machineById(machineId),
+            onOpenFeedForHost: _openFeedForHost,
+            onResetToMachines: _resetToMachinesRoot,
           ),
         );
       }
@@ -256,34 +451,72 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       }
     }
 
-    return MaterialPageRoute<void>(
+    return _buildRoute<void>(
       settings: const RouteSettings(name: '/machines'),
+      zeroTransition: zeroTransition,
       builder: (_) => ValueListenableBuilder<int>(
         valueListenable: _bootstrapVersion,
-        builder: (context, _, _) => _buildHome(),
+        builder: (context, _, _) => _buildMachinesHome(),
       ),
     );
   }
 
-  Widget _buildHome() {
+  Widget _buildBootstrapPlaceholder() {
     if (_initError != null) {
-      return HerdrScaffold(
-        appBar: const HerdrAppBar(
-          title: 'Hosts',
-          subtitle: 'Initialization error',
-          automaticallyImplyLeading: false,
-        ),
-        body: Padding(
-          padding: const EdgeInsets.all(HerdrSpacing.space16),
-          child: HerdrBanner(
-            tone: HerdrTone.danger,
-            title: 'Failed to initialize host storage',
-            message: '$_initError',
-          ),
-        ),
-      );
+      return _buildInitErrorScaffold(_initError!);
     }
+    return const HerdrScaffold(
+      appBar: HerdrTopBar(
+        leading: <Widget>[HerdrTopBarCellButton(label: 'HERDR', active: true)],
+      ),
+      body: Center(child: CircularProgressIndicator()),
+    );
+  }
 
+  Widget _buildInitErrorScaffold(Object error) {
+    return HerdrScaffold(
+      appBar: const HerdrAppBar(
+        title: 'Hosts',
+        subtitle: 'Initialization error',
+        automaticallyImplyLeading: false,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(HerdrSpacing.space16),
+        child: HerdrBanner(
+          tone: HerdrTone.danger,
+          title: 'Failed to initialize host storage',
+          message: '$error',
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeedHome({String? hostScope}) {
+    if (_initError != null) {
+      return _buildInitErrorScaffold(_initError!);
+    }
+    final controller = _controller;
+    final sessionStore = _sessionStore;
+    if (controller == null || sessionStore == null) {
+      return _buildBootstrapPlaceholder();
+    }
+    return FeedShellScreen(
+      sessionStore: sessionStore,
+      machineController: controller,
+      paneStreamCoordinator: _paneStreamCoordinator,
+      initialHostScope: hostScope,
+      onOpenHosts: _openHostsFromFeed,
+      onOpenDiagnostics: _openDiagnosticsFromFeed,
+      paneBodyBuilder: widget.paneBodyBuilder,
+      terminalHeaderActionsBuilder: widget.paneHeaderActionsBuilder,
+      pluginRegistry: widget.pluginRegistry,
+    );
+  }
+
+  Widget _buildMachinesHome() {
+    if (_initError != null) {
+      return _buildInitErrorScaffold(_initError!);
+    }
     final controller = _controller;
     if (controller == null) {
       return const HerdrScaffold(
@@ -296,6 +529,38 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       );
     }
 
-    return MachinesScreen(controller: controller);
+    return MachinesScreen(
+      controller: controller,
+      sessionStore: _sessionStore,
+      onOpenFeed: _openFeedRoot,
+      onOpenFeedForHost: _openFeedForHost,
+      onResetToMachines: _resetToMachinesRoot,
+    );
+  }
+}
+
+class _RouteTrackerObserver extends NavigatorObserver {
+  _RouteTrackerObserver(this.onRouteChanged);
+
+  final void Function(String? name) onRouteChanged;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onRouteChanged(route.settings.name);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onRouteChanged(previousRoute?.settings.name);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    onRouteChanged(newRoute?.settings.name);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onRouteChanged(previousRoute?.settings.name);
   }
 }

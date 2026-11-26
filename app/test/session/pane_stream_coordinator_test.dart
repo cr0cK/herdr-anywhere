@@ -1,0 +1,572 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/session/session.dart';
+import 'package:herdr_anywhere/src/storage/storage.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+
+final class _CoordFakeGateway implements TransportIsolateGateway {
+  final StreamController<TransportEvent> _events =
+      StreamController<TransportEvent>.broadcast();
+  final List<TransportCommand> sentCommands = <TransportCommand>[];
+  bool _terminated = false;
+
+  void Function(TransportCommand command, _CoordFakeGateway gw)? onCommand;
+
+  @override
+  Stream<TransportEvent> get events => _events.stream;
+
+  @override
+  bool get isTerminated => _terminated;
+
+  void emit(TransportEvent event) {
+    if (!_terminated && !_events.isClosed) {
+      _events.add(event);
+    }
+  }
+
+  @override
+  void send(TransportCommand command) {
+    sentCommands.add(command);
+    onCommand?.call(command, this);
+  }
+
+  @override
+  Future<void> dispose() async {
+    _terminated = true;
+    await _events.close();
+  }
+}
+
+final class _MutableMachineSource implements MachineProfileSource {
+  _MutableMachineSource(List<MachineProfile> machines)
+    : _machines = List<MachineProfile>.from(machines);
+
+  final List<MachineProfile> _machines;
+  final List<void Function()> _listeners = <void Function()>[];
+
+  @override
+  List<MachineProfile> get machines =>
+      List<MachineProfile>.unmodifiable(_machines);
+
+  @override
+  MachineProfile? machineById(String machineId) {
+    for (final m in _machines) {
+      if (m.id == machineId) return m;
+    }
+    return null;
+  }
+
+  @override
+  void addListener(void Function() listener) => _listeners.add(listener);
+
+  @override
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+}
+
+MachineProfile _machine(String id, String name) {
+  return MachineProfile(
+    id: id,
+    name: name,
+    host: '$name.tail91a.ts.net',
+    port: 22,
+    username: 'alexis',
+    autoConnect: false,
+    createdAt: DateTime.utc(2026, 11, 24),
+  );
+}
+
+SessionSnapshot _snap(List<String> paneIds, {String wsId = 'ws-1'}) {
+  return SessionSnapshot(
+    protocol: 22,
+    version: '0.9.0',
+    workspaces: [
+      WorkspaceInfo(
+        workspaceId: wsId,
+        number: 1,
+        label: 'api',
+        focused: true,
+        paneCount: paneIds.length,
+        tabCount: 1,
+        activeTabId: 'tab-1',
+        agentStatus: AgentStatus.idle,
+      ),
+    ],
+    tabs: [
+      TabInfo(
+        tabId: 'tab-1',
+        workspaceId: wsId,
+        number: 1,
+        label: 'main',
+        focused: true,
+        paneCount: paneIds.length,
+        agentStatus: AgentStatus.idle,
+      ),
+    ],
+    panes: [
+      for (var i = 0; i < paneIds.length; i++)
+        PaneInfo(
+          paneId: paneIds[i],
+          terminalId: 'term-${paneIds[i]}',
+          workspaceId: wsId,
+          tabId: 'tab-1',
+          focused: i == 0,
+          agentStatus: AgentStatus.working,
+          revision: 10 + i,
+          label: 'agent-${paneIds[i]}',
+        ),
+    ],
+    layouts: const [],
+    agents: const [],
+  );
+}
+
+Future<void> _pumpMicrotasks([int rounds = 6]) async {
+  for (var i = 0; i < rounds; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+void main() {
+  group('PaneStreamCoordinator', () {
+    late InMemorySecureKeyValueStore kv;
+    late SecureKnownHostRepository khRepo;
+    late _CoordFakeGateway gw;
+    late TransportPoolController pool;
+    late _MutableMachineSource source;
+    late DelegatingPaneStreamOwnership ownership;
+    late SessionStoreController store;
+    late PaneStreamCoordinator coord;
+
+    final m1 = _machine('11111111-1111-4111-8111-111111111111', 'mbp');
+    final m2 = _machine('22222222-2222-4222-8222-222222222222', 'linux');
+
+    setUp(() {
+      kv = InMemorySecureKeyValueStore();
+      khRepo = SecureKnownHostRepository(store: kv);
+      gw = _CoordFakeGateway();
+      pool = TransportPoolController(knownHostStore: khRepo, gateway: gw);
+      source = _MutableMachineSource([m1, m2]);
+      ownership = DelegatingPaneStreamOwnership();
+      store = SessionStoreController(
+        machineSource: source,
+        transportPool: pool,
+        paneStreamOwnership: ownership,
+        snapshotRetryDelay: (_) => Duration.zero,
+        overflowRetryDelay: Duration.zero,
+      );
+      coord = PaneStreamCoordinator(
+        sessionStore: store,
+        transportPool: pool,
+        multiOpenDebounce: const Duration(milliseconds: 20),
+      );
+      ownership.delegate = coord;
+    });
+
+    tearDown(() async {
+      await coord.dispose();
+      await store.dispose();
+      await pool.dispose();
+    });
+
+    Future<void> syncLive(
+      String machineId,
+      int gen,
+      SessionSnapshot snapshot, {
+      bool autoAckStreams = true,
+      Map<String, SessionSnapshot>? overrideSnapshots,
+    }) async {
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is FetchSessionSnapshot) {
+          gateway.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: overrideSnapshots?[cmd.machineId] ?? snapshot,
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gateway.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        } else if (cmd is OpenPaneSubscription) {
+          final streamConnGen =
+              cmd.expectedConnectionGeneration ??
+              pool.stateFor(cmd.machineId).connectionGeneration;
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: streamConnGen,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          if (autoAckStreams) {
+            gateway.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionStarted(
+                  machineId: cmd.machineId,
+                  connectionGeneration: streamConnGen,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              ),
+            );
+          }
+        }
+      };
+
+      gw.emit(
+        ConnectionStateChanged(
+          MachineTransportState(
+            machineId: machineId,
+            connectionGeneration: gen,
+            phase: ConnectionPhase.connected,
+            intent: ConnectionIntent.manualActive,
+          ),
+        ),
+      );
+      gw.emit(
+        SessionSyncBoundary(
+          machineId: machineId,
+          connectionGeneration: gen,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+    }
+
+    test('distinguishes pendingAck vs active for hasActiveStatusStream and subscribes with exact standalone Protocol 22 selectors', () async {
+      await syncLive(m1.id, 1, _snap(['p1', 'p2']), autoAckStreams: false);
+
+      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      await _pumpMicrotasks();
+
+      final opens = gw.sentCommands.whereType<OpenPaneSubscription>().toList();
+      expect(opens, hasLength(1));
+      expect(opens.single.expectedConnectionGeneration, 1);
+      expect(opens.single.subscriptions, const [
+        PaneAgentStatusChangedSubscription(paneId: 'p1'),
+        PaneScrollChangedSubscription(paneId: 'p1'),
+      ]);
+
+      // Before PaneSubscriptionStarted: pendingAck is owned, NOT active status stream!
+      expect(
+        coord.slotStateFor(PaneKey(m1.id, 'p1')).phase,
+        PaneStreamPhase.pendingAck,
+      );
+      expect(
+        coord.isOwnedStream(m1.id, 1, opens.single.streamGeneration),
+        isTrue,
+      );
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isFalse);
+
+      // Emit PaneSubscriptionStarted -> becomes active
+      gw.emit(
+        PaneSubscriptionEventNotification(
+          PaneSubscriptionStarted(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            streamGeneration: opens.single.streamGeneration,
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+
+      expect(
+        coord.slotStateFor(PaneKey(m1.id, 'p1')).phase,
+        PaneStreamPhase.active,
+      );
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+    });
+
+    test('uses replacesGeneration on same-host swap and explicit closePaneSubscription on cross-host swap', () async {
+      await syncLive(m1.id, 1, _snap(['p1', 'p2', 'p3']));
+      await syncLive(m2.id, 1, _snap(['q1', 'q2'], wsId: 'ws-2'));
+
+      coord.setSingleColumnMode(false);
+      store.setFocusedDetailPane(PaneKey(m1.id, 'p1'));
+      store.setDualRightPane(PaneKey(m1.id, 'p2'));
+      await _pumpMicrotasks();
+
+      final summary2 = coord.dualPaneStreamSummary(
+        PaneKey(m1.id, 'p1'),
+        PaneKey(m1.id, 'p2'),
+      );
+      expect(summary2.activeCount, 2);
+      expect(summary2.anyDegraded, isFalse);
+
+      final p2Gen = coord.slotStateFor(PaneKey(m1.id, 'p2')).streamGeneration!;
+      gw.sentCommands.clear();
+
+      // Same-host swap right pane p2 -> p3 uses replacesGeneration!
+      store.setDualRightPane(PaneKey(m1.id, 'p3'));
+      await _pumpMicrotasks();
+
+      final sameHostOpens = gw.sentCommands
+          .whereType<OpenPaneSubscription>()
+          .toList();
+      expect(sameHostOpens, hasLength(1));
+      expect(sameHostOpens.single.machineId, m1.id);
+      expect(sameHostOpens.single.replacesGeneration, p2Gen);
+      expect(gw.sentCommands.whereType<ClosePaneSubscription>(), isEmpty);
+
+      final p3Gen = coord.slotStateFor(PaneKey(m1.id, 'p3')).streamGeneration!;
+      gw.sentCommands.clear();
+
+      // Cross-host swap right pane m1:p3 -> m2:q1 explicitly closes m1:p3 first,
+      // and opens on m2 WITHOUT replacesGeneration!
+      store.setDualRightPane(PaneKey(m2.id, 'q1'));
+      await _pumpMicrotasks();
+
+      final crossCloses = gw.sentCommands
+          .whereType<ClosePaneSubscription>()
+          .toList();
+      final crossOpens = gw.sentCommands
+          .whereType<OpenPaneSubscription>()
+          .toList();
+      expect(crossCloses, hasLength(1));
+      expect(crossCloses.single.machineId, m1.id);
+      expect(crossCloses.single.streamGeneration, p3Gen);
+      expect(crossOpens, hasLength(1));
+      expect(crossOpens.single.machineId, m2.id);
+      expect(crossOpens.single.replacesGeneration, isNull);
+    });
+
+    test('FEED-MULTI-OPEN caps at 2 per machine ranked by visible viewport order debounced 150ms', () async {
+      await syncLive(m1.id, 1, _snap(['p1', 'p2', 'p3']));
+
+      store.expandPane(PaneKey(m1.id, 'p1'), snap: false);
+      store.expandPane(PaneKey(m1.id, 'p2'), snap: false);
+      store.expandPane(PaneKey(m1.id, 'p3'), snap: false);
+      await _pumpMicrotasks();
+
+      // Initial expand opens at most 2 on m1 (p1, p2)
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p2')).isLive, isTrue);
+      expect(
+        coord.slotStateFor(PaneKey(m1.id, 'p3')).phase,
+        PaneStreamPhase.inactive,
+      );
+
+      final p1Gen = coord.slotStateFor(PaneKey(m1.id, 'p1')).streamGeneration!;
+      gw.sentCommands.clear();
+
+      // Scroll shifts visibility ranking to [p3, p2, p1] -> debounced before switching
+      coord.setMultiOpenVisibleTargets([
+        PaneKey(m1.id, 'p3'),
+        PaneKey(m1.id, 'p2'),
+        PaneKey(m1.id, 'p1'),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
+
+      // After debounce elapses, p3 replaces p1 via replacesGeneration
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await _pumpMicrotasks();
+
+      final opens = gw.sentCommands.whereType<OpenPaneSubscription>().toList();
+      expect(opens, hasLength(1));
+      expect(opens.single.replacesGeneration, p1Gen);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p3')).isLive, isTrue);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p2')).isLive, isTrue);
+      expect(
+        coord.slotStateFor(PaneKey(m1.id, 'p1')).phase,
+        PaneStreamPhase.inactive,
+      );
+    });
+
+    test('pane_moved keeps stream when previousPaneId == pane.paneId and replaces via replacesGeneration when ID changes', () async {
+      await syncLive(m1.id, 1, _snap(['p1', 'p2']));
+      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      await _pumpMicrotasks();
+      final initialGen = coord
+          .slotStateFor(PaneKey(m1.id, 'p1'))
+          .streamGeneration!;
+      gw.sentCommands.clear();
+
+      // Same paneId move -> keeps existing stream untouched
+      gw.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          envelope: EventEnvelope(
+            event: EventKind.paneMoved,
+            data: PaneMovedEvent(
+              previousPaneId: 'p1',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 'tab-1',
+              pane: PaneInfo(
+                paneId: 'p1',
+                terminalId: 'term-p1',
+                workspaceId: 'ws-1',
+                tabId: 'tab-1',
+                focused: true,
+                agentStatus: AgentStatus.working,
+                revision: 20,
+                label: 'agent-p1',
+              ),
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
+      expect(
+        coord.slotStateFor(PaneKey(m1.id, 'p1')).streamGeneration,
+        initialGen,
+      );
+
+      // Changing paneId move (p1 -> p1-new) -> replacesGeneration!
+      gw.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          envelope: EventEnvelope(
+            event: EventKind.paneMoved,
+            data: PaneMovedEvent(
+              previousPaneId: 'p1',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 'tab-1',
+              pane: PaneInfo(
+                paneId: 'p1-new',
+                terminalId: 'term-p1',
+                workspaceId: 'ws-1',
+                tabId: 'tab-1',
+                focused: true,
+                agentStatus: AgentStatus.working,
+                revision: 21,
+                label: 'agent-p1',
+              ),
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+
+      final opens = gw.sentCommands.whereType<OpenPaneSubscription>().toList();
+      expect(opens, hasLength(1));
+      expect(opens.single.replacesGeneration, initialGen);
+      expect(opens.single.subscriptions, const [
+        PaneAgentStatusChangedSubscription(paneId: 'p1-new'),
+        PaneScrollChangedSubscription(paneId: 'p1-new'),
+      ]);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p1-new')).isLive, isTrue);
+    });
+
+    test('pre-ack not_found error marks STREAM_DEGRADED, runs silent reconcile, and mounts tombstone if confirmed gone', () async {
+      await syncLive(m1.id, 1, _snap(['p1']), autoAckStreams: false);
+      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      await _pumpMicrotasks();
+
+      final openCmd = gw.sentCommands.whereType<OpenPaneSubscription>().single;
+      final nextSnapshotCompleter = Completer<SessionSnapshot>();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is FetchSessionSnapshot) {
+          unawaited(
+            nextSnapshotCompleter.future.then(
+              (s) => gateway.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: s,
+                ),
+              ),
+            ),
+          );
+        }
+      };
+
+      // Pre-ack 'not_found' arrives
+      gw.emit(
+        PaneSubscriptionEventNotification(
+          PaneSubscriptionError(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            streamGeneration: openCmd.streamGeneration,
+            error: const HerdrRpcError(
+              code: 'not_found',
+              message: 'Pane not found',
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+
+      // Marked STREAM_DEGRADED immediately while silent reconcile is in flight
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isDegraded, isTrue);
+      expect(store.closedPaneTombstones, isEmpty);
+
+      // Silent reconcile confirms pane p1 is gone -> tombstone mounted!
+      nextSnapshotCompleter.complete(_snap([]));
+      await _pumpMicrotasks();
+      expect(
+        store.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p1')),
+        isTrue,
+      );
+    });
+
+    test('lifecycle pause closes all streams immediately and resume waits for syncPhase == live before re-opening', () async {
+      await syncLive(m1.id, 1, _snap(['p1']));
+      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
+      final gen1Stream = coord
+          .slotStateFor(PaneKey(m1.id, 'p1'))
+          .streamGeneration!;
+
+      gw.sentCommands.clear();
+      coord.setLifecyclePaused(true);
+      await _pumpMicrotasks();
+
+      expect(
+        gw.sentCommands.whereType<ClosePaneSubscription>().any(
+          (c) => c.streamGeneration == gen1Stream,
+        ),
+        isTrue,
+      );
+      expect(
+        coord.slotStateFor(PaneKey(m1.id, 'p1')).phase,
+        PaneStreamPhase.inactive,
+      );
+
+      // Transport disconnects on pause
+      gw.emit(
+        ConnectionStateChanged(
+          MachineTransportState(
+            machineId: m1.id,
+            connectionGeneration: 2,
+            phase: ConnectionPhase.disconnected,
+            intent: ConnectionIntent.manualActive,
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+
+      // Resume BEFORE syncPhase == live -> must NOT open any stream yet!
+      gw.sentCommands.clear();
+      coord.setLifecyclePaused(false);
+      await _pumpMicrotasks();
+      expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
+
+      // Reconnect & sync completes at gen=2 -> stream re-opens with expectedConnectionGeneration=2!
+      await syncLive(m1.id, 2, _snap(['p1']));
+      final reopened = gw.sentCommands
+          .whereType<OpenPaneSubscription>()
+          .toList();
+      expect(reopened, hasLength(1));
+      expect(reopened.single.expectedConnectionGeneration, 2);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
+    });
+  });
+}

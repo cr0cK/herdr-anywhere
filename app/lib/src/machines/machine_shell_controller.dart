@@ -421,6 +421,8 @@ final class MachineShellController implements MachineProfileSource {
     TestConnectionResult? stagedTestResult,
   }) async {
     final wasDeferredNew = _deferredConnectIsNewProfile[profile.id] == true;
+    final wasNewAutoConnect =
+        profile.autoConnect && machineById(profile.id) == null;
     final result = await coordinator.saveMachine(
       profile,
       stagedTestResult: stagedTestResult,
@@ -428,9 +430,27 @@ final class MachineShellController implements MachineProfileSource {
       onMachinesCommitted: (committedMachines) {
         if (_disposed) return;
         _machineLoad = committedMachines;
+        if (wasNewAutoConnect && !areAllConnectionsBlockedByKnownHosts) {
+          _focusedMachineId = profile.id;
+        }
         _notify();
       },
     );
+    if (result.previous == null &&
+        result.saved.autoConnect &&
+        !result.knownHostsBlocked &&
+        !result.deferredConnect) {
+      final phase = stateFor(result.saved.id).phase;
+      if (phase != ConnectionPhase.connected &&
+          !(phase == ConnectionPhase.error &&
+              stateFor(result.saved.id).error?.kind !=
+                  HerdrTransportErrorKind.hostKeyMismatch)) {
+        _focusedMachineId = result.saved.id;
+      }
+    } else if (_focusedMachineId == result.saved.id &&
+        (result.knownHostsBlocked || result.deferredConnect)) {
+      _focusedMachineId = null;
+    }
     if (result.deferredConnect) {
       _deferredConnectIsNewProfile[result.saved.id] =
           result.previous == null || wasDeferredNew;

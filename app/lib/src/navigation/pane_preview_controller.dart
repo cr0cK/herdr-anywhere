@@ -1,0 +1,514 @@
+/// Bounded `pane.read` 20-line plain-text preview controller (`NAV.md` §4.4).
+library;
+
+import 'dart:async';
+
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/session/session.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+
+/// Immutable state snapshot for a single `(machineId, paneId)` `pane.read` slot.
+final class PanePreviewSlotState {
+  const PanePreviewSlotState({
+    this.lastValidResult,
+    this.error,
+    this.isLoading = false,
+    this.isRefreshing = false,
+  });
+
+  final PaneReadResult? lastValidResult;
+  final Object? error;
+  final bool isLoading;
+  final bool isRefreshing;
+
+  bool get hasParseError => error is PreviewParseError;
+  bool get hasTransientError => error != null && error is! PreviewParseError;
+}
+
+final class _PreviewSlotEntry {
+  _PreviewSlotEntry({
+    required this.key,
+    required this.previewMountToken,
+    this.lastObservedRevision,
+  });
+
+  final PaneKey key;
+  int previewMountToken;
+  int readSeq = 0;
+  int? lastObservedRevision;
+  int? lastFetchedGeneration;
+  int? lastFetchedRevision;
+
+  bool inFlight = false;
+  bool pendingEventTrigger = false;
+  bool pendingManualRefresh = false;
+
+  Timer? debounceTimer;
+  Timer? periodicTimer;
+
+  PaneReadResult? lastValidResult;
+  Object? error;
+  bool isLoading = false;
+  bool isRefreshing = false;
+
+  void cancelTimers() {
+    debounceTimer?.cancel();
+    debounceTimer = null;
+    periodicTimer?.cancel();
+    periodicTimer = null;
+  }
+}
+
+/// Manages `pane.read` (`source: recent_unwrapped`, `format: text`, `lines: 20`,
+/// `strip_ansi: true`) with `(readSeq, previewMountToken, machineId, paneId,
+/// connectionGeneration)` ownership validation, single-flight `2s` visible-only
+/// refresh, and `500ms` trailing event-triggered debounce (`NAV.md` §4.4).
+final class PanePreviewController {
+  PanePreviewController({
+    required this.sessionStore,
+    required this.transportPool,
+    this.paneStreamCoordinator,
+    this.debounceDuration = const Duration(milliseconds: 500),
+    this.refreshInterval = const Duration(seconds: 2),
+    this.readTimeout = const Duration(seconds: 10),
+  }) {
+    sessionStore.addListener(_onStoreChanged);
+    _paneSub = transportPool.paneSubscriptionEvents.listen(_onPaneEvent);
+  }
+
+  final SessionStoreController sessionStore;
+  final TransportPoolController transportPool;
+  final PaneStreamCoordinator? paneStreamCoordinator;
+  final Duration debounceDuration;
+  final Duration refreshInterval;
+  final Duration readTimeout;
+
+  late final StreamSubscription<PaneSubscriptionEvent> _paneSub;
+  final List<void Function()> _listeners = <void Function()>[];
+
+  bool _disposed = false;
+  bool _standaloneEnabled = true;
+  bool _lifecyclePaused = false;
+  bool _routeActive = true;
+  Set<PaneKey> _visibleKeys = const <PaneKey>{};
+
+  int _mountTokenSeq = 0;
+  final Map<PaneKey, _PreviewSlotEntry> _entries =
+      <PaneKey, _PreviewSlotEntry>{};
+
+  void addListener(void Function() listener) {
+    if (_disposed) return;
+    _listeners.add(listener);
+  }
+
+  void removeListener(void Function() listener) {
+    _listeners.remove(listener);
+  }
+
+  void _notify() {
+    if (_disposed) return;
+    for (final listener in List<void Function()>.from(_listeners)) {
+      try {
+        listener();
+      } catch (_) {}
+    }
+  }
+
+  PanePreviewSlotState stateFor(PaneKey key) {
+    final entry = _entries[key];
+    if (entry == null) return const PanePreviewSlotState();
+    return PanePreviewSlotState(
+      lastValidResult: entry.lastValidResult,
+      error: entry.error,
+      isLoading: entry.isLoading,
+      isRefreshing: entry.isRefreshing,
+    );
+  }
+
+  bool get _isGloballyActive =>
+      !_disposed && _standaloneEnabled && !_lifecyclePaused && _routeActive;
+
+  void setStandaloneEnabled(bool enabled) {
+    if (_disposed || _standaloneEnabled == enabled) return;
+    _standaloneEnabled = enabled;
+    _syncAllEntries();
+  }
+
+  void setLifecyclePaused(bool paused) {
+    if (_disposed || _lifecyclePaused == paused) return;
+    _lifecyclePaused = paused;
+    _syncAllEntries();
+  }
+
+  void setRouteActive(bool active) {
+    if (_disposed || _routeActive == active) return;
+    _routeActive = active;
+    _syncAllEntries();
+  }
+
+  /// Updates the set of currently expanded/staged AND visible panes.
+  void setVisiblePanes(Set<PaneKey> visibleKeys) {
+    if (_disposed) return;
+    final clean = <PaneKey>{
+      for (final k in visibleKeys)
+        if (!k.isTombstone) k,
+    };
+    if (_setEquals(_visibleKeys, clean)) return;
+    _visibleKeys = clean;
+    _syncAllEntries();
+  }
+
+  /// Triggers an immediate manual `pane.read` refresh (and retries degraded
+  /// targeted stream if applicable per `NAV.md` §4.4).
+  void refresh(PaneKey key) {
+    if (_disposed || key.isTombstone || !_isGloballyActive) return;
+    paneStreamCoordinator?.retryStream(key);
+
+    final entry = _entries[key];
+    if (entry == null || !_isKeyEligibleAndLive(key)) return;
+
+    entry.cancelTimers();
+    entry.pendingEventTrigger = false;
+    if (entry.inFlight) {
+      entry.pendingManualRefresh = true;
+      return;
+    }
+    _startFetch(entry, isManual: true);
+  }
+
+  void _onStoreChanged() {
+    if (_disposed) return;
+    _syncAllEntries();
+  }
+
+  void _onPaneEvent(PaneSubscriptionEvent event) {
+    if (_disposed || event is! PaneSubscriptionData) return;
+    final coordinator = paneStreamCoordinator;
+    if (coordinator != null &&
+        !coordinator.isOwnedStream(
+          event.machineId,
+          event.connectionGeneration,
+          event.streamGeneration,
+        )) {
+      return;
+    }
+    final data = event.envelope.data;
+    final String? paneId = switch (data) {
+      PaneScrollChangedEvent(:final paneId) => paneId,
+      PaneAgentStatusChangedSubscriptionEvent(:final paneId) => paneId,
+      _ => null,
+    };
+    if (paneId == null) return;
+    final key = PaneKey(event.machineId, paneId);
+    final entry = _entries[key];
+    if (entry == null || !_isEntryActive(entry)) return;
+    _scheduleEventDebounce(entry);
+  }
+
+  bool _isKeyEligibleAndLive(PaneKey key) {
+    if (!_isGloballyActive || !_visibleKeys.contains(key)) return false;
+    if (sessionStore.closedPaneTombstones.containsKey(key)) return false;
+    final session = sessionStore.stateFor(key.machineId);
+    final transport = transportPool.stateFor(key.machineId);
+    if (session == null ||
+        transport.phase != ConnectionPhase.connected ||
+        session.syncPhase != SessionSyncPhase.live) {
+      return false;
+    }
+    return session.snapshot?.paneById(key.paneId) != null;
+  }
+
+  bool _isEntryActive(_PreviewSlotEntry entry) =>
+      _isKeyEligibleAndLive(entry.key);
+
+  void _syncAllEntries() {
+    var changed = false;
+
+    // 1. Clean up entries that are no longer visible/open (e.g. folded, closed,
+    //    or moved to a new paneId via pane_moved).
+    final openNavSlots = _currentOpenNavigationSlots();
+    for (final key in _entries.keys.toList()) {
+      final entry = _entries[key]!;
+      final isStillMounted =
+          openNavSlots.contains(key) || _visibleKeys.contains(key);
+      if (!isStillMounted ||
+          sessionStore.closedPaneTombstones.containsKey(key)) {
+        entry.cancelTimers();
+        entry.previewMountToken = ++_mountTokenSeq;
+        _entries.remove(key);
+        changed = true;
+        continue;
+      }
+      if (!_isEntryActive(entry)) {
+        // Paused, off-screen, or stale/disconnected: cancel timers and keep
+        // lastValidResult without dimming (`NAV.md` §4.4).
+        entry.cancelTimers();
+        entry.pendingEventTrigger = false;
+        entry.pendingManualRefresh = false;
+        if (entry.isLoading || entry.isRefreshing) {
+          entry.isLoading = false;
+          entry.isRefreshing = false;
+          changed = true;
+        }
+      }
+    }
+
+    // 2. Ensure entries exist for visible keys and evaluate revision triggers /
+    //    initial fetches.
+    for (final key in _visibleKeys) {
+      if (sessionStore.closedPaneTombstones.containsKey(key)) continue;
+      final session = sessionStore.stateFor(key.machineId);
+      final pane = session?.snapshot?.paneById(key.paneId);
+      var entry = _entries[key];
+      if (entry == null) {
+        entry = _PreviewSlotEntry(
+          key: key,
+          previewMountToken: ++_mountTokenSeq,
+          lastObservedRevision: pane?.revision,
+        );
+        _entries[key] = entry;
+      }
+
+      if (!_isEntryActive(entry) || pane == null || session == null) {
+        continue;
+      }
+
+      final prevRev = entry.lastObservedRevision;
+      entry.lastObservedRevision = pane.revision;
+
+      final needsInitialFetch =
+          entry.lastFetchedGeneration != session.connectionGeneration;
+      if (needsInitialFetch) {
+        if (!entry.inFlight) {
+          _startFetch(entry, isManual: false);
+        }
+        continue;
+      }
+
+      if (prevRev != null && pane.revision > prevRev) {
+        _scheduleEventDebounce(entry);
+      } else if (!entry.inFlight &&
+          entry.debounceTimer == null &&
+          entry.periodicTimer == null) {
+        _schedulePeriodicRefresh(entry);
+      }
+    }
+
+    if (changed) _notify();
+  }
+
+  Set<PaneKey> _currentOpenNavigationSlots() {
+    return <PaneKey>{
+      ...sessionStore.expandedPaneKeys,
+      if (sessionStore.snappedPaneKey != null) sessionStore.snappedPaneKey!,
+      if (sessionStore.focusedDetailPaneKey != null)
+        sessionStore.focusedDetailPaneKey!,
+      if (sessionStore.dualRightPaneKey != null) sessionStore.dualRightPaneKey!,
+    };
+  }
+
+  void _scheduleEventDebounce(_PreviewSlotEntry entry) {
+    entry.periodicTimer?.cancel();
+    entry.periodicTimer = null;
+    if (entry.inFlight) {
+      entry.pendingEventTrigger = true;
+      return;
+    }
+    entry.debounceTimer?.cancel();
+    entry.debounceTimer = Timer(debounceDuration, () {
+      entry.debounceTimer = null;
+      if (_disposed || !identical(_entries[entry.key], entry)) return;
+      if (!_isEntryActive(entry) || entry.inFlight) return;
+      _startFetch(entry, isManual: false);
+    });
+  }
+
+  void _schedulePeriodicRefresh(_PreviewSlotEntry entry) {
+    entry.periodicTimer?.cancel();
+    if (!_isEntryActive(entry) ||
+        entry.inFlight ||
+        entry.debounceTimer != null) {
+      entry.periodicTimer = null;
+      return;
+    }
+    entry.periodicTimer = Timer(refreshInterval, () {
+      entry.periodicTimer = null;
+      if (_disposed || !identical(_entries[entry.key], entry)) return;
+      if (!_isEntryActive(entry) || entry.inFlight) return;
+      _startFetch(entry, isManual: false);
+    });
+  }
+
+  void _startFetch(_PreviewSlotEntry entry, {required bool isManual}) {
+    final key = entry.key;
+    final session = sessionStore.stateFor(key.machineId);
+    final transport = transportPool.stateFor(key.machineId);
+    if (session == null ||
+        transport.phase != ConnectionPhase.connected ||
+        session.syncPhase != SessionSyncPhase.live ||
+        session.snapshot?.paneById(key.paneId) == null) {
+      return;
+    }
+
+    entry.cancelTimers();
+    entry.inFlight = true;
+    entry.pendingEventTrigger = false;
+    entry.pendingManualRefresh = false;
+
+    final capturedMountToken = entry.previewMountToken;
+    final capturedReadSeq = ++entry.readSeq;
+    final capturedConnGen = session.connectionGeneration;
+    entry.lastFetchedGeneration = capturedConnGen;
+
+    final wasLoading = entry.isLoading;
+    final wasRefreshing = entry.isRefreshing;
+    if (entry.lastValidResult == null) {
+      entry.isLoading = true;
+    } else if (isManual) {
+      entry.isRefreshing = true;
+    }
+    if (entry.isLoading != wasLoading || entry.isRefreshing != wasRefreshing) {
+      _notify();
+    }
+
+    unawaited(
+      transportPool
+          .readPaneOutput(
+            key.machineId,
+            paneId: key.paneId,
+            source: ReadSource.recentUnwrapped,
+            format: ReadFormat.text,
+            lines: 20,
+            stripAnsi: true,
+            timeout: readTimeout,
+          )
+          .then<void>(
+            (result) {
+              if (_disposed) return;
+              final current = _entries[key];
+              if (!identical(current, entry) ||
+                  entry.previewMountToken != capturedMountToken ||
+                  entry.readSeq != capturedReadSeq) {
+                return;
+              }
+              final hadLoading = entry.isLoading;
+              final hadRefreshing = entry.isRefreshing;
+              entry.inFlight = false;
+              entry.isLoading = false;
+              entry.isRefreshing = false;
+
+              final postSession = sessionStore.stateFor(key.machineId);
+              final postTransport = transportPool.stateFor(key.machineId);
+              final stillOwnedAndLive =
+                  _isEntryActive(entry) &&
+                  postSession != null &&
+                  postTransport.phase == ConnectionPhase.connected &&
+                  postSession.syncPhase == SessionSyncPhase.live &&
+                  postSession.connectionGeneration == capturedConnGen &&
+                  postSession.snapshot?.paneById(key.paneId) != null;
+              if (!stillOwnedAndLive) {
+                if (hadLoading || hadRefreshing) {
+                  _notify();
+                }
+                return;
+              }
+
+              final prev = entry.lastValidResult;
+              final prevError = entry.error;
+              final resultChanged =
+                  prev == null ||
+                  prev.text != result.text ||
+                  prev.revision != result.revision ||
+                  prev.truncated != result.truncated ||
+                  prevError != null ||
+                  hadLoading ||
+                  hadRefreshing;
+
+              entry.lastValidResult = result;
+              entry.lastFetchedRevision = result.revision;
+              entry.error = null;
+              if (resultChanged) {
+                _notify();
+              }
+              _schedulePostSettlement(entry);
+            },
+            onError: (Object error) {
+              if (_disposed) return;
+              final current = _entries[key];
+              if (!identical(current, entry) ||
+                  entry.previewMountToken != capturedMountToken ||
+                  entry.readSeq != capturedReadSeq) {
+                return;
+              }
+              entry.inFlight = false;
+              entry.isLoading = false;
+              entry.isRefreshing = false;
+
+              final postSession = sessionStore.stateFor(key.machineId);
+              final postTransport = transportPool.stateFor(key.machineId);
+              final stillSameGeneration =
+                  postSession != null &&
+                  postTransport.phase == ConnectionPhase.connected &&
+                  postSession.syncPhase == SessionSyncPhase.live &&
+                  postSession.connectionGeneration == capturedConnGen;
+
+              if (!stillSameGeneration) {
+                _notify();
+                return;
+              }
+
+              if (error is HerdrRpcError &&
+                  (error.code == 'pane_not_found' ||
+                      error.code == 'not_found')) {
+                entry.cancelTimers();
+                sessionStore.markPaneClosed(key);
+                _notify();
+                return;
+              }
+
+              if (_isEntryActive(entry)) {
+                entry.error = error;
+                _notify();
+                _schedulePostSettlement(entry);
+              } else {
+                _notify();
+              }
+            },
+          ),
+    );
+  }
+
+  void _schedulePostSettlement(_PreviewSlotEntry entry) {
+    if (!_isEntryActive(entry)) return;
+    if (entry.pendingManualRefresh) {
+      entry.pendingManualRefresh = false;
+      _startFetch(entry, isManual: true);
+    } else if (entry.pendingEventTrigger) {
+      entry.pendingEventTrigger = false;
+      _scheduleEventDebounce(entry);
+    } else {
+      _schedulePeriodicRefresh(entry);
+    }
+  }
+
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    sessionStore.removeListener(_onStoreChanged);
+    await _paneSub.cancel();
+    for (final entry in _entries.values) {
+      entry.cancelTimers();
+    }
+    _entries.clear();
+    _listeners.clear();
+  }
+
+  static bool _setEquals(Set<PaneKey> a, Set<PaneKey> b) {
+    if (a.length != b.length) return false;
+    for (final item in a) {
+      if (!b.contains(item)) return false;
+    }
+    return true;
+  }
+}

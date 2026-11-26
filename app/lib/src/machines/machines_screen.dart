@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/session/session.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,9 +21,20 @@ import 'security_modals.dart';
 /// Root Machine Management screen displaying configured hosts, storage health
 /// banners, and quick connection controls.
 class MachinesScreen extends StatefulWidget {
-  const MachinesScreen({super.key, required this.controller});
+  const MachinesScreen({
+    super.key,
+    required this.controller,
+    this.sessionStore,
+    this.onOpenFeed,
+    this.onOpenFeedForHost,
+    this.onResetToMachines,
+  });
 
   final MachineShellController controller;
+  final SessionStoreController? sessionStore;
+  final VoidCallback? onOpenFeed;
+  final void Function(String machineId)? onOpenFeedForHost;
+  final VoidCallback? onResetToMachines;
 
   @override
   State<MachinesScreen> createState() => _MachinesScreenState();
@@ -39,7 +51,17 @@ class _MachinesScreenState extends State<MachinesScreen> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    widget.sessionStore?.addListener(_onSessionChanged);
     _syncCountdownTimer();
+  }
+
+  @override
+  void didUpdateWidget(MachinesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sessionStore != widget.sessionStore) {
+      oldWidget.sessionStore?.removeListener(_onSessionChanged);
+      widget.sessionStore?.addListener(_onSessionChanged);
+    }
   }
 
   @override
@@ -47,7 +69,13 @@ class _MachinesScreenState extends State<MachinesScreen> {
     _countdownTimer?.cancel();
     _countdownTimer = null;
     widget.controller.removeListener(_onControllerChanged);
+    widget.sessionStore?.removeListener(_onSessionChanged);
     super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   void _onControllerChanged() {
@@ -132,7 +160,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         settings: const RouteSettings(name: '/machines/new'),
-        builder: (_) => MachineFormScreen(controller: widget.controller),
+        builder: (_) => MachineFormScreen(
+          controller: widget.controller,
+          onOpenFeedForHost: widget.onOpenFeedForHost,
+          onResetToMachines: widget.onResetToMachines,
+        ),
       ),
     );
     if (mounted) _maybeOpenFocusedModal();
@@ -145,6 +177,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
           existingProfile: machine,
+          onOpenFeedForHost: widget.onOpenFeedForHost,
+          onResetToMachines: widget.onResetToMachines,
         ),
       ),
     );
@@ -284,10 +318,24 @@ class _MachinesScreenState extends State<MachinesScreen> {
       knownHostLoad: knownHostLoad,
     );
 
+    final canOpenFeed =
+        widget.onOpenFeed != null &&
+        machines.isNotEmpty &&
+        !machineLoad.isBlocked &&
+        !connectionsBlocked;
+
     return HerdrScaffold(
       appBar: HerdrTopBar(
         compact: isLandscape,
         leading: [
+          if (canOpenFeed)
+            HerdrTopBarCellButton(
+              label: '‹ FEED',
+              compact: isLandscape,
+              showRightBorder: true,
+              semanticLabel: 'Return to live agent feed',
+              onPressed: widget.onOpenFeed,
+            ),
           HerdrTopBarCellButton(
             label: 'HOSTS (${machines.length})',
             active: true,
@@ -708,16 +756,40 @@ class _MachinesScreenState extends State<MachinesScreen> {
               );
     }
 
+    final sessionState = widget.sessionStore?.stateFor(machine.id);
+    var liveBlockedCount = 0;
+    if (state.phase == ConnectionPhase.connected &&
+        sessionState != null &&
+        sessionState.syncPhase == SessionSyncPhase.live &&
+        sessionState.freshness == SessionFreshness.live &&
+        sessionState.snapshot != null) {
+      for (final pane in sessionState.snapshot!.panes) {
+        if (pane.agentStatus == AgentStatus.blocked) {
+          liveBlockedCount++;
+        }
+      }
+    }
+
     final statusLabel = statusPillForState(state).label;
     return HerdrCliRow(
       tone: rowTone,
       title: machine.name,
       leadingChips: [statusChip],
+      trailingTitleChips: liveBlockedCount > 0
+          ? [
+              HerdrChip(
+                tone: HerdrTone.danger,
+                label: 'BLK',
+                value: '$liveBlockedCount',
+              ),
+            ]
+          : const <HerdrChip>[],
       meta: metaLine,
       subtitle: subtitleLine,
       semanticLabel: [
         machine.name,
         statusLabel,
+        if (liveBlockedCount > 0) '$liveBlockedCount blocked',
         metaLine,
         if (subtitleLine != null &&
             subtitleLine.isNotEmpty &&

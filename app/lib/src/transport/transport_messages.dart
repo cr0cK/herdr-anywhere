@@ -415,6 +415,28 @@ final class FetchSessionSnapshot extends TransportCommand {
   final Duration timeout;
 }
 
+final class ReadPaneOutput extends TransportCommand {
+  const ReadPaneOutput({
+    required this.callId,
+    required this.machineId,
+    required this.paneId,
+    this.source = ReadSource.recentUnwrapped,
+    this.format = ReadFormat.text,
+    this.lines = 20,
+    this.stripAnsi = true,
+    this.timeout = const Duration(seconds: 10),
+  });
+
+  final String callId;
+  final String machineId;
+  final String paneId;
+  final ReadSource source;
+  final ReadFormat format;
+  final int lines;
+  final bool stripAnsi;
+  final Duration timeout;
+}
+
 final class CompleteSessionSync extends TransportCommand {
   const CompleteSessionSync({
     required this.callId,
@@ -630,6 +652,24 @@ final class SessionSnapshotResponse extends TransportEvent {
   final HerdrRpcError? rpcError;
   final HerdrTransportError? transportError;
   final SessionSnapshotParseError? parseError;
+}
+
+final class PaneReadResponse extends TransportEvent {
+  const PaneReadResponse({
+    required this.callId,
+    required this.machineId,
+    this.result,
+    this.rpcError,
+    this.transportError,
+    this.parseError,
+  });
+
+  final String callId;
+  final String machineId;
+  final PaneReadResult? result;
+  final HerdrRpcError? rpcError;
+  final HerdrTransportError? transportError;
+  final PreviewParseError? parseError;
 }
 
 final class SessionSyncBoundary extends TransportEvent {
