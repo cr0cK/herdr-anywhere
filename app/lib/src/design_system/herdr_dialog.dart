@@ -71,10 +71,17 @@ class HerdrModalDialog extends StatelessWidget {
           badgeH +
           titlePainter.height;
       final actionRows = actions.isEmpty ? 0 : (actions.length + 1) ~/ 2;
+      // Scale estimated row height when text scale increases or narrow dialogs wrap labels.
+      final scaledRow = textScaler.scale(42.0) + 12.0;
+      final estRowH =
+          (48.0 > scaledRow ? 48.0 : scaledRow) +
+          (dialogWidth < 340 && actions.isNotEmpty
+              ? textScaler.scale(16.0)
+              : 0.0);
       final actionsH = actions.isEmpty
           ? 0.0
           : HerdrSpacing.space14 * 2 +
-                actionRows * 48.0 +
+                actionRows * estRowH +
                 (actionRows - 1) * HerdrSpacing.space8 +
                 1.0;
       // Reserve >= 64dp for scrollable body before pinning header & actions.
@@ -240,7 +247,10 @@ class HerdrBottomSheet extends StatelessWidget {
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
       shape: const RoundedRectangleBorder(),
-      builder: builder,
+      builder: (ctx) => _HerdrBottomSheetMaxWidthScope(
+        maxWidth: maxWidth,
+        child: builder(ctx),
+      ),
     );
   }
 
@@ -253,7 +263,8 @@ class HerdrBottomSheet extends StatelessWidget {
         maxHeightFactor ?? (isLandscape ? 0.92 : 0.85);
     final topColor = dangerAccent ? tokens.danger : tokens.accent;
     final topWidth = dangerAccent ? 3.0 : 2.0;
-    final resolvedMaxWidth = maxWidth ?? 620;
+    final resolvedMaxWidth =
+        maxWidth ?? _HerdrBottomSheetMaxWidthScope.maybeOf(context) ?? 620;
 
     return SafeArea(
       top: false,
@@ -291,6 +302,23 @@ class HerdrBottomSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HerdrBottomSheetMaxWidthScope extends InheritedWidget {
+  const _HerdrBottomSheetMaxWidthScope({
+    required this.maxWidth,
+    required super.child,
+  });
+
+  final double maxWidth;
+
+  static double? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_HerdrBottomSheetMaxWidthScope>()
+      ?.maxWidth;
+
+  @override
+  bool updateShouldNotify(_HerdrBottomSheetMaxWidthScope oldWidget) =>
+      oldWidget.maxWidth != maxWidth;
 }
 
 class _DialogActionsGrid extends StatelessWidget {

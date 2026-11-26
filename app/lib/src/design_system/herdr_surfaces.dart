@@ -701,7 +701,11 @@ class _TitleAndChipsLine extends StatelessWidget {
   ) {
     if (chip is HerdrChip) {
       final palette = tokens.tonePalette(chip.tone);
-      final keyStyle = chipLabelTextStyle(tokens, palette.foreground);
+      final inherited = DefaultTextStyle.of(context).style;
+      final keyStyle = inherited.merge(
+        chipLabelTextStyle(tokens, palette.foreground),
+      );
+      final valueStyle = inherited.merge(chipValueTextStyle(tokens));
       final keyW = measureTextWidth(
         context,
         chip.label.toUpperCase(),
@@ -714,7 +718,7 @@ class _TitleAndChipsLine extends StatelessWidget {
                 measureTextWidth(
                   context,
                   chip.value!,
-                  chipValueTextStyle(tokens),
+                  valueStyle,
                   textDirection: dir,
                 );
       final rawKeyMin = 10.0 + keyW + 0.5;
@@ -793,8 +797,12 @@ class _TitleAndChipsLine extends StatelessWidget {
             : trailBounds.fold<double>(0, (s, b) => s + b.desired) +
                   _gap * trailBounds.length;
 
-        // Reserve only what title actually needs (capped when chips compete) so
-        // short titles like "API" let leading WORKFLOW/REVISION chips fit cleanly.
+        // Reserve title AND trailing chip keys before allocating leading values
+        // so e.g. API + two long-valued leading chips + trailing LIVE keep all keys + title.
+        final trailKeyMinSum = trailBounds.isEmpty
+            ? 0.0
+            : trailBounds.fold<double>(0, (s, b) => s + b.keyMin) +
+                  _gap * trailBounds.length;
         final minTitleReserve = trailBounds.isEmpty
             ? (titleDesired < totalW * 0.38 ? titleDesired : totalW * 0.38)
             : (titleDesired < totalW * 0.24 ? titleDesired : totalW * 0.24);
@@ -803,7 +811,11 @@ class _TitleAndChipsLine extends StatelessWidget {
             : clampDouble(
                 leadDesired,
                 0,
-                clampDouble(totalW - minTitleReserve, 0, totalW),
+                clampDouble(
+                  totalW - minTitleReserve - trailKeyMinSum,
+                  0,
+                  totalW,
+                ),
               );
         final leadAllocs = distributeChipWidths(
           keyMinWidths: [for (final b in leadBounds) b.keyMin],
@@ -817,10 +829,6 @@ class _TitleAndChipsLine extends StatelessWidget {
                   _gap * leadAllocs.length;
 
         final afterLead = clampDouble(totalW - leadUsed, 0, totalW);
-        final trailKeyMinSum = trailBounds.isEmpty
-            ? 0.0
-            : trailBounds.fold<double>(0, (s, b) => s + b.keyMin) +
-                  _gap * trailBounds.length;
 
         final double titleW;
         if (trailBounds.isEmpty) {

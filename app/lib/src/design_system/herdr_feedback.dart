@@ -150,8 +150,7 @@ class HerdrStatusPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              softWrap: true,
               style: tokens.monoBody.copyWith(
                 color: palette.foreground,
                 fontSize: 10,

@@ -1319,6 +1319,45 @@ void main() {
                           HerdrChip(tone: HerdrTone.accent, label: 'REV'),
                         ],
                       ),
+                      const HerdrCliRow(
+                        key: Key('rail-cli-mixed'),
+                        tone: HerdrTone.ok,
+                        title: 'API',
+                        leadingChips: [
+                          HerdrChip(
+                            tone: HerdrTone.ok,
+                            label: 'BUILD',
+                            value: 'very-long-leading-value-1',
+                          ),
+                          HerdrChip(
+                            tone: HerdrTone.warn,
+                            label: 'AUTH',
+                            value: 'very-long-leading-value-2',
+                          ),
+                        ],
+                        trailingTitleChips: [
+                          HerdrChip(
+                            tone: HerdrTone.ok,
+                            label: 'LIVE',
+                            value: '12ms',
+                          ),
+                        ],
+                      ),
+                      const DefaultTextStyle(
+                        style: TextStyle(wordSpacing: 8.0),
+                        child: HerdrCliRow(
+                          key: Key('word-spaced-cli'),
+                          tone: HerdrTone.neutral,
+                          title: 'Host',
+                          trailingTitleChips: [
+                            HerdrChip(
+                              tone: HerdrTone.ok,
+                              label: 'A B',
+                              value: 'long-value',
+                            ),
+                          ],
+                        ),
+                      ),
                       const DefaultTextStyle(
                         style: TextStyle(letterSpacing: 2.0),
                         child: HerdrChip(
@@ -1378,6 +1417,24 @@ void main() {
             );
             expect(para.didExceedMaxLines, isFalse);
           }
+          // Leading long values yield so API + BUILD/AUTH/LIVE keys all fit.
+          for (final keyText in const ['BUILD', 'AUTH', 'API', 'LIVE']) {
+            final para = tester.renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byKey(const Key('rail-cli-mixed')),
+                matching: find.text(keyText),
+              ),
+            );
+            expect(para.didExceedMaxLines, isFalse);
+          }
+          // Multiword key with inherited wordSpacing stays untruncated.
+          final wordSpacedPara = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.byKey(const Key('word-spaced-cli')),
+              matching: find.text('A B'),
+            ),
+          );
+          expect(wordSpacedPara.didExceedMaxLines, isFalse);
           // HerdrCliRow with 2 wide leading chips still gives title >= 80dp.
           expect(
             tester.getSize(find.text('mac-studio-prod.tailnet')).width,
@@ -1547,8 +1604,9 @@ void main() {
           await tester.tap(find.text('Lowest Action'));
           await tester.pumpAndSettle();
 
-          // 4. Narrow 320x510 phone with 180dp inset + 2x textScale and long
-          // 64-char host title + Security Warning badge: zero overflow & scrollable.
+          // 4. Narrow 320x510 phone with 180dp inset + 2x textScale on realistic
+          // host-key mismatch dialog: full badge fits without ellipsis and BOTH
+          // Cancel & Replace actions scroll into view cleanly.
           tester.view.physicalSize = const Size(320, 510);
           tester.platformDispatcher.textScaleFactorTestValue = 2.0;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -1566,14 +1624,14 @@ void main() {
                           builder: (_) => HerdrModalDialog(
                             badgeTone: HerdrTone.danger,
                             badgeLabel: 'Security Warning • Key Changed',
-                            title: 'Trust "prod-cluster-host-name-with-exactly-sixty-four-characters-ok"?',
+                            title: 'Remote Host Key Changed!',
                             actions: [
-                              HerdrSecondaryButton(
-                                label: 'Cancel',
+                              HerdrPrimaryButton(
+                                label: 'Cancel (Keep Existing Pin)',
                                 onPressed: () => Navigator.of(ctx).pop(),
                               ),
-                              HerdrPrimaryButton(
-                                label: 'Trust & Connect',
+                              HerdrDangerOutlineButton(
+                                label: 'Replace & Trust New Key',
                                 onPressed: () {},
                               ),
                             ],
@@ -1590,19 +1648,31 @@ void main() {
           await tester.tap(find.text('Open 2x Modal'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          await tester.scrollUntilVisible(
-            find.text('Cancel'),
-            80,
-            scrollable: find.descendant(
-              of: find.byType(HerdrModalDialog),
-              matching: find.byType(Scrollable),
-            ),
+          final badgePara = tester.renderObject<RenderParagraph>(
+            find.text('Security Warning • Key Changed'),
           );
+          expect(badgePara.didExceedMaxLines, isFalse);
+          for (final actionLabel in const [
+            'Cancel (Keep Existing Pin)',
+            'Replace & Trust New Key',
+          ]) {
+            await tester.scrollUntilVisible(
+              find.text(actionLabel),
+              80,
+              scrollable: find.descendant(
+                of: find.byType(HerdrModalDialog),
+                matching: find.byType(Scrollable),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              tester.getRect(find.text(actionLabel)).bottom,
+              lessThanOrEqualTo(330),
+            );
+          }
+          await tester.tap(find.text('Cancel (Keep Existing Pin)'));
           await tester.pumpAndSettle();
-          expect(
-            tester.getRect(find.text('Cancel')).bottom,
-            lessThanOrEqualTo(330),
-          );
+          expect(find.byType(HerdrModalDialog), findsNothing);
         },
       );
 
@@ -1726,6 +1796,36 @@ void main() {
           await tester.tapAt(const Offset(422, 10));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrBottomSheet), findsNothing);
+
+          // Custom show(maxWidth: 720) paints sheet at full 720dp on 900dp viewport.
+          tester.view.physicalSize = const Size(900, 600);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Builder(
+                builder: (ctx) => HerdrScaffold(
+                  body: Center(
+                    child: HerdrPrimaryButton(
+                      label: 'Open Wide Sheet',
+                      onPressed: () {
+                        HerdrBottomSheet.show<void>(
+                          context: ctx,
+                          maxWidth: 720,
+                          builder: (_) => const HerdrBottomSheet(
+                            header: HerdrSectionHeader(title: 'WIDE SHEET'),
+                            body: Text('Custom width'),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Open Wide Sheet'));
+          await tester.pumpAndSettle();
+          expect(tester.getSize(find.byType(HerdrBottomSheet)).width, 720.0);
         },
       );
     });
