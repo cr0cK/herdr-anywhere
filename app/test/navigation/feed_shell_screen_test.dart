@@ -1695,6 +1695,26 @@ void main() {
           expect(find.text('CI'), findsOneWidget);
           expect(find.text('ok'), findsOneWidget);
 
+          // Short landscape window (600x180) with scoped workspace + offline syncError banner (!connectionsBlocked) must not overflow.
+          await _setViewport(tester, const Size(600, 180));
+          await tester.tap(find.text('☰ RAIL'));
+          await tester.pumpAndSettle();
+          harness.sessionStore.setHostScope(_m1.id);
+          harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          harness.nextSnapshots.remove(_m1.id);
+          harness.emitConnectedSyncing(_m1.id);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
+
+          // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x180, and 1024x768.
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          harness.sessionStore.setHostScope(null);
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('⤢'));
+          await tester.pumpAndSettle();
+
           await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
           await harness.machineController.refreshKnownHostsOnly();
           await tester.pumpAndSettle();
@@ -1710,9 +1730,6 @@ void main() {
           expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
 
           await tester.tap(find.text('☰ RAIL'));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
@@ -2246,7 +2263,7 @@ void main() {
             PaneKey(_m1.id, 'p-a2-moved'),
           );
 
-          // 3. Close right pane -> tap ☰ LIST -> close ws-a & ws-moved -> orphan right tombstone renders in tablet rail and folds to NAV-HOME-EMPTY.
+          // 3. Close moved right pane -> fold right tombstone -> left selection p-a1 & ws-a scope survive!
           harness.gateway.emit(
             EventReceived(
               machineId: _m1.id,
@@ -2261,9 +2278,18 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text('☰ LIST'));
+          await tester.tap(find.text('FOLD & RETURN TO LIST'));
           await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m1.id, 'p-a1'),
+          );
+          expect(
+            harness.sessionStore.scopedWorkspaceKey,
+            WorkspaceKey(_m1.id, 'ws-a'),
+          );
 
+          // 4. Close p-a1, ws-a, ws-moved, ws-empty -> fold remaining tombstone -> NAV-HOME-EMPTY.
           harness.gateway.emit(
             EventReceived(
               machineId: _m1.id,
@@ -2296,7 +2322,6 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Fold both tombstones (left stage tombstone + orphan right tombstone in rail) -> NAV-HOME-EMPTY appears.
           while (find.text('FOLD & RETURN TO LIST').evaluate().isNotEmpty) {
             await tester.tap(find.text('FOLD & RETURN TO LIST').first);
             await tester.pumpAndSettle();
@@ -2305,6 +2330,117 @@ void main() {
             find.text('No open workspaces on active hosts'),
             findsOneWidget,
           );
+        },
+      );
+
+      testWidgets(
+        'Resizing from tablet dual mode to landscape clears split state and deleting right host during triage falls back to master-detail focus',
+        (tester) async {
+          await _setViewport(tester, const Size(1024, 768));
+          final m1Snap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(id: 'ws-a', number: 1, label: 'alpha', activeTabId: 'tab-a'),
+              _ws(
+                id: 'ws-empty',
+                number: 2,
+                label: 'empty',
+                activeTabId: 'tab-empty',
+                paneCount: 0,
+              ),
+            ],
+            tabs: [
+              _tab(id: 'tab-a', wsId: 'ws-a', number: 1, label: 'a'),
+              _tab(
+                id: 'tab-empty',
+                wsId: 'ws-empty',
+                number: 1,
+                label: 'e',
+                paneCount: 0,
+              ),
+            ],
+            panes: [
+              _pane(
+                id: 'p-1',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                label: 'a-1',
+                status: AgentStatus.blocked,
+              ),
+            ],
+            layouts: const [],
+            agents: const [],
+          );
+          final m2Snap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(id: 'ws-b', number: 1, label: 'beta', activeTabId: 'tab-b'),
+            ],
+            tabs: [_tab(id: 'tab-b', wsId: 'ws-b', number: 1, label: 'b')],
+            panes: [
+              _pane(
+                id: 'p-2',
+                wsId: 'ws-b',
+                tabId: 'tab-b',
+                label: 'b-1',
+                status: AgentStatus.working,
+              ),
+            ],
+            layouts: const [],
+            agents: const [],
+          );
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, m1Snap);
+          await harness.syncMachineLive(_m2.id, m2Snap);
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Enter TAB-DUAL-TERM (left = m1 p-1, right = m2 p-2), open NAV-TRIAGE, delete m2 while open -> JUMP stays in master-detail!
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          expect(find.text('☰ LIST'), findsOneWidget);
+
+          await tester.tap(find.text('!1'));
+          await tester.pumpAndSettle();
+          await harness.machineRepo.delete(_m2.id);
+          await harness.machineController.reloadStores();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('JUMP'));
+          await tester.pumpAndSettle();
+          expect(find.text('☰ LIST'), findsNothing);
+          expect(harness.sessionStore.dualRightPaneKey, isNull);
+          expect(
+            harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m1.id, 'p-1'),
+          );
+
+          // Re-add m2, enter SPLIT 2, resize to landscape (844x390), tap 2:empty -> clears focusedDetailPaneKey cleanly.
+          await harness.machineRepo.save(_m2);
+          await harness.machineController.reloadStores();
+          await harness.syncMachineLive(_m2.id, m2Snap);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('2:empty'));
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.focusedDetailPaneKey, isNull);
+          expect(harness.sessionStore.dualRightPaneKey, isNull);
         },
       );
     });
