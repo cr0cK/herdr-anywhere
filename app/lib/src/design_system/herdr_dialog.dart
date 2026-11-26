@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'chip_layout_metrics.dart';
 import 'herdr_buttons.dart';
 import 'herdr_feedback.dart';
 import 'herdr_theme.dart';
@@ -47,11 +48,14 @@ class HerdrModalDialog extends StatelessWidget {
     final topRuleWidth = isDanger ? 3.0 : 2.0;
     final maxDialogHeight = MediaQuery.sizeOf(context).height - 32;
 
-    final titleStyle = tokens.monoBody.copyWith(
-      color: tokens.fg,
-      fontSize: 15,
-      height: 1.25,
-      fontWeight: FontWeight.w700,
+    final inheritedStyle = DefaultTextStyle.of(context).style;
+    final titleStyle = inheritedStyle.merge(
+      tokens.monoBody.copyWith(
+        color: tokens.fg,
+        fontSize: 15,
+        height: 1.25,
+        fontWeight: FontWeight.w700,
+      ),
     );
     final textScaler = MediaQuery.textScalerOf(context);
     final dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
@@ -64,71 +68,83 @@ class HerdrModalDialog extends StatelessWidget {
         textDirection: dir,
         textScaler: textScaler,
       )..layout(maxWidth: safeInnerW);
+      final titleHeight = titlePainter.height;
+      titlePainter.dispose();
 
       var badgeH = 0.0;
       if (badgeTone != null && badgeLabel != null) {
-        final badgePainter = TextPainter(
-          text: TextSpan(
-            text: badgeLabel,
-            style: tokens.monoBody.copyWith(
-              fontSize: 10,
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-            ),
+        final badgeStyle = inheritedStyle.merge(
+          tokens.monoBody.copyWith(
+            fontSize: 10,
+            height: 1.2,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
           ),
+        );
+        final badgePainter = TextPainter(
+          text: TextSpan(text: badgeLabel, style: badgeStyle),
           textDirection: dir,
           textScaler: textScaler,
         )..layout(maxWidth: safeInnerW > 14 ? safeInnerW - 14 : safeInnerW);
         badgeH = badgePainter.height + 6.0 + HerdrSpacing.space8;
+        badgePainter.dispose();
       }
 
       final headerH =
-          HerdrSpacing.space14 +
-          HerdrSpacing.space10 +
-          badgeH +
-          titlePainter.height;
+          HerdrSpacing.space14 + HerdrSpacing.space10 + badgeH + titleHeight;
 
       var actionsH = 0.0;
       if (actions.isNotEmpty) {
-        final colW = actions.length == 1
-            ? safeInnerW
-            : (safeInnerW - HerdrSpacing.space8) / 2;
-        final labelMaxW = colW > 30 ? colW - 28 : colW;
-        final btnStyle = tokens.monoBody.copyWith(
-          fontSize: 12.5,
-          height: 1.1,
-          fontWeight: FontWeight.w600,
-        );
-
-        double actionHeight(Widget action) {
-          final String? label = switch (action) {
-            HerdrPrimaryButton(:final label) => label,
-            HerdrSecondaryButton(:final label) => label,
-            HerdrDangerButton(:final label) => label,
-            HerdrDangerOutlineButton(:final label) => label,
-            _ => null,
-          };
-          if (label == null) {
+        double actionHeight(Widget action, double colW) {
+          final ({String label, bool compact, bool hasIcon})? meta =
+              switch (action) {
+                HerdrPrimaryButton(:final label, :final compact, :final icon) =>
+                  (label: label, compact: compact, hasIcon: icon != null),
+                HerdrSecondaryButton(
+                  :final label,
+                  :final compact,
+                  :final icon,
+                ) =>
+                  (label: label, compact: compact, hasIcon: icon != null),
+                HerdrDangerButton(:final label, :final compact, :final icon) =>
+                  (label: label, compact: compact, hasIcon: icon != null),
+                HerdrDangerOutlineButton(
+                  :final label,
+                  :final compact,
+                  :final icon,
+                ) =>
+                  (label: label, compact: compact, hasIcon: icon != null),
+                _ => null,
+              };
+          if (meta == null) {
             final fallback = textScaler.scale(48.0) * 2;
             return 48.0 > fallback ? 48.0 : fallback;
           }
+          final pad = herdrButtonPadding(compact: meta.compact);
+          final iconReserve = meta.hasIcon ? (16.0 + HerdrSpacing.space6) : 0.0;
+          final labelMaxW = colW - pad.horizontal - iconReserve;
+          final btnStyle = inheritedStyle.merge(
+            herdrButtonTextStyle(tokens, compact: meta.compact),
+          );
           final p = TextPainter(
-            text: TextSpan(text: label, style: btnStyle),
+            text: TextSpan(text: meta.label, style: btnStyle),
             textDirection: dir,
             textScaler: textScaler,
-          )..layout(maxWidth: labelMaxW);
-          final h = p.height + 22.0;
+          )..layout(maxWidth: labelMaxW > 1 ? labelMaxW : 1);
+          final h = p.height + pad.vertical + 2.0;
+          p.dispose();
           return 48.0 > h ? 48.0 : h;
         }
 
         final rowCount = (actions.length + 1) ~/ 2;
         var totalRowsH = 0.0;
         for (var i = 0; i < actions.length; i += 2) {
-          final h1 = actionHeight(actions[i]);
-          final h2 = (i + 1 < actions.length)
-              ? actionHeight(actions[i + 1])
-              : 0.0;
+          final hasSecond = i + 1 < actions.length;
+          final rowColW = hasSecond
+              ? (safeInnerW - HerdrSpacing.space8) / 2
+              : safeInnerW;
+          final h1 = actionHeight(actions[i], rowColW);
+          final h2 = hasSecond ? actionHeight(actions[i + 1], rowColW) : 0.0;
           totalRowsH += h1 > h2 ? h1 : h2;
         }
         actionsH =
@@ -282,6 +298,10 @@ class HerdrBottomSheet extends StatelessWidget {
   final Widget header;
   final Widget body;
   final bool dangerAccent;
+
+  /// Fallback max width when rendered standalone outside [HerdrBottomSheet.show].
+  /// When opened via [HerdrBottomSheet.show], the route's `maxWidth` takes
+  /// precedence so the scrim hit surface and painted sheet always match.
   final double? maxWidth;
   final double? maxHeightFactor;
 

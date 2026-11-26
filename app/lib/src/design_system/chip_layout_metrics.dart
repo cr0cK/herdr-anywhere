@@ -25,6 +25,29 @@ TextStyle chipValueTextStyle(HerdrThemeTokens tokens) {
   );
 }
 
+TextStyle herdrButtonTextStyle(
+  HerdrThemeTokens tokens, {
+  required bool compact,
+}) {
+  return tokens.monoBody.copyWith(
+    fontSize: compact ? 11 : 12.5,
+    height: 1.15,
+    fontWeight: FontWeight.w600,
+  );
+}
+
+EdgeInsets herdrButtonPadding({required bool compact}) {
+  return compact
+      ? const EdgeInsets.symmetric(
+          horizontal: HerdrSpacing.space12,
+          vertical: HerdrSpacing.space8,
+        )
+      : const EdgeInsets.symmetric(
+          horizontal: HerdrSpacing.space14,
+          vertical: HerdrSpacing.space10,
+        );
+}
+
 double measureTextWidth(
   BuildContext context,
   String text,
@@ -37,7 +60,9 @@ double measureTextWidth(
     textDirection: textDirection,
     textScaler: MediaQuery.textScalerOf(context),
   )..layout();
-  return painter.width.ceilToDouble();
+  final width = painter.width.ceilToDouble();
+  painter.dispose();
+  return width;
 }
 
 /// Water-fills [budget] across chips so every key fits before long values

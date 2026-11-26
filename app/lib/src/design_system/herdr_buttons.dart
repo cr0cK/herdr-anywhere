@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'chip_layout_metrics.dart';
 import 'herdr_theme.dart';
 
 ButtonStyle _sharedButtonStyle({
@@ -13,17 +14,7 @@ ButtonStyle _sharedButtonStyle({
   EdgeInsetsGeometry? paddingOverride,
 }) {
   final radius = compact ? tokens.radiusControlCompact : tokens.radiusControl;
-  final padding =
-      paddingOverride ??
-      (compact
-          ? const EdgeInsets.symmetric(
-              horizontal: HerdrSpacing.space12,
-              vertical: HerdrSpacing.space8,
-            )
-          : const EdgeInsets.symmetric(
-              horizontal: HerdrSpacing.space14,
-              vertical: HerdrSpacing.space10,
-            ));
+  final padding = paddingOverride ?? herdrButtonPadding(compact: compact);
 
   return ButtonStyle(
     minimumSize: WidgetStatePropertyAll<Size>(minimumSize),
@@ -65,11 +56,7 @@ ButtonStyle _sharedButtonStyle({
       RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
     ),
     textStyle: WidgetStatePropertyAll<TextStyle>(
-      tokens.monoBody.copyWith(
-        fontSize: compact ? 11 : 12.5,
-        height: 1.15,
-        fontWeight: FontWeight.w600,
-      ),
+      herdrButtonTextStyle(tokens, compact: compact),
     ),
     elevation: const WidgetStatePropertyAll<double>(0),
   );

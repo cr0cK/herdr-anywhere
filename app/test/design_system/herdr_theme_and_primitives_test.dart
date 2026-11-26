@@ -1418,7 +1418,10 @@ void main() {
             greaterThanOrEqualTo(80),
           );
 
-          // Inherited wordSpacing in Material bodyMedium is honored by the allocator.
+          // Inherited wordSpacing in Material bodyMedium is honored by the allocator:
+          // in a 146dp row (126dp inner), "A B" and "C D" require 38dp each; only
+          // when the allocator sees wordSpacing=8.0 does "Host" yield below 50dp so
+          // neither multiword key truncates.
           await tester.pumpWidget(
             MaterialApp(
               theme: theme.copyWith(
@@ -1430,7 +1433,7 @@ void main() {
               ),
               home: const Scaffold(
                 body: SizedBox(
-                  width: 196,
+                  width: 146,
                   child: HerdrCliRow(
                     key: Key('word-spaced-cli'),
                     tone: HerdrTone.neutral,
@@ -1439,7 +1442,12 @@ void main() {
                       HerdrChip(
                         tone: HerdrTone.ok,
                         label: 'A B',
-                        value: 'long-value',
+                        value: 'long-1',
+                      ),
+                      HerdrChip(
+                        tone: HerdrTone.warn,
+                        label: 'C D',
+                        value: 'long-2',
                       ),
                     ],
                   ),
@@ -1448,13 +1456,15 @@ void main() {
             ),
           );
           expect(tester.takeException(), isNull);
-          final wordSpacedPara = tester.renderObject<RenderParagraph>(
-            find.descendant(
-              of: find.byKey(const Key('word-spaced-cli')),
-              matching: find.text('A B'),
-            ),
-          );
-          expect(wordSpacedPara.didExceedMaxLines, isFalse);
+          for (final keyText in const ['A B', 'C D']) {
+            final wordSpacedPara = tester.renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byKey(const Key('word-spaced-cli')),
+                matching: find.text(keyText),
+              ),
+            );
+            expect(wordSpacedPara.didExceedMaxLines, isFalse);
+          }
         },
       );
 
