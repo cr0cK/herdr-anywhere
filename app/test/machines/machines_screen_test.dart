@@ -1064,7 +1064,7 @@ void main() {
     );
 
     testWidgets(
-      'default connected tap opens Diagnostics and AppLifecycleState forwards to pool',
+      'default connected tap opens /feed?host=<id> and AppLifecycleState forwards to pool',
       (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
@@ -1106,7 +1106,7 @@ void main() {
           TransportAppLifecycle.resumed,
         ]);
 
-        // Connected machine tap opens Diagnostics by default when hook is null.
+        // Connected machine tap opens /feed?host=<id> by default when hook is omitted.
         harness.gateway.emitState(
           MachineTransportState(
             machineId: m1.id,
@@ -1117,6 +1117,15 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Primary Mac'));
+        await tester.pumpAndSettle();
+        expect(find.text('Primary Mac ▾'), findsOneWidget);
+
+        // Switch back to Hosts and verify DIAG still opens Diagnostics.
+        await tester.tap(find.text('Primary Mac ▾'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
         await tester.pumpAndSettle();
         expect(find.text('Protocol & Server'), findsOneWidget);
         expect(find.text('Multiplexed Channels'), findsOneWidget);
@@ -1179,8 +1188,10 @@ void main() {
 
         await tester.tapAt(rowEdgePoint);
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel('Back'));
+        expect(find.text('Narrow Phone Host ▾'), findsOneWidget);
+        await tester.tap(find.text('Narrow Phone Host ▾'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
         await tester.pumpAndSettle();
 
         await tapBottomRightEdge(
@@ -2139,6 +2150,7 @@ void main() {
             knownHostRepository: knownHostRepo,
             transportPoolFactory: () async => pool,
             storeLock: storeLock,
+            initialRoute: '/machines',
           ),
         );
         await tester.pumpAndSettle();
@@ -2222,6 +2234,7 @@ void main() {
             knownHostRepository: knownHostRepo,
             transportPoolFactory: () async => pool,
             storeLock: storeLock,
+            initialRoute: '/machines',
           ),
         );
         await tester.pumpAndSettle();

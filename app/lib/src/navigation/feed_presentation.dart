@@ -71,6 +71,50 @@ typedef FeedPaneHeaderActionsBuilder = List<Widget> Function(
   FeedPaneSlotArgs args,
 );
 
+/// Handoff arguments supplied to Spec 3 (`TRM`) [PaneTerminalBuilder] and
+/// [PaneTerminalHeaderActionsBuilder] hooks (`NAV.md` §4.4).
+@immutable
+final class PaneTerminalSlotArgs {
+  const PaneTerminalSlotArgs({
+    required this.machineId,
+    required this.pane,
+    this.agent,
+    this.workspace,
+    required this.freshness,
+    required this.streamState,
+    required this.isMultiOpen,
+    required this.isLandscape,
+    required this.transportPool,
+    required this.sessionStore,
+    required this.onFold,
+  });
+
+  final String machineId;
+  final PaneInfo pane;
+  final AgentInfo? agent;
+  final WorkspaceInfo? workspace;
+  final SessionFreshness freshness;
+  final PaneStreamSlotState streamState;
+  final bool isMultiOpen;
+  final bool isLandscape;
+  final TransportPoolController transportPool;
+  final SessionStoreController sessionStore;
+  final VoidCallback onFold;
+}
+
+/// Spec 3 (`TRM`) terminal body builder hook injected into `MyApp` /
+/// `FeedShellScreen` (`NAV.md` §4.4).
+typedef PaneTerminalBuilder = Widget Function(
+  BuildContext context,
+  PaneTerminalSlotArgs args,
+);
+
+/// Spec 3 (`TRM`) trailing `.acc-hdr` / `LAND-TERM-FULL` header actions builder.
+typedef PaneTerminalHeaderActionsBuilder = List<Widget> Function(
+  BuildContext context,
+  PaneTerminalSlotArgs args,
+);
+
 /// Resolved live agent descriptor paired with its owning host and workspace.
 @immutable
 final class ResolvedFeedAgent {

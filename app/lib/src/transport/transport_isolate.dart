@@ -176,6 +176,25 @@ final class TransportEngine {
         }
         actor.fetchSessionSnapshot(command);
 
+      case ReadPaneOutput():
+        final actor = _machines[command.machineId];
+        if (actor == null) {
+          emit(
+            PaneReadResponse(
+              callId: command.callId,
+              machineId: command.machineId,
+              transportError: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.notConnected,
+                message: 'Machine is not registered in transport pool.',
+                isRetryable: false,
+                isOutcomeUnknown: false,
+              ),
+            ),
+          );
+          return;
+        }
+        actor.readPaneOutput(command);
+
       case CompleteSessionSync():
         final actor = _machines[command.machineId];
         if (actor == null) {

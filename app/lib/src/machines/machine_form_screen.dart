@@ -22,10 +22,14 @@ class MachineFormScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.existingProfile,
+    this.onOpenFeedForHost,
+    this.onResetToMachines,
   });
 
   final MachineShellController controller;
   final MachineProfile? existingProfile;
+  final void Function(String machineId)? onOpenFeedForHost;
+  final VoidCallback? onResetToMachines;
 
   bool get isEditing => existingProfile != null;
 
@@ -505,8 +509,24 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _saveErrorMessage = null;
     });
     try {
-      await widget.controller.saveMachine(candidate, stagedTestResult: staged);
+      final saveResult = await widget.controller.saveMachine(
+        candidate,
+        stagedTestResult: staged,
+      );
       if (!mounted) return;
+      if (route != null && !route.isCurrent) {
+        setState(() => _isSaving = false);
+        return;
+      }
+      if (!widget.isEditing &&
+          saveResult.saved.autoConnect &&
+          !saveResult.knownHostsBlocked &&
+          !widget.controller.areAllConnectionsBlockedByKnownHosts &&
+          !widget.controller.machineLoad.isBlocked &&
+          widget.onOpenFeedForHost != null) {
+        widget.onOpenFeedForHost!(saveResult.saved.id);
+        return;
+      }
       if (route == null || route.isCurrent) {
         Navigator.of(context).pop(false);
       } else {
@@ -619,6 +639,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
       await widget.controller.deleteMachine(existing.id);
       if (!mounted) return;
+      if (widget.controller.machines.isEmpty &&
+          widget.onResetToMachines != null) {
+        widget.onResetToMachines!();
+        return;
+      }
       if (route == null || route.isCurrent) {
         Navigator.of(context).pop(true);
       } else {
@@ -648,7 +673,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
 
     return PopScope(
-      canPop: true,
+      canPop: !_isSaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop && _isTesting) {
           _abortInFlightProbe(markUserCancelled: true);

@@ -287,14 +287,22 @@ void main() {
             findsOneWidget,
           );
 
-          // Save with new host does NOT persist the discarded staged pin.
+          // Save with new host routes to `/feed?host=<id>` and does NOT
+          // persist the discarded staged pin.
           await tester.ensureVisible(
             find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
           );
           await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
           await tester.pumpAndSettle();
-          expect(find.text('Mac Studio'), findsOneWidget);
+          expect(find.text('Mac Studio ▾'), findsOneWidget);
           expect(await harness.knownHostRepo.listPins(), isEmpty);
+
+          // Switch back to Hosts via NAV-HOST-SWITCHER -> MANAGE HOSTS.
+          await tester.tap(find.text('Mac Studio ▾'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+          await tester.pumpAndSettle();
+          expect(find.text('Mac Studio'), findsOneWidget);
 
           // Now add a second machine, run Test Connection -> TOFU -> Save persists pin.
           await tester.tap(find.bySemanticsLabel('Add Host'));
@@ -336,6 +344,13 @@ void main() {
           expect(savedPins.length, 1);
           expect(savedPins.first.hostPortKey, 'mac-studio.tail91a.ts.net:22');
           expect(savedPins.first.fingerprintSha256, _fp1);
+          expect(find.text('Studio 2 ▾'), findsOneWidget);
+
+          // Return to Hosts via host switcher for FORM-TEST-ERROR flow.
+          await tester.tap(find.text('Studio 2 ▾'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+          await tester.pumpAndSettle();
 
           // Test FORM-TEST-ERROR flow.
           await tester.tap(find.bySemanticsLabel('Add Host'));

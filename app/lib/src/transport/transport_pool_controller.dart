@@ -116,6 +116,7 @@ final class TransportPoolController {
   Future<void> _lastConnectedWriteChain = Future<void>.value();
   final Map<String, _PendingRpcEntry> _pendingRpcs = {};
   final Map<String, Completer<SessionSnapshot>> _pendingSnapshots = {};
+  final Map<String, Completer<PaneReadResult>> _pendingPaneReads = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
   final Map<String, Completer<int>> _pendingPaneOpens = {};
   final Map<int, StreamController<PaneSubscriptionEvent>>
@@ -696,6 +697,45 @@ final class TransportPoolController {
     return completer.future;
   }
 
+  /// Fetches and decodes `pane.read` inside `TransportIsolate` before crossing
+  /// the `SendPort` boundary (`NAV.md` §2.1, §4.4).
+  Future<PaneReadResult> readPaneOutput(
+    String machineId, {
+    required String paneId,
+    ReadSource source = ReadSource.recentUnwrapped,
+    ReadFormat format = ReadFormat.text,
+    int lines = 20,
+    bool stripAnsi = true,
+    Duration timeout = const Duration(seconds: 10),
+  }) {
+    _assertNotDisposed();
+    if (_isolateTerminated || _gateway.isTerminated) {
+      return Future.error(
+        const HerdrTransportError(
+          kind: HerdrTransportErrorKind.disconnectedInFlight,
+          message: 'Transport isolate terminated.',
+          isRetryable: false,
+        ),
+      );
+    }
+    final callId = 'read-${++_callSeq}';
+    final completer = Completer<PaneReadResult>();
+    _pendingPaneReads[callId] = completer;
+    _gateway.send(
+      ReadPaneOutput(
+        callId: callId,
+        machineId: machineId,
+        paneId: paneId,
+        source: source,
+        format: format,
+        lines: lines,
+        stripAnsi: stripAnsi,
+        timeout: timeout,
+      ),
+    );
+    return completer.future;
+  }
+
   Future<CompleteSessionSyncResult> completeSessionSync(
     String machineId,
     int connectionGeneration,
@@ -959,6 +999,18 @@ final class TransportPoolController {
       }
     }
     _pendingSnapshots.clear();
+    for (final c in _pendingPaneReads.values.toList()) {
+      if (!c.isCompleted) {
+        c.completeError(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: message,
+            isRetryable: true,
+          ),
+        );
+      }
+    }
+    _pendingPaneReads.clear();
     for (final c in _pendingSyncs.values.toList()) {
       if (!c.isCompleted) {
         c.completeError(StateError(message));
@@ -1095,6 +1147,26 @@ final class TransportPoolController {
                 const HerdrTransportError(
                   kind: HerdrTransportErrorKind.sshError,
                   message: 'Unknown snapshot RPC failure.',
+                  isRetryable: true,
+                ),
+          );
+        }
+
+      case PaneReadResponse(:final callId):
+        final completer = _pendingPaneReads.remove(callId);
+        if (completer == null || completer.isCompleted) return;
+        if (event.result != null) {
+          completer.complete(event.result!);
+        } else if (event.parseError != null) {
+          completer.completeError(event.parseError!);
+        } else if (event.rpcError != null) {
+          completer.completeError(event.rpcError!);
+        } else {
+          completer.completeError(
+            event.transportError ??
+                const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.sshError,
+                  message: 'Unknown pane.read RPC failure.',
                   isRetryable: true,
                 ),
           );

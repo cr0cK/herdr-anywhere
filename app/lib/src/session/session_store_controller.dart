@@ -109,6 +109,8 @@ final class SessionStoreController {
   late final StreamSubscription<MachineTransportState> _stateSub;
 
   final List<void Function()> _listeners = <void Function()>[];
+  final List<void Function(PaneKey from, PaneKey to)> _paneMoveListeners =
+      <void Function(PaneKey from, PaneKey to)>[];
   bool _disposed = false;
 
   final Map<String, MachineSessionState> _machineStates = {};
@@ -354,12 +356,25 @@ final class SessionStoreController {
     _notify();
   }
 
-  void foldAllPanes() {
-    _expandedPaneKeys.clear();
-    _snappedPaneKey = null;
-    _closedPaneTombstones.removeWhere(
-      (k, _) => k != _focusedDetailPaneKey && k != _dualRightPaneKey,
-    );
+  void foldAllPanes({String? hostId}) {
+    if (hostId == null) {
+      _expandedPaneKeys.clear();
+      _snappedPaneKey = null;
+      _closedPaneTombstones.removeWhere(
+        (k, _) => k != _focusedDetailPaneKey && k != _dualRightPaneKey,
+      );
+    } else {
+      _expandedPaneKeys.removeWhere((k) => k.machineId == hostId);
+      if (_snappedPaneKey?.machineId == hostId) {
+        _snappedPaneKey = null;
+      }
+      _closedPaneTombstones.removeWhere(
+        (k, _) =>
+            k.machineId == hostId &&
+            k != _focusedDetailPaneKey &&
+            k != _dualRightPaneKey,
+      );
+    }
     _notify();
   }
 
@@ -1123,6 +1138,12 @@ final class SessionStoreController {
     });
   }
 
+  /// Triggers an immediate single-owner silent `session.snapshot` reconcile
+  /// while [machineId] is `live` (e.g., to verify a pre-ack `'not_found'`
+  /// targeted subscription error before mounting `TERM-PANE-CLOSED`).
+  Future<void> reconcileMachineNow(String machineId) =>
+      _runLiveReconcile(machineId);
+
   Future<void> _runLiveReconcile(String machineId) async {
     if (_disposed) return;
     if (_activeReconcileAttemptId[machineId] != null) {
@@ -1309,6 +1330,19 @@ final class SessionStoreController {
   // Navigation Survival Fallbacks (`NAV.md` §2.5)
   // ---------------------------------------------------------------------------
 
+  void addPaneMoveListener(void Function(PaneKey from, PaneKey to) listener) {
+    if (_disposed) return;
+    _paneMoveListeners.add(listener);
+  }
+
+  void removePaneMoveListener(
+    void Function(PaneKey from, PaneKey to) listener,
+  ) {
+    _paneMoveListeners.remove(listener);
+  }
+
+  bool isOpenNavigationSlot(PaneKey key) => _isOpenNavigationSlot(key);
+
   bool _isOpenNavigationSlot(PaneKey key) {
     return _expandedPaneKeys.contains(key) ||
         _snappedPaneKey == key ||
@@ -1332,6 +1366,13 @@ final class SessionStoreController {
     if (_snappedPaneKey == from) _snappedPaneKey = to;
     if (_focusedDetailPaneKey == from) _focusedDetailPaneKey = to;
     if (_dualRightPaneKey == from) _dualRightPaneKey = to;
+    for (final listener in List<void Function(PaneKey from, PaneKey to)>.from(
+      _paneMoveListeners,
+    )) {
+      try {
+        listener(from, to);
+      } catch (_) {}
+    }
   }
 
   ({
@@ -2023,5 +2064,6 @@ final class SessionStoreController {
       _cleanupMachineRuntime(id);
     }
     _listeners.clear();
+    _paneMoveListeners.clear();
   }
 }

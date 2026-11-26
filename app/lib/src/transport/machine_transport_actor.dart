@@ -714,6 +714,29 @@ final class MachineTransportActor {
     );
   }
 
+  /// Dispatches or queues a typed `pane.read` RPC decoded inside
+  /// `TransportIsolate` before crossing `SendPort` (`NAV.md` §2.1, §4.4).
+  void readPaneOutput(ReadPaneOutput command) {
+    _enqueueRpc(
+      callId: command.callId,
+      request: HerdrRequest(
+        id: command.callId,
+        method: 'pane.read',
+        params: {
+          'pane_id': command.paneId,
+          'source': command.source.wireValue,
+          'format': command.format.wireValue,
+          'lines': command.lines,
+          'strip_ansi': command.stripAnsi,
+        },
+      ),
+      timeout: command.timeout,
+      suppressCoupledRecoveryOnStalledOpen: true,
+      isPassiveNav: true,
+      kind: _RpcCallKind.paneRead,
+    );
+  }
+
   void _enqueueRpc({
     required String callId,
     required HerdrRequest request,
@@ -2090,6 +2113,25 @@ final class MachineTransportActor {
             ),
           );
         }
+      case _RpcCallKind.paneRead:
+        try {
+          final readResult = PaneReadResult.fromResponseResult(response.result);
+          emit(
+            PaneReadResponse(
+              callId: call.callId,
+              machineId: _profile.id,
+              result: readResult,
+            ),
+          );
+        } on FormatException catch (e) {
+          emit(
+            PaneReadResponse(
+              callId: call.callId,
+              machineId: _profile.id,
+              parseError: PreviewParseError(e.message, e),
+            ),
+          );
+        }
     }
   }
 
@@ -2106,6 +2148,14 @@ final class MachineTransportActor {
       case _RpcCallKind.sessionSnapshot:
         emit(
           SessionSnapshotResponse(
+            callId: call.callId,
+            machineId: _profile.id,
+            rpcError: error,
+          ),
+        );
+      case _RpcCallKind.paneRead:
+        emit(
+          PaneReadResponse(
             callId: call.callId,
             machineId: _profile.id,
             rpcError: error,
@@ -2131,6 +2181,14 @@ final class MachineTransportActor {
       case _RpcCallKind.sessionSnapshot:
         emit(
           SessionSnapshotResponse(
+            callId: callId,
+            machineId: _profile.id,
+            transportError: error,
+          ),
+        );
+      case _RpcCallKind.paneRead:
+        emit(
+          PaneReadResponse(
             callId: callId,
             machineId: _profile.id,
             transportError: error,
@@ -2946,7 +3004,7 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
   return outcome;
 }
 
-enum _RpcCallKind { raw, sessionSnapshot }
+enum _RpcCallKind { raw, sessionSnapshot, paneRead }
 
 final class _PendingRpcCall {
   _PendingRpcCall({

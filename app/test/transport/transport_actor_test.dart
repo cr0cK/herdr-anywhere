@@ -4364,6 +4364,154 @@ void main() {
       );
       expect(pingWhileSnapshotStalled.result['type'], 'pong');
     });
+
+    test('NAV-P4: readPaneOutput decodes PaneReadResult in isolate, surfaces PreviewParseError and HerdrRpcError, and isolates per-pane stalled guards', () async {
+      final kh = InMemoryKnownHostStore();
+      final p1 = _profile();
+      await kh.trustFirstUse(
+        hostPortKey: p1.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: testEd25519Key1Fingerprint,
+      );
+
+      var returnMalformedRead = false;
+      var returnNotFound = false;
+      var stallPane1Once = false;
+      final recordedReadParams = <Map<String, dynamic>>[];
+
+      final factory = FakeSshClientFactory(({
+        required host,
+        required port,
+        required username,
+        required tcpTimeout,
+        required onVerifyHostKey,
+        required onUserauthBanner,
+      }) async {
+        late FakeSshClient client;
+        client = FakeSshClient(
+          onVerifyHostKey: onVerifyHostKey,
+          onUserauthBanner: onUserauthBanner,
+        );
+        client.onExecuteAsync = (cmd) async {
+          if (stallPane1Once) {
+            stallPane1Once = false;
+            return Completer<HerdrSshExecChannel>().future;
+          }
+          final ch = FakeSshExecChannel(command: cmd);
+          client.openedChannels.add(ch);
+          ch.onStdinLine = (line) {
+            final map = jsonDecode(line) as Map<String, dynamic>;
+            final id = map['id'] as String;
+            final method = map['method'] as String;
+            if (method == 'ping') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"pong","version":"0.9.0","protocol":22}}\n',
+              );
+              ch.completeRemote();
+            } else if (method == 'events.subscribe') {
+              ch.emitStdout(
+                '{"id":"$id","result":{"type":"subscription_started"}}\n',
+              );
+            } else if (method == 'pane.read') {
+              final params = (map['params'] as Map).cast<String, dynamic>();
+              recordedReadParams.add(params);
+              if (returnMalformedRead) {
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"pane_read","read":{"bad":true}}}\n',
+                );
+              } else if (returnNotFound) {
+                ch.emitStdout(
+                  '{"id":"$id","error":{"code":"pane_not_found","message":"Pane closed"}}\n',
+                );
+              } else {
+                final paneId = params['pane_id'] as String;
+                ch.emitStdout(
+                  '{"id":"$id","result":{"type":"pane_read","read":{"pane_id":"$paneId","workspace_id":"w1","tab_id":"t1","source":"recent_unwrapped","format":"text","text":"line 1\\nline 2","revision":42,"truncated":false}}}\n',
+                );
+              }
+              ch.completeRemote();
+            }
+          };
+          return ch;
+        };
+        unawaited(
+          Future<void>.microtask(() async {
+            if (await client.triggerHostKey(
+              'ssh-ed25519',
+              testEd25519Key1Fingerprint,
+            )) {
+              client.completeAuth();
+            }
+          }),
+        );
+        return client;
+      });
+
+      final gw = InProcessTransportGateway(clientFactory: factory);
+      final ctrl = TransportPoolController(knownHostStore: kh, gateway: gw);
+      addTearDown(ctrl.dispose);
+
+      final connectedFuture = ctrl.stateChanges.firstWhere(
+        (s) => s.machineId == p1.id && s.phase == ConnectionPhase.connected,
+      );
+      ctrl.connectMachine(p1);
+      await connectedFuture;
+
+      // 1) Happy typed decode + exact default params
+      final read = await ctrl.readPaneOutput(p1.id, paneId: 'pane-1');
+      expect(read.paneId, 'pane-1');
+      expect(read.text, 'line 1\nline 2');
+      expect(read.revision, 42);
+      expect(recordedReadParams.single, {
+        'pane_id': 'pane-1',
+        'source': 'recent_unwrapped',
+        'format': 'text',
+        'lines': 20,
+        'strip_ansi': true,
+      });
+
+      // 2) Malformed payload -> PreviewParseError
+      returnMalformedRead = true;
+      await expectLater(
+        () => ctrl.readPaneOutput(p1.id, paneId: 'pane-1'),
+        throwsA(isA<PreviewParseError>()),
+      );
+      returnMalformedRead = false;
+
+      // 3) Server RPC error -> HerdrRpcError(pane_not_found)
+      returnNotFound = true;
+      await expectLater(
+        () => ctrl.readPaneOutput(p1.id, paneId: 'pane-1'),
+        throwsA(
+          isA<HerdrRpcError>().having((e) => e.code, 'code', 'pane_not_found'),
+        ),
+      );
+      returnNotFound = false;
+
+      // 4) Stalled pane-1 open blocks repeat pane-1 without tearing down SSH,
+      //    while pane-2 readPaneOutput still succeeds!
+      final genBefore = ctrl.stateFor(p1.id).connectionGeneration;
+      stallPane1Once = true;
+      await expectLater(
+        () => ctrl.readPaneOutput(
+          p1.id,
+          paneId: 'pane-1',
+          timeout: const Duration(milliseconds: 30),
+        ),
+        throwsA(
+          isA<HerdrTransportError>().having(
+            (e) => e.kind,
+            'kind',
+            HerdrTransportErrorKind.timeout,
+          ),
+        ),
+      );
+      expect(ctrl.stateFor(p1.id).phase, ConnectionPhase.connected);
+      expect(ctrl.stateFor(p1.id).connectionGeneration, genBefore);
+
+      final pane2Read = await ctrl.readPaneOutput(p1.id, paneId: 'pane-2');
+      expect(pane2Read.paneId, 'pane-2');
+    });
   });
 }
 

@@ -73,35 +73,60 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
           data: MediaQuery.of(context).copyWith(textScaler: clampedScaler),
           child: SizedBox(
             height: _height,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (leading.isNotEmpty)
-                  Container(
-                    decoration: BoxDecoration(
-                      border: (middle != null || trailing.isNotEmpty)
-                          ? Border(right: BorderSide(color: tokens.border))
-                          : null,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final leadingWidget = leading.isEmpty
+                    ? null
+                    : Container(
+                        decoration: BoxDecoration(
+                          border: (middle != null || trailing.isNotEmpty)
+                              ? Border(right: BorderSide(color: tokens.border))
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: leading,
+                        ),
+                      );
+                final trailingWidget = trailing.isEmpty
+                    ? null
+                    : Container(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: tokens.border),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: trailing,
+                        ),
+                      );
+                if (middle == null && constraints.hasBoundedWidth) {
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: constraints.maxWidth,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [?leadingWidget, ?trailingWidget],
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: leading,
-                    ),
-                  ),
-                Expanded(child: middle ?? const SizedBox.shrink()),
-                if (trailing.isNotEmpty)
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border(left: BorderSide(color: tokens.border)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: trailing,
-                    ),
-                  ),
-              ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ?leadingWidget,
+                    Expanded(child: middle ?? const SizedBox.shrink()),
+                    ?trailingWidget,
+                  ],
+                );
+              },
             ),
           ),
         ),

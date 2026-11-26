@@ -95,7 +95,7 @@ final class MachineUiHarness {
   final LaunchExternalUrl? launchExternalUrl;
   final DateTime Function() nowFn;
 
-  Widget buildApp({Key? key}) {
+  Widget buildApp({Key? key, String? initialRoute = '/machines'}) {
     return MyApp(
       key: key,
       machineRepository: machineRepo,
@@ -105,6 +105,7 @@ final class MachineUiHarness {
       onOpenConnectedMachine: onOpenConnectedMachine,
       launchExternalUrl: launchExternalUrl,
       now: nowFn,
+      initialRoute: initialRoute,
     );
   }
 

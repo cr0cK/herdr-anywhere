@@ -1,12 +1,16 @@
-/// Adaptive stage header (`.acc-hdr`), placeholder stage body, dual-pane
-/// split container, and `.pane-swap-bar` (`NAV.md` §4.3).
+/// Adaptive stage header (`.acc-hdr`), Proposal D accordion headers,
+/// standalone `pane.read` 20-line preview, dual-pane split container, and
+/// `.pane-swap-bar` (`NAV.md` §4.2–§4.4).
 library;
 
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/session/session.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'feed_presentation.dart';
+import 'pane_preview_controller.dart';
 
 /// Height variant for [FeedStageHeader] matching `NAV.md` §4.3.
 enum FeedStageHeaderVariant {
@@ -20,6 +24,25 @@ enum FeedStageHeaderVariant {
   tabletDual,
 }
 
+/// Compact tappable `STREAM DEGRADED` chip (`NAV.md` §4.4).
+class FeedStreamDegradedChip extends StatelessWidget {
+  const FeedStreamDegradedChip({super.key, this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Targeted pane stream degraded, tap to retry',
+      child: InkWell(
+        onTap: onTap,
+        child: const HerdrChip(tone: HerdrTone.warn, label: 'STREAM DEGRADED'),
+      ),
+    );
+  }
+}
+
 /// `.acc-hdr` terminal stage header owned by `FeedShellScreen` (`NAV.md` §4.3).
 class FeedStageHeader extends StatelessWidget {
   const FeedStageHeader({
@@ -28,6 +51,10 @@ class FeedStageHeader extends StatelessWidget {
     required this.agent,
     required this.showHostChip,
     required this.showWorkspaceChip,
+    this.streamState = const PaneStreamSlotState(),
+    this.onRetryStream,
+    this.showRefresh = false,
+    this.onRefresh,
     this.headerActions = const <Widget>[],
     this.layoutControl,
   });
@@ -36,6 +63,10 @@ class FeedStageHeader extends StatelessWidget {
   final ResolvedFeedAgent agent;
   final bool showHostChip;
   final bool showWorkspaceChip;
+  final PaneStreamSlotState streamState;
+  final VoidCallback? onRetryStream;
+  final bool showRefresh;
+  final VoidCallback? onRefresh;
   final List<Widget> headerActions;
   final Widget? layoutControl;
 
@@ -96,10 +127,26 @@ class FeedStageHeader extends StatelessWidget {
                     const SizedBox(width: HerdrSpacing.space6),
                     chip,
                   ],
+                  if (streamState.isDegraded) ...[
+                    const SizedBox(width: HerdrSpacing.space6),
+                    FeedStreamDegradedChip(onTap: onRetryStream),
+                  ],
                 ],
               ),
             ),
           ),
+          if (showRefresh) ...[
+            const SizedBox(width: HerdrSpacing.space6),
+            HerdrInlineCliButton(
+              label: 'REFRESH',
+              variant: HerdrInlineCliButtonVariant.accent,
+              semanticLabel: 'Refresh ${agent.displayName} preview',
+              minHeight: 22,
+              minWidth: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: onRefresh,
+            ),
+          ],
           if (headerActions.isNotEmpty) ...[
             const SizedBox(width: HerdrSpacing.space6),
             for (var i = 0; i < headerActions.length; i++) ...[
@@ -112,6 +159,540 @@ class FeedStageHeader extends StatelessWidget {
             layoutControl!,
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Proposal D `36dp` `.acc-hdr` header for Portrait / single-column accordions,
+/// supporting `>= 48dp` vertical drag-down fold when snapped (`NAV.md` §4.2).
+class FeedAccordionHeader extends StatefulWidget {
+  const FeedAccordionHeader({
+    super.key,
+    required this.agent,
+    required this.onFold,
+    this.enableVerticalDragFold = false,
+    this.streamState = const PaneStreamSlotState(),
+    this.onRetryStream,
+    this.showRefresh = false,
+    this.onRefresh,
+    this.headerActions = const <Widget>[],
+    this.onSnap,
+    this.onPrevious,
+    this.onNext,
+  });
+
+  final ResolvedFeedAgent agent;
+  final VoidCallback onFold;
+  final bool enableVerticalDragFold;
+  final PaneStreamSlotState streamState;
+  final VoidCallback? onRetryStream;
+  final bool showRefresh;
+  final VoidCallback? onRefresh;
+  final List<Widget> headerActions;
+  final VoidCallback? onSnap;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  State<FeedAccordionHeader> createState() => _FeedAccordionHeaderState();
+}
+
+class _FeedAccordionHeaderState extends State<FeedAccordionHeader> {
+  double _dragAccumY = 0;
+  bool _foldedThisDrag = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final agent = widget.agent;
+    final status = agent.pane.agentStatus;
+    final tone = toneForAgentStatus(status);
+    final railColor = tone == HerdrTone.neutral
+        ? tokens.accent
+        : tokens.tonePalette(tone).border;
+    final wsLabel = compactWorkspaceTabLabel(agent.workspace);
+    final tokenChips = buildAgentRowChips(
+      agent.pane,
+      agent.agent,
+      agent.isStale,
+    );
+
+    final content = Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space8),
+      decoration: BoxDecoration(
+        color: tokens.surfaceElevated,
+        border: Border(
+          left: BorderSide(color: railColor, width: 3),
+          bottom: BorderSide(color: tokens.border),
+        ),
+      ),
+      child: Row(
+        children: [
+          HerdrInlineCliButton(
+            label: '▾',
+            semanticLabel: 'Fold ${agent.displayName}',
+            minHeight: 24,
+            minWidth: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            onPressed: widget.onFold,
+          ),
+          const SizedBox(width: HerdrSpacing.space6),
+          HerdrChip(tone: tone, label: shortStatusLabel(status)),
+          const SizedBox(width: HerdrSpacing.space6),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    agent.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: HerdrTypography.uiFamily,
+                      color: tokens.fg,
+                      fontSize: 12.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: HerdrSpacing.space6),
+                  Text(
+                    '${agent.machine.name}│$wsLabel',
+                    style: tokens.monoBody.copyWith(
+                      color: tokens.muted,
+                      fontSize: 11,
+                      height: 1.2,
+                    ),
+                  ),
+                  for (final chip in tokenChips) ...[
+                    const SizedBox(width: HerdrSpacing.space6),
+                    chip,
+                  ],
+                  if (widget.streamState.isDegraded) ...[
+                    const SizedBox(width: HerdrSpacing.space6),
+                    FeedStreamDegradedChip(onTap: widget.onRetryStream),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (widget.showRefresh) ...[
+            const SizedBox(width: HerdrSpacing.space4),
+            HerdrInlineCliButton(
+              label: 'REFRESH',
+              variant: HerdrInlineCliButtonVariant.accent,
+              semanticLabel: 'Refresh ${agent.displayName} preview',
+              minHeight: 24,
+              minWidth: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: widget.onRefresh,
+            ),
+          ],
+          for (final action in widget.headerActions) ...[
+            const SizedBox(width: HerdrSpacing.space4),
+            action,
+          ],
+          if (widget.onSnap != null) ...[
+            const SizedBox(width: HerdrSpacing.space4),
+            HerdrInlineCliButton(
+              label: 'SNAP',
+              semanticLabel: 'Snap ${agent.displayName}',
+              minHeight: 24,
+              minWidth: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: widget.onSnap,
+            ),
+          ],
+          if (widget.onPrevious != null) ...[
+            const SizedBox(width: HerdrSpacing.space4),
+            HerdrInlineCliButton(
+              label: '▲',
+              semanticLabel: 'Previous agent',
+              minHeight: 24,
+              minWidth: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: widget.onPrevious,
+            ),
+          ],
+          if (widget.onNext != null) ...[
+            const SizedBox(width: HerdrSpacing.space4),
+            HerdrInlineCliButton(
+              label: '▼',
+              semanticLabel: 'Next agent',
+              minHeight: 24,
+              minWidth: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: widget.onNext,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (!widget.enableVerticalDragFold) {
+      return content;
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragStart: (_) {
+        _dragAccumY = 0;
+        _foldedThisDrag = false;
+      },
+      onVerticalDragUpdate: (details) {
+        if (_foldedThisDrag) return;
+        _dragAccumY += details.delta.dy;
+        if (_dragAccumY >= 48.0) {
+          _foldedThisDrag = true;
+          widget.onFold();
+        }
+      },
+      onVerticalDragEnd: (_) {
+        _dragAccumY = 0;
+        _foldedThisDrag = false;
+      },
+      onVerticalDragCancel: () {
+        _dragAccumY = 0;
+        _foldedThisDrag = false;
+      },
+      child: content,
+    );
+  }
+}
+
+/// Standalone `NAV` 20-line plain-text preview body (`pane.read`,
+/// `NAV.md` §4.2, §4.4).
+class FeedPanePreviewBody extends StatelessWidget {
+  const FeedPanePreviewBody({
+    super.key,
+    required this.agent,
+    required this.previewState,
+    required this.isHostLive,
+    required this.onRetry,
+    this.isMultiOpen = false,
+  });
+
+  final ResolvedFeedAgent agent;
+  final PanePreviewSlotState previewState;
+  final bool isHostLive;
+  final VoidCallback onRetry;
+  final bool isMultiOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final rawDir = agent.pane.foregroundCwd ?? agent.pane.cwd;
+    final compactDir = rawDir != null && rawDir.trim().isNotEmpty
+        ? PanePresentation.compactPath(rawDir)
+        : null;
+    final metadataTokens = PanePresentation.metadataTokens(
+      agent.pane,
+      agent.agent,
+    );
+    final metaParts = <String>[
+      ?compactDir,
+      for (final tok in metadataTokens) '${tok.key.toLowerCase()}:${tok.value}',
+      'rev:${previewState.lastValidResult?.revision ?? agent.pane.revision}',
+    ];
+
+    final errorBanner = _buildErrorBanner();
+    final readResult = previewState.lastValidResult;
+
+    final outputContent = Container(
+      color: tokens.bg,
+      width: double.infinity,
+      padding: const EdgeInsets.all(HerdrSpacing.space10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (metaParts.isNotEmpty) ...[
+            Text(
+              metaParts.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.monoBody.copyWith(
+                color: tokens.muted,
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: HerdrSpacing.space6),
+          ],
+          if (readResult != null)
+            SelectableText(
+              readResult.text.isEmpty ? '(empty output)' : readResult.text,
+              style: tokens.monoBody.copyWith(
+                color: tokens.fg,
+                fontSize: 11.5,
+                height: 1.4,
+              ),
+            )
+          else if (previewState.isLoading)
+            Text(
+              'Fetching 20-line preview (pane.read)…',
+              style: tokens.monoBody.copyWith(
+                color: tokens.muted,
+                fontSize: 11.5,
+                height: 1.4,
+              ),
+            )
+          else if (!isHostLive)
+            Text(
+              'Host offline — no cached output captured yet.',
+              style: tokens.monoBody.copyWith(
+                color: tokens.muted,
+                fontSize: 11.5,
+                height: 1.4,
+              ),
+            )
+          else
+            Text(
+              'No output captured yet.',
+              style: tokens.monoBody.copyWith(
+                color: tokens.muted,
+                fontSize: 11.5,
+                height: 1.4,
+              ),
+            ),
+        ],
+      ),
+    );
+
+    if (isMultiOpen) {
+      return Container(
+        decoration: BoxDecoration(
+          color: tokens.bg,
+          border: Border(bottom: BorderSide(color: tokens.border)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?errorBanner,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 220),
+              child: SingleChildScrollView(
+                primary: false,
+                child: outputContent,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final telemetryBar = HerdrTelemetryBar(
+      leading: const Text('pane.read · 20 lines · text'),
+      trailing: Text(
+        !isHostLive
+            ? 'STALE'
+            : (previewState.isRefreshing ? 'SYNCING…' : 'LIVE'),
+        style: tokens.monoBody.copyWith(
+          color: !isHostLive ? tokens.warn : tokens.muted,
+          fontSize: 10.5,
+          height: 1.0,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    return Container(
+      color: tokens.bg,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxHeight < 72) {
+            return SingleChildScrollView(
+              primary: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [telemetryBar, ?errorBanner, outputContent],
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              telemetryBar,
+              ?errorBanner,
+              Expanded(
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: outputContent,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget? _buildErrorBanner() {
+    final err = previewState.error;
+    if (err == null) return null;
+    if (err is PreviewParseError) {
+      return HerdrBanner(
+        tone: HerdrTone.danger,
+        title: 'PREVIEW PARSE ERROR (FormatException)',
+        message: previewState.lastValidResult != null
+            ? 'Last valid read preserved below. Channel 2 stream remains healthy.'
+            : 'Malformed pane.read payload received. Channel 2 stream remains healthy.',
+        actions: [
+          HerdrPrimaryButton(
+            label: 'RETRY',
+            compact: true,
+            onPressed: isHostLive ? onRetry : null,
+          ),
+        ],
+      );
+    }
+
+    final detail = switch (err) {
+      HerdrRpcError(:final code, :final message) => '$code: $message',
+      HerdrTransportError(:final message) => redactAuthCheckUrls(message),
+      _ => '$err',
+    };
+    return HerdrBanner(
+      tone: HerdrTone.warn,
+      title: 'STALE · RETRY',
+      message: previewState.lastValidResult != null
+          ? 'Preview refresh failed ($detail). Retaining last valid read below.'
+          : 'Preview refresh failed ($detail).',
+      actions: [
+        HerdrPrimaryButton(
+          label: 'RETRY',
+          compact: true,
+          onPressed: isHostLive ? onRetry : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Inline `TERM-PANE-CLOSED` accordion card for Proposal D (`NAV.md` §2.5, §4.2).
+class FeedTombstoneAccordion extends StatelessWidget {
+  const FeedTombstoneAccordion({
+    super.key,
+    required this.tombstone,
+    required this.onFold,
+  });
+
+  final ClosedPaneTombstone tombstone;
+  final VoidCallback onFold;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space8),
+          decoration: BoxDecoration(
+            color: tokens.surfaceElevated,
+            border: Border(
+              left: BorderSide(color: tokens.danger, width: 3),
+              bottom: BorderSide(color: tokens.border),
+            ),
+          ),
+          child: Row(
+            children: [
+              const HerdrChip(tone: HerdrTone.neutral, label: 'CLOSED'),
+              const SizedBox(width: HerdrSpacing.space6),
+              Expanded(
+                child: Text(
+                  '${tombstone.displayName}  ${tombstone.hostShortName}${tombstone.workspaceLabel != null ? '│${tombstone.workspaceLabel}' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: HerdrTypography.uiFamily,
+                    color: tokens.fg,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const HerdrBanner(
+          tone: HerdrTone.warn,
+          title: 'PANE CLOSED ON HOST',
+          message: 'Targeted pane stream closed cleanly. Input disabled.',
+        ),
+        Padding(
+          padding: const EdgeInsets.all(HerdrSpacing.space12),
+          child: HerdrCard(
+            variant: HerdrCardVariant.muted,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${tombstone.displayName} exited and closed',
+                  style: tokens.monoBody.copyWith(
+                    color: tokens.fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: HerdrSpacing.space6),
+                Text(
+                  'Fold this row to return to the live agent feed.',
+                  style: TextStyle(
+                    fontFamily: HerdrTypography.uiFamily,
+                    color: tokens.muted,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: HerdrSpacing.space10),
+                HerdrPrimaryButton(
+                  label: 'FOLD & RETURN TO LIST',
+                  compact: true,
+                  onPressed: onFold,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Subtle separator between open accordions in `FEED-MULTI-OPEN` (`NAV.md` §4.2).
+class FeedMultiOpenScrollHint extends StatelessWidget {
+  const FeedMultiOpenScrollHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: HerdrSpacing.space12,
+        vertical: HerdrSpacing.space6,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.bg,
+        border: Border(bottom: BorderSide(color: tokens.border)),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        '── scroll feed to switch open agents ──',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: tokens.monoBody.copyWith(
+          color: tokens.muted,
+          fontSize: 10.5,
+          height: 1.1,
+        ),
       ),
     );
   }

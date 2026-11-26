@@ -178,6 +178,28 @@ final class SessionSnapshotParseError implements Exception {
   String toString() => 'SessionSnapshotParseError: $message';
 }
 
+/// Non-retryable parse error raised when a `pane.read` payload violates the
+/// Protocol 22 schema inside `TransportIsolate` (`NAV.md` §2.1, §4.4).
+final class PreviewParseError implements Exception {
+  const PreviewParseError(this.message, [this.cause]);
+
+  final String message;
+  final Object? cause;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PreviewParseError &&
+          runtimeType == other.runtimeType &&
+          message == other.message;
+
+  @override
+  int get hashCode => message.hashCode;
+
+  @override
+  String toString() => 'PreviewParseError: $message';
+}
+
 /// Error raised when `session.snapshot` + `CompleteSessionSync` overflows the
 /// bounded 256-event sync ring buffer across all retry attempts.
 final class SessionSyncOverflowError implements Exception {
