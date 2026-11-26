@@ -1419,9 +1419,10 @@ void main() {
           );
 
           // Inherited wordSpacing in Material bodyMedium is honored by the allocator:
-          // in a 146dp row (126dp inner), "A B" and "C D" require 38dp each; only
-          // when the allocator sees wordSpacing=8.0 does "Host" yield below 50dp so
-          // neither multiword key truncates.
+          // in a 172dp row (149dp inner), "A B" and "C D" require ~48.5dp each
+          // (109dp with gaps); without wordSpacing=8.0, allocator expects 93dp,
+          // lets "Host" keep 50dp, and starves both chips to 43.5dp (<48.5dp).
+          // With wordSpacing merged, "Host" yields to ~40dp so both keys fit.
           await tester.pumpWidget(
             MaterialApp(
               key: const ValueKey('word-spaced-app'),
