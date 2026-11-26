@@ -15,6 +15,7 @@ class HerdrModalDialog extends StatelessWidget {
     required this.child,
     this.actions = const <Widget>[],
     this.dismissible = false,
+    this.destructive = false,
   });
 
   final String title;
@@ -23,6 +24,7 @@ class HerdrModalDialog extends StatelessWidget {
   final Widget child;
   final List<Widget> actions;
   final bool dismissible;
+  final bool destructive;
 
   static Future<T?> show<T>({
     required BuildContext context,
@@ -39,10 +41,49 @@ class HerdrModalDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final isDanger = badgeTone == HerdrTone.danger;
+    final isDanger = destructive || badgeTone == HerdrTone.danger;
     final topRuleColor = isDanger ? tokens.danger : tokens.accent;
     final topRuleWidth = isDanger ? 3.0 : 2.0;
     final maxDialogHeight = MediaQuery.sizeOf(context).height - 32;
+
+    final headerWidget = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        HerdrSpacing.space14,
+        HerdrSpacing.space14,
+        HerdrSpacing.space14,
+        HerdrSpacing.space10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (badgeTone != null && badgeLabel != null) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: HerdrStatusPill(tone: badgeTone!, label: badgeLabel!),
+            ),
+            const SizedBox(height: HerdrSpacing.space8),
+          ],
+          Text(
+            title,
+            style: tokens.monoBody.copyWith(
+              color: tokens.fg,
+              fontSize: 15,
+              height: 1.25,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    const bodyPadding = EdgeInsets.all(HerdrSpacing.space14);
+    final actionsBlock = actions.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.all(HerdrSpacing.space14),
+            child: _DialogActionsGrid(actions: actions),
+          );
 
     return PopScope(
       canPop: dismissible,
@@ -54,70 +95,63 @@ class HerdrModalDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(tokens.radiusModal),
           side: BorderSide(color: tokens.border),
         ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: topRuleColor, width: topRuleWidth),
-            ),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 420,
+            maxHeight: maxDialogHeight > 0 ? maxDialogHeight : 420,
           ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 420,
-              maxHeight: maxDialogHeight > 0 ? maxDialogHeight : 420,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    HerdrSpacing.space14,
-                    HerdrSpacing.space14,
-                    HerdrSpacing.space14,
-                    HerdrSpacing.space10,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (badgeTone != null && badgeLabel != null) ...[
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: HerdrStatusPill(
-                            tone: badgeTone!,
-                            label: badgeLabel!,
-                          ),
-                        ),
-                        const SizedBox(height: HerdrSpacing.space8),
-                      ],
-                      Text(
-                        title,
-                        style: tokens.monoBody.copyWith(
-                          color: tokens.fg,
-                          fontSize: 15,
-                          height: 1.25,
-                          fontWeight: FontWeight.w700,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final useUnifiedScroll = constraints.maxHeight < 280;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(height: topRuleWidth, color: topRuleColor),
+                  if (useUnifiedScroll)
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            headerWidget,
+                            Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: tokens.border,
+                            ),
+                            Padding(padding: bodyPadding, child: child),
+                            if (actionsBlock != null) ...[
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: tokens.border,
+                              ),
+                              actionsBlock,
+                            ],
+                          ],
                         ),
                       ),
+                    )
+                  else ...[
+                    headerWidget,
+                    Divider(height: 1, thickness: 1, color: tokens.border),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: bodyPadding,
+                        child: child,
+                      ),
+                    ),
+                    if (actionsBlock != null) ...[
+                      Divider(height: 1, thickness: 1, color: tokens.border),
+                      actionsBlock,
                     ],
-                  ),
-                ),
-                Divider(height: 1, thickness: 1, color: tokens.border),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(HerdrSpacing.space14),
-                    child: child,
-                  ),
-                ),
-                if (actions.isNotEmpty) ...[
-                  Divider(height: 1, thickness: 1, color: tokens.border),
-                  Padding(
-                    padding: const EdgeInsets.all(HerdrSpacing.space14),
-                    child: _DialogActionsGrid(actions: actions),
-                  ),
+                  ],
                 ],
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -148,12 +182,14 @@ class HerdrBottomSheet extends StatelessWidget {
     required BuildContext context,
     required WidgetBuilder builder,
     bool isDismissible = true,
+    double maxWidth = 620,
   }) {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       isDismissible: isDismissible,
       enableDrag: isDismissible,
+      constraints: BoxConstraints(maxWidth: maxWidth),
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
       shape: const RoundedRectangleBorder(),
@@ -188,7 +224,6 @@ class HerdrBottomSheet extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(color: topColor, width: topWidth),
                   left: BorderSide(color: tokens.border),
                   right: BorderSide(color: tokens.border),
                 ),
@@ -197,6 +232,7 @@ class HerdrBottomSheet extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Container(height: topWidth, color: topColor),
                   header,
                   Flexible(child: SingleChildScrollView(child: body)),
                 ],

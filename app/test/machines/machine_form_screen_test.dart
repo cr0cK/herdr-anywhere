@@ -753,22 +753,24 @@ void main() {
           expect(saveBtn.onPressed, isNull);
           expect(testBtn.onPressed, isNull);
 
-          final saveFg = saveBtn.style!.foregroundColor!.resolve(
-            disabledState,
-          )!;
           final saveBgRaw = saveBtn.style!.backgroundColor!.resolve(
             disabledState,
           )!;
-          final saveBg = saveBgRaw.a == 0 ? tokens.bg : saveBgRaw;
+          final saveBg = Color.alphaBlend(saveBgRaw, tokens.bg);
+          final saveFg = Color.alphaBlend(
+            saveBtn.style!.foregroundColor!.resolve(disabledState)!,
+            saveBg,
+          );
           expect(contrastRatio(saveFg, saveBg), greaterThanOrEqualTo(4.5));
 
-          final testFg = testBtn.style!.foregroundColor!.resolve(
-            disabledState,
-          )!;
           final testBgRaw = testBtn.style!.backgroundColor!.resolve(
             disabledState,
           )!;
-          final testBg = testBgRaw.a == 0 ? tokens.bg : testBgRaw;
+          final testBg = Color.alphaBlend(testBgRaw, tokens.bg);
+          final testFg = Color.alphaBlend(
+            testBtn.style!.foregroundColor!.resolve(disabledState)!,
+            testBg,
+          );
           expect(contrastRatio(testFg, testBg), greaterThanOrEqualTo(4.5));
         },
       );
@@ -839,7 +841,7 @@ void main() {
         await tester.tap(saveButton);
         await tester.pumpAndSettle();
 
-        final saveBanner = find.text('Unable to save machine');
+        final saveBanner = find.text('Unable to save host');
         expect(saveBanner, findsOneWidget);
         final bannerRect = tester.getRect(saveBanner);
         expect(bannerRect.top, greaterThanOrEqualTo(32.0));

@@ -170,6 +170,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   void _scrollToKey(GlobalKey key) {
+    FocusManager.instance.primaryFocus?.unfocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = key.currentContext;
       if (!mounted || ctx == null) return;
@@ -547,7 +548,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
-        _saveErrorMessage = 'Failed to save machine profile: $e';
+        _saveErrorMessage = 'Failed to save host: $e';
       });
       _scrollToKey(_saveBannerKey);
     }
@@ -692,7 +693,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 HerdrBanner(
                   key: _saveBannerKey,
                   tone: HerdrTone.danger,
-                  title: 'Unable to save machine',
+                  title: 'Unable to save host',
                   message: _saveErrorMessage,
                 ),
                 const SizedBox(height: HerdrSpacing.space12),

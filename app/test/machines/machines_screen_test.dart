@@ -357,13 +357,13 @@ void main() {
                 message: 'Host key changed',
                 isRetryable: false,
               ),
-              hostKeyChallenge: HostKeyChallenge(
-                correlationId: hosts[7].id,
-                handshakeId: 4,
-                hostPortKey: hosts[7].hostPortKey,
+              mismatchDetails: HostKeyMismatchDetails(
                 keyType: 'ssh-ed25519',
                 fingerprintSha256: _fp2,
-                isMismatch: true,
+                expectedPinVersion: 1,
+                hostPortKey: hosts[7].hostPortKey,
+                previousKeyType: 'ssh-ed25519',
+                previousFingerprintSha256: _fp1,
               ),
             ),
           );
@@ -438,6 +438,61 @@ void main() {
           await expectRowPair('Host KeyMismatchError', 'ERR', 'KEY');
           await expectRowPair('Host OtherError', 'ERR', 'RETRY');
 
+          // Exercise KEY & EDIT handlers on both mismatch rows (awaitingHostKey mismatch
+          // and retained error(hostKeyMismatch)) using production state shapes.
+          for (final mismatchHostName in const [
+            'Host TofuMismatch',
+            'Host KeyMismatchError',
+          ]) {
+            await tester.scrollUntilVisible(
+              find.text(mismatchHostName),
+              150,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
+            final mismatchRow = find.ancestor(
+              of: find.text(mismatchHostName),
+              matching: find.byType(HerdrCliRow),
+            );
+            await tapBottomRightEdge(
+              tester,
+              find.descendant(
+                of: mismatchRow,
+                matching: find.widgetWithText(OutlinedButton, 'KEY'),
+              ),
+            );
+            expect(find.byType(HerdrModalDialog), findsOneWidget);
+            expect(
+              find.widgetWithText(OutlinedButton, 'Replace & Trust New Key'),
+              findsOneWidget,
+            );
+            await tester.tap(
+              find.descendant(
+                of: find.byType(HerdrModalDialog),
+                matching: find.widgetWithText(
+                  FilledButton,
+                  'Cancel (Keep Existing Pin)',
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(HerdrModalDialog), findsNothing);
+
+            await tapBottomRightEdge(
+              tester,
+              find.descendant(
+                of: find.ancestor(
+                  of: find.text(mismatchHostName),
+                  matching: find.byType(HerdrCliRow),
+                ),
+                matching: find.widgetWithText(OutlinedButton, 'EDIT'),
+              ),
+            );
+            expect(find.text('EDIT HOST'), findsOneWidget);
+            await tester.tap(find.bySemanticsLabel('Back'));
+            await tester.pumpAndSettle();
+          }
+
           // Scroll back to top and edge-tap both inline buttons on Host Connected
           // without triggering the row's onTap callback.
           await tester.scrollUntilVisible(
@@ -480,7 +535,7 @@ void main() {
       );
 
       testWidgets(
-        'uses 32dp topbar in 844x390 landscape and exposes HerdrCliRow SemanticsAction.tap separately from EDIT',
+        'uses 32dp topbar in 844x390 landscape and exposes HerdrCliRow SemanticsAction.tap with subtitle separately from EDIT',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -510,7 +565,7 @@ void main() {
           final semHandle = tester.ensureSemantics();
           try {
             final rowNode = tester.getSemantics(
-              find.bySemanticsLabel(RegExp(r'^Landscape Host,')),
+              find.bySemanticsLabel(RegExp(r'^Landscape Host,.*Disconnected$')),
             );
             expect(
               rowNode.getSemanticsData().hasAction(SemanticsAction.tap),

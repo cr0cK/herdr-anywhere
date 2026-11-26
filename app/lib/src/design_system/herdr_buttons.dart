@@ -610,8 +610,8 @@ class HerdrIconButton extends StatelessWidget {
         visualDensity: VisualDensity.standard,
         backgroundColor: tokens.surfaceElevated,
         foregroundColor: tokens.fg,
-        disabledBackgroundColor: tokens.surfaceElevated.withValues(alpha: 0.45),
-        disabledForegroundColor: tokens.muted.withValues(alpha: 0.55),
+        disabledBackgroundColor: tokens.surfaceElevated,
+        disabledForegroundColor: tokens.muted,
         side: BorderSide(color: tokens.borderStrong),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(tokens.radiusControl),

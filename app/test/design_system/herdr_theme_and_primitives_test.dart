@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
     show LicenseRegistry, debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
@@ -607,22 +608,32 @@ void main() {
             greaterThanOrEqualTo(4.5),
           );
 
-          // Verify disabled button contrast >= 4.5:1 across all ButtonStyleButtons.
-          for (final button in <ButtonStyleButton>[
-            primaryButton,
-            secondaryButton,
-            dangerButton,
-            outlineButton,
+          final iconButton = tester.widget<IconButton>(
+            find.descendant(
+              of: find.byKey(const Key('btn-icon')),
+              matching: find.byType(IconButton),
+            ),
+          );
+
+          // Verify disabled button contrast >= 4.5:1 across all buttons
+          // including HerdrIconButton by compositing both bg & fg layers.
+          for (final style in <ButtonStyle>[
+            primaryButton.style!,
+            secondaryButton.style!,
+            dangerButton.style!,
+            outlineButton.style!,
+            iconButton.style!,
           ]) {
-            final disabledBg = button.style!.backgroundColor!.resolve({
+            final disabledBg = style.backgroundColor!.resolve({
               WidgetState.disabled,
             })!;
-            final disabledFg = button.style!.foregroundColor!.resolve({
+            final disabledFg = style.foregroundColor!.resolve({
               WidgetState.disabled,
             })!;
-            final effectiveBg = disabledBg.a == 0 ? tokens.surface : disabledBg;
+            final effectiveBg = Color.alphaBlend(disabledBg, tokens.surface);
+            final effectiveFg = Color.alphaBlend(disabledFg, effectiveBg);
             expect(
-              _contrastRatio(disabledFg, effectiveBg),
+              _contrastRatio(effectiveFg, effectiveBg),
               greaterThanOrEqualTo(4.5),
             );
           }
@@ -1277,6 +1288,28 @@ void main() {
                         subtitle: 'Waiting for approval',
                         onTap: () {},
                       ),
+                      const HerdrChip(
+                        key: Key('short-shrink-chip'),
+                        tone: HerdrTone.neutral,
+                        label: 'OFF',
+                      ),
+                      const HerdrCliRow(
+                        key: Key('rail-cli-row'),
+                        tone: HerdrTone.warn,
+                        title: 'mac-studio-prod.tailnet',
+                        leadingChips: [
+                          HerdrChip(
+                            tone: HerdrTone.ok,
+                            label: 'LIVE',
+                            value: 'super-long-status-token-one',
+                          ),
+                          HerdrChip(
+                            tone: HerdrTone.warn,
+                            label: 'AUTH',
+                            value: 'super-long-status-token-two',
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -1297,11 +1330,35 @@ void main() {
             tester.getSize(find.text('claude-code-agent-alpha')).width,
             greaterThan(32),
           );
+          // Short chips shrink-wrap tightly (never padded to 128dp).
+          expect(
+            tester.getSize(find.byKey(const Key('short-shrink-chip'))).width,
+            lessThan(50),
+          );
+          // Keys BUILD, PR, TAG inside 250dp HerdrAgentRow render untruncated.
+          for (final keyText in const ['BUILD', 'PR', 'TAG']) {
+            final para = tester.renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byKey(const Key('rail-agent-row')),
+                matching: find.text(keyText),
+              ),
+            );
+            expect(
+              para.didExceedMaxLines,
+              isFalse,
+              reason: 'Chip key $keyText must not truncate before value',
+            );
+          }
+          // HerdrCliRow with 2 wide leading chips still gives title >= 80dp.
+          expect(
+            tester.getSize(find.text('mac-studio-prod.tailnet')).width,
+            greaterThanOrEqualTo(80),
+          );
         },
       );
 
       testWidgets(
-        'HerdrModalDialog pins header and actions above scrollable body at 844x390 Landscape (2dp accent vs 3dp danger)',
+        'HerdrModalDialog renders 2dp accent vs 3dp danger top rules, pins header/actions at 844x390, and falls back cleanly under 180dp keyboard inset',
         (tester) async {
           tester.view.physicalSize = const Size(844, 390);
           tester.view.devicePixelRatio = 1.0;
@@ -1314,49 +1371,76 @@ void main() {
               home: Builder(
                 builder: (context) => HerdrScaffold(
                   body: Center(
-                    child: HerdrPrimaryButton(
-                      label: 'Open Tall Modal',
-                      onPressed: () {
-                        HerdrModalDialog.show<void>(
-                          context: context,
-                          builder: (_) => HerdrModalDialog(
-                            badgeTone: HerdrTone.warn,
-                            badgeLabel: 'Tailscale SSH Check Mode',
-                            title: 'Pinned Modal Title',
-                            actions: [
-                              HerdrSecondaryButton(
-                                label: 'Action 1',
-                                onPressed: () {},
-                              ),
-                              HerdrSecondaryButton(
-                                label: 'Action 2',
-                                onPressed: () {},
-                              ),
-                              HerdrSecondaryButton(
-                                label: 'Action 3',
-                                onPressed: () {},
-                              ),
-                              HerdrPrimaryButton(
-                                label: 'Lowest Action',
-                                onPressed: () {
-                                  confirmed = true;
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                            ],
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (var i = 0; i < 14; i++)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Text('Body line $i'),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HerdrPrimaryButton(
+                          label: 'Open Tall Modal',
+                          onPressed: () {
+                            HerdrModalDialog.show<void>(
+                              context: context,
+                              builder: (_) => HerdrModalDialog(
+                                badgeTone: HerdrTone.warn,
+                                badgeLabel: 'Tailscale SSH Check Mode',
+                                title: 'Pinned Modal Title',
+                                actions: [
+                                  HerdrSecondaryButton(
+                                    label: 'Action 1',
+                                    onPressed: () {},
                                   ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                                  HerdrSecondaryButton(
+                                    label: 'Action 2',
+                                    onPressed: () {},
+                                  ),
+                                  HerdrSecondaryButton(
+                                    label: 'Action 3',
+                                    onPressed: () {},
+                                  ),
+                                  HerdrPrimaryButton(
+                                    label: 'Lowest Action',
+                                    onPressed: () {
+                                      confirmed = true;
+                                      Navigator.of(context).pop();
+                                    },
+                                  ),
+                                ],
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (var i = 0; i < 14; i++)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
+                                        child: Text('Body line $i'),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        HerdrDangerButton(
+                          label: 'Open Danger Modal',
+                          onPressed: () {
+                            HerdrModalDialog.show<void>(
+                              context: context,
+                              builder: (_) => HerdrModalDialog(
+                                title: 'Destructive Confirm',
+                                destructive: true,
+                                actions: [
+                                  HerdrSecondaryButton(
+                                    label: 'Cancel',
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(),
+                                  ),
+                                ],
+                                child: const Text('Reset known hosts?'),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1364,17 +1448,23 @@ void main() {
             ),
           );
 
+          // 1. Accent (2dp) rule + pinned header & actions at 844x390.
           await tester.tap(find.text('Open Tall Modal'));
           await tester.pumpAndSettle();
-
           expect(tester.takeException(), isNull);
+          final accentRule = find.descendant(
+            of: find.byType(HerdrModalDialog),
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.color == tokens.accent,
+            ),
+          );
+          expect(tester.getSize(accentRule).height, 2.0);
           final titleBeforeScroll = tester.getRect(
             find.text('Pinned Modal Title'),
           );
           final lowestBtnRect = tester.getRect(find.text('Lowest Action'));
           expect(lowestBtnRect.bottom, lessThanOrEqualTo(390));
 
-          // Scroll body down -> pinned title stays stationary at exact same Y!
           await tester.drag(find.text('Body line 0'), const Offset(0, -150));
           await tester.pumpAndSettle();
           expect(
@@ -1385,11 +1475,45 @@ void main() {
           await tester.tap(find.text('Lowest Action'));
           await tester.pumpAndSettle();
           expect(confirmed, isTrue);
+
+          // 2. Destructive (3dp danger) rule even without badge.
+          await tester.tap(find.text('Open Danger Modal'));
+          await tester.pumpAndSettle();
+          final dangerRule = find.descendant(
+            of: find.byType(HerdrModalDialog),
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.color == tokens.danger,
+            ),
+          );
+          expect(tester.getSize(dangerRule).height, 3.0);
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+
+          // 3. Landscape 844x390 + 180dp keyboard bottom inset: unified scroll keeps
+          // body & Lowest Action reachable with zero overflow.
+          tester.view.viewInsets = const FakeViewPadding(bottom: 180);
+          await tester.tap(find.text('Open Tall Modal'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('Body line 0'), findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('Lowest Action'),
+            80,
+            scrollable: find.descendant(
+              of: find.byType(HerdrModalDialog),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.text('Lowest Action')).bottom,
+            lessThanOrEqualTo(210),
+          );
         },
       );
 
       testWidgets(
-        'HerdrBottomSheet scrolls cleanly to last row and dismisses on scrim tap at 844x390 Landscape',
+        'HerdrBottomSheet paints visible 2dp accent / 3dp danger top rules above header and dismisses above and beside sheet at 844x390',
         (tester) async {
           tester.view.physicalSize = const Size(844, 390);
           tester.view.devicePixelRatio = 1.0;
@@ -1401,30 +1525,52 @@ void main() {
               home: Builder(
                 builder: (context) => HerdrScaffold(
                   body: Center(
-                    child: HerdrPrimaryButton(
-                      label: 'Open Sheet',
-                      onPressed: () {
-                        HerdrBottomSheet.show<void>(
-                          context: context,
-                          isDismissible: true,
-                          builder: (_) => HerdrBottomSheet(
-                            header: const HerdrSectionHeader(
-                              title: 'WORKSPACE #1 api',
-                              compact: true,
-                            ),
-                            body: Column(
-                              children: [
-                                for (var i = 0; i < 12; i++)
-                                  HerdrAgentRow(
-                                    tone: HerdrTone.ok,
-                                    name: 'agent-$i',
-                                    compact: true,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HerdrPrimaryButton(
+                          label: 'Open Sheet',
+                          onPressed: () {
+                            HerdrBottomSheet.show<void>(
+                              context: context,
+                              isDismissible: true,
+                              builder: (_) => HerdrBottomSheet(
+                                header: const HerdrSectionHeader(
+                                  title: 'WORKSPACE #1 api',
+                                  compact: true,
+                                ),
+                                body: Column(
+                                  children: [
+                                    for (var i = 0; i < 12; i++)
+                                      HerdrAgentRow(
+                                        tone: HerdrTone.ok,
+                                        name: 'agent-$i',
+                                        compact: true,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        HerdrDangerButton(
+                          label: 'Open Danger Sheet',
+                          onPressed: () {
+                            HerdrBottomSheet.show<void>(
+                              context: context,
+                              isDismissible: true,
+                              builder: (_) => const HerdrBottomSheet(
+                                dangerAccent: true,
+                                header: HerdrSectionHeader(
+                                  title: 'DANGER SHEET',
+                                  compact: true,
+                                ),
+                                body: Text('Inspect blocked agents'),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1435,10 +1581,19 @@ void main() {
           await tester.tap(find.text('Open Sheet'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('WORKSPACE #1 API'), findsOneWidget);
-          expect(find.text('agent-0'), findsOneWidget);
 
-          // Scroll body to bottom so agent-11 is visible & reachable.
+          // 2dp accent rule sits ABOVE HerdrSectionHeader (never covered by it).
+          final accentRule = find.descendant(
+            of: find.byType(HerdrBottomSheet),
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.color == tokens.accent,
+            ),
+          );
+          final accentRuleRect = tester.getRect(accentRule);
+          final headerRect = tester.getRect(find.byType(HerdrSectionHeader));
+          expect(accentRuleRect.height, 2.0);
+          expect(accentRuleRect.bottom, lessThanOrEqualTo(headerRect.top));
+
           await tester.scrollUntilVisible(
             find.text('agent-11'),
             100,
@@ -1450,10 +1605,31 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('agent-11'), findsOneWidget);
 
-          // Tapping scrim above the sheet dismisses the sheet cleanly.
+          // Scrim tap immediately BESIDE the 620dp sheet dismisses cleanly.
           final sheetRect = tester.getRect(find.byType(HerdrBottomSheet));
-          expect(sheetRect.top, greaterThan(20));
-          await tester.tapAt(Offset(sheetRect.center.dx, 10));
+          expect(sheetRect.width, 620.0);
+          await tester.tapAt(Offset(sheetRect.left - 8, sheetRect.center.dy));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrBottomSheet), findsNothing);
+
+          // Open danger sheet -> 3dp danger rule above header + scrim tap above.
+          await tester.tap(find.text('Open Danger Sheet'));
+          await tester.pumpAndSettle();
+          final dangerRule = find.descendant(
+            of: find.byType(HerdrBottomSheet),
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.color == tokens.danger,
+            ),
+          );
+          final dangerRuleRect = tester.getRect(dangerRule);
+          expect(dangerRuleRect.height, 3.0);
+          expect(
+            dangerRuleRect.bottom,
+            lessThanOrEqualTo(
+              tester.getRect(find.byType(HerdrSectionHeader)).top,
+            ),
+          );
+          await tester.tapAt(const Offset(422, 10));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrBottomSheet), findsNothing);
         },

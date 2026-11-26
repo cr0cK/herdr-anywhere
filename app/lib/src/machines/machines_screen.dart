@@ -714,8 +714,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
       leadingChips: [statusChip],
       meta: metaLine,
       subtitle: subtitleLine,
-      semanticLabel:
-          '${machine.name}, ${statusPillForState(state).label}, $metaLine',
+      semanticLabel: [
+        machine.name,
+        statusPillForState(state).label,
+        metaLine,
+        if (subtitleLine != null && subtitleLine.isNotEmpty) subtitleLine,
+      ].join(', '),
       onTap: () => _onTapCard(machine, state),
       actions: [
         primaryAction,

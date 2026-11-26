@@ -1,5 +1,8 @@
+import 'dart:ui' show clampDouble;
+
 import 'package:material_ui/material_ui.dart';
 
+import 'chip_layout_metrics.dart';
 import 'herdr_buttons.dart';
 import 'herdr_feedback.dart';
 import 'herdr_theme.dart';
@@ -437,37 +440,20 @@ class HerdrAgentRow extends StatelessWidget {
       children: [
         SizedBox(
           height: 18,
-          child: Row(
-            children: [
-              Flexible(
-                flex: 2,
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: HerdrTypography.uiFamily,
-                    color: tokens.fg,
-                    fontSize: 12.5,
-                    height: 18 / 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+          child: _TitleAndChipsLine(
+            title: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: HerdrTypography.uiFamily,
+                color: tokens.fg,
+                fontSize: 12.5,
+                height: 18 / 12.5,
+                fontWeight: FontWeight.w600,
               ),
-              if (chips.isNotEmpty)
-                Flexible(
-                  flex: 3,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final chip in chips) ...[
-                        const SizedBox(width: HerdrSpacing.space6),
-                        Flexible(child: chip),
-                      ],
-                    ],
-                  ),
-                ),
-            ],
+            ),
+            trailingChips: chips,
           ),
         ),
         if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -586,41 +572,21 @@ class HerdrCliRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            for (final chip in leadingChips) ...[
-              chip,
-              const SizedBox(width: HerdrSpacing.space6),
-            ],
-            Flexible(
-              flex: 2,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: HerdrTypography.uiFamily,
-                  color: tokens.fg,
-                  fontSize: 12.5,
-                  height: 18 / 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+        _TitleAndChipsLine(
+          leadingChips: leadingChips,
+          title: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: HerdrTypography.uiFamily,
+              color: tokens.fg,
+              fontSize: 12.5,
+              height: 18 / 12.5,
+              fontWeight: FontWeight.w600,
             ),
-            if (trailingTitleChips.isNotEmpty)
-              Flexible(
-                flex: 3,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final chip in trailingTitleChips) ...[
-                      const SizedBox(width: HerdrSpacing.space6),
-                      Flexible(child: chip),
-                    ],
-                  ],
-                ),
-              ),
-          ],
+          ),
+          trailingChips: trailingTitleChips,
         ),
         if (meta != null && meta!.isNotEmpty) ...[
           const SizedBox(height: 3),
@@ -710,6 +676,175 @@ class HerdrCliRow extends StatelessWidget {
               onTap: onTap,
               child: rowContent,
             ),
+    );
+  }
+}
+
+class _TitleAndChipsLine extends StatelessWidget {
+  const _TitleAndChipsLine({
+    this.leadingChips = const <Widget>[],
+    required this.title,
+    this.trailingChips = const <Widget>[],
+  });
+
+  final List<Widget> leadingChips;
+  final Text title;
+  final List<Widget> trailingChips;
+
+  static const double _gap = HerdrSpacing.space6;
+
+  ({double keyMin, double desired}) _chipBounds(
+    BuildContext context,
+    Widget chip,
+    HerdrThemeTokens tokens,
+    TextDirection dir,
+  ) {
+    if (chip is HerdrChip) {
+      final palette = tokens.tonePalette(chip.tone);
+      final keyStyle = chipLabelTextStyle(tokens, palette.foreground);
+      final keyW = measureTextWidth(
+        context,
+        chip.label.toUpperCase(),
+        keyStyle,
+        textDirection: dir,
+      );
+      final valueW = chip.value == null
+          ? 0.0
+          : HerdrSpacing.space4 +
+                measureTextWidth(
+                  context,
+                  chip.value!,
+                  chipValueTextStyle(tokens),
+                  textDirection: dir,
+                );
+      final rawKeyMin = 10.0 + keyW + 0.5;
+      final rawDesired = 10.0 + keyW + valueW + 0.5;
+      return (
+        keyMin: rawKeyMin < chip.maxWidth ? rawKeyMin : chip.maxWidth,
+        desired: rawDesired < chip.maxWidth ? rawDesired : chip.maxWidth,
+      );
+    }
+    return (keyMin: 32, desired: 96);
+  }
+
+  Widget _applyChipBudget(Widget chip, double maxW) {
+    if (chip is HerdrChip) {
+      return HerdrChip(
+        key: chip.key,
+        tone: chip.tone,
+        label: chip.label,
+        value: chip.value,
+        maxWidth: maxW < chip.maxWidth ? maxW : chip.maxWidth,
+      );
+    }
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxW),
+      child: chip,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (leadingChips.isEmpty && trailingChips.isEmpty) {
+      return title;
+    }
+
+    final tokens = context.herdrTheme;
+    final dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!constraints.hasBoundedWidth) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final c in leadingChips) ...[c, const SizedBox(width: _gap)],
+              Flexible(child: title),
+              for (final c in trailingChips) ...[
+                const SizedBox(width: _gap),
+                c,
+              ],
+            ],
+          );
+        }
+
+        final totalW = constraints.maxWidth;
+        final leadBounds = [
+          for (final c in leadingChips) _chipBounds(context, c, tokens, dir),
+        ];
+        final leadDesired = leadBounds.isEmpty
+            ? 0.0
+            : leadBounds.fold<double>(0, (s, b) => s + b.desired) +
+                  _gap * leadBounds.length;
+        final leadBudget = leadBounds.isEmpty
+            ? 0.0
+            : (leadDesired < totalW * 0.48 ? leadDesired : totalW * 0.48);
+        final leadAllocs = distributeChipWidths(
+          keyMinWidths: [for (final b in leadBounds) b.keyMin],
+          desiredWidths: [for (final b in leadBounds) b.desired],
+          budget: leadBudget,
+          gap: _gap,
+        );
+        final leadUsed = leadAllocs.isEmpty
+            ? 0.0
+            : leadAllocs.fold<double>(0, (a, b) => a + b) +
+                  _gap * leadAllocs.length;
+
+        final afterLead = clampDouble(totalW - leadUsed, 0, totalW);
+        final titleDesired =
+            measureTextWidth(
+              context,
+              title.data ?? '',
+              title.style ?? DefaultTextStyle.of(context).style,
+              textDirection: dir,
+            ) +
+            0.5;
+
+        final trailBounds = [
+          for (final c in trailingChips) _chipBounds(context, c, tokens, dir),
+        ];
+        final trailDesired = trailBounds.isEmpty
+            ? 0.0
+            : trailBounds.fold<double>(0, (s, b) => s + b.desired) +
+                  _gap * trailBounds.length;
+
+        final double titleW;
+        if (trailBounds.isEmpty) {
+          titleW = afterLead < titleDesired ? afterLead : titleDesired;
+        } else if (titleDesired + trailDesired <= afterLead) {
+          titleW = titleDesired;
+        } else {
+          final minTitle = afterLead * 0.28;
+          final leftover = clampDouble(afterLead - trailDesired, 0, afterLead);
+          final cap = leftover > minTitle ? leftover : minTitle;
+          titleW = titleDesired < cap ? titleDesired : cap;
+        }
+
+        final trailBudget = clampDouble(afterLead - titleW, 0, afterLead);
+        final trailAllocs = distributeChipWidths(
+          keyMinWidths: [for (final b in trailBounds) b.keyMin],
+          desiredWidths: [for (final b in trailBounds) b.desired],
+          budget: trailBudget,
+          gap: _gap,
+        );
+
+        return Row(
+          children: [
+            for (var i = 0; i < leadingChips.length; i++) ...[
+              _applyChipBudget(leadingChips[i], leadAllocs[i]),
+              const SizedBox(width: _gap),
+            ],
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: titleW),
+              child: title,
+            ),
+            for (var i = 0; i < trailingChips.length; i++) ...[
+              const SizedBox(width: _gap),
+              _applyChipBudget(trailingChips[i], trailAllocs[i]),
+            ],
+          ],
+        );
+      },
     );
   }
 }
