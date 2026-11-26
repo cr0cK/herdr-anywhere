@@ -1156,6 +1156,14 @@ void main() {
             .where((c) => c.machineId == m2.id && _subPaneId(c) == 'p2')
             .toList();
         expect(m2Open, hasLength(1));
+        expect(
+          tester
+              .widget<FeedShellScreen>(find.byType(FeedShellScreen))
+              .paneStreamCoordinator!
+              .slotStateFor(PaneKey(m2.id, 'p2'))
+              .isLive,
+          isTrue,
+        );
         expect(feedStore.snappedPaneKey, PaneKey(m1.id, 'p1'));
         expect(find.textContaining('hello from p2'), findsOneWidget);
 
@@ -1179,6 +1187,19 @@ void main() {
         expect(find.text('FOLD ALL (2)'), findsOneWidget);
         expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
         expect(feedStore.expandedPaneKeys, contains(PaneKey(m1.id, 'p1')));
+
+        // Split landscape detail stage must also ignore foreign tombstone when
+        // scoped to Linux Box and promote m2's live pane to focus.
+        tester.view.physicalSize = const Size(844, 390);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        feedStore.setFocusedDetailPane(foreignClosedKey);
+        feedStore.setHostScope(m2.id);
+        await tester.pumpAndSettle();
+        expect(find.text('PANE CLOSED ON HOST'), findsNothing);
+        expect(feedStore.focusedDetailPaneKey, PaneKey(m2.id, 'p2'));
+        expect(find.textContaining('hello from p2'), findsOneWidget);
       },
     );
 
@@ -1283,23 +1304,6 @@ void main() {
                   connectionGeneration: cmd.connectionGeneration,
                   overflow: false,
                   flushedCount: 0,
-                ),
-              ),
-            );
-          } else if (cmd is ReadPaneOutput) {
-            gw.emit(
-              PaneReadResponse(
-                callId: cmd.callId,
-                machineId: cmd.machineId,
-                result: PaneReadResult(
-                  paneId: cmd.paneId,
-                  workspaceId: cmd.machineId == m1.id ? 'ws-1' : 'ws-2',
-                  tabId: cmd.machineId == m1.id ? 'tab-ws-1' : 'tab-ws-2',
-                  source: cmd.source,
-                  format: cmd.format,
-                  text: 'hello from ${cmd.paneId}',
-                  revision: 10,
-                  truncated: false,
                 ),
               ),
             );

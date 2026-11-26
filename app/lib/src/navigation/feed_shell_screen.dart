@@ -587,9 +587,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     List<ResolvedFeedAgent> allScopedAgents,
     List<ResolvedFeedAgent> allAgents,
   ) {
+    final activeHostScope = widget.sessionStore.activeHostScope;
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
     final hasScopedWorkspace = widget.sessionStore.scopedWorkspaceKey != null;
-    if (focusedKey != null) {
+    if (focusedKey != null &&
+        (activeHostScope == null || focusedKey.machineId == activeHostScope)) {
       if (widget.sessionStore.closedPaneTombstones.containsKey(focusedKey)) {
         return null;
       }
@@ -643,8 +645,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initialPaneSyncScheduled = false;
       if (!mounted) return;
+      final activeHostScope = widget.sessionStore.activeHostScope;
       final currentFocused = widget.sessionStore.focusedDetailPaneKey;
       if (currentFocused != null &&
+          (activeHostScope == null ||
+              currentFocused.machineId == activeHostScope) &&
           widget.sessionStore.closedPaneTombstones.containsKey(
             currentFocused,
           )) {
@@ -725,10 +730,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       allScopedAgents,
       allAgents,
     );
-    final focusedTombstone = widget.sessionStore.focusedDetailPaneKey != null
-        ? widget.sessionStore.closedPaneTombstones[widget
-              .sessionStore
-              .focusedDetailPaneKey]
+    final focusedKeyForTombstone = widget.sessionStore.focusedDetailPaneKey;
+    final focusedTombstone =
+        (focusedKeyForTombstone != null &&
+            (activeHostScope == null ||
+                focusedKeyForTombstone.machineId == activeHostScope))
+        ? widget.sessionStore.closedPaneTombstones[focusedKeyForTombstone]
         : null;
     _syncFocusedDetailPane(mode, focusedAgent, focusedTombstone);
     final rightAgent = _tabletDualMode
@@ -738,11 +745,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             focusedAgent?.key ?? focusedTombstone?.key,
           )
         : null;
+    final rightKeyForTombstone = widget.sessionStore.dualRightPaneKey;
     final rightTombstone =
-        _tabletDualMode && widget.sessionStore.dualRightPaneKey != null
-        ? widget.sessionStore.closedPaneTombstones[widget
-              .sessionStore
-              .dualRightPaneKey]
+        (_tabletDualMode &&
+            rightKeyForTombstone != null &&
+            (activeHostScope == null ||
+                rightKeyForTombstone.machineId == activeHostScope))
+        ? widget.sessionStore.closedPaneTombstones[rightKeyForTombstone]
         : null;
 
     final effectiveLandscapeFull =

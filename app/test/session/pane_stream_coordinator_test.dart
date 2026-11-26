@@ -922,11 +922,13 @@ void main() {
       };
 
       final p1 = PaneKey(m1.id, 'p1');
-      // Even with focusedDetailPaneKey retained from a prior split layout,
-      // portrait fold + immediate re-expand must invalidate the stale attempt.
-      coord.setSingleColumnMode(false);
+      // Retain split-layout focus while already in portrait single-column mode:
+      // the gated open starts from portrait expandPane, so fold + re-expand
+      // must still invalidate the stale attempt before open1 fails.
       store.setFocusedDetailPane(p1);
-      coord.setSingleColumnMode(true);
+      await _pumpMicrotasks();
+      expect(openCalls, 0);
+
       store.expandPane(p1, snap: true);
       await _pumpMicrotasks();
       expect(openCalls, 1);
@@ -938,6 +940,7 @@ void main() {
       await _pumpMicrotasks();
       openGate1.complete();
       await _pumpMicrotasks();
+      expect(openCalls, 2);
       expect(coord.slotStateFor(p1).isLive, isTrue);
     });
 
