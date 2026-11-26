@@ -164,7 +164,11 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       leftAgent.workspace.workspaceId,
     );
     if (widget.sessionStore.scopedWorkspaceKey != leftWsKey) {
+      final savedFilter = widget.sessionStore.agentStatusFilter;
       widget.sessionStore.setScopedWorkspace(leftWsKey);
+      if (savedFilter != AgentStatusFilter.all) {
+        widget.sessionStore.setAgentStatusFilter(savedFilter);
+      }
     }
   }
 
@@ -1228,37 +1232,36 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       }
     }
 
+    if (!connectionsBlocked) {
+      return content;
+    }
+
+    final banner = HerdrBanner(
+      tone: HerdrTone.danger,
+      title: 'KNOWN HOSTS STORAGE BLOCKED',
+      message: 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.',
+      actions: [
+        HerdrDangerButton(
+          label: 'OPEN HOSTS (/machines)',
+          compact: true,
+          onPressed: widget.onOpenHosts,
+        ),
+      ],
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final banner = connectionsBlocked
-            ? HerdrBanner(
-                tone: HerdrTone.danger,
-                title: 'KNOWN HOSTS STORAGE BLOCKED',
-                message: 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.',
-                actions: [
-                  HerdrDangerButton(
-                    label: 'OPEN HOSTS (/machines)',
-                    compact: true,
-                    onPressed: widget.onOpenHosts,
-                  ),
-                ],
-              )
-            : null;
-        final minBodyHeight = connectionsBlocked ? 280.0 : 220.0;
-        if (constraints.maxHeight < minBodyHeight) {
+        if (constraints.maxHeight < 185) {
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                ?banner,
-                SizedBox(height: 260, child: content),
+                banner,
+                SizedBox(height: 160, child: content),
               ],
             ),
           );
-        }
-        if (banner == null) {
-          return content;
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1532,91 +1535,81 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     final showHostChipOnWorkspace =
         activeHostScope == null && widget.machineController.machines.length > 1;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final topSections = <Widget>[
-          if (showScopedHostBar)
-            HerdrTelemetryBar(
-              compact: isLandscape,
-              leading: Text.rich(
+    final topSections = <Widget>[
+      if (showScopedHostBar)
+        HerdrTelemetryBar(
+          compact: isLandscape,
+          leading: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'HOST SCOPE: '),
                 TextSpan(
-                  children: [
-                    const TextSpan(text: 'HOST SCOPE: '),
-                    TextSpan(
-                      text:
-                          widget.machineController
-                              .machineById(activeHostScope)
-                              ?.name ??
-                          activeHostScope,
-                      style: TextStyle(
-                        color: tokens.fg,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                  text:
+                      widget.machineController
+                          .machineById(activeHostScope)
+                          ?.name ??
+                      activeHostScope,
+                  style: TextStyle(
+                    color: tokens.fg,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: HerdrInlineCliButton(
-                label: 'ALL HOSTS',
-                minHeight: 20,
-                minWidth: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                onPressed: () => widget.sessionStore.setHostScope(null),
-              ),
+              ],
             ),
-          if (scopedWsHostGroup != null && scopedWsGroup != null)
-            ..._buildScopedWorkspaceHeaderAndStrip(
-              context,
-              mode: mode,
-              hostGroup: scopedWsHostGroup,
-              wsGroup: scopedWsGroup,
-            ),
-          if (showTopHostBanner)
-            ..._buildTopNonLiveBanner(
-              context,
-              hostScopeGroups: hostScopeGroups,
-              nonLiveHosts: nonLiveHosts,
-              connectionsBlocked: connectionsBlocked,
-            ),
-        ];
-
-        final useOuterScroll = constraints.maxHeight < 280;
-        final scrollArea = _buildFeedScrollArea(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: HerdrInlineCliButton(
+            label: 'ALL HOSTS',
+            minHeight: 20,
+            minWidth: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            onPressed: () => widget.sessionStore.setHostScope(null),
+          ),
+        ),
+      if (scopedWsHostGroup != null && scopedWsGroup != null)
+        ..._buildScopedWorkspaceHeaderAndStrip(
           context,
           mode: mode,
+          hostGroup: scopedWsHostGroup,
+          wsGroup: scopedWsGroup,
+        ),
+      if (showTopHostBanner)
+        ..._buildTopNonLiveBanner(
+          context,
           hostScopeGroups: hostScopeGroups,
-          scopedGroups: scopedGroups,
           nonLiveHosts: nonLiveHosts,
-          showTopHostBanner: showTopHostBanner,
-          showEmptyLive: showEmptyLive,
-          showHostChipOnWorkspace: showHostChipOnWorkspace,
-          scopedWsGroup: scopedWsGroup,
-          selectedKey: selectedKey,
-          stagedLeftTombstoneKey: stagedLeftTombstoneKey,
           connectionsBlocked: connectionsBlocked,
-          shrinkWrap: useOuterScroll,
-        );
+        ),
+    ];
 
-        if (useOuterScroll) {
-          return SingleChildScrollView(
+    final bodySlivers = _buildFeedSlivers(
+      context,
+      mode: mode,
+      hostScopeGroups: hostScopeGroups,
+      scopedGroups: scopedGroups,
+      nonLiveHosts: nonLiveHosts,
+      showTopHostBanner: showTopHostBanner,
+      showEmptyLive: showEmptyLive,
+      showHostChipOnWorkspace: showHostChipOnWorkspace,
+      scopedWsGroup: scopedWsGroup,
+      selectedKey: selectedKey,
+      stagedLeftTombstoneKey: stagedLeftTombstoneKey,
+      connectionsBlocked: connectionsBlocked,
+    );
+
+    return CustomScrollView(
+      slivers: [
+        if (topSections.isNotEmpty)
+          SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
-              children: [...topSections, scrollArea],
+              children: topSections,
             ),
-          );
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...topSections,
-            Expanded(child: scrollArea),
-          ],
-        );
-      },
+          ),
+        ...bodySlivers,
+      ],
     );
   }
 
@@ -1983,7 +1976,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     );
   }
 
-  Widget _buildFeedScrollArea(
+  List<Widget> _buildFeedSlivers(
     BuildContext context, {
     required FeedLayoutMode mode,
     required List<HostAgentGroup> hostScopeGroups,
@@ -1996,109 +1989,122 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
     required bool connectionsBlocked,
-    required bool shrinkWrap,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final tokens = context.herdrTheme;
 
     if (hostScopeGroups.isEmpty) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(HerdrSpacing.space16),
-          child: HerdrCard(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const HerdrChip(tone: HerdrTone.neutral, label: 'NO HOSTS'),
-                const SizedBox(height: HerdrSpacing.space8),
-                Text(
-                  'No hosts configured',
-                  style: tokens.monoBody.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: HerdrSpacing.space10),
-                HerdrPrimaryButton(
-                  label: 'HOSTS',
-                  compact: true,
-                  onPressed: widget.onOpenHosts,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (showEmptyLive) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(HerdrSpacing.space12),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: HerdrCard(
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
               padding: const EdgeInsets.all(HerdrSpacing.space16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const HerdrChip(
-                    tone: HerdrTone.ok,
-                    label: 'LIVE',
-                    value: '0 WS',
-                  ),
-                  const SizedBox(height: HerdrSpacing.space10),
-                  Text(
-                    'No open workspaces on active hosts',
-                    style: tokens.monoBody.copyWith(
-                      color: tokens.fg,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
-                    ),
-                  ),
-                  const SizedBox(height: HerdrSpacing.space6),
-                  Text(
-                    'Create a workspace in Herdr on your desktop/server, or trigger a manual resync.',
-                    style: TextStyle(
-                      fontFamily: HerdrTypography.uiFamily,
-                      color: tokens.muted,
-                      fontSize: 12.5,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: HerdrSpacing.space12),
-                  Wrap(
-                    spacing: HerdrSpacing.space8,
-                    runSpacing: HerdrSpacing.space8,
-                    children: [
-                      HerdrPrimaryButton(
-                        label: 'RESYNC',
-                        compact: true,
-                        onPressed: () {
-                          for (final g in hostScopeGroups) {
-                            final t = widget.machineController.stateFor(
-                              g.machine.id,
-                            );
-                            if (t.phase == ConnectionPhase.connected) {
-                              unawaited(
-                                widget.sessionStore.resyncMachine(g.machine.id),
-                              );
-                            }
-                          }
-                        },
+              child: HerdrCard(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const HerdrChip(tone: HerdrTone.neutral, label: 'NO HOSTS'),
+                    const SizedBox(height: HerdrSpacing.space8),
+                    Text(
+                      'No hosts configured',
+                      style: tokens.monoBody.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                      HerdrSecondaryButton(
-                        label: 'HOSTS',
-                        compact: true,
-                        onPressed: widget.onOpenHosts,
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: HerdrSpacing.space10),
+                    HerdrPrimaryButton(
+                      label: 'HOSTS',
+                      compact: true,
+                      onPressed: widget.onOpenHosts,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      );
+      ];
+    }
+
+    if (showEmptyLive) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(HerdrSpacing.space12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: HerdrCard(
+                  padding: const EdgeInsets.all(HerdrSpacing.space16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const HerdrChip(
+                        tone: HerdrTone.ok,
+                        label: 'LIVE',
+                        value: '0 WS',
+                      ),
+                      const SizedBox(height: HerdrSpacing.space10),
+                      Text(
+                        'No open workspaces on active hosts',
+                        style: tokens.monoBody.copyWith(
+                          color: tokens.fg,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      const SizedBox(height: HerdrSpacing.space6),
+                      Text(
+                        'Create a workspace in Herdr on your desktop/server, or trigger a manual resync.',
+                        style: TextStyle(
+                          fontFamily: HerdrTypography.uiFamily,
+                          color: tokens.muted,
+                          fontSize: 12.5,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: HerdrSpacing.space12),
+                      Wrap(
+                        spacing: HerdrSpacing.space8,
+                        runSpacing: HerdrSpacing.space8,
+                        children: [
+                          HerdrPrimaryButton(
+                            label: 'RESYNC',
+                            compact: true,
+                            onPressed: () {
+                              for (final g in hostScopeGroups) {
+                                final t = widget.machineController.stateFor(
+                                  g.machine.id,
+                                );
+                                if (t.phase == ConnectionPhase.connected) {
+                                  unawaited(
+                                    widget.sessionStore.resyncMachine(
+                                      g.machine.id,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                          HerdrSecondaryButton(
+                            label: 'HOSTS',
+                            compact: true,
+                            onPressed: widget.onOpenHosts,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ];
     }
 
     final feedTombstones = widget.sessionStore.closedPaneTombstones.values
@@ -2273,11 +2279,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       }
     }
 
-    return ListView(
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      children: items,
-    );
+    return [SliverList(delegate: SliverChildListDelegate(items))];
   }
 
   Widget _buildInlineNonLiveHostRow(

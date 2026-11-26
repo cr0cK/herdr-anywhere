@@ -1695,7 +1695,7 @@ void main() {
           expect(find.text('CI'), findsOneWidget);
           expect(find.text('ok'), findsOneWidget);
 
-          // Short landscape window (600x180) with scoped workspace + offline syncError banner (!connectionsBlocked) must not overflow.
+          // Short landscape windows (600x180, 600x250, 600x320) with scoped workspace + offline syncError banner (!connectionsBlocked) must not overflow.
           await _setViewport(tester, const Size(600, 180));
           await tester.tap(find.text('☰ RAIL'));
           await tester.pumpAndSettle();
@@ -1706,6 +1706,13 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
+
+          await _setViewport(tester, const Size(600, 320));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await _setViewport(tester, const Size(600, 250));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
 
           // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x180, and 1024x768.
           await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
@@ -2208,17 +2215,33 @@ void main() {
           await tester.pumpAndSettle();
           expect(openedOnPortrait, PaneKey(_m1.id, 'p-a1'));
 
-          // Return to 1024x768, clear scope, enter dual mode again, and move p-a2 into ws-moved -> left stays p-a1, split stays open.
+          // Return to 1024x768, set BLK filter with 2 blocked panes, enter dual mode again, and move p-a2 into ws-moved -> left stays p-a1, split stays open.
           await _setViewport(tester, const Size(1024, 768));
           await tester.pumpAndSettle();
           harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-a'));
+          final gen2 = harness.sessionStore
+              .stateFor(_m1.id)!
+              .connectionGeneration;
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: gen2,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'p-a2',
+                  workspaceId: 'ws-a',
+                  agentStatus: AgentStatus.blocked,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.blocked);
           await tester.pumpAndSettle();
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
 
-          final gen2 = harness.sessionStore
-              .stateFor(_m1.id)!
-              .connectionGeneration;
           harness.gateway.emit(
             EventReceived(
               machineId: _m1.id,
@@ -2288,6 +2311,10 @@ void main() {
             harness.sessionStore.scopedWorkspaceKey,
             WorkspaceKey(_m1.id, 'ws-a'),
           );
+          expect(
+            harness.sessionStore.agentStatusFilter,
+            AgentStatusFilter.blocked,
+          );
 
           // 4. Close p-a1, ws-a, ws-moved, ws-empty -> fold remaining tombstone -> NAV-HOME-EMPTY.
           harness.gateway.emit(
@@ -2341,7 +2368,13 @@ void main() {
             protocol: 22,
             version: '0.9.0',
             workspaces: [
-              _ws(id: 'ws-a', number: 1, label: 'alpha', activeTabId: 'tab-a'),
+              _ws(
+                id: 'ws-a',
+                number: 1,
+                label: 'alpha',
+                activeTabId: 'tab-a',
+                paneCount: 2,
+              ),
               _ws(
                 id: 'ws-empty',
                 number: 2,
@@ -2351,7 +2384,13 @@ void main() {
               ),
             ],
             tabs: [
-              _tab(id: 'tab-a', wsId: 'ws-a', number: 1, label: 'a'),
+              _tab(
+                id: 'tab-a',
+                wsId: 'ws-a',
+                number: 1,
+                label: 'a',
+                paneCount: 2,
+              ),
               _tab(
                 id: 'tab-empty',
                 wsId: 'ws-empty',
@@ -2366,6 +2405,13 @@ void main() {
                 wsId: 'ws-a',
                 tabId: 'tab-a',
                 label: 'a-1',
+                status: AgentStatus.blocked,
+              ),
+              _pane(
+                id: 'p-3',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                label: 'a-3',
                 status: AgentStatus.blocked,
               ),
             ],
@@ -2408,23 +2454,25 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Enter TAB-DUAL-TERM (left = m1 p-1, right = m2 p-2), open NAV-TRIAGE, delete m2 while open -> JUMP stays in master-detail!
+          // Enter TAB-DUAL-TERM (left = m1 p-1, right = m1 p-3? Wait: force right = m2 p-2), open NAV-TRIAGE, delete m2 while open -> JUMP to a-3 stays in master-detail!
           await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          harness.sessionStore.setDualRightPane(PaneKey(_m2.id, 'p-2'));
           await tester.pumpAndSettle();
           expect(find.text('☰ LIST'), findsOneWidget);
 
-          await tester.tap(find.text('!1'));
+          await tester.tap(find.text('!2'));
           await tester.pumpAndSettle();
           await harness.machineRepo.delete(_m2.id);
           await harness.machineController.reloadStores();
           await tester.pumpAndSettle();
-          await tester.tap(find.text('JUMP'));
+          await tester.tap(find.text('JUMP').last);
           await tester.pumpAndSettle();
           expect(find.text('☰ LIST'), findsNothing);
           expect(harness.sessionStore.dualRightPaneKey, isNull);
           expect(
             harness.sessionStore.focusedDetailPaneKey,
-            PaneKey(_m1.id, 'p-1'),
+            PaneKey(_m1.id, 'p-3'),
           );
 
           // Re-add m2, enter SPLIT 2, resize to landscape (844x390), tap 2:empty -> clears focusedDetailPaneKey cleanly.
