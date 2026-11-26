@@ -311,10 +311,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     }
   }
 
-  Future<void> _openBlockedTriage(
-    FeedLayoutMode mode, {
-    PaneKey? currentLeftKey,
-  }) async {
+  Future<void> _openBlockedTriage() async {
     final initialStore = widget.sessionStore;
     final initialMachineController = widget.machineController;
     final result = await showBlockedTriageSheet(
@@ -326,6 +323,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
         !identical(widget.machineController, initialMachineController)) {
       return;
     }
+    final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
     switch (result) {
       case BlockedTriageJump(:final item):
         final currentMachine = widget.machineController.machineById(
@@ -360,13 +358,16 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
             widget.sessionStore.activeHostScope != item.machine.id) {
           widget.sessionStore.setHostScope(null);
         }
-        if (mode == FeedLayoutMode.singleColumn) {
+        if (currentMode == FeedLayoutMode.singleColumn) {
+          _exitTabletDualMode();
           widget.onOpenAgent?.call(item.key);
-        } else if (mode == FeedLayoutMode.tablet && _tabletDualMode) {
+        } else if (currentMode == FeedLayoutMode.tablet && _tabletDualMode) {
+          final currentLeftKey = widget.sessionStore.focusedDetailPaneKey;
           if (item.key != currentLeftKey) {
             widget.sessionStore.setDualRightPane(item.key);
           }
         } else {
+          _exitTabletDualMode();
           widget.sessionStore.setFocusedDetailPane(item.key);
         }
       case BlockedTriageViewStale(:final machineId):
@@ -380,7 +381,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
   }
 
   Future<void> _openWorkspaceDetail({
-    required FeedLayoutMode mode,
     required WorkspaceKey workspaceKey,
   }) async {
     final initialStore = widget.sessionStore;
@@ -396,6 +396,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
         !identical(widget.machineController, initialMachineController)) {
       return;
     }
+    final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
     switch (result) {
       case WorkspaceDetailOpenAgent(:final paneKey):
         final currentPane = widget.sessionStore
@@ -403,7 +404,8 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
             ?.snapshot
             ?.paneById(paneKey.paneId);
         if (currentPane == null) return;
-        if (mode == FeedLayoutMode.singleColumn) {
+        if (currentMode == FeedLayoutMode.singleColumn) {
+          _exitTabletDualMode();
           widget.onOpenAgent?.call(paneKey);
         } else {
           _exitTabletDualMode();
@@ -445,6 +447,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     List<HostAgentGroup> hostScopeGroups,
     List<ResolvedFeedAgent> visibleScopedAgents,
     List<ResolvedFeedAgent> allScopedAgents,
+    List<ResolvedFeedAgent> allAgents,
   ) {
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
     final hasScopedWorkspace = widget.sessionStore.scopedWorkspaceKey != null;
@@ -460,6 +463,11 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       }
       if (!hasScopedWorkspace) {
         for (final a in _flattenAgents(hostScopeGroups)) {
+          if (a.key == focusedKey) return a;
+        }
+      } else if (_tabletDualMode) {
+        // Keep left slot pinned to focusedKey if dual-right retargeted scope.
+        for (final a in allAgents) {
           if (a.key == focusedKey) return a;
         }
       }
@@ -487,11 +495,11 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     ClosedPaneTombstone? focusedTombstone,
   ) {
     if (mode == FeedLayoutMode.singleColumn) return;
-    if (resolved == null || focusedTombstone != null) return;
-    if (widget.sessionStore.focusedDetailPaneKey == resolved.key) return;
+    if (focusedTombstone != null) return;
+    final targetKey = resolved?.key;
+    if (widget.sessionStore.focusedDetailPaneKey == targetKey) return;
     if (_initialPaneSyncScheduled) return;
     _initialPaneSyncScheduled = true;
-    final targetKey = resolved.key;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initialPaneSyncScheduled = false;
       if (!mounted) return;
@@ -574,6 +582,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       hostScopeGroups,
       visibleScopedAgents,
       allScopedAgents,
+      allAgents,
     );
     final focusedTombstone = widget.sessionStore.focusedDetailPaneKey != null
         ? widget.sessionStore.closedPaneTombstones[widget
@@ -664,7 +673,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
         hostScopeGroups: hostScopeGroups,
         liveBlockedCount: liveBlockedCount,
         showHostsInTopBar: showHostsInTopBar,
-        currentLeftKey: focusedAgent?.key,
       );
     }
 
@@ -720,8 +728,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           compact: isLandscape,
           showRightBorder: showHostsInTopBar,
           semanticLabel: 'Blocked triage, $liveBlockedCount blocked',
-          onPressed: () =>
-              _openBlockedTriage(mode, currentLeftKey: focusedAgent?.key),
+          onPressed: _openBlockedTriage,
         ),
         if (showHostsInTopBar)
           HerdrTopBarCellButton(
@@ -830,10 +837,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           compact: true,
           showRightBorder: showHostsInTopBar,
           semanticLabel: 'Blocked triage, $liveBlockedCount blocked',
-          onPressed: () => _openBlockedTriage(
-            FeedLayoutMode.landscapeSplit,
-            currentLeftKey: focusedAgent?.key,
-          ),
+          onPressed: _openBlockedTriage,
         ),
         if (showHostsInTopBar)
           HerdrTopBarCellButton(
@@ -851,7 +855,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     required List<HostAgentGroup> hostScopeGroups,
     required int liveBlockedCount,
     required bool showHostsInTopBar,
-    required PaneKey? currentLeftKey,
   }) {
     final activeHostScope = widget.sessionStore.activeHostScope;
     final activeMachine = activeHostScope != null
@@ -916,11 +919,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           tone: liveBlockedCount > 0 ? HerdrTone.danger : null,
           showRightBorder: showHostsInTopBar,
           semanticLabel: 'Blocked triage, $liveBlockedCount blocked',
-          onPressed: () => _openBlockedTriage(
-            FeedLayoutMode.tablet,
-            currentLeftKey:
-                currentLeftKey ?? widget.sessionStore.focusedDetailPaneKey,
-          ),
+          onPressed: _openBlockedTriage,
         ),
         if (showHostsInTopBar)
           HerdrTopBarCellButton(
@@ -1042,6 +1041,9 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
         selectedKey: mode == FeedLayoutMode.singleColumn
             ? null
             : focusedAgent?.key,
+        stagedLeftTombstoneKey: mode == FeedLayoutMode.singleColumn
+            ? null
+            : focusedTombstone?.key,
       );
 
       if (mode == FeedLayoutMode.singleColumn) {
@@ -1192,32 +1194,42 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       }
     }
 
-    if (!connectionsBlocked) {
-      return content;
-    }
-
     return LayoutBuilder(
       builder: (context, constraints) {
+        final banner = connectionsBlocked
+            ? HerdrBanner(
+                tone: HerdrTone.danger,
+                title: 'KNOWN HOSTS STORAGE BLOCKED',
+                message: 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.',
+                actions: [
+                  HerdrDangerButton(
+                    label: 'OPEN HOSTS (/machines)',
+                    compact: true,
+                    onPressed: widget.onOpenHosts,
+                  ),
+                ],
+              )
+            : null;
+        final minBodyHeight = connectionsBlocked ? 260.0 : 120.0;
+        if (constraints.maxHeight < minBodyHeight) {
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?banner,
+                SizedBox(height: 220, child: content),
+              ],
+            ),
+          );
+        }
+        if (banner == null) {
+          return content;
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
-              child: SingleChildScrollView(
-                child: HerdrBanner(
-                  tone: HerdrTone.danger,
-                  title: 'KNOWN HOSTS STORAGE BLOCKED',
-                  message: 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.',
-                  actions: [
-                    HerdrDangerButton(
-                      label: 'OPEN HOSTS (/machines)',
-                      compact: true,
-                      onPressed: widget.onOpenHosts,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            banner,
             Expanded(child: content),
           ],
         );
@@ -1411,6 +1423,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     required List<HostAgentGroup> hostScopeGroups,
     required List<HostAgentGroup> scopedGroups,
     required PaneKey? selectedKey,
+    required PaneKey? stagedLeftTombstoneKey,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final tokens = context.herdrTheme;
@@ -1538,6 +1551,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
             showHostChipOnWorkspace: showHostChipOnWorkspace,
             scopedWsGroup: scopedWsGroup,
             selectedKey: selectedKey,
+            stagedLeftTombstoneKey: stagedLeftTombstoneKey,
             connectionsBlocked: connectionsBlocked,
           ),
         ),
@@ -1593,7 +1607,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           minWidth: 24,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           onPressed: () => _openWorkspaceDetail(
-            mode: mode,
             workspaceKey: WorkspaceKey(
               hostGroup.machine.id,
               wsGroup.workspace.workspaceId,
@@ -1920,6 +1933,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     required bool showHostChipOnWorkspace,
     required WorkspaceAgentGroup? scopedWsGroup,
     required PaneKey? selectedKey,
+    required PaneKey? stagedLeftTombstoneKey,
     required bool connectionsBlocked,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
@@ -2025,14 +2039,14 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
       );
     }
 
-    final tombstones = widget.sessionStore.closedPaneTombstones.values.toList(
-      growable: false,
-    );
+    final feedTombstones = widget.sessionStore.closedPaneTombstones.values
+        .where((t) => t.key != stagedLeftTombstoneKey)
+        .toList(growable: false);
 
     final items = <Widget>[];
 
-    if (mode == FeedLayoutMode.singleColumn && tombstones.isNotEmpty) {
-      for (final tomb in tombstones) {
+    if (feedTombstones.isNotEmpty) {
+      for (final tomb in feedTombstones) {
         items.add(
           Padding(
             padding: const EdgeInsets.all(HerdrSpacing.space10),
@@ -2142,7 +2156,6 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
                 WorkspaceKey(hostGroup.machine.id, ws.workspaceId),
               ),
               onDetails: () => _openWorkspaceDetail(
-                mode: mode,
                 workspaceKey: WorkspaceKey(
                   hostGroup.machine.id,
                   ws.workspaceId,
