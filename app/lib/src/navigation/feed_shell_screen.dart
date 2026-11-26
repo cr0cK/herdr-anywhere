@@ -1,0 +1,2180 @@
+/// Adaptive `/feed` navigation shell (`FEED-BY-WS`, `FEED-SCOPED-HOST`,
+/// `FEED-SCOPED-WS`, `WS-DETAIL`, `NAV-HOST-SWITCHER`, `NAV-TRIAGE`,
+/// `FEED-SYNCING`, `FEED-STALE`, `FEED-SYNC-ERR`, `NAV-HOME-EMPTY`,
+/// `LAND-FEED-SPLIT`, `LAND-TERM-FULL`, `TAB-MASTER-DETAIL`, `TAB-DUAL-TERM`)
+/// per `NAV.md` §4.1–§4.3 and `NAV-P3`.
+library;
+
+import 'dart:async';
+
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/machines/machines.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/session/session.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'feed_pane_stage.dart';
+import 'feed_presentation.dart';
+import 'feed_sheets.dart';
+import 'plugin_extension.dart';
+
+/// Primary adaptive Live Agent Feed (`/feed`) screen.
+class FeedShellScreen extends StatefulWidget {
+  const FeedShellScreen({
+    super.key,
+    required this.sessionStore,
+    required this.machineController,
+    this.initialHostScope,
+    this.onOpenHosts,
+    this.onOpenDiagnostics,
+    this.onOpenAgent,
+    this.paneSlotBuilder,
+    this.paneHeaderActionsBuilder,
+    this.streamsIndicatorLabel,
+    this.streamsIndicatorTone = HerdrTone.accent,
+    this.pluginRegistry = const PluginExtensionRegistry.empty(),
+  });
+
+  final SessionStoreController sessionStore;
+  final MachineShellController machineController;
+  final String? initialHostScope;
+  final VoidCallback? onOpenHosts;
+  final void Function(MachineProfile machine)? onOpenDiagnostics;
+  final void Function(PaneKey key)? onOpenAgent;
+  final FeedPaneSlotBuilder? paneSlotBuilder;
+  final FeedPaneHeaderActionsBuilder? paneHeaderActionsBuilder;
+  final String? streamsIndicatorLabel;
+  final HerdrTone streamsIndicatorTone;
+  final PluginExtensionRegistry pluginRegistry;
+
+  @override
+  State<FeedShellScreen> createState() => _FeedShellScreenState();
+}
+
+class _FeedShellScreenState extends State<FeedShellScreen> {
+  bool _landscapeFullTerm = false;
+  bool _tabletDualMode = false;
+
+  bool _modalOpen = false;
+  String? _lastPromptedMachineId;
+  int? _lastPromptedHandshakeId;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialScope = widget.initialHostScope;
+    if (initialScope != null &&
+        widget.sessionStore.activeHostScope != initialScope) {
+      widget.sessionStore.setHostScope(initialScope);
+    }
+    widget.sessionStore.addListener(_onStoreChanged);
+    widget.machineController.addListener(_onMachineChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeOpenFocusedModal();
+    });
+  }
+
+  @override
+  void didUpdateWidget(FeedShellScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sessionStore != widget.sessionStore) {
+      oldWidget.sessionStore.removeListener(_onStoreChanged);
+      widget.sessionStore.addListener(_onStoreChanged);
+    }
+    if (oldWidget.machineController != widget.machineController) {
+      oldWidget.machineController.removeListener(_onMachineChanged);
+      widget.machineController.addListener(_onMachineChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.sessionStore.removeListener(_onStoreChanged);
+    widget.machineController.removeListener(_onMachineChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _onMachineChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _maybeOpenFocusedModal();
+  }
+
+  void _maybeOpenFocusedModal() {
+    if (_modalOpen || !mounted) return;
+    if (widget.machineController.areAllConnectionsBlockedByKnownHosts) return;
+
+    final focusedId = widget.machineController.focusedMachineId;
+    if (focusedId == null) return;
+
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+
+    final machine = widget.machineController.machineById(focusedId);
+    if (machine == null) return;
+
+    final state = widget.machineController.stateFor(machine.id);
+    if (state.phase == ConnectionPhase.awaitingHostKey &&
+        state.hostKeyChallenge != null) {
+      final hsId = state.hostKeyChallenge!.handshakeId;
+      if (_lastPromptedMachineId == machine.id &&
+          _lastPromptedHandshakeId == hsId) {
+        return;
+      }
+      _lastPromptedMachineId = machine.id;
+      _lastPromptedHandshakeId = hsId;
+      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
+    } else if (state.phase == ConnectionPhase.awaitingAuthCheck &&
+        state.authCheck != null) {
+      final hsId = state.authCheck!.handshakeId;
+      if (_lastPromptedMachineId == machine.id &&
+          _lastPromptedHandshakeId == hsId) {
+        return;
+      }
+      _lastPromptedMachineId = machine.id;
+      _lastPromptedHandshakeId = hsId;
+      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
+    }
+  }
+
+  Future<void> _openSecurityModal(
+    MachineProfile machine, {
+    required bool openedFromMismatchError,
+  }) async {
+    if (_modalOpen || !mounted) return;
+    _modalOpen = true;
+    try {
+      await showMachineSecurityModal(
+        context: context,
+        controller: widget.machineController,
+        machine: machine,
+        openedFromMismatchError: openedFromMismatchError,
+      );
+    } finally {
+      _modalOpen = false;
+      _lastPromptedMachineId = null;
+      _lastPromptedHandshakeId = null;
+      if (mounted) {
+        _maybeOpenFocusedModal();
+      }
+    }
+  }
+
+  Future<void> _openHostSwitcher() async {
+    final result = await showHostSwitcherSheet(
+      context: context,
+      sessionStore: widget.sessionStore,
+      machineController: widget.machineController,
+      pluginRegistry: widget.pluginRegistry,
+    );
+    if (!mounted) return;
+    switch (result) {
+      case HostSwitcherSelectScope(:final machineId):
+        widget.sessionStore.setHostScope(machineId);
+      case HostSwitcherOpenSecurity(
+        :final machine,
+        :final openedFromMismatchError,
+      ):
+        await _openSecurityModal(
+          machine,
+          openedFromMismatchError: openedFromMismatchError,
+        );
+      case HostSwitcherConnectMachine(:final machine):
+        widget.machineController.connectInteractive(machine);
+        _maybeOpenFocusedModal();
+      case HostSwitcherRetryMachine(:final machine):
+        widget.machineController.retryInteractive(machine);
+        _maybeOpenFocusedModal();
+      case HostSwitcherResyncMachine(:final machineId):
+        unawaited(widget.sessionStore.resyncMachine(machineId));
+      case HostSwitcherDisconnectMachine(:final machineId):
+        widget.machineController.disconnectMachine(machineId);
+      case HostSwitcherOpenDiagnostics(:final machine):
+        widget.onOpenDiagnostics?.call(machine);
+      case HostSwitcherOpenHosts():
+        widget.onOpenHosts?.call();
+      case HostSwitcherOpenPlugin(
+        :final machineId,
+        :final extension,
+        :final plugin,
+      ):
+        extension.onOpen(context, machineId: machineId, plugin: plugin);
+      case null:
+        _maybeOpenFocusedModal();
+    }
+  }
+
+  Future<void> _openBlockedTriage(
+    FeedLayoutMode mode, {
+    PaneKey? currentLeftKey,
+  }) async {
+    final result = await showBlockedTriageSheet(
+      context: context,
+      sessionStore: widget.sessionStore,
+    );
+    if (!mounted) return;
+    switch (result) {
+      case BlockedTriageJump(:final item):
+        final targetWsKey = WorkspaceKey(
+          item.machine.id,
+          item.workspace.workspaceId,
+        );
+        if (widget.sessionStore.scopedWorkspaceKey != null &&
+            widget.sessionStore.scopedWorkspaceKey != targetWsKey) {
+          widget.sessionStore.setScopedWorkspace(null);
+        }
+        if (widget.sessionStore.activeHostScope != null &&
+            widget.sessionStore.activeHostScope != item.machine.id) {
+          widget.sessionStore.setHostScope(null);
+        }
+        if (mode == FeedLayoutMode.singleColumn) {
+          widget.onOpenAgent?.call(item.key);
+        } else if (mode == FeedLayoutMode.tablet && _tabletDualMode) {
+          if (item.key != currentLeftKey) {
+            widget.sessionStore.setDualRightPane(item.key);
+          }
+        } else {
+          widget.sessionStore.setFocusedDetailPane(item.key);
+        }
+      case BlockedTriageViewStale(:final machineId):
+        widget.sessionStore.setScopedWorkspace(null);
+        widget.sessionStore.setHostScope(machineId);
+        if (mode == FeedLayoutMode.tablet && _tabletDualMode) {
+          setState(() => _tabletDualMode = false);
+        }
+      case null:
+        _maybeOpenFocusedModal();
+    }
+  }
+
+  Future<void> _openWorkspaceDetail({
+    required FeedLayoutMode mode,
+    required HostAgentGroup hostGroup,
+    required WorkspaceAgentGroup wsGroup,
+  }) async {
+    final result = await showWorkspaceDetailSheet(
+      context: context,
+      machine: hostGroup.machine,
+      sessionState: hostGroup.sessionState,
+      group: wsGroup,
+    );
+    if (!mounted) return;
+    switch (result) {
+      case WorkspaceDetailOpenAgent(:final paneKey):
+        if (mode == FeedLayoutMode.singleColumn) {
+          widget.onOpenAgent?.call(paneKey);
+        } else {
+          widget.sessionStore.setFocusedDetailPane(paneKey);
+          if (mode == FeedLayoutMode.tablet && _tabletDualMode) {
+            setState(() => _tabletDualMode = false);
+          }
+        }
+      case null:
+        _maybeOpenFocusedModal();
+    }
+  }
+
+  List<HostAgentGroup> _hostGroupsInActiveHostScope() {
+    final allGroups = widget.sessionStore.buildHostGroups(respectScopes: false);
+    final hostScope = widget.sessionStore.activeHostScope;
+    if (hostScope == null) return allGroups;
+    return allGroups
+        .where((g) => g.machine.id == hostScope)
+        .toList(growable: false);
+  }
+
+  List<ResolvedFeedAgent> _flattenAgents(List<HostAgentGroup> groups) {
+    final agents = <ResolvedFeedAgent>[];
+    for (final g in groups) {
+      for (final ws in g.workspaces) {
+        for (final entry in ws.agents) {
+          agents.add(
+            ResolvedFeedAgent(
+              machine: g.machine,
+              sessionState: g.sessionState,
+              workspace: ws.workspace,
+              pane: entry.pane,
+              agent: entry.agent,
+              cachedBranch: ws.cachedBranch,
+            ),
+          );
+        }
+      }
+    }
+    return agents;
+  }
+
+  ResolvedFeedAgent? _resolveFocusedAgent(
+    List<HostAgentGroup> hostScopeGroups,
+    List<ResolvedFeedAgent> scopedAgents,
+  ) {
+    final focusedKey = widget.sessionStore.focusedDetailPaneKey;
+    if (focusedKey != null) {
+      if (widget.sessionStore.closedPaneTombstones.containsKey(focusedKey)) {
+        return null;
+      }
+      for (final a in scopedAgents) {
+        if (a.key == focusedKey) return a;
+      }
+      final allHostScopedAgents = _flattenAgents(hostScopeGroups);
+      for (final a in allHostScopedAgents) {
+        if (a.key == focusedKey) return a;
+      }
+    }
+
+    for (final g in hostScopeGroups) {
+      final desktopFocusedId = g.sessionState.snapshot?.focusedPaneId;
+      if (desktopFocusedId != null) {
+        for (final a in scopedAgents) {
+          if (a.machine.id == g.machine.id &&
+              a.pane.paneId == desktopFocusedId) {
+            return a;
+          }
+        }
+      }
+    }
+
+    return scopedAgents.isEmpty ? null : scopedAgents.first;
+  }
+
+  ResolvedFeedAgent? _resolveDualRightAgent(
+    List<ResolvedFeedAgent> scopedAgents,
+    PaneKey? leftKey,
+  ) {
+    final rightKey = widget.sessionStore.dualRightPaneKey;
+    if (rightKey != null && rightKey != leftKey) {
+      for (final a in scopedAgents) {
+        if (a.key == rightKey) return a;
+      }
+    }
+    return null;
+  }
+
+  void _enterTabletDualMode(
+    List<ResolvedFeedAgent> scopedAgents,
+    ResolvedFeedAgent leftAgent,
+  ) {
+    if (scopedAgents.length < 2) return;
+    final leftIdx = scopedAgents.indexWhere((a) => a.key == leftAgent.key);
+    final nextIdx = leftIdx >= 0 ? (leftIdx + 1) % scopedAgents.length : 1;
+    final rightAgent = scopedAgents[nextIdx];
+    if (rightAgent.key == leftAgent.key) return;
+    widget.sessionStore.setFocusedDetailPane(leftAgent.key);
+    widget.sessionStore.setDualRightPane(rightAgent.key);
+    setState(() {
+      _tabletDualMode = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final mode = resolveFeedLayoutMode(size);
+    final showHostsInTopBar = size.width >= 600;
+    final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+
+    final hostScopeGroups = _hostGroupsInActiveHostScope();
+    final scopedGroups = widget.sessionStore.buildHostGroups(
+      respectScopes: true,
+    );
+    final hostScopeAgents = _flattenAgents(hostScopeGroups);
+    final scopedAgents = _flattenAgents(scopedGroups);
+
+    final focusedAgent = _resolveFocusedAgent(hostScopeGroups, scopedAgents);
+    final focusedTombstone = widget.sessionStore.focusedDetailPaneKey != null
+        ? widget.sessionStore.closedPaneTombstones[widget
+              .sessionStore
+              .focusedDetailPaneKey]
+        : null;
+    final rightAgent = _tabletDualMode
+        ? _resolveDualRightAgent(hostScopeAgents, focusedAgent?.key)
+        : null;
+    final rightTombstone =
+        _tabletDualMode && widget.sessionStore.dualRightPaneKey != null
+        ? widget.sessionStore.closedPaneTombstones[widget
+              .sessionStore
+              .dualRightPaneKey]
+        : null;
+
+    final effectiveLandscapeFull =
+        isLandscape &&
+        _landscapeFullTerm &&
+        (focusedAgent != null || focusedTombstone != null);
+    final effectiveTabletDual =
+        mode == FeedLayoutMode.tablet &&
+        _tabletDualMode &&
+        (focusedAgent != null || focusedTombstone != null) &&
+        (rightAgent != null || rightTombstone != null);
+
+    return HerdrScaffold(
+      appBar: _buildTopBar(
+        context,
+        mode: mode,
+        showHostsInTopBar: showHostsInTopBar,
+        hostScopeGroups: hostScopeGroups,
+        effectiveLandscapeFull: effectiveLandscapeFull,
+        effectiveTabletDual: effectiveTabletDual,
+        focusedAgent: focusedAgent,
+        focusedTombstone: focusedTombstone,
+      ),
+      body: _buildBody(
+        context,
+        mode: mode,
+        hostScopeGroups: hostScopeGroups,
+        scopedGroups: scopedGroups,
+        hostScopeAgents: hostScopeAgents,
+        scopedAgents: scopedAgents,
+        effectiveLandscapeFull: effectiveLandscapeFull,
+        effectiveTabletDual: effectiveTabletDual,
+        focusedAgent: focusedAgent,
+        focusedTombstone: focusedTombstone,
+        rightAgent: rightAgent,
+        rightTombstone: rightTombstone,
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildTopBar(
+    BuildContext context, {
+    required FeedLayoutMode mode,
+    required bool showHostsInTopBar,
+    required List<HostAgentGroup> hostScopeGroups,
+    required bool effectiveLandscapeFull,
+    required bool effectiveTabletDual,
+    required ResolvedFeedAgent? focusedAgent,
+    required ClosedPaneTombstone? focusedTombstone,
+  }) {
+    final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+    final liveBlockedCount = widget.sessionStore.liveBlockedCount;
+
+    if (effectiveLandscapeFull &&
+        (focusedAgent != null || focusedTombstone != null)) {
+      return _buildLandscapeFullTopBar(
+        context,
+        focusedAgent: focusedAgent,
+        focusedTombstone: focusedTombstone,
+        liveBlockedCount: liveBlockedCount,
+        showHostsInTopBar: showHostsInTopBar,
+      );
+    }
+
+    if (effectiveTabletDual) {
+      return _buildTabletDualTopBar(
+        context,
+        hostScopeGroups: hostScopeGroups,
+        liveBlockedCount: liveBlockedCount,
+        showHostsInTopBar: showHostsInTopBar,
+      );
+    }
+
+    final activeHostScope = widget.sessionStore.activeHostScope;
+    final activeMachine = activeHostScope != null
+        ? widget.machineController.machineById(activeHostScope)
+        : null;
+    final hostLabel = activeHostScope == null
+        ? 'ALL HOSTS ▾'
+        : '${activeMachine?.name ?? activeHostScope} ▾';
+    final HerdrTone? hostDot;
+    if (hostScopeGroups.isEmpty) {
+      hostDot = HerdrTone.neutral;
+    } else if (activeHostScope != null && hostScopeGroups.length == 1) {
+      final g = hostScopeGroups.single;
+      hostDot = hostDotTone(
+        widget.machineController.stateFor(g.machine.id),
+        g.sessionState,
+      );
+    } else {
+      hostDot = allHostsDotTone(hostScopeGroups, widget.machineController);
+    }
+
+    final triageLabel = mode == FeedLayoutMode.tablet
+        ? '!$liveBlockedCount TRIAGE'
+        : '!$liveBlockedCount';
+
+    return HerdrTopBar(
+      compact: isLandscape,
+      leading: [
+        HerdrTopBarCellButton(
+          label: hostLabel,
+          dotTone: hostDot,
+          compact: isLandscape,
+          semanticLabel: 'Switch host, current $hostLabel',
+          onPressed: _openHostSwitcher,
+        ),
+      ],
+      middle: _buildWorkspaceRibbon(
+        hostScopeGroups: hostScopeGroups,
+        compact: isLandscape,
+        includeAllTab: true,
+        exitDualOnSelect: false,
+      ),
+      trailing: [
+        HerdrTopBarCellButton(
+          label: triageLabel,
+          tone: liveBlockedCount > 0 ? HerdrTone.danger : null,
+          compact: isLandscape,
+          showRightBorder: showHostsInTopBar,
+          semanticLabel: 'Blocked triage, $liveBlockedCount blocked',
+          onPressed: () => _openBlockedTriage(mode),
+        ),
+        if (showHostsInTopBar)
+          HerdrTopBarCellButton(
+            label: 'HOSTS',
+            compact: isLandscape,
+            semanticLabel: 'Manage Hosts',
+            onPressed: widget.onOpenHosts,
+          ),
+      ],
+    );
+  }
+
+  PreferredSizeWidget _buildLandscapeFullTopBar(
+    BuildContext context, {
+    required ResolvedFeedAgent? focusedAgent,
+    required ClosedPaneTombstone? focusedTombstone,
+    required int liveBlockedCount,
+    required bool showHostsInTopBar,
+  }) {
+    final tokens = context.herdrTheme;
+    final Widget middleSummary;
+    if (focusedAgent != null) {
+      final status = focusedAgent.pane.agentStatus;
+      final tone = toneForAgentStatus(status);
+      final args = FeedPaneSlotArgs(
+        paneKey: focusedAgent.key,
+        machine: focusedAgent.machine,
+        sessionState: focusedAgent.sessionState,
+        pane: focusedAgent.pane,
+        agent: focusedAgent.agent,
+        workspace: focusedAgent.workspace,
+        isLandscape: true,
+        isFullScreen: true,
+        isDualPane: false,
+      );
+      final extraActions =
+          widget.paneHeaderActionsBuilder?.call(context, args) ??
+          const <Widget>[];
+
+      middleSummary = SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              HerdrChip(tone: tone, label: shortStatusLabel(status)),
+              if (focusedAgent.isStale) ...[
+                const SizedBox(width: HerdrSpacing.space6),
+                const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
+              ],
+              const SizedBox(width: HerdrSpacing.space6),
+              Text(
+                focusedAgent.displayName,
+                style: TextStyle(
+                  fontFamily: HerdrTypography.uiFamily,
+                  color: tokens.fg,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: HerdrSpacing.space6),
+              HerdrChip(
+                tone: HerdrTone.neutral,
+                label: 'HOST',
+                value: focusedAgent.machine.name,
+              ),
+              const SizedBox(width: HerdrSpacing.space6),
+              HerdrChip(
+                tone: HerdrTone.accent,
+                label: 'WS',
+                value: compactWorkspaceTabLabel(focusedAgent.workspace),
+              ),
+              for (final action in extraActions) ...[
+                const SizedBox(width: HerdrSpacing.space6),
+                action,
+              ],
+            ],
+          ),
+        ),
+      );
+    } else {
+      middleSummary = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space8),
+        child: Row(
+          children: [
+            const HerdrChip(tone: HerdrTone.danger, label: 'CLOSED'),
+            const SizedBox(width: HerdrSpacing.space6),
+            Flexible(
+              child: Text(
+                focusedTombstone!.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.monoBody.copyWith(color: tokens.fg),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return HerdrTopBar(
+      compact: true,
+      leading: [
+        HerdrTopBarCellButton(
+          label: '☰ RAIL',
+          compact: true,
+          semanticLabel: 'Show agent rail',
+          onPressed: () => setState(() => _landscapeFullTerm = false),
+        ),
+      ],
+      middle: middleSummary,
+      trailing: [
+        HerdrTopBarCellButton(
+          label: '!$liveBlockedCount',
+          tone: liveBlockedCount > 0 ? HerdrTone.danger : null,
+          compact: true,
+          showRightBorder: showHostsInTopBar,
+          semanticLabel: 'Blocked triage, $liveBlockedCount blocked',
+          onPressed: () => _openBlockedTriage(FeedLayoutMode.landscapeSplit),
+        ),
+        if (showHostsInTopBar)
+          HerdrTopBarCellButton(
+            label: 'HOSTS',
+            compact: true,
+            semanticLabel: 'Manage Hosts',
+            onPressed: widget.onOpenHosts,
+          ),
+      ],
+    );
+  }
+
+  PreferredSizeWidget _buildTabletDualTopBar(
+    BuildContext context, {
+    required List<HostAgentGroup> hostScopeGroups,
+    required int liveBlockedCount,
+    required bool showHostsInTopBar,
+  }) {
+    final activeHostScope = widget.sessionStore.activeHostScope;
+    final activeMachine = activeHostScope != null
+        ? widget.machineController.machineById(activeHostScope)
+        : null;
+    final hostLabel = activeHostScope == null
+        ? 'ALL HOSTS ▾'
+        : '${activeMachine?.name ?? activeHostScope} ▾';
+    final HerdrTone hostDot;
+    if (hostScopeGroups.isEmpty) {
+      hostDot = HerdrTone.neutral;
+    } else if (activeHostScope != null && hostScopeGroups.length == 1) {
+      final g = hostScopeGroups.single;
+      hostDot = hostDotTone(
+        widget.machineController.stateFor(g.machine.id),
+        g.sessionState,
+      );
+    } else {
+      hostDot = allHostsDotTone(hostScopeGroups, widget.machineController);
+    }
+
+    return HerdrTopBar(
+      leading: [
+        HerdrTopBarCellButton(
+          label: '☰ LIST',
+          showRightBorder: true,
+          semanticLabel: 'Return to master-detail list',
+          onPressed: () => setState(() => _tabletDualMode = false),
+        ),
+        HerdrTopBarCellButton(
+          label: hostLabel,
+          dotTone: hostDot,
+          semanticLabel: 'Switch host, current $hostLabel',
+          onPressed: _openHostSwitcher,
+        ),
+      ],
+      middle: _buildWorkspaceRibbon(
+        hostScopeGroups: hostScopeGroups,
+        compact: false,
+        includeAllTab: false,
+        exitDualOnSelect: true,
+      ),
+      trailing: [
+        if (widget.streamsIndicatorLabel != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: HerdrSpacing.space6,
+            ),
+            child: Center(
+              child: HerdrChip(
+                tone: widget.streamsIndicatorTone,
+                label: 'STREAMS',
+                value: widget.streamsIndicatorLabel,
+              ),
+            ),
+          ),
+        HerdrTopBarCellButton(
+          label: '!$liveBlockedCount',
+          tone: liveBlockedCount > 0 ? HerdrTone.danger : null,
+          showRightBorder: showHostsInTopBar,
+          semanticLabel: 'Blocked triage, $liveBlockedCount blocked',
+          onPressed: () => _openBlockedTriage(
+            FeedLayoutMode.tablet,
+            currentLeftKey: widget.sessionStore.focusedDetailPaneKey,
+          ),
+        ),
+        if (showHostsInTopBar)
+          HerdrTopBarCellButton(
+            label: 'HOSTS',
+            semanticLabel: 'Manage Hosts',
+            onPressed: widget.onOpenHosts,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildWorkspaceRibbon({
+    required List<HostAgentGroup> hostScopeGroups,
+    required bool compact,
+    required bool includeAllTab,
+    required bool exitDualOnSelect,
+  }) {
+    final scopedWs = widget.sessionStore.scopedWorkspaceKey;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (includeAllTab)
+            HerdrTopBarCellButton(
+              label: 'ALL',
+              active: scopedWs == null,
+              compact: compact,
+              showRightBorder: true,
+              onPressed: () => widget.sessionStore.setScopedWorkspace(null),
+            ),
+          for (final hostGroup in hostScopeGroups)
+            for (final wsGroup in hostGroup.workspaces)
+              Builder(
+                builder: (context) {
+                  final wsKey = WorkspaceKey(
+                    hostGroup.machine.id,
+                    wsGroup.workspace.workspaceId,
+                  );
+                  final t = widget.machineController.stateFor(
+                    hostGroup.machine.id,
+                  );
+                  final live = isHostLive(t, hostGroup.sessionState);
+                  final aggregate = live
+                      ? PanePresentation.aggregateStatus(
+                          wsGroup.agents.map((a) => a.pane.agentStatus),
+                        )
+                      : AgentStatus.idle;
+                  final dotTone = live
+                      ? toneForAgentStatus(aggregate)
+                      : HerdrTone.neutral;
+                  return HerdrTopBarCellButton(
+                    label: compactWorkspaceTabLabel(wsGroup.workspace),
+                    dotTone: dotTone,
+                    active: !exitDualOnSelect && scopedWs == wsKey,
+                    compact: compact,
+                    showRightBorder: true,
+                    onPressed: () {
+                      widget.sessionStore.setScopedWorkspace(wsKey);
+                      if (exitDualOnSelect && _tabletDualMode) {
+                        setState(() => _tabletDualMode = false);
+                      }
+                    },
+                  );
+                },
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context, {
+    required FeedLayoutMode mode,
+    required List<HostAgentGroup> hostScopeGroups,
+    required List<HostAgentGroup> scopedGroups,
+    required List<ResolvedFeedAgent> hostScopeAgents,
+    required List<ResolvedFeedAgent> scopedAgents,
+    required bool effectiveLandscapeFull,
+    required bool effectiveTabletDual,
+    required ResolvedFeedAgent? focusedAgent,
+    required ClosedPaneTombstone? focusedTombstone,
+    required ResolvedFeedAgent? rightAgent,
+    required ClosedPaneTombstone? rightTombstone,
+  }) {
+    if (effectiveLandscapeFull) {
+      return _buildSingleStage(
+        context,
+        agent: focusedAgent,
+        tombstone: focusedTombstone,
+        headerVariant: FeedStageHeaderVariant.landscapeSplit,
+        isLandscape: true,
+        isFullScreen: true,
+        isDualPane: false,
+        showHostChip: false,
+        showWorkspaceChip: false,
+        showHeader: false,
+        layoutControl: null,
+      );
+    }
+
+    if (effectiveTabletDual) {
+      return _buildTabletDualBody(
+        context,
+        hostScopeAgents: hostScopeAgents,
+        leftAgent: focusedAgent,
+        leftTombstone: focusedTombstone,
+        rightAgent: rightAgent,
+        rightTombstone: rightTombstone,
+      );
+    }
+
+    final feedColumn = _buildFeedColumn(
+      context,
+      mode: mode,
+      hostScopeGroups: hostScopeGroups,
+      scopedGroups: scopedGroups,
+      selectedKey: mode == FeedLayoutMode.singleColumn
+          ? null
+          : focusedAgent?.key,
+    );
+
+    if (mode == FeedLayoutMode.singleColumn) {
+      return feedColumn;
+    }
+
+    final tokens = context.herdrTheme;
+    final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+    final railWidth = isLandscape ? 250.0 : 340.0;
+    final showHostChip = widget.machineController.machines.length > 1;
+
+    final Widget? layoutControl;
+    if (isLandscape) {
+      layoutControl = focusedAgent == null
+          ? null
+          : HerdrInlineCliButton(
+              label: '⤢',
+              semanticLabel: 'Expand terminal full width',
+              minHeight: 22,
+              minWidth: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: () => setState(() => _landscapeFullTerm = true),
+            );
+    } else {
+      layoutControl = hostScopeAgents.length >= 2 && focusedAgent != null
+          ? HerdrInlineCliButton(
+              label: 'SPLIT 2',
+              semanticLabel: 'Open dual pane terminal split',
+              minHeight: 22,
+              minWidth: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              onPressed: () =>
+                  _enterTabletDualMode(hostScopeAgents, focusedAgent),
+            )
+          : const HerdrDisabledButton(
+              label: 'SPLIT 2',
+              compact: true,
+              minHeight: 22,
+              minWidth: 44,
+            );
+    }
+
+    final stage = _buildSingleStage(
+      context,
+      agent: focusedAgent,
+      tombstone: focusedTombstone,
+      headerVariant: isLandscape
+          ? FeedStageHeaderVariant.landscapeSplit
+          : FeedStageHeaderVariant.tabletMasterDetail,
+      isLandscape: isLandscape,
+      isFullScreen: false,
+      isDualPane: false,
+      showHostChip: showHostChip,
+      showWorkspaceChip: !isLandscape,
+      showHeader: true,
+      layoutControl: layoutControl,
+    );
+
+    final nextBlocked = mode == FeedLayoutMode.tablet
+        ? _nextOtherBlockedAgent(focusedAgent?.key)
+        : null;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const ValueKey<String>('feed_rail'),
+          width: railWidth,
+          decoration: BoxDecoration(
+            border: Border(right: BorderSide(color: tokens.border)),
+          ),
+          child: feedColumn,
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: stage),
+              if (nextBlocked != null)
+                HerdrPeekBar(
+                  onTap: () {
+                    final targetWsKey = WorkspaceKey(
+                      nextBlocked.machine.id,
+                      nextBlocked.workspace.workspaceId,
+                    );
+                    if (widget.sessionStore.scopedWorkspaceKey != null &&
+                        widget.sessionStore.scopedWorkspaceKey != targetWsKey) {
+                      widget.sessionStore.setScopedWorkspace(null);
+                    }
+                    if (widget.sessionStore.activeHostScope != null &&
+                        widget.sessionStore.activeHostScope !=
+                            nextBlocked.machine.id) {
+                      widget.sessionStore.setHostScope(null);
+                    }
+                    widget.sessionStore.setFocusedDetailPane(nextBlocked.key);
+                  },
+                  leading: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '!${widget.sessionStore.liveBlockedCount}',
+                          style: TextStyle(color: tokens.danger),
+                        ),
+                        const TextSpan(text: ' · next blocked: '),
+                        TextSpan(
+                          text: PanePresentation.displayName(
+                            nextBlocked.pane,
+                            nextBlocked.agent,
+                          ),
+                          style: TextStyle(color: tokens.fg),
+                        ),
+                        TextSpan(
+                          text:
+                              ' (${nextBlocked.machine.name} · ${compactWorkspaceTabLabel(nextBlocked.workspace)})',
+                          style: TextStyle(color: tokens.muted),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Text(
+                    'JUMP →',
+                    style: tokens.monoBody.copyWith(
+                      color: tokens.accent,
+                      fontSize: 11,
+                      height: 1.0,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  BlockedAgentItem? _nextOtherBlockedAgent(PaneKey? currentKey) {
+    for (final item in widget.sessionStore.liveBlockedAgents) {
+      if (item.key != currentKey) return item;
+    }
+    return null;
+  }
+
+  Widget _buildTabletDualBody(
+    BuildContext context, {
+    required List<ResolvedFeedAgent> hostScopeAgents,
+    required ResolvedFeedAgent? leftAgent,
+    required ClosedPaneTombstone? leftTombstone,
+    required ResolvedFeedAgent? rightAgent,
+    required ClosedPaneTombstone? rightTombstone,
+  }) {
+    final tokens = context.herdrTheme;
+    final leftKey = leftAgent?.key ?? leftTombstone?.key;
+    final rightKey = rightAgent?.key ?? rightTombstone?.key;
+    final swapCandidates = hostScopeAgents
+        .where((a) => a.key != leftKey && a.key != rightKey)
+        .toList(growable: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _buildSingleStage(
+                  context,
+                  agent: leftAgent,
+                  tombstone: leftTombstone,
+                  headerVariant: FeedStageHeaderVariant.tabletDual,
+                  isLandscape: false,
+                  isFullScreen: false,
+                  isDualPane: true,
+                  showHostChip: false,
+                  showWorkspaceChip: true,
+                  showHeader: true,
+                  layoutControl: HerdrInlineCliButton(
+                    label: '⤢',
+                    semanticLabel: 'Focus left pane',
+                    minHeight: 22,
+                    minWidth: 28,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    onPressed: () => setState(() => _tabletDualMode = false),
+                  ),
+                  onFoldTombstone: () {
+                    if (leftTombstone != null) {
+                      if (rightAgent != null) {
+                        widget.sessionStore.setFocusedDetailPane(
+                          rightAgent.key,
+                        );
+                      } else if (rightTombstone != null) {
+                        widget.sessionStore.setFocusedDetailPane(
+                          rightTombstone.key,
+                        );
+                      }
+                      widget.sessionStore.setDualRightPane(null);
+                      widget.sessionStore.dismissTombstone(leftTombstone.key);
+                      setState(() => _tabletDualMode = false);
+                    }
+                  },
+                ),
+              ),
+              Container(width: 1, color: tokens.border),
+              Expanded(
+                child: _buildSingleStage(
+                  context,
+                  agent: rightAgent,
+                  tombstone: rightTombstone,
+                  headerVariant: FeedStageHeaderVariant.tabletDual,
+                  isLandscape: false,
+                  isFullScreen: false,
+                  isDualPane: true,
+                  showHostChip: false,
+                  showWorkspaceChip: true,
+                  showHeader: true,
+                  layoutControl: HerdrInlineCliButton(
+                    label: '×',
+                    semanticLabel: 'Close right pane',
+                    minHeight: 22,
+                    minWidth: 28,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    onPressed: () {
+                      widget.sessionStore.setDualRightPane(null);
+                      setState(() => _tabletDualMode = false);
+                    },
+                  ),
+                  onFoldTombstone: () {
+                    if (rightTombstone != null) {
+                      widget.sessionStore.dismissTombstone(rightTombstone.key);
+                    }
+                    widget.sessionStore.setDualRightPane(null);
+                    setState(() => _tabletDualMode = false);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (swapCandidates.isNotEmpty)
+          FeedDualSwapBar(
+            candidates: swapCandidates,
+            onSwapRightPane: (key) => widget.sessionStore.setDualRightPane(key),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSingleStage(
+    BuildContext context, {
+    required ResolvedFeedAgent? agent,
+    required ClosedPaneTombstone? tombstone,
+    required FeedStageHeaderVariant headerVariant,
+    required bool isLandscape,
+    required bool isFullScreen,
+    required bool isDualPane,
+    required bool showHostChip,
+    required bool showWorkspaceChip,
+    required bool showHeader,
+    required Widget? layoutControl,
+    VoidCallback? onFoldTombstone,
+  }) {
+    if (tombstone != null && agent == null) {
+      final headerHeight = switch (headerVariant) {
+        FeedStageHeaderVariant.landscapeSplit => 32.0,
+        FeedStageHeaderVariant.tabletMasterDetail => 44.0,
+        FeedStageHeaderVariant.tabletDual => 36.0,
+      };
+      return FeedTombstoneStage(
+        tombstone: tombstone,
+        headerHeight: headerHeight,
+        onFold:
+            onFoldTombstone ??
+            () => widget.sessionStore.dismissTombstone(tombstone.key),
+      );
+    }
+
+    if (agent == null) {
+      return const FeedEmptyStage();
+    }
+
+    final args = FeedPaneSlotArgs(
+      paneKey: agent.key,
+      machine: agent.machine,
+      sessionState: agent.sessionState,
+      pane: agent.pane,
+      agent: agent.agent,
+      workspace: agent.workspace,
+      isLandscape: isLandscape,
+      isFullScreen: isFullScreen,
+      isDualPane: isDualPane,
+    );
+
+    final body = widget.paneSlotBuilder != null
+        ? widget.paneSlotBuilder!(context, args)
+        : FeedStagePlaceholderBody(agent: agent);
+
+    if (!showHeader) {
+      return body;
+    }
+
+    final headerActions =
+        widget.paneHeaderActionsBuilder?.call(context, args) ??
+        const <Widget>[];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FeedStageHeader(
+          variant: headerVariant,
+          agent: agent,
+          showHostChip: showHostChip,
+          showWorkspaceChip: showWorkspaceChip,
+          headerActions: headerActions,
+          layoutControl: layoutControl,
+        ),
+        Expanded(child: body),
+      ],
+    );
+  }
+
+  Widget _buildFeedColumn(
+    BuildContext context, {
+    required FeedLayoutMode mode,
+    required List<HostAgentGroup> hostScopeGroups,
+    required List<HostAgentGroup> scopedGroups,
+    required PaneKey? selectedKey,
+  }) {
+    final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+    final tokens = context.herdrTheme;
+    final connectionsBlocked =
+        widget.machineController.areAllConnectionsBlockedByKnownHosts ||
+        widget.machineController.machineLoad.isBlocked;
+
+    final activeHostScope = widget.sessionStore.activeHostScope;
+    final scopedWorkspaceKey = widget.sessionStore.scopedWorkspaceKey;
+
+    // Resolve scoped workspace info when in FEED-SCOPED-WS.
+    HostAgentGroup? scopedWsHostGroup;
+    WorkspaceAgentGroup? scopedWsGroup;
+    if (scopedWorkspaceKey != null) {
+      for (final g in scopedGroups) {
+        if (g.machine.id == scopedWorkspaceKey.machineId &&
+            g.workspaces.isNotEmpty) {
+          scopedWsHostGroup = g;
+          scopedWsGroup = g.workspaces.first;
+          break;
+        }
+      }
+    }
+
+    final showScopedHostBar =
+        activeHostScope != null &&
+        widget.machineController.machines.length > 1 &&
+        scopedWorkspaceKey == null;
+
+    // Determine banner vs mixed inline host recovery rows (`NAV.md` §4.2).
+    final nonLiveHosts = <HostAgentGroup>[];
+    var totalHostScopeWorkspaces = 0;
+    var hasAnyLiveHost = false;
+    for (final g in hostScopeGroups) {
+      totalHostScopeWorkspaces += g.workspaces.length;
+      final t = widget.machineController.stateFor(g.machine.id);
+      if (isHostLive(t, g.sessionState)) {
+        hasAnyLiveHost = true;
+      } else {
+        nonLiveHosts.add(g);
+      }
+    }
+
+    final isSingleHostScoped =
+        activeHostScope != null || hostScopeGroups.length == 1;
+    final allNonLiveShared =
+        !isSingleHostScoped &&
+        !hasAnyLiveHost &&
+        totalHostScopeWorkspaces == 0 &&
+        nonLiveHosts.isNotEmpty &&
+        nonLiveHosts.length == hostScopeGroups.length &&
+        (_allSyncing(nonLiveHosts) ||
+            _allSyncError(nonLiveHosts) ||
+            _allStale(nonLiveHosts));
+
+    final bool showTopHostBanner =
+        (isSingleHostScoped && nonLiveHosts.isNotEmpty) || allNonLiveShared;
+
+    final bool showEmptyLive =
+        hasAnyLiveHost &&
+        totalHostScopeWorkspaces == 0 &&
+        nonLiveHosts.isEmpty &&
+        widget.sessionStore.closedPaneTombstones.isEmpty;
+
+    final showHostChipOnWorkspace =
+        activeHostScope == null && widget.machineController.machines.length > 1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (connectionsBlocked)
+          HerdrBanner(
+            tone: HerdrTone.danger,
+            title: 'KNOWN HOSTS STORAGE BLOCKED',
+            message: 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.',
+            actions: [
+              HerdrDangerButton(
+                label: 'OPEN HOSTS (/machines)',
+                compact: true,
+                onPressed: widget.onOpenHosts,
+              ),
+            ],
+          ),
+        if (showScopedHostBar)
+          HerdrTelemetryBar(
+            compact: isLandscape,
+            leading: Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'HOST SCOPE: '),
+                  TextSpan(
+                    text:
+                        widget.machineController
+                            .machineById(activeHostScope)
+                            ?.name ??
+                        activeHostScope,
+                    style: TextStyle(
+                      color: tokens.fg,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: HerdrInlineCliButton(
+              label: 'ALL HOSTS',
+              minHeight: 20,
+              minWidth: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: () => widget.sessionStore.setHostScope(null),
+            ),
+          ),
+        if (scopedWsHostGroup != null && scopedWsGroup != null)
+          ..._buildScopedWorkspaceHeaderAndStrip(
+            context,
+            mode: mode,
+            hostGroup: scopedWsHostGroup,
+            wsGroup: scopedWsGroup,
+          ),
+        if (showTopHostBanner)
+          ..._buildTopNonLiveBanner(
+            context,
+            hostScopeGroups: hostScopeGroups,
+            nonLiveHosts: nonLiveHosts,
+            connectionsBlocked: connectionsBlocked,
+          ),
+        Expanded(
+          child: _buildFeedScrollArea(
+            context,
+            mode: mode,
+            hostScopeGroups: hostScopeGroups,
+            scopedGroups: scopedGroups,
+            nonLiveHosts: nonLiveHosts,
+            showTopHostBanner: showTopHostBanner,
+            showEmptyLive: showEmptyLive,
+            showHostChipOnWorkspace: showHostChipOnWorkspace,
+            scopedWsGroup: scopedWsGroup,
+            selectedKey: selectedKey,
+            connectionsBlocked: connectionsBlocked,
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildScopedWorkspaceHeaderAndStrip(
+    BuildContext context, {
+    required FeedLayoutMode mode,
+    required HostAgentGroup hostGroup,
+    required WorkspaceAgentGroup wsGroup,
+  }) {
+    final tokens = context.herdrTheme;
+    final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+    final ws = wsGroup.workspace;
+    final wsSub = PanePresentation.workspaceSubtitle(
+      ws,
+      cachedBranch: wsGroup.cachedBranch,
+    );
+    final leadText = wsSub ?? '#${ws.number} ${ws.label}';
+
+    var blk = 0;
+    var run = 0;
+    var ok = 0;
+    for (final entry in wsGroup.agents) {
+      switch (entry.pane.agentStatus) {
+        case AgentStatus.blocked:
+          blk++;
+        case AgentStatus.working:
+          run++;
+        case AgentStatus.done:
+          ok++;
+        case AgentStatus.idle || AgentStatus.unknown:
+          break;
+      }
+    }
+    final activeFilter = widget.sessionStore.agentStatusFilter;
+
+    return [
+      HerdrTelemetryBar(
+        compact: isLandscape,
+        leading: Text(
+          leadText,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: tokens.fg, fontWeight: FontWeight.w600),
+        ),
+        trailing: HerdrInlineCliButton(
+          label: '⋮',
+          semanticLabel: 'Workspace details for #${ws.number} ${ws.label}',
+          minHeight: 20,
+          minWidth: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          onPressed: () => _openWorkspaceDetail(
+            mode: mode,
+            hostGroup: hostGroup,
+            wsGroup: wsGroup,
+          ),
+        ),
+      ),
+      Container(
+        height: isLandscape ? 32 : 36,
+        decoration: BoxDecoration(
+          color: tokens.surfaceElevated,
+          border: Border(bottom: BorderSide(color: tokens.border)),
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HerdrTopBarCellButton(
+                label: 'AGENTS (${wsGroup.agents.length})',
+                active: activeFilter == AgentStatusFilter.all,
+                compact: isLandscape,
+                showRightBorder: true,
+                onPressed: () => widget.sessionStore.setAgentStatusFilter(
+                  AgentStatusFilter.all,
+                ),
+              ),
+              HerdrTopBarCellButton(
+                label: 'BLK ($blk)',
+                active: activeFilter == AgentStatusFilter.blocked,
+                compact: isLandscape,
+                showRightBorder: true,
+                onPressed: () => widget.sessionStore.setAgentStatusFilter(
+                  AgentStatusFilter.blocked,
+                ),
+              ),
+              HerdrTopBarCellButton(
+                label: 'RUN ($run)',
+                active: activeFilter == AgentStatusFilter.working,
+                compact: isLandscape,
+                showRightBorder: true,
+                onPressed: () => widget.sessionStore.setAgentStatusFilter(
+                  AgentStatusFilter.working,
+                ),
+              ),
+              HerdrTopBarCellButton(
+                label: 'OK ($ok)',
+                active: activeFilter == AgentStatusFilter.done,
+                compact: isLandscape,
+                showRightBorder: true,
+                onPressed: () => widget.sessionStore.setAgentStatusFilter(
+                  AgentStatusFilter.done,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
+  bool _allSyncing(List<HostAgentGroup> hosts) {
+    return hosts.every((g) {
+      final t = widget.machineController.stateFor(g.machine.id);
+      return t.phase == ConnectionPhase.connected &&
+          g.sessionState.syncPhase == SessionSyncPhase.syncing;
+    });
+  }
+
+  bool _allSyncError(List<HostAgentGroup> hosts) {
+    return hosts.every((g) {
+      final t = widget.machineController.stateFor(g.machine.id);
+      return t.phase == ConnectionPhase.connected &&
+          g.sessionState.syncPhase == SessionSyncPhase.syncError;
+    });
+  }
+
+  bool _allStale(List<HostAgentGroup> hosts) {
+    return hosts.every((g) {
+      final t = widget.machineController.stateFor(g.machine.id);
+      return t.phase != ConnectionPhase.connected &&
+          g.sessionState.snapshot != null &&
+          !hasHostSecurityChallenge(t);
+    });
+  }
+
+  List<Widget> _buildTopNonLiveBanner(
+    BuildContext context, {
+    required List<HostAgentGroup> hostScopeGroups,
+    required List<HostAgentGroup> nonLiveHosts,
+    required bool connectionsBlocked,
+  }) {
+    if (nonLiveHosts.isEmpty) return const <Widget>[];
+    final first = nonLiveHosts.first;
+    if (_allSyncing(nonLiveHosts)) {
+      final hasPrior = nonLiveHosts.any((g) => g.sessionState.snapshot != null);
+      return [
+        HerdrBanner(
+          tone: HerdrTone.warn,
+          title: 'SYNCING LIVE SESSION…',
+          message: hasPrior
+              ? 'Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…'
+              : 'Channel 2 ready (256-event ring buffer armed). Fetching initial session snapshot…',
+          actions: [
+            if (nonLiveHosts.length == 1)
+              HerdrSecondaryButton(
+                label: 'DIAG',
+                compact: true,
+                onPressed: () => widget.onOpenDiagnostics?.call(first.machine),
+              ),
+          ],
+        ),
+      ];
+    }
+
+    if (_allSyncError(nonLiveHosts)) {
+      return [
+        HerdrBanner(
+          tone: HerdrTone.danger,
+          title: nonLiveHosts.length == 1
+              ? 'SESSION SYNC FAILED · ${first.machine.name}'
+              : 'SESSION SYNC FAILED',
+          message: _formatSyncErrorMessage(first.sessionState.syncError),
+          actions: [
+            if (nonLiveHosts.length == 1)
+              HerdrPrimaryButton(
+                label: 'RESYNC',
+                compact: true,
+                onPressed: () => unawaited(
+                  widget.sessionStore.resyncMachine(first.machine.id),
+                ),
+              ),
+            if (nonLiveHosts.length == 1)
+              HerdrSecondaryButton(
+                label: 'DIAG',
+                compact: true,
+                onPressed: () => widget.onOpenDiagnostics?.call(first.machine),
+              ),
+          ],
+        ),
+      ];
+    }
+
+    if (nonLiveHosts.length == 1) {
+      return [_buildSingleHostBanner(first, connectionsBlocked)];
+    }
+
+    // Multiple non-live hosts sharing 0 workspaces in ALL HOSTS mode.
+    final anyStale = nonLiveHosts.any((g) => g.sessionState.snapshot != null);
+    return [
+      HerdrBanner(
+        tone: HerdrTone.warn,
+        title: anyStale ? 'OFFLINE — STALE SNAPSHOT' : 'HOSTS DISCONNECTED',
+        message: anyStale
+            ? 'Reconnecting offline hosts. Terminal input & Refresh disabled.'
+            : 'Connect or inspect a host below to resume live agent feeds.',
+      ),
+    ];
+  }
+
+  Widget _buildSingleHostBanner(HostAgentGroup group, bool connectionsBlocked) {
+    final machine = group.machine;
+    final s = group.sessionState;
+    final t = widget.machineController.stateFor(machine.id);
+
+    // Security phase precedence over stale (`NAV.md` §4.2).
+    if (hasHostSecurityChallenge(t)) {
+      final isMismatch = isHostMismatchChallenge(t);
+      final isAuth = t.phase == ConnectionPhase.awaitingAuthCheck;
+      return HerdrBanner(
+        tone: isMismatch ? HerdrTone.danger : HerdrTone.warn,
+        title: isMismatch
+            ? 'HOST KEY MISMATCH · ${machine.name}'
+            : isAuth
+            ? 'TAILSCALE SSH CHECK REQUIRED · ${machine.name}'
+            : 'SSH HOST KEY VERIFICATION · ${machine.name}',
+        message: s.snapshot != null
+            ? 'Cached snapshot shown. Resolve security verification to reconnect.'
+            : 'Verify host security challenge to establish live session.',
+        actions: [
+          HerdrPrimaryButton(
+            label: isMismatch ? 'REVIEW KEY CHANGE' : 'VERIFY',
+            compact: true,
+            onPressed: connectionsBlocked
+                ? null
+                : () => _openSecurityModal(
+                    machine,
+                    openedFromMismatchError: t.phase == ConnectionPhase.error,
+                  ),
+          ),
+          HerdrSecondaryButton(
+            label: 'DIAG',
+            compact: true,
+            onPressed: () => widget.onOpenDiagnostics?.call(machine),
+          ),
+        ],
+      );
+    }
+
+    if (s.snapshot != null) {
+      final timeSuffix = s.staleSince != null
+          ? ' (${formatUtcHourMinute(s.staleSince!)})'
+          : '';
+      final detail = switch (t.phase) {
+        ConnectionPhase.reconnecting =>
+          'Reconnecting (attempt ${t.attempt}${formatRetryCountdown(t.nextRetryAt, widget.machineController.now())}). Terminal input & Refresh disabled.',
+        ConnectionPhase.connecting =>
+          '${formatSubStage(t.subStage)} Terminal input & Refresh disabled.',
+        ConnectionPhase.error =>
+          '${redactAuthCheckUrls(t.error?.message ?? 'Connection error')}. Terminal input & Refresh disabled.',
+        _ => 'Disconnected. Terminal input & Refresh disabled.',
+      };
+      return HerdrBanner(
+        tone: HerdrTone.warn,
+        title: 'OFFLINE — STALE SNAPSHOT$timeSuffix',
+        message: detail,
+        actions: [
+          if (t.phase == ConnectionPhase.connecting)
+            HerdrSecondaryButton(
+              label: 'STOP',
+              compact: true,
+              onPressed: () =>
+                  widget.machineController.disconnectMachine(machine.id),
+            )
+          else if (t.phase == ConnectionPhase.disconnected)
+            HerdrPrimaryButton(
+              label: 'CONNECT',
+              compact: true,
+              onPressed: connectionsBlocked
+                  ? null
+                  : () {
+                      widget.machineController.connectInteractive(machine);
+                      _maybeOpenFocusedModal();
+                    },
+            )
+          else
+            HerdrPrimaryButton(
+              label: 'RETRY NOW',
+              compact: true,
+              onPressed: connectionsBlocked
+                  ? null
+                  : () {
+                      widget.machineController.retryInteractive(machine);
+                      _maybeOpenFocusedModal();
+                    },
+            ),
+          HerdrSecondaryButton(
+            label: 'DIAG',
+            compact: true,
+            onPressed: () => widget.onOpenDiagnostics?.call(machine),
+          ),
+        ],
+      );
+    }
+
+    // Non-live, snapshot == null
+    final isError = t.phase == ConnectionPhase.error;
+    final title = isError
+        ? 'CONNECTION FAILED · ${machine.name}'
+        : t.phase == ConnectionPhase.reconnecting
+        ? 'RECONNECTING · ${machine.name}'
+        : t.phase == ConnectionPhase.connecting
+        ? 'CONNECTING · ${machine.name}'
+        : 'OFFLINE · ${machine.name}';
+    final message = isError
+        ? redactAuthCheckUrls(t.error?.message ?? 'Connection error')
+        : t.phase == ConnectionPhase.reconnecting
+        ? redactAuthCheckUrls(t.error?.message ?? 'Retrying connection…')
+        : t.phase == ConnectionPhase.connecting
+        ? formatSubStage(t.subStage)
+        : 'Host is disconnected.';
+
+    return HerdrBanner(
+      tone: isError ? HerdrTone.danger : HerdrTone.warn,
+      title: title,
+      message: message,
+      actions: [
+        if (t.phase == ConnectionPhase.connecting)
+          HerdrSecondaryButton(
+            label: 'STOP',
+            compact: true,
+            onPressed: () =>
+                widget.machineController.disconnectMachine(machine.id),
+          )
+        else if (t.phase == ConnectionPhase.disconnected)
+          HerdrPrimaryButton(
+            label: 'CONNECT',
+            compact: true,
+            onPressed: connectionsBlocked
+                ? null
+                : () {
+                    widget.machineController.connectInteractive(machine);
+                    _maybeOpenFocusedModal();
+                  },
+          )
+        else
+          HerdrPrimaryButton(
+            label: 'RETRY NOW',
+            compact: true,
+            onPressed: connectionsBlocked
+                ? null
+                : () {
+                    widget.machineController.retryInteractive(machine);
+                    _maybeOpenFocusedModal();
+                  },
+          ),
+        HerdrSecondaryButton(
+          label: 'DIAG',
+          compact: true,
+          onPressed: () => widget.onOpenDiagnostics?.call(machine),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFeedScrollArea(
+    BuildContext context, {
+    required FeedLayoutMode mode,
+    required List<HostAgentGroup> hostScopeGroups,
+    required List<HostAgentGroup> scopedGroups,
+    required List<HostAgentGroup> nonLiveHosts,
+    required bool showTopHostBanner,
+    required bool showEmptyLive,
+    required bool showHostChipOnWorkspace,
+    required WorkspaceAgentGroup? scopedWsGroup,
+    required PaneKey? selectedKey,
+    required bool connectionsBlocked,
+  }) {
+    final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+    final tokens = context.herdrTheme;
+
+    if (hostScopeGroups.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(HerdrSpacing.space16),
+          child: HerdrCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const HerdrChip(tone: HerdrTone.neutral, label: 'NO HOSTS'),
+                const SizedBox(height: HerdrSpacing.space8),
+                Text(
+                  'No hosts configured',
+                  style: tokens.monoBody.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: HerdrSpacing.space10),
+                HerdrPrimaryButton(
+                  label: 'HOSTS',
+                  compact: true,
+                  onPressed: widget.onOpenHosts,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (showEmptyLive) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(HerdrSpacing.space12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: HerdrCard(
+              padding: const EdgeInsets.all(HerdrSpacing.space16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const HerdrChip(
+                    tone: HerdrTone.ok,
+                    label: 'LIVE',
+                    value: '0 WS',
+                  ),
+                  const SizedBox(height: HerdrSpacing.space10),
+                  Text(
+                    'No open workspaces on active hosts',
+                    style: tokens.monoBody.copyWith(
+                      color: tokens.fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  const SizedBox(height: HerdrSpacing.space6),
+                  Text(
+                    'Create a workspace in Herdr on your desktop/server, or trigger a manual resync.',
+                    style: TextStyle(
+                      fontFamily: HerdrTypography.uiFamily,
+                      color: tokens.muted,
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: HerdrSpacing.space12),
+                  Wrap(
+                    spacing: HerdrSpacing.space8,
+                    runSpacing: HerdrSpacing.space8,
+                    children: [
+                      HerdrPrimaryButton(
+                        label: 'RESYNC',
+                        compact: true,
+                        onPressed: () {
+                          for (final g in hostScopeGroups) {
+                            final t = widget.machineController.stateFor(
+                              g.machine.id,
+                            );
+                            if (t.phase == ConnectionPhase.connected) {
+                              unawaited(
+                                widget.sessionStore.resyncMachine(g.machine.id),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                      HerdrSecondaryButton(
+                        label: 'HOSTS',
+                        compact: true,
+                        onPressed: widget.onOpenHosts,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final tombstones = widget.sessionStore.closedPaneTombstones.values.toList(
+      growable: false,
+    );
+
+    final items = <Widget>[];
+
+    if (mode == FeedLayoutMode.singleColumn && tombstones.isNotEmpty) {
+      for (final tomb in tombstones) {
+        items.add(
+          Padding(
+            padding: const EdgeInsets.all(HerdrSpacing.space10),
+            child: HerdrBanner(
+              tone: HerdrTone.warn,
+              title: 'PANE CLOSED ON HOST',
+              message:
+                  '${tomb.displayName} (${tomb.hostShortName}${tomb.workspaceLabel != null ? ' · ${tomb.workspaceLabel}' : ''}) exited or closed. Input disabled.',
+              actions: [
+                HerdrSecondaryButton(
+                  label: 'FOLD & RETURN TO LIST',
+                  compact: true,
+                  onPressed: () =>
+                      widget.sessionStore.dismissTombstone(tomb.key),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+    }
+
+    final activeFilter = widget.sessionStore.agentStatusFilter;
+    final isScopedWs = scopedWsGroup != null;
+
+    for (final hostGroup in scopedGroups) {
+      final t = widget.machineController.stateFor(hostGroup.machine.id);
+      final s = hostGroup.sessionState;
+      final live = isHostLive(t, s);
+      final isOnlineSyncErrWithCache =
+          t.phase == ConnectionPhase.connected &&
+          s.syncPhase == SessionSyncPhase.syncError &&
+          s.snapshot != null;
+
+      // Mixed ALL HOSTS (or un-synced error host in top-banner sync-err state):
+      // render compact inline host recovery row for non-live hosts.
+      final shouldRenderInlineHostRow =
+          !live &&
+          (!showTopHostBanner || nonLiveHosts.length > 1) &&
+          (s.snapshot == null || !isOnlineSyncErrWithCache);
+
+      if (shouldRenderInlineHostRow) {
+        items.add(
+          _buildInlineNonLiveHostRow(
+            hostGroup,
+            t,
+            connectionsBlocked: connectionsBlocked,
+          ),
+        );
+      } else if (!live &&
+          !showTopHostBanner &&
+          isOnlineSyncErrWithCache &&
+          !isScopedWs) {
+        items.add(
+          HerdrBanner(
+            tone: HerdrTone.danger,
+            title: 'SESSION SYNC FAILED · ${hostGroup.machine.name}',
+            message: _formatSyncErrorMessage(s.syncError),
+            actions: [
+              HerdrPrimaryButton(
+                label: 'RESYNC',
+                compact: true,
+                onPressed: () => unawaited(
+                  widget.sessionStore.resyncMachine(hostGroup.machine.id),
+                ),
+              ),
+              HerdrSecondaryButton(
+                label: 'DIAG',
+                compact: true,
+                onPressed: () =>
+                    widget.onOpenDiagnostics?.call(hostGroup.machine),
+              ),
+            ],
+          ),
+        );
+      }
+
+      final isHostStale = s.freshness == SessionFreshness.stale;
+
+      for (final wsGroup in hostGroup.workspaces) {
+        final ws = wsGroup.workspace;
+        final wsAggregate = live
+            ? PanePresentation.aggregateStatus(
+                wsGroup.agents.map((a) => a.pane.agentStatus),
+              )
+            : AgentStatus.idle;
+        final wsTone = live
+            ? toneForAgentStatus(wsAggregate)
+            : HerdrTone.neutral;
+
+        if (!isScopedWs) {
+          items.add(
+            HerdrWorkspaceHeader(
+              title: '#${ws.number} ${ws.label}',
+              tone: wsTone,
+              subtitle: PanePresentation.workspaceSubtitle(
+                ws,
+                cachedBranch: wsGroup.cachedBranch,
+              ),
+              trailingChips: buildWorkspaceHeaderChips(
+                machine: hostGroup.machine,
+                workspace: ws,
+                showHostChip: showHostChipOnWorkspace,
+                isStale: isHostStale,
+              ),
+              compact: isLandscape,
+              semanticLabel:
+                  'Workspace #${ws.number} ${ws.label}, ${hostGroup.machine.name}, ${semanticStatusWord(wsAggregate, isStale: isHostStale)}',
+              onTap: () => widget.sessionStore.setScopedWorkspace(
+                WorkspaceKey(hostGroup.machine.id, ws.workspaceId),
+              ),
+              onDetails: () => _openWorkspaceDetail(
+                mode: mode,
+                hostGroup: hostGroup,
+                wsGroup: wsGroup,
+              ),
+            ),
+          );
+        }
+
+        final filteredAgents = isScopedWs
+            ? wsGroup.agents
+                  .where((entry) => _matchesStatusFilter(entry, activeFilter))
+                  .toList(growable: false)
+            : wsGroup.agents;
+
+        for (final entry in filteredAgents) {
+          final paneKey = PaneKey(hostGroup.machine.id, entry.pane.paneId);
+          final name = PanePresentation.displayName(entry.pane, entry.agent);
+          final baseSub = PanePresentation.agentSubtitle(
+            entry.pane,
+            entry.agent,
+          );
+          final subtitle = isScopedWs
+              ? (baseSub != null
+                    ? '$baseSub │ rev:${entry.pane.revision}'
+                    : 'rev:${entry.pane.revision}')
+              : baseSub;
+          final status = entry.pane.agentStatus;
+          final isSelected = selectedKey == paneKey;
+
+          items.add(
+            HerdrAgentRow(
+              tone: toneForAgentStatus(status),
+              name: name,
+              chips: buildAgentRowChips(entry.pane, entry.agent, isHostStale),
+              subtitle: subtitle,
+              monospaceSubtitle: isScopedWs,
+              selected: isSelected,
+              showChevron: mode == FeedLayoutMode.singleColumn,
+              compact: isLandscape,
+              semanticLabel:
+                  '$name, ${semanticStatusWord(status, isStale: isHostStale)}${subtitle != null ? ', $subtitle' : ''}',
+              onTap: () {
+                if (mode == FeedLayoutMode.singleColumn) {
+                  widget.onOpenAgent?.call(paneKey);
+                } else {
+                  widget.sessionStore.setFocusedDetailPane(paneKey);
+                }
+              },
+            ),
+          );
+        }
+      }
+    }
+
+    return ListView(children: items);
+  }
+
+  Widget _buildInlineNonLiveHostRow(
+    HostAgentGroup group,
+    MachineTransportState t, {
+    required bool connectionsBlocked,
+  }) {
+    final machine = group.machine;
+    final s = group.sessionState;
+
+    if (hasHostSecurityChallenge(t)) {
+      final isMismatch = isHostMismatchChallenge(t);
+      final isAuth = t.phase == ConnectionPhase.awaitingAuthCheck;
+      final tone = isMismatch ? HerdrTone.danger : HerdrTone.warn;
+      return HerdrCliRow(
+        tone: tone,
+        leadingChips: [
+          HerdrChip(
+            tone: tone,
+            label: isAuth ? 'AUTH' : (isMismatch ? 'KEY' : 'TOFU'),
+          ),
+        ],
+        title: machine.name,
+        meta: isMismatch
+            ? 'Host key mismatch — review key change'
+            : isAuth
+            ? 'Tailscale SSH check approval required'
+            : 'Verify SSH host key (TOFU)',
+        actions: [
+          HerdrInlineCliButton(
+            label: isMismatch ? 'KEY' : 'VERIFY',
+            variant: isMismatch
+                ? HerdrInlineCliButtonVariant.dangerOutline
+                : HerdrInlineCliButtonVariant.accent,
+            onPressed: connectionsBlocked
+                ? null
+                : () => _openSecurityModal(
+                    machine,
+                    openedFromMismatchError: t.phase == ConnectionPhase.error,
+                  ),
+          ),
+          HerdrInlineCliButton(
+            label: 'DIAG',
+            onPressed: () => widget.onOpenDiagnostics?.call(machine),
+          ),
+        ],
+      );
+    }
+
+    if (t.phase == ConnectionPhase.connected &&
+        s.syncPhase == SessionSyncPhase.syncing) {
+      return HerdrCliRow(
+        tone: HerdrTone.warn,
+        leadingChips: const [HerdrChip(tone: HerdrTone.warn, label: 'SYNC')],
+        title: machine.name,
+        meta: 'Syncing live session snapshot…',
+        actions: [
+          HerdrInlineCliButton(
+            label: 'DIAG',
+            onPressed: () => widget.onOpenDiagnostics?.call(machine),
+          ),
+        ],
+      );
+    }
+
+    if (t.phase == ConnectionPhase.connected &&
+        s.syncPhase == SessionSyncPhase.syncError) {
+      return HerdrCliRow(
+        tone: HerdrTone.danger,
+        leadingChips: const [
+          HerdrChip(tone: HerdrTone.danger, label: 'SYNC ERR'),
+        ],
+        title: machine.name,
+        meta: 'Channel 2 armed · awaiting Resync (SSH kept alive)',
+        actions: [
+          HerdrInlineCliButton(
+            label: 'RESYNC',
+            variant: HerdrInlineCliButtonVariant.accent,
+            onPressed: () =>
+                unawaited(widget.sessionStore.resyncMachine(machine.id)),
+          ),
+          HerdrInlineCliButton(
+            label: 'DIAG',
+            onPressed: () => widget.onOpenDiagnostics?.call(machine),
+          ),
+        ],
+      );
+    }
+
+    if (t.phase == ConnectionPhase.connecting) {
+      return HerdrCliRow(
+        tone: HerdrTone.warn,
+        leadingChips: const [HerdrChip(tone: HerdrTone.warn, label: 'CONN')],
+        title: machine.name,
+        meta: formatSubStage(t.subStage),
+        actions: [
+          HerdrInlineCliButton(
+            label: 'STOP',
+            onPressed: () =>
+                widget.machineController.disconnectMachine(machine.id),
+          ),
+          HerdrInlineCliButton(
+            label: 'DIAG',
+            onPressed: () => widget.onOpenDiagnostics?.call(machine),
+          ),
+        ],
+      );
+    }
+
+    if (t.phase == ConnectionPhase.reconnecting ||
+        t.phase == ConnectionPhase.error) {
+      final isErr = t.phase == ConnectionPhase.error;
+      final tone = isErr ? HerdrTone.danger : HerdrTone.warn;
+      return HerdrCliRow(
+        tone: tone,
+        leadingChips: [
+          if (s.freshness == SessionFreshness.stale)
+            const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
+          HerdrChip(tone: tone, label: isErr ? 'ERR' : 'RETRY'),
+        ],
+        title: machine.name,
+        meta: redactAuthCheckUrls(
+          t.error?.message ?? (isErr ? 'Connection error' : 'Reconnecting…'),
+        ),
+        actions: [
+          HerdrInlineCliButton(
+            label: 'RETRY',
+            variant: HerdrInlineCliButtonVariant.accent,
+            onPressed: connectionsBlocked
+                ? null
+                : () {
+                    widget.machineController.retryInteractive(machine);
+                    _maybeOpenFocusedModal();
+                  },
+          ),
+          HerdrInlineCliButton(
+            label: 'DIAG',
+            onPressed: () => widget.onOpenDiagnostics?.call(machine),
+          ),
+        ],
+      );
+    }
+
+    // Disconnected
+    return HerdrCliRow(
+      tone: s.freshness == SessionFreshness.stale
+          ? HerdrTone.warn
+          : HerdrTone.neutral,
+      leadingChips: [
+        HerdrChip(
+          tone: HerdrTone.neutral,
+          label: s.freshness == SessionFreshness.stale ? 'STALE' : 'OFF',
+        ),
+      ],
+      title: machine.name,
+      meta: s.freshness == SessionFreshness.stale
+          ? 'Offline — cached snapshot shown'
+          : 'Disconnected',
+      actions: [
+        HerdrInlineCliButton(
+          label: 'CONNECT',
+          variant: HerdrInlineCliButtonVariant.accent,
+          onPressed: connectionsBlocked
+              ? null
+              : () {
+                  widget.machineController.connectInteractive(machine);
+                  _maybeOpenFocusedModal();
+                },
+        ),
+        HerdrInlineCliButton(
+          label: 'DIAG',
+          onPressed: () => widget.onOpenDiagnostics?.call(machine),
+        ),
+      ],
+    );
+  }
+
+  bool _matchesStatusFilter(AgentEntry entry, AgentStatusFilter filter) {
+    return switch (filter) {
+      AgentStatusFilter.all => true,
+      AgentStatusFilter.blocked =>
+        entry.pane.agentStatus == AgentStatus.blocked,
+      AgentStatusFilter.working =>
+        entry.pane.agentStatus == AgentStatus.working,
+      AgentStatusFilter.done => entry.pane.agentStatus == AgentStatus.done,
+    };
+  }
+
+  String _formatSyncErrorMessage(Object? syncError) {
+    if (syncError is SessionSnapshotParseError) {
+      return 'Snapshot decode failed (SessionSnapshotParseError). Trigger manual Resync.';
+    }
+    if (syncError is SessionSyncOverflowError) {
+      return 'Event ring buffer overflowed during initial sync. Trigger manual Resync.';
+    }
+    if (syncError is HerdrRpcError) {
+      return '${syncError.code}: ${syncError.message}';
+    }
+    if (syncError is HerdrTransportError) {
+      return redactAuthCheckUrls(syncError.message);
+    }
+    return 'SSH + Channel 2 open, but session.snapshot failed.';
+  }
+}

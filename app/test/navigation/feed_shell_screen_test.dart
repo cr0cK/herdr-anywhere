@@ -1,0 +1,1615 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/machines/machines.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/navigation/navigation.dart';
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/session/session.dart';
+import 'package:herdr_anywhere/src/storage/storage.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../machines/test_harness.dart';
+
+const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
+const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
+
+MachineProfile _machine({
+  required String id,
+  required String name,
+  required String host,
+  String? sessionName,
+}) {
+  return MachineProfile(
+    id: id,
+    name: name,
+    host: host,
+    port: 22,
+    username: 'alexis',
+    sessionName: sessionName,
+    autoConnect: false,
+    createdAt: DateTime.utc(2026, 11, 24),
+  );
+}
+
+String _encodeMachines(List<MachineProfile> machines) {
+  return jsonEncode({
+    'schemaVersion': 1,
+    'machines': machines.map((m) => m.toJson()).toList(),
+    'quarantined': const <Object?>[],
+  });
+}
+
+String _encodeKnownHosts(List<KnownHostPin> pins) {
+  return jsonEncode({
+    'schemaVersion': 1,
+    'nextPinRevision': 2,
+    'pins': pins.map((p) => p.toJson()).toList(),
+    'quarantined': const <Object?>[],
+  });
+}
+
+WorkspaceInfo _ws({
+  required String id,
+  required int number,
+  required String label,
+  String activeTabId = 'tab-1',
+  AgentStatus status = AgentStatus.idle,
+  int tabCount = 1,
+  int paneCount = 1,
+  WorkspaceWorktreeInfo? worktree,
+}) {
+  return WorkspaceInfo(
+    workspaceId: id,
+    number: number,
+    label: label,
+    focused: number == 1,
+    activeTabId: activeTabId,
+    tabCount: tabCount,
+    paneCount: paneCount,
+    agentStatus: status,
+    worktree: worktree,
+  );
+}
+
+TabInfo _tab({
+  required String id,
+  required String wsId,
+  required int number,
+  required String label,
+  bool focused = false,
+  int paneCount = 1,
+  AgentStatus status = AgentStatus.idle,
+}) {
+  return TabInfo(
+    tabId: id,
+    workspaceId: wsId,
+    number: number,
+    label: label,
+    focused: focused,
+    paneCount: paneCount,
+    agentStatus: status,
+  );
+}
+
+PaneInfo _pane({
+  required String id,
+  required String wsId,
+  required String tabId,
+  required String label,
+  AgentStatus status = AgentStatus.idle,
+  int revision = 100,
+  bool focused = false,
+  String? cwd,
+  String? title,
+  Map<String, String> tokens = const <String, String>{},
+  Map<String, String> stateLabels = const <String, String>{},
+}) {
+  return PaneInfo(
+    paneId: id,
+    terminalId: 'term-$id',
+    workspaceId: wsId,
+    tabId: tabId,
+    focused: focused,
+    label: label,
+    title: title,
+    cwd: cwd,
+    revision: revision,
+    agentStatus: status,
+    tokens: tokens,
+    stateLabels: stateLabels,
+  );
+}
+
+AgentInfo _agent({
+  required String paneId,
+  required String wsId,
+  required String tabId,
+  required String name,
+  AgentStatus status = AgentStatus.idle,
+  Map<String, String> tokens = const <String, String>{},
+}) {
+  return AgentInfo(
+    paneId: paneId,
+    terminalId: 'term-$paneId',
+    workspaceId: wsId,
+    tabId: tabId,
+    focused: false,
+    revision: 1,
+    name: name,
+    agentStatus: status,
+    tokens: tokens,
+  );
+}
+
+final class _TestPluginExtension implements PluginExtension {
+  _TestPluginExtension({
+    required this.pluginId,
+    required this.displayName,
+    this.badgeLabel,
+    this.onOpenCallback,
+  });
+
+  @override
+  final String pluginId;
+
+  @override
+  final String displayName;
+
+  @override
+  final String? badgeLabel;
+
+  final void Function(String machineId, InstalledPluginInfo plugin)?
+  onOpenCallback;
+
+  @override
+  void onOpen(
+    BuildContext context, {
+    required String machineId,
+    required InstalledPluginInfo plugin,
+  }) {
+    onOpenCallback?.call(machineId, plugin);
+  }
+}
+
+final class _FeedTestHarness {
+  _FeedTestHarness({
+    required List<MachineProfile> machines,
+    List<KnownHostPin> pins = const <KnownHostPin>[],
+    Map<String, SessionSnapshot> initialSnapshots = const {},
+    Map<String, List<InstalledPluginInfo>> pluginsByMachine = const {},
+    DateTime Function()? now,
+  }) : kvStore = InMemorySecureKeyValueStore({
+         machinesStorageKey: _encodeMachines(machines),
+         if (pins.isNotEmpty) knownHostsStorageKey: _encodeKnownHosts(pins),
+       }),
+       gateway = FakeTransportGateway(),
+       storeLock = AsyncStoreMutex(),
+       nowFn = now ?? (() => DateTime.utc(2026, 11, 24, 14, 22, 0)) {
+    machineRepo = SecureMachineRepository(store: kvStore);
+    knownHostRepo = SecureKnownHostRepository(store: kvStore);
+    pool = TransportPoolController(
+      knownHostStore: knownHostRepo,
+      gateway: gateway,
+      machineRepository: machineRepo,
+      storeLock: storeLock,
+    );
+    coordinator = MachineStorageCoordinator(
+      machineRepository: machineRepo,
+      knownHostRepository: knownHostRepo,
+      transportPool: pool,
+      coordinatorLock: storeLock,
+    );
+    machineController = MachineShellController(
+      machineRepository: machineRepo,
+      knownHostRepository: knownHostRepo,
+      transportPool: pool,
+      coordinator: coordinator,
+      bufferUntilSyncComplete: true,
+      now: nowFn,
+    );
+    sessionStore = SessionStoreController(
+      machineSource: machineController,
+      transportPool: pool,
+      now: nowFn,
+      snapshotRetryDelay: (_) => Duration.zero,
+      overflowRetryDelay: Duration.zero,
+    );
+
+    gateway.onCommand = (cmd, gw) {
+      if (cmd is FetchSessionSnapshot) {
+        if (holdSnapshotMachines.contains(cmd.machineId)) {
+          return;
+        }
+        final snap = nextSnapshots[cmd.machineId];
+        if (snap != null) {
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: snap,
+            ),
+          );
+        } else {
+          gw.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              transportError: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.timeout,
+                message: 'session.snapshot timed out',
+                isRetryable: true,
+              ),
+            ),
+          );
+        }
+      } else if (cmd is SendRpc && cmd.request.method == 'plugin.list') {
+        final plugins = pluginsByMachine[cmd.machineId] ?? const [];
+        gw.emit(
+          RpcResponse(
+            callId: cmd.callId,
+            machineId: cmd.machineId,
+            success: HerdrSuccessResponse(
+              id: cmd.request.id,
+              result: PluginListResult(plugins: plugins).toJson(),
+            ),
+          ),
+        );
+      } else if (cmd is CompleteSessionSync) {
+        gw.emit(
+          SessionSyncCompleted(
+            callId: cmd.callId,
+            result: CompleteSessionSyncResult(
+              machineId: cmd.machineId,
+              connectionGeneration: cmd.connectionGeneration,
+              overflow: false,
+              flushedCount: 0,
+            ),
+          ),
+        );
+      }
+    };
+
+    nextSnapshots.addAll(initialSnapshots);
+  }
+
+  final InMemorySecureKeyValueStore kvStore;
+  final FakeTransportGateway gateway;
+  final AsyncStoreMutex storeLock;
+  late final SecureMachineRepository machineRepo;
+  late final SecureKnownHostRepository knownHostRepo;
+  late final TransportPoolController pool;
+  late final MachineStorageCoordinator coordinator;
+  late final MachineShellController machineController;
+  late final SessionStoreController sessionStore;
+  final DateTime Function() nowFn;
+  final Map<String, SessionSnapshot> nextSnapshots =
+      <String, SessionSnapshot>{};
+  final Set<String> holdSnapshotMachines = <String>{};
+  final Map<String, int> _genByMachine = <String, int>{};
+
+  Future<void> initialize() async {
+    await machineController.initialize();
+  }
+
+  Future<void> syncMachineLive(
+    String machineId,
+    SessionSnapshot snapshot,
+  ) async {
+    nextSnapshots[machineId] = snapshot;
+    final gen = (_genByMachine[machineId] ?? 0) + 1;
+    _genByMachine[machineId] = gen;
+    gateway.emitState(
+      MachineTransportState(
+        machineId: machineId,
+        phase: ConnectionPhase.connected,
+        connectionGeneration: gen,
+        serverVersion: '0.9.0',
+      ),
+    );
+    gateway.emit(
+      SessionSyncBoundary(
+        machineId: machineId,
+        connectionGeneration: gen,
+        readyForSnapshot: true,
+        overflow: false,
+      ),
+    );
+    for (var i = 0; i < 16; i++) {
+      await Future<void>.microtask(() {});
+    }
+  }
+
+  void emitConnectedSyncing(String machineId) {
+    final gen = (_genByMachine[machineId] ?? 0) + 1;
+    _genByMachine[machineId] = gen;
+    gateway.emitState(
+      MachineTransportState(
+        machineId: machineId,
+        phase: ConnectionPhase.connected,
+        connectionGeneration: gen,
+        serverVersion: '0.9.0',
+      ),
+    );
+    gateway.emit(
+      SessionSyncBoundary(
+        machineId: machineId,
+        connectionGeneration: gen,
+        readyForSnapshot: true,
+        overflow: false,
+      ),
+    );
+  }
+
+  void emitTransportPhase(
+    String machineId,
+    ConnectionPhase phase, {
+    HerdrTransportError? error,
+    HostKeyChallenge? hostKeyChallenge,
+    HostKeyMismatchDetails? mismatchDetails,
+    AuthCheckState? authCheck,
+    int attempt = 0,
+    DateTime? nextRetryAt,
+  }) {
+    final gen = _genByMachine[machineId] ?? 0;
+    gateway.emitState(
+      MachineTransportState(
+        machineId: machineId,
+        phase: phase,
+        connectionGeneration: gen,
+        error: error,
+        hostKeyChallenge: hostKeyChallenge,
+        mismatchDetails: mismatchDetails,
+        authCheck: authCheck,
+        attempt: attempt,
+        nextRetryAt: nextRetryAt,
+      ),
+    );
+  }
+
+  Future<void> dispose() async {
+    await sessionStore.dispose();
+    await machineController.dispose();
+    await pool.dispose();
+  }
+}
+
+Widget _buildThemedApp({required Brightness brightness, required Widget home}) {
+  return MaterialApp(
+    theme: HerdrTheme.light(),
+    darkTheme: HerdrTheme.dark(),
+    themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+    themeAnimationDuration: Duration.zero,
+    scrollBehavior: const HerdrScrollBehavior(),
+    home: home,
+  );
+}
+
+Future<void> _setViewport(WidgetTester tester, Size size) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+final _m1 = _machine(
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'mbp-m3',
+  host: 'mbp-m3.tail91a.ts.net',
+  sessionName: 'default',
+);
+
+final _m2 = _machine(
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'linux-dev',
+  host: 'linux-dev.tail91a.ts.net',
+);
+
+final _m3 = _machine(
+  id: '33333333-3333-4333-8333-333333333333',
+  name: 'build-rig',
+  host: 'build-rig.tail91a.ts.net',
+);
+
+SessionSnapshot _sampleM1Snapshot() {
+  return SessionSnapshot(
+    protocol: 22,
+    version: '0.9.0',
+    focusedWorkspaceId: 'ws-1',
+    focusedTabId: 'tab-1',
+    focusedPaneId: 'pane-1',
+    workspaces: [
+      _ws(
+        id: 'ws-1',
+        number: 1,
+        label: 'api',
+        activeTabId: 'tab-1',
+        status: AgentStatus.blocked,
+        tabCount: 1,
+        paneCount: 3,
+        worktree: const WorkspaceWorktreeInfo(
+          repoKey: 'herdr-api',
+          repoRoot: '/Users/alexis/dev/herdr-api',
+          repoName: 'herdr-api',
+          checkoutPath: '/Users/alexis/dev/herdr-api-nav',
+          isLinkedWorktree: true,
+        ),
+      ),
+      _ws(
+        id: 'ws-2',
+        number: 2,
+        label: 'mobile',
+        activeTabId: 'tab-2',
+        status: AgentStatus.working,
+        tabCount: 1,
+        paneCount: 2,
+        worktree: const WorkspaceWorktreeInfo(
+          repoKey: 'herdr-anywhere',
+          repoRoot: '/Users/alexis/dev/herdr-anywhere',
+          repoName: 'herdr-anywhere',
+          checkoutPath: '/Users/alexis/dev/herdr-anywhere',
+          isLinkedWorktree: false,
+        ),
+      ),
+    ],
+    tabs: [
+      _tab(
+        id: 'tab-1',
+        wsId: 'ws-1',
+        number: 1,
+        label: 'api',
+        focused: true,
+        paneCount: 3,
+        status: AgentStatus.blocked,
+      ),
+      _tab(
+        id: 'tab-2',
+        wsId: 'ws-2',
+        number: 1,
+        label: 'mob',
+        paneCount: 2,
+        status: AgentStatus.working,
+      ),
+    ],
+    panes: [
+      _pane(
+        id: 'pane-1',
+        wsId: 'ws-1',
+        tabId: 'tab-1',
+        label: 'claude-1',
+        focused: true,
+        status: AgentStatus.blocked,
+        revision: 418,
+        title: 'Allow Claude: cargo test --workspace --locked?',
+        cwd: '/Users/alexis/dev/herdr-api-nav',
+        tokens: const {'PR': '#42', 'CI': 'ok'},
+      ),
+      _pane(
+        id: 'pane-2',
+        wsId: 'ws-1',
+        tabId: 'tab-1',
+        label: 'codex-review',
+        status: AgentStatus.working,
+        revision: 412,
+        title: 'Running adversarial diff review on NAV.md…',
+        tokens: const {'PR': '#42'},
+      ),
+      _pane(
+        id: 'pane-3',
+        wsId: 'ws-1',
+        tabId: 'tab-1',
+        label: 'test-watcher',
+        status: AgentStatus.done,
+        revision: 401,
+        title: '42 passed, 0 failed',
+      ),
+      _pane(
+        id: 'pane-4',
+        wsId: 'ws-2',
+        tabId: 'tab-2',
+        label: 'claude-ui',
+        status: AgentStatus.working,
+        revision: 310,
+        title: 'flutter test test/session_store_test.dart',
+        tokens: const {'CI': 'run', 'PR': '#18'},
+      ),
+      _pane(
+        id: 'pane-5',
+        wsId: 'ws-2',
+        tabId: 'tab-2',
+        label: 'zsh',
+        status: AgentStatus.idle,
+        revision: 220,
+        cwd: '/Users/alexis/dev/herdr-anywhere/app',
+      ),
+    ],
+    layouts: const [],
+    agents: [
+      _agent(
+        paneId: 'pane-1',
+        wsId: 'ws-1',
+        tabId: 'tab-1',
+        name: 'claude-1',
+        status: AgentStatus.blocked,
+        tokens: const {'PR': '#42', 'CI': 'ok'},
+      ),
+      _agent(
+        paneId: 'pane-2',
+        wsId: 'ws-1',
+        tabId: 'tab-1',
+        name: 'codex-review',
+        status: AgentStatus.working,
+        tokens: const {'PR': '#42'},
+      ),
+      _agent(
+        paneId: 'pane-3',
+        wsId: 'ws-1',
+        tabId: 'tab-1',
+        name: 'test-watcher',
+        status: AgentStatus.done,
+      ),
+      _agent(
+        paneId: 'pane-4',
+        wsId: 'ws-2',
+        tabId: 'tab-2',
+        name: 'claude-ui',
+        status: AgentStatus.working,
+        tokens: const {'CI': 'run', 'PR': '#18'},
+      ),
+    ],
+  );
+}
+
+SessionSnapshot _sampleM2Snapshot() {
+  return SessionSnapshot(
+    protocol: 22,
+    version: '0.9.0',
+    focusedWorkspaceId: 'ws-m2-1',
+    focusedTabId: 'tab-m2-1',
+    focusedPaneId: 'pane-m2-1',
+    workspaces: [
+      _ws(
+        id: 'ws-m2-1',
+        number: 1,
+        label: 'prod',
+        activeTabId: 'tab-m2-1',
+        status: AgentStatus.blocked,
+        tabCount: 1,
+        paneCount: 1,
+        worktree: const WorkspaceWorktreeInfo(
+          repoKey: 'release-pipeline',
+          repoRoot: '/home/alexis/release-pipeline',
+          repoName: 'release-pipeline',
+          checkoutPath: '/home/alexis/release-pipeline',
+          isLinkedWorktree: false,
+        ),
+      ),
+    ],
+    tabs: [
+      _tab(
+        id: 'tab-m2-1',
+        wsId: 'ws-m2-1',
+        number: 1,
+        label: 'prod',
+        focused: true,
+        status: AgentStatus.blocked,
+      ),
+    ],
+    panes: [
+      _pane(
+        id: 'pane-m2-1',
+        wsId: 'ws-m2-1',
+        tabId: 'tab-m2-1',
+        label: 'codex-deploy',
+        focused: true,
+        status: AgentStatus.blocked,
+        revision: 99,
+        title: 'Push annotated tag v0.2.0 to origin?',
+        tokens: const {'CI': 'ok', 'CONFIRM': 'tag'},
+      ),
+    ],
+    layouts: const [],
+    agents: [
+      _agent(
+        paneId: 'pane-m2-1',
+        wsId: 'ws-m2-1',
+        tabId: 'tab-m2-1',
+        name: 'codex-deploy',
+        status: AgentStatus.blocked,
+        tokens: const {'CI': 'ok', 'CONFIRM': 'tag'},
+      ),
+    ],
+  );
+}
+
+SessionSnapshot _sampleM3StaleSnapshot() {
+  return SessionSnapshot(
+    protocol: 22,
+    version: '0.9.0',
+    workspaces: [
+      _ws(
+        id: 'ws-m3-1',
+        number: 1,
+        label: 'ci-runner',
+        activeTabId: 'tab-m3-1',
+        status: AgentStatus.blocked,
+        tabCount: 1,
+        paneCount: 1,
+      ),
+    ],
+    tabs: [
+      _tab(
+        id: 'tab-m3-1',
+        wsId: 'ws-m3-1',
+        number: 1,
+        label: 'ci',
+        status: AgentStatus.blocked,
+      ),
+    ],
+    panes: [
+      _pane(
+        id: 'pane-m3-1',
+        wsId: 'ws-m3-1',
+        tabId: 'tab-m3-1',
+        label: 'codex-ci',
+        status: AgentStatus.blocked,
+        revision: 77,
+        title: 'Cached output — reconnect to interact',
+      ),
+    ],
+    layouts: const [],
+    agents: [
+      _agent(
+        paneId: 'pane-m3-1',
+        wsId: 'ws-m3-1',
+        tabId: 'tab-m3-1',
+        name: 'codex-ci',
+        status: AgentStatus.blocked,
+      ),
+    ],
+  );
+}
+
+SessionSnapshot _emptySnapshot() {
+  return SessionSnapshot(
+    protocol: 22,
+    version: '0.9.0',
+    workspaces: const [],
+    tabs: const [],
+    panes: const [],
+    layouts: const [],
+    agents: const [],
+  );
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    final themeLabel = brightness.name;
+
+    group('FeedShellScreen ($themeLabel theme)', () {
+      testWidgets(
+        'Portrait 390x780 FEED-BY-WS: unclipped topbar, no HOSTS button, desktop order, 50dp rows, Semantics, zero duplicate chips/focus controls, onOpenAgent',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          PaneKey? openedAgent;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenAgent: (k) => openedAgent = k,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Topbar: ALL HOSTS ▾ and !2 unclipped at 390px, HOSTS hidden <600dp.
+          final hostTrigger = find.text('ALL HOSTS ▾');
+          final triageTrigger = find.text('!2');
+          expect(hostTrigger, findsOneWidget);
+          expect(triageTrigger, findsOneWidget);
+          expect(find.text('HOSTS'), findsNothing);
+
+          final topBarRect = tester.getRect(find.byType(HerdrTopBar));
+          expect(topBarRect.height, 38);
+          expect(tester.getRect(hostTrigger).left, greaterThanOrEqualTo(0));
+          expect(tester.getRect(triageTrigger).right, lessThanOrEqualTo(390));
+
+          // Desktop workspace -> agent ordering (NOT urgency sorted).
+          final rowFinder = find.byType(HerdrAgentRow);
+          expect(rowFinder, findsNWidgets(6));
+          for (var i = 0; i < 6; i++) {
+            expect(tester.getSize(rowFinder.at(i)).height, 50);
+          }
+
+          final names = <String>[
+            'claude-1',
+            'codex-review',
+            'test-watcher',
+            'claude-ui',
+            'zsh',
+            'codex-deploy',
+          ];
+          for (var i = 0; i < names.length - 1; i++) {
+            final topA = tester.getRect(find.text(names[i])).top;
+            final topB = tester.getRect(find.text(names[i + 1])).top;
+            expect(topA, lessThan(topB));
+          }
+
+          // Zero duplicate status chips or desktop-focus controls.
+          expect(find.text('BLK'), findsNothing);
+          expect(find.text('RUN'), findsNothing);
+          expect(find.text('OK'), findsNothing);
+          expect(find.text('IDL'), findsNothing);
+          expect(find.text('DESK'), findsNothing);
+          expect(find.text('FOCUS'), findsNothing);
+          expect(find.text('FOCUS WS'), findsNothing);
+          expect(find.text('FOCUS DESK'), findsNothing);
+
+          // Semantics status labels present.
+          final semHandle = tester.ensureSemantics();
+          expect(
+            tester.getSemantics(
+              find.bySemanticsLabel(RegExp('claude-1, blocked')),
+            ),
+            isNotNull,
+          );
+          expect(
+            tester.getSemantics(
+              find.bySemanticsLabel(
+                RegExp('Workspace #1 api, mbp-m3, blocked'),
+              ),
+            ),
+            isNotNull,
+          );
+          expect(
+            tester.getSemantics(
+              find.bySemanticsLabel('Blocked triage, 2 blocked'),
+            ),
+            isNotNull,
+          );
+          semHandle.dispose();
+
+          // Tapping agent row invokes onOpenAgent.
+          await tester.tap(find.text('claude-1'));
+          await tester.pumpAndSettle();
+          expect(openedAgent, PaneKey(_m1.id, 'pane-1'));
+        },
+      );
+
+      testWidgets(
+        'Portrait-Tablet 768x1024 renders single-column feed with HOSTS pinned in 38dp topbar',
+        (tester) async {
+          await _setViewport(tester, const Size(768, 1024));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+
+          var hostsTapped = false;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () => hostsTapped = true,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 38);
+          expect(find.text('HOSTS'), findsOneWidget);
+          await tester.tap(find.text('HOSTS'));
+          await tester.pumpAndSettle();
+          expect(hostsTapped, isTrue);
+        },
+      );
+
+      testWidgets(
+        'FEED-SCOPED-HOST & FEED-SCOPED-WS: scoped host bar only when >1 host, workspace filter strip, rev:<n>, and WS-DETAIL 844x390 scroll safety',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          PaneKey? openedFromSheet;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                initialHostScope: _m1.id,
+                onOpenAgent: (k) => openedFromSheet = k,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // FEED-SCOPED-HOST shows HOST SCOPE bar when > 1 host.
+          expect(find.textContaining('HOST SCOPE:'), findsOneWidget);
+          expect(find.text('ALL HOSTS'), findsOneWidget);
+          expect(find.text('codex-deploy'), findsNothing);
+
+          // Tap workspace tab 1:api -> FEED-SCOPED-WS.
+          await tester.tap(find.text('1:api'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('AGENTS (3)'), findsOneWidget);
+          expect(find.text('BLK (1)'), findsOneWidget);
+          expect(find.text('RUN (1)'), findsOneWidget);
+          expect(find.text('OK (1)'), findsOneWidget);
+          expect(find.textContaining('rev:418'), findsOneWidget);
+
+          // Filter by BLK (1).
+          await tester.tap(find.text('BLK (1)'));
+          await tester.pumpAndSettle();
+          expect(find.text('claude-1'), findsOneWidget);
+          expect(find.text('codex-review'), findsNothing);
+          expect(find.text('test-watcher'), findsNothing);
+
+          // Reset filter via AGENTS (3).
+          await tester.tap(find.text('AGENTS (3)'));
+          await tester.pumpAndSettle();
+          expect(find.text('codex-review'), findsOneWidget);
+
+          // Open WS-DETAIL via ⋮.
+          await tester.tap(find.text('⋮'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('WORKSPACE #1 API │ MBP-M3'), findsOneWidget);
+          expect(find.text('Repo'), findsOneWidget);
+          expect(find.text('herdr-api (Linked worktree)'), findsOneWidget);
+          expect(find.text('Checkout'), findsOneWidget);
+          expect(find.text('~/dev/herdr-api-nav'), findsOneWidget);
+          expect(find.text('Session'), findsOneWidget);
+          expect(find.text('default · 3 agents'), findsOneWidget);
+          expect(find.text('FUTURE SPEC'), findsOneWidget);
+          expect(find.text('+ NEW AGENT'), findsOneWidget);
+          expect(find.text('RENAME WS'), findsOneWidget);
+          expect(find.text('WORKTREES…'), findsOneWidget);
+          expect(find.text('CLOSE WS'), findsOneWidget);
+
+          // Tap agent inside WS-DETAIL -> opens agent directly.
+          await tester.tap(find.text('codex-review').last);
+          await tester.pumpAndSettle();
+          expect(openedFromSheet, PaneKey(_m1.id, 'pane-2'));
+
+          // Landscape 844x390 WS-DETAIL scroll safety (zero overflow).
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('⋮'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('WORKSPACE ACTIONS'), findsOneWidget);
+        },
+      );
+
+      testWidgets('Single-host scope hides HOST SCOPE telemetry bar', (
+        tester,
+      ) async {
+        await _setViewport(tester, const Size(390, 780));
+        final harness = _FeedTestHarness(machines: [_m1]);
+        addTearDown(harness.dispose);
+        await harness.initialize();
+        await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+
+        await tester.pumpWidget(
+          _buildThemedApp(
+            brightness: brightness,
+            home: FeedShellScreen(
+              sessionStore: harness.sessionStore,
+              machineController: harness.machineController,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('mbp-m3 ▾'), findsOneWidget);
+        expect(find.textContaining('HOST SCOPE:'), findsNothing);
+      });
+
+      testWidgets(
+        'NAV-HOST-SWITCHER: security phase precedence over stale, modal return-in-place, and V2 PluginExtensionRegistry visibility',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          String? openedPluginMachine;
+          final pluginExt = _TestPluginExtension(
+            pluginId: 'herdr-greenlight',
+            displayName: 'herdr-greenlight',
+            badgeLabel: 'PR',
+            onOpenCallback: (mId, _) => openedPluginMachine = mId,
+          );
+          final registry = PluginExtensionRegistry([pluginExt]);
+
+          final harness = _FeedTestHarness(
+            machines: [_m1, _m3],
+            pins: [
+              KnownHostPin(
+                hostPortKey: _m3.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                version: 1,
+                trustedAt: DateTime.utc(2026, 11, 20),
+              ),
+            ],
+            pluginsByMachine: {
+              _m1.id: [
+                InstalledPluginInfo(
+                  pluginId: 'herdr-greenlight',
+                  name: 'Greenlight',
+                  version: '0.2.0',
+                  manifestPath: '/tmp/plugin.toml',
+                  pluginRoot: '/tmp',
+                  enabled: true,
+                ),
+              ],
+            },
+          );
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m3.id, _sampleM3StaleSnapshot());
+
+          // Previously synced m3 disconnects and hits hostKeyMismatch!
+          harness.emitTransportPhase(
+            _m3.id,
+            ConnectionPhase.error,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.hostKeyMismatch,
+              message: 'Host key mismatch',
+              isRetryable: false,
+            ),
+            mismatchDetails: HostKeyMismatchDetails(
+              hostPortKey: _m3.hostPortKey,
+              previousKeyType: 'ssh-ed25519',
+              previousFingerprintSha256: _fp1,
+              previousTrustedAt: DateTime.utc(2026, 11, 20),
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp2,
+              expectedPinVersion: 1,
+            ),
+          );
+          await tester.pump();
+
+          // First render with empty registry -> V2 PLUGINS omitted.
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.pumpAndSettle();
+          expect(find.text('V2 PLUGINS'), findsNothing);
+          // m3 shows KEY (security precedence over STALE!).
+          final sheetScope = find.byType(HerdrBottomSheet);
+          expect(
+            find.descendant(
+              of: sheetScope,
+              matching: find.widgetWithText(HerdrInlineCliButton, 'KEY'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: sheetScope, matching: find.text('STALE')),
+            findsNothing,
+          );
+          await tester.tap(find.text('ESC'));
+          await tester.pumpAndSettle();
+
+          // Re-render with populated PluginExtensionRegistry -> V2 PLUGINS visible.
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                pluginRegistry: registry,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.pumpAndSettle();
+          expect(find.text('V2 PLUGINS'), findsOneWidget);
+          expect(find.text('herdr-greenlight'), findsOneWidget);
+          await tester.tap(find.text('herdr-greenlight'));
+          await tester.pumpAndSettle();
+          expect(openedPluginMachine, _m1.id);
+
+          // Tap KEY on m3 in NAV-HOST-SWITCHER -> sheet pops first, security modal opens, and cancels back to /feed in-place!
+          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrBottomSheet),
+              matching: find.widgetWithText(HerdrInlineCliButton, 'KEY'),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Remote Host Key Changed!'), findsOneWidget);
+          await tester.tap(find.text('Cancel (Keep Existing Pin)'));
+          await tester.pumpAndSettle();
+          expect(find.text('Remote Host Key Changed!'), findsNothing);
+          expect(find.text('ALL HOSTS ▾'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'Recovery states: FEED-SYNCING, FEED-STALE (with hostKeyMismatch precedence), online syncError, FEED-SYNC-ERR, mixed ALL HOSTS, NAV-HOME-EMPTY, and mid-session known_hosts block',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(
+            machines: [_m1, _m2],
+            pins: [
+              KnownHostPin(
+                hostPortKey: _m1.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                version: 1,
+                trustedAt: DateTime.utc(2026, 11, 20),
+              ),
+            ],
+          );
+          addTearDown(harness.dispose);
+          await harness.initialize();
+
+          var hostsOpened = false;
+          MachineProfile? diagMachine;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () => hostsOpened = true,
+                onOpenDiagnostics: (m) => diagMachine = m,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // 1. Mixed ALL HOSTS: m1 live + m2 disconnected -> inline CONNECT + DIAG for m2.
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await tester.pumpAndSettle();
+          expect(find.text('linux-dev'), findsOneWidget);
+          expect(find.text('CONNECT'), findsOneWidget);
+
+          // 2. m2 syncs and fails (snapshot == null, syncError) -> inline SYNC ERR + RESYNC.
+          harness.nextSnapshots.remove(_m2.id);
+          harness.emitConnectedSyncing(_m2.id);
+          await tester.pumpAndSettle();
+          expect(find.text('SYNC ERR'), findsOneWidget);
+          expect(find.text('RESYNC'), findsOneWidget);
+
+          // 3. m1 becomes empty live, m2 still syncError -> NAV-HOME-EMPTY MUST NOT show while non-live host row exists.
+          await harness.syncMachineLive(_m1.id, _emptySnapshot());
+          await tester.pumpAndSettle();
+          expect(find.text('No open workspaces on active hosts'), findsNothing);
+
+          // 4. m2 syncs empty live -> now NAV-HOME-EMPTY renders!
+          await harness.syncMachineLive(_m2.id, _emptySnapshot());
+          await tester.pumpAndSettle();
+          expect(find.text('LIVE'), findsOneWidget);
+          expect(find.text('0 WS'), findsOneWidget);
+          expect(
+            find.text('No open workspaces on active hosts'),
+            findsOneWidget,
+          );
+          expect(find.text('RESYNC'), findsOneWidget);
+          expect(find.text('HOSTS'), findsOneWidget);
+
+          // 5. Scope to m1 with snapshot, then syncing -> FEED-SYNCING retains prior snapshot + !N + DIAG.
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          harness.sessionStore.setHostScope(_m1.id);
+          harness.holdSnapshotMachines.add(_m1.id);
+          harness.emitConnectedSyncing(_m1.id);
+          await tester.pump();
+          expect(find.text('SYNCING LIVE SESSION…'), findsOneWidget);
+          expect(find.text('!0'), findsOneWidget);
+          expect(find.text('claude-1'), findsOneWidget);
+          await tester.tap(find.text('DIAG').first);
+          await tester.pumpAndSettle();
+          expect(diagMachine?.id, _m1.id);
+          harness.holdSnapshotMachines.remove(_m1.id);
+
+          // 6. Complete sync then hit online syncError with cached snapshot -> online syncError banner over cached rows.
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          harness.nextSnapshots.remove(_m1.id);
+          harness.emitConnectedSyncing(_m1.id);
+          await tester.pumpAndSettle();
+          expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
+          expect(find.text('RESYNC'), findsOneWidget);
+          expect(find.text('claude-1'), findsOneWidget);
+
+          // 7. Reconnect -> reconnecting -> FEED-STALE.
+          harness.emitTransportPhase(
+            _m1.id,
+            ConnectionPhase.reconnecting,
+            attempt: 3,
+            nextRetryAt: DateTime.utc(2026, 11, 24, 14, 22, 4),
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.networkError,
+              message: 'Network unreachable',
+              isRetryable: true,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.textContaining('OFFLINE — STALE SNAPSHOT'),
+            findsOneWidget,
+          );
+          expect(find.text('RETRY NOW'), findsOneWidget);
+
+          // 8. Reconnecting host enters hostKeyMismatch -> security precedence replaces RETRY NOW with REVIEW KEY CHANGE!
+          harness.emitTransportPhase(
+            _m1.id,
+            ConnectionPhase.error,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.hostKeyMismatch,
+              message: 'Host key mismatch',
+              isRetryable: false,
+            ),
+            mismatchDetails: HostKeyMismatchDetails(
+              hostPortKey: _m1.hostPortKey,
+              previousKeyType: 'ssh-ed25519',
+              previousFingerprintSha256: _fp1,
+              previousTrustedAt: DateTime.utc(2026, 11, 20),
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp2,
+              expectedPinVersion: 1,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('REVIEW KEY CHANGE'), findsOneWidget);
+
+          // 9. Mid-session known_hosts block -> danger banner with OPEN HOSTS (/machines).
+          await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
+          await harness.machineController.refreshKnownHostsOnly();
+          await tester.pumpAndSettle();
+          expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
+          expect(find.text('OPEN HOSTS (/machines)'), findsOneWidget);
+          await tester.tap(find.text('OPEN HOSTS (/machines)'));
+          await tester.pumpAndSettle();
+          expect(hostsOpened, isTrue);
+        },
+      );
+
+      testWidgets(
+        'NAV-TRIAGE: NEEDS ATTENTION JUMP clears conflicting scopes + OFFLINE / STALE VIEW opens FEED-STALE',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(machines: [_m1, _m2, _m3]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+          await harness.syncMachineLive(_m3.id, _sampleM3StaleSnapshot());
+          harness.emitTransportPhase(_m3.id, ConnectionPhase.disconnected);
+          await Future<void>.microtask(() {});
+          await Future<void>.microtask(() {});
+          await Future<void>.microtask(() {});
+
+          PaneKey? jumpedTo;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                initialHostScope: _m1.id,
+                onOpenAgent: (k) => jumpedTo = k,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Scope to ws-1 on m1; liveBlockedCount is still 2 cross-host.
+          harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('!2'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('BLOCKED TRIAGE'), findsOneWidget);
+          expect(find.text('NEEDS ATTENTION (2)'), findsOneWidget);
+          expect(find.text('OFFLINE / STALE (1)'), findsOneWidget);
+
+          // Jump to codex-deploy on m2 -> clears conflicting scope on m1.
+          await tester.tap(find.text('JUMP').last);
+          await tester.pumpAndSettle();
+          expect(jumpedTo, PaneKey(_m2.id, 'pane-m2-1'));
+          expect(harness.sessionStore.activeHostScope, isNull);
+          expect(harness.sessionStore.scopedWorkspaceKey, isNull);
+
+          // Re-open triage and tap VIEW on stale build-rig -> scopes to m3 FEED-STALE.
+          await tester.tap(find.text('!2'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('VIEW'));
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.activeHostScope, _m3.id);
+          expect(
+            find.textContaining('OFFLINE — STALE SNAPSHOT'),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        'Landscape 844x390 LAND-FEED-SPLIT & LAND-TERM-FULL: 250dp rail, 32dp aligned headers delta==0, 44dp rows, HOSTS pinned, full-width toggle & slot hooks',
+        (tester) async {
+          await _setViewport(tester, const Size(844, 390));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                paneSlotBuilder: (ctx, args) =>
+                    Center(child: Text('CUSTOM_SLOT:${args.pane.paneId}')),
+                paneHeaderActionsBuilder: (ctx, args) => [
+                  HerdrInlineCliButton(
+                    label: 'READ',
+                    minHeight: 22,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 32);
+          expect(find.text('HOSTS'), findsOneWidget);
+
+          // 32dp workspace header & 32dp stage header aligned with delta === 0.
+          final wsHdr = find.byType(HerdrWorkspaceHeader).first;
+          final stageHdr = find.byType(FeedStageHeader).first;
+          expect(tester.getSize(wsHdr).height, 32);
+          expect(tester.getSize(stageHdr).height, 32);
+          expect(
+            tester.getRect(wsHdr).top,
+            equals(tester.getRect(stageHdr).top),
+          );
+          expect(
+            tester
+                .getSize(find.byKey(const ValueKey<String>('feed_rail')))
+                .width,
+            250,
+          );
+          expect(tester.getSize(find.byType(HerdrAgentRow).first).height, 44);
+          expect(find.text('CUSTOM_SLOT:pane-1'), findsOneWidget);
+
+          // Toggle full-width LAND-TERM-FULL via ⤢.
+          await tester.tap(find.text('⤢'));
+          await tester.pumpAndSettle();
+          expect(find.text('☰ RAIL'), findsOneWidget);
+          expect(find.text('HOSTS'), findsOneWidget);
+          expect(find.text('READ'), findsOneWidget);
+          expect(find.byType(HerdrWorkspaceHeader), findsNothing);
+          expect(find.text('CUSTOM_SLOT:pane-1'), findsOneWidget);
+
+          // Restore split rail via ☰ RAIL.
+          await tester.tap(find.text('☰ RAIL'));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrWorkspaceHeader), findsWidgets);
+        },
+      );
+
+      testWidgets(
+        'Tablet 1024x768 TAB-MASTER-DETAIL & TAB-DUAL-TERM: 340dp rail, 44dp delta==0, !N TRIAGE, conditional peek bar, SPLIT 2 disabled <2 agents, STREAMS X/2, SWAP RIGHT PANE',
+        (tester) async {
+          await _setViewport(tester, const Size(1024, 768));
+          final harness = _FeedTestHarness(machines: [_m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          // Single-agent snapshot first -> SPLIT 2 must be HerdrDisabledButton!
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                streamsIndicatorLabel: '2/2',
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 38);
+          expect(find.text('!1 TRIAGE'), findsOneWidget);
+          expect(find.text('HOSTS'), findsOneWidget);
+          expect(find.byType(HerdrDisabledButton), findsOneWidget);
+          // Only 1 blocked agent -> no other blocked agent -> peek bar hidden.
+          expect(find.byType(HerdrPeekBar), findsNothing);
+
+          // Now load multi-agent m1 snapshot alongside m2.
+          await harness.machineRepo.save(_m1);
+          await harness.machineController.reloadStores();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await tester.pumpAndSettle();
+
+          // Verify 340dp rail, 44dp workspace & stage headers delta === 0, and peek bar visible.
+          final wsHdr = find.byType(HerdrWorkspaceHeader).first;
+          final stageHdr = find.byType(FeedStageHeader).first;
+          expect(tester.getSize(wsHdr).height, 44);
+          expect(tester.getSize(stageHdr).height, 44);
+          expect(
+            tester.getRect(wsHdr).top,
+            equals(tester.getRect(stageHdr).top),
+          );
+          expect(
+            tester
+                .getSize(find.byKey(const ValueKey<String>('feed_rail')))
+                .width,
+            340,
+          );
+          expect(find.byType(HerdrPeekBar), findsOneWidget);
+
+          // Tapping peek bar switches focusedDetailPaneKey in-place to next blocked agent.
+          await tester.tap(find.byType(HerdrPeekBar));
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m1.id, 'pane-1'),
+          );
+
+          // Enter TAB-DUAL-TERM via SPLIT 2.
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('1-PANE'), findsNothing);
+          expect(find.text('STREAMS'), findsOneWidget);
+          expect(find.text('2/2'), findsOneWidget);
+          expect(find.text('HOSTS'), findsOneWidget);
+          expect(find.text('SWAP RIGHT PANE (MAX 2):'), findsOneWidget);
+
+          // Stage headers in TAB-DUAL-TERM are 36dp.
+          final dualHeaders = find.byType(FeedStageHeader);
+          expect(dualHeaders, findsNWidgets(2));
+          expect(tester.getSize(dualHeaders.at(0)).height, 36);
+          expect(tester.getSize(dualHeaders.at(1)).height, 36);
+
+          // Swap right pane using .pane-swap-bar.
+          await tester.tap(
+            find.descendant(
+              of: find.byType(FeedDualSwapBar),
+              matching: find.text('claude-ui'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.dualRightPaneKey,
+            PaneKey(_m1.id, 'pane-4'),
+          );
+
+          // Close right pane via × -> returns to TAB-MASTER-DETAIL keeping left.
+          await tester.tap(find.text('×'));
+          await tester.pumpAndSettle();
+          expect(find.text('SPLIT 2'), findsOneWidget);
+          expect(find.byType(HerdrWorkspaceHeader), findsWidgets);
+        },
+      );
+
+      testWidgets(
+        'TAB-DUAL-TERM omits STREAMS chip when streamsIndicatorLabel == null and hides swap bar when <= 2 agents exist',
+        (tester) async {
+          await _setViewport(tester, const Size(1024, 768));
+          final twoAgentSnap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(
+                id: 'ws-a',
+                number: 1,
+                label: 'alpha',
+                activeTabId: 'tab-a',
+                paneCount: 2,
+              ),
+            ],
+            tabs: [
+              _tab(
+                id: 'tab-a',
+                wsId: 'ws-a',
+                number: 1,
+                label: 'a',
+                paneCount: 2,
+              ),
+            ],
+            panes: [
+              _pane(id: 'p1', wsId: 'ws-a', tabId: 'tab-a', label: 'agent-1'),
+              _pane(id: 'p2', wsId: 'ws-a', tabId: 'tab-a', label: 'agent-2'),
+            ],
+            layouts: const [],
+            agents: const [],
+          );
+          final harness = _FeedTestHarness(machines: [_m1]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, twoAgentSnap);
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('STREAMS'), findsNothing);
+          expect(find.text('SWAP RIGHT PANE (MAX 2):'), findsNothing);
+
+          // Tapping workspace chip in dual topbar returns to TAB-MASTER-DETAIL scoped to that workspace.
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('1:alpha'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.scopedWorkspaceKey,
+            WorkspaceKey(_m1.id, 'ws-a'),
+          );
+          expect(find.text('AGENTS (2)'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'WS-DETAIL without worktree omits Repo/Checkout and FEED-SYNC-ERR renders top danger banner with RESYNC + DIAG',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(machines: [_m3]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+
+          // First-sync failure on m3 (snapshot == null, syncError) -> FEED-SYNC-ERR.
+          harness.emitConnectedSyncing(_m3.id);
+          await Future<void>.microtask(() {});
+          await Future<void>.microtask(() {});
+          await Future<void>.microtask(() {});
+          await Future<void>.microtask(() {});
+
+          MachineProfile? diagTarget;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenDiagnostics: (m) => diagTarget = m,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('SESSION SYNC FAILED · build-rig'), findsOneWidget);
+          expect(find.text('RESYNC'), findsOneWidget);
+          await tester.tap(find.text('DIAG'));
+          await tester.pumpAndSettle();
+          expect(diagTarget?.id, _m3.id);
+
+          // Now sync m3 live with worktree == null and inspect WS-DETAIL.
+          await harness.syncMachineLive(_m3.id, _sampleM3StaleSnapshot());
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('⋮'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('WORKSPACE #1 CI-RUNNER │ BUILD-RIG'),
+            findsOneWidget,
+          );
+          expect(find.text('Repo'), findsNothing);
+          expect(find.text('Checkout'), findsNothing);
+          expect(find.text('Session'), findsOneWidget);
+          expect(find.text('default · 1 agent'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'TAB-DUAL-TERM NAV-TRIAGE JUMP replaces right pane and closed-left tombstone fold promotes right pane',
+        (tester) async {
+          await _setViewport(tester, const Size(1024, 768));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Verify selected row in TAB-MASTER-DETAIL rail.
+          final firstRow = tester.widget<HerdrAgentRow>(
+            find.byType(HerdrAgentRow).first,
+          );
+          expect(firstRow.selected, isTrue);
+
+          // Enter TAB-DUAL-TERM (left = m1 pane-1, right = m1 pane-2).
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+
+          // Open NAV-TRIAGE and JUMP to codex-deploy on m2 -> replaces right pane.
+          await tester.tap(find.text('!2'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('JUMP').last);
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.dualRightPaneKey,
+            PaneKey(_m2.id, 'pane-m2-1'),
+          );
+
+          // Close left pane (pane-1) -> TERM-PANE-CLOSED in left pane; folding promotes right (m2 pane-m2-1) to focusedDetailPaneKey!
+          harness.sessionStore.markPaneClosed(PaneKey(_m1.id, 'pane-1'));
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: harness.sessionStore
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: const EventEnvelope(
+                event: EventKind.paneClosed,
+                data: PaneClosedEvent(paneId: 'pane-1', workspaceId: 'ws-1'),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
+          await tester.tap(find.text('FOLD & RETURN TO LIST'));
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m2.id, 'pane-m2-1'),
+          );
+          expect(harness.sessionStore.dualRightPaneKey, isNull);
+        },
+      );
+    });
+  }
+}

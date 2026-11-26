@@ -1,1 +1,9 @@
+/// Adaptive `/feed` navigation shell, bottom sheets, and V2 plugin extension
+/// registry (`NAV.md` §4–§5).
+library;
+
+export 'feed_pane_stage.dart';
+export 'feed_presentation.dart';
+export 'feed_sheets.dart';
+export 'feed_shell_screen.dart';
 export 'plugin_extension.dart';
