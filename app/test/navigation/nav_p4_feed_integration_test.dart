@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
@@ -1029,7 +1030,7 @@ void main() {
         expect(find.text('BLK'), findsOneWidget);
         expect(find.text('1'), findsWidgets);
 
-        // ‹ FEED replaces stack cleanly (`canPop() == false`).
+        // ‹ FEED replaces stack cleanly (`canPop() == false`) and can still open streams.
         await tester.tap(find.text('‹ FEED'));
         await tester.pumpAndSettle();
         expect(find.text('ALL HOSTS ▾'), findsOneWidget);
@@ -1037,6 +1038,40 @@ void main() {
           Navigator.of(tester.element(find.text('ALL HOSTS ▾'))).canPop(),
           isFalse,
         );
+        gateway.sentCommands.clear();
+        await tester.tap(find.text('boot-agent').first);
+        await tester.pumpAndSettle();
+        expect(
+          gateway.sentCommands.whereType<OpenPaneSubscription>().any(
+            (c) => _subPaneId(c) == 'p1',
+          ),
+          isTrue,
+        );
+
+        // Return to feed list, open m2 scope from Hosts -> ignores snapped pane on m1.
+        await tester.tap(find.text('‹ LIST'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('boot-agent').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('‹ LIST'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('ALL HOSTS ▾'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.pumpAndSettle();
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m2.id,
+            phase: ConnectionPhase.connected,
+            serverVersion: '0.9.0',
+            connectionGeneration: 1,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Linux Box'));
+        await tester.pumpAndSettle();
+        expect(find.text('Linux Box ▾'), findsOneWidget);
+        expect(find.text('boot-agent'), findsNothing);
       },
     );
 
@@ -1385,6 +1420,27 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
         await tester.pumpAndSettle();
         expect(find.text('HOSTS (2)'), findsOneWidget);
+
+        // Blocked known_hosts + autoConnect SAVE & CONNECT -> stays on /machines
+        // and sends ZERO ConnectMachine commands.
+        kv.simulatedKeyReadErrors[knownHostsStorageKey] = PlatformException(
+          code: 'errSecInteractionNotAllowed',
+          details: -25308,
+        );
+        gateway.sentCommands.clear();
+        await tester.tap(find.bySemanticsLabel('Add Host'));
+        await tester.pumpAndSettle();
+        final blockedFields = find.byType(TextFormField);
+        await tester.enterText(blockedFields.at(0), 'Blocked Auto');
+        await tester.enterText(blockedFields.at(1), 'blocked.tail91a.ts.net');
+        await tester.enterText(blockedFields.at(2), 'alexis');
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
+        await tester.pumpAndSettle();
+        expect(find.text('HOSTS (3)'), findsOneWidget);
+        expect(gateway.sentCommands.whereType<ConnectMachine>(), isEmpty);
       },
     );
   });

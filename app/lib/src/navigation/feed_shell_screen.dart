@@ -77,6 +77,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   late PanePreviewController _previewController;
   final GlobalKey _multiFeedScrollKey = GlobalKey();
   final Map<PaneKey, GlobalKey> _multiAccordionKeys = <PaneKey, GlobalKey>{};
+  final Object _routeActivationToken = Object();
   Set<PaneKey> _lastReportedVisiblePanes = const <PaneKey>{};
   bool? _lastReportedSingleColumn;
 
@@ -88,9 +89,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final initialScope = widget.initialHostScope;
-    if (initialScope != null &&
-        widget.sessionStore.activeHostScope != initialScope) {
-      widget.sessionStore.setHostScope(initialScope);
+    if (initialScope != null) {
+      if (widget.sessionStore.activeHostScope != initialScope) {
+        widget.sessionStore.setHostScope(initialScope);
+      }
+      final snapped = widget.sessionStore.snappedPaneKey;
+      if (snapped != null && snapped.machineId != initialScope) {
+        widget.sessionStore.setSnappedPane(null);
+      }
     }
     _previewController = _createPreviewController();
     widget.sessionStore.addListener(_onStoreChanged);
@@ -137,7 +143,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     super.didChangeDependencies();
     final routeActive = TickerMode.valuesOf(context).enabled;
     _previewController.setRouteActive(routeActive);
-    widget.paneStreamCoordinator?.setRouteActive(routeActive);
+    widget.paneStreamCoordinator?.setRouteActive(
+      routeActive,
+      owner: _routeActivationToken,
+    );
 
     final route = ModalRoute.of(context);
     if (!identical(route, _observedRoute)) {
@@ -214,7 +223,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     widget.sessionStore.removeListener(_onStoreChanged);
     widget.machineController.removeListener(_onMachineChanged);
     widget.paneStreamCoordinator?.removeListener(_onStreamCoordinatorChanged);
-    widget.paneStreamCoordinator?.setRouteActive(false);
+    widget.paneStreamCoordinator?.setRouteActive(
+      false,
+      owner: _routeActivationToken,
+    );
     unawaited(_previewController.dispose());
     super.dispose();
   }
@@ -751,8 +763,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
 
     // Resolve single-column Proposal D snapped / multi-open state.
-    final snappedKey = mode == FeedLayoutMode.singleColumn
+    final resolvedHostScope = widget.sessionStore.activeHostScope;
+    final rawSnappedKey = mode == FeedLayoutMode.singleColumn
         ? widget.sessionStore.snappedPaneKey
+        : null;
+    final snappedKey =
+        (rawSnappedKey != null &&
+            (resolvedHostScope == null ||
+                rawSnappedKey.machineId == resolvedHostScope))
+        ? rawSnappedKey
         : null;
     ResolvedFeedAgent? snappedAgent;
     ClosedPaneTombstone? snappedTombstone;
@@ -1757,6 +1776,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   onFoldTombstone: () {
                     if (leftTombstone != null) {
                       if (rightAgent != null) {
+                        final scopedWs = widget.sessionStore.scopedWorkspaceKey;
+                        final promotedWs = WorkspaceKey(
+                          rightAgent.machine.id,
+                          rightAgent.workspace.workspaceId,
+                        );
+                        if (scopedWs != null && scopedWs != promotedWs) {
+                          widget.sessionStore.setScopedWorkspace(null);
+                        }
                         widget.sessionStore.setFocusedDetailPane(
                           rightAgent.key,
                         );
@@ -3063,6 +3090,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
         for (final entry in filteredAgents) {
           final paneKey = PaneKey(hostGroup.machine.id, entry.pane.paneId);
+          if (widget.sessionStore.closedPaneTombstones.containsKey(paneKey)) {
+            continue;
+          }
           final isExpandedMulti =
               mode == FeedLayoutMode.singleColumn &&
               expandedPaneKeys.contains(paneKey);

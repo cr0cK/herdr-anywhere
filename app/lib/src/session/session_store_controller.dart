@@ -109,6 +109,8 @@ final class SessionStoreController {
   late final StreamSubscription<MachineTransportState> _stateSub;
 
   final List<void Function()> _listeners = <void Function()>[];
+  final List<void Function(PaneKey from, PaneKey to)> _paneMoveListeners =
+      <void Function(PaneKey from, PaneKey to)>[];
   bool _disposed = false;
 
   final Map<String, MachineSessionState> _machineStates = {};
@@ -1315,6 +1317,19 @@ final class SessionStoreController {
   // Navigation Survival Fallbacks (`NAV.md` §2.5)
   // ---------------------------------------------------------------------------
 
+  void addPaneMoveListener(void Function(PaneKey from, PaneKey to) listener) {
+    if (_disposed) return;
+    _paneMoveListeners.add(listener);
+  }
+
+  void removePaneMoveListener(
+    void Function(PaneKey from, PaneKey to) listener,
+  ) {
+    _paneMoveListeners.remove(listener);
+  }
+
+  bool isOpenNavigationSlot(PaneKey key) => _isOpenNavigationSlot(key);
+
   bool _isOpenNavigationSlot(PaneKey key) {
     return _expandedPaneKeys.contains(key) ||
         _snappedPaneKey == key ||
@@ -1338,6 +1353,13 @@ final class SessionStoreController {
     if (_snappedPaneKey == from) _snappedPaneKey = to;
     if (_focusedDetailPaneKey == from) _focusedDetailPaneKey = to;
     if (_dualRightPaneKey == from) _dualRightPaneKey = to;
+    for (final listener in List<void Function(PaneKey from, PaneKey to)>.from(
+      _paneMoveListeners,
+    )) {
+      try {
+        listener(from, to);
+      } catch (_) {}
+    }
   }
 
   ({
@@ -2029,5 +2051,6 @@ final class SessionStoreController {
       _cleanupMachineRuntime(id);
     }
     _listeners.clear();
+    _paneMoveListeners.clear();
   }
 }

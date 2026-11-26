@@ -41,6 +41,7 @@ final class _PreviewSlotEntry {
   int? lastFetchedRevision;
 
   bool inFlight = false;
+  bool wasActive = false;
   bool pendingEventTrigger = false;
   bool pendingManualRefresh = false;
 
@@ -96,6 +97,31 @@ final class PanePreviewController {
   int _mountTokenSeq = 0;
   final Map<PaneKey, _PreviewSlotEntry> _entries =
       <PaneKey, _PreviewSlotEntry>{};
+  final Map<PaneKey, Future<PaneReadResult>> _localInFlightByKey =
+      <PaneKey, Future<PaneReadResult>>{};
+
+  Future<PaneReadResult>? _pendingReadFor(PaneKey key) =>
+      paneStreamCoordinator?.pendingReadFor(key) ?? _localInFlightByKey[key];
+
+  Future<PaneReadResult> _runSingleFlightRead(
+    PaneKey key,
+    Future<PaneReadResult> Function() invoke,
+  ) {
+    final coordinator = paneStreamCoordinator;
+    if (coordinator != null) {
+      return coordinator.runSingleFlightRead(key, invoke);
+    }
+    final existing = _localInFlightByKey[key];
+    if (existing != null) return existing;
+    late final Future<PaneReadResult> tracked;
+    tracked = invoke().whenComplete(() {
+      if (identical(_localInFlightByKey[key], tracked)) {
+        _localInFlightByKey.remove(key);
+      }
+    });
+    _localInFlightByKey[key] = tracked;
+    return tracked;
+  }
 
   void addListener(void Function() listener) {
     if (_disposed) return;
@@ -241,8 +267,16 @@ final class PanePreviewController {
         continue;
       }
       if (!_isEntryActive(entry)) {
-        // Paused, off-screen, or stale/disconnected: cancel timers and keep
-        // lastValidResult without dimming (`NAV.md` §4.4).
+        // Paused, off-screen, or stale/disconnected: invalidate callback
+        // ownership, cancel timers, and preserve lastValidResult (`NAV.md` §4.4).
+        if (entry.wasActive) {
+          entry.wasActive = false;
+          entry.previewMountToken = ++_mountTokenSeq;
+          entry.inFlight = false;
+          if (entry.lastValidResult == null) {
+            entry.lastFetchedGeneration = null;
+          }
+        }
         entry.cancelTimers();
         entry.pendingEventTrigger = false;
         entry.pendingManualRefresh = false;
@@ -273,6 +307,7 @@ final class PanePreviewController {
       if (!_isEntryActive(entry) || pane == null || session == null) {
         continue;
       }
+      entry.wasActive = true;
 
       final prevRev = entry.lastObservedRevision;
       entry.lastObservedRevision = pane.revision;
@@ -340,6 +375,21 @@ final class PanePreviewController {
     });
   }
 
+  void _onSharedFlightSettled(_PreviewSlotEntry entry) {
+    if (_disposed) return;
+    if (identical(_entries[entry.key], entry)) {
+      entry.inFlight = false;
+      entry.isLoading = false;
+      entry.isRefreshing = false;
+      if (entry.pendingManualRefresh && _isEntryActive(entry)) {
+        entry.pendingManualRefresh = false;
+        _startFetch(entry, isManual: true);
+        return;
+      }
+    }
+    _syncAllEntries();
+  }
+
   void _startFetch(_PreviewSlotEntry entry, {required bool isManual}) {
     final key = entry.key;
     final session = sessionStore.stateFor(key.machineId);
@@ -348,6 +398,33 @@ final class PanePreviewController {
         transport.phase != ConnectionPhase.connected ||
         session.syncPhase != SessionSyncPhase.live ||
         session.snapshot?.paneById(key.paneId) == null) {
+      return;
+    }
+
+    final existingFlight = _pendingReadFor(key);
+    if (existingFlight != null) {
+      entry.cancelTimers();
+      entry.inFlight = true;
+      if (isManual) {
+        entry.pendingManualRefresh = true;
+      }
+      final wasLoading = entry.isLoading;
+      final wasRefreshing = entry.isRefreshing;
+      if (entry.lastValidResult == null) {
+        entry.isLoading = true;
+      } else if (isManual) {
+        entry.isRefreshing = true;
+      }
+      if (entry.isLoading != wasLoading ||
+          entry.isRefreshing != wasRefreshing) {
+        _notify();
+      }
+      unawaited(
+        existingFlight.then<void>(
+          (_) => _onSharedFlightSettled(entry),
+          onError: (_) => _onSharedFlightSettled(entry),
+        ),
+      );
       return;
     }
 
@@ -373,109 +450,111 @@ final class PanePreviewController {
     }
 
     unawaited(
-      transportPool
-          .readPaneOutput(
-            key.machineId,
-            paneId: key.paneId,
-            source: ReadSource.recentUnwrapped,
-            format: ReadFormat.text,
-            lines: 20,
-            stripAnsi: true,
-            timeout: readTimeout,
-          )
-          .then<void>(
-            (result) {
-              if (_disposed) return;
-              final current = _entries[key];
-              if (!identical(current, entry) ||
-                  entry.previewMountToken != capturedMountToken ||
-                  entry.readSeq != capturedReadSeq) {
-                return;
-              }
-              final hadLoading = entry.isLoading;
-              final hadRefreshing = entry.isRefreshing;
-              entry.inFlight = false;
-              entry.isLoading = false;
-              entry.isRefreshing = false;
+      _runSingleFlightRead(
+        key,
+        () => transportPool.readPaneOutput(
+          key.machineId,
+          paneId: key.paneId,
+          source: ReadSource.recentUnwrapped,
+          format: ReadFormat.text,
+          lines: 20,
+          stripAnsi: true,
+          timeout: readTimeout,
+        ),
+      ).then<void>(
+        (result) {
+          if (_disposed) return;
+          final current = _entries[key];
+          if (!identical(current, entry) ||
+              entry.previewMountToken != capturedMountToken ||
+              entry.readSeq != capturedReadSeq) {
+            _syncAllEntries();
+            return;
+          }
+          final hadLoading = entry.isLoading;
+          final hadRefreshing = entry.isRefreshing;
+          entry.inFlight = false;
+          entry.isLoading = false;
+          entry.isRefreshing = false;
 
-              final postSession = sessionStore.stateFor(key.machineId);
-              final postTransport = transportPool.stateFor(key.machineId);
-              final stillOwnedAndLive =
-                  _isEntryActive(entry) &&
-                  postSession != null &&
-                  postTransport.phase == ConnectionPhase.connected &&
-                  postSession.syncPhase == SessionSyncPhase.live &&
-                  postSession.connectionGeneration == capturedConnGen &&
-                  postSession.snapshot?.paneById(key.paneId) != null;
-              if (!stillOwnedAndLive) {
-                if (hadLoading || hadRefreshing) {
-                  _notify();
-                }
-                return;
-              }
+          final postSession = sessionStore.stateFor(key.machineId);
+          final postTransport = transportPool.stateFor(key.machineId);
+          final stillOwnedAndLive =
+              _isEntryActive(entry) &&
+              postSession != null &&
+              postTransport.phase == ConnectionPhase.connected &&
+              postSession.syncPhase == SessionSyncPhase.live &&
+              postSession.connectionGeneration == capturedConnGen &&
+              postSession.snapshot?.paneById(key.paneId) != null;
+          if (!stillOwnedAndLive) {
+            if (hadLoading || hadRefreshing) {
+              _notify();
+            }
+            _syncAllEntries();
+            return;
+          }
 
-              final prev = entry.lastValidResult;
-              final prevError = entry.error;
-              final resultChanged =
-                  prev == null ||
-                  prev.text != result.text ||
-                  prev.revision != result.revision ||
-                  prev.truncated != result.truncated ||
-                  prevError != null ||
-                  hadLoading ||
-                  hadRefreshing;
+          final prev = entry.lastValidResult;
+          final prevError = entry.error;
+          final resultChanged =
+              prev == null ||
+              prev.text != result.text ||
+              prev.revision != result.revision ||
+              prev.truncated != result.truncated ||
+              prevError != null ||
+              hadLoading ||
+              hadRefreshing;
 
-              entry.lastValidResult = result;
-              entry.lastFetchedRevision = result.revision;
-              entry.error = null;
-              if (resultChanged) {
-                _notify();
-              }
-              _schedulePostSettlement(entry);
-            },
-            onError: (Object error) {
-              if (_disposed) return;
-              final current = _entries[key];
-              if (!identical(current, entry) ||
-                  entry.previewMountToken != capturedMountToken ||
-                  entry.readSeq != capturedReadSeq) {
-                return;
-              }
-              entry.inFlight = false;
-              entry.isLoading = false;
-              entry.isRefreshing = false;
+          entry.lastValidResult = result;
+          entry.lastFetchedRevision = result.revision;
+          entry.error = null;
+          if (resultChanged) {
+            _notify();
+          }
+          _schedulePostSettlement(entry);
+        },
+        onError: (Object error) {
+          if (_disposed) return;
+          final current = _entries[key];
+          if (!identical(current, entry) ||
+              entry.previewMountToken != capturedMountToken ||
+              entry.readSeq != capturedReadSeq) {
+            _syncAllEntries();
+            return;
+          }
+          entry.inFlight = false;
+          entry.isLoading = false;
+          entry.isRefreshing = false;
 
-              final postSession = sessionStore.stateFor(key.machineId);
-              final postTransport = transportPool.stateFor(key.machineId);
-              final stillSameGeneration =
-                  postSession != null &&
-                  postTransport.phase == ConnectionPhase.connected &&
-                  postSession.syncPhase == SessionSyncPhase.live &&
-                  postSession.connectionGeneration == capturedConnGen;
+          final postSession = sessionStore.stateFor(key.machineId);
+          final postTransport = transportPool.stateFor(key.machineId);
+          final stillOwnedAndLive =
+              _isEntryActive(entry) &&
+              postSession != null &&
+              postTransport.phase == ConnectionPhase.connected &&
+              postSession.syncPhase == SessionSyncPhase.live &&
+              postSession.connectionGeneration == capturedConnGen &&
+              postSession.snapshot?.paneById(key.paneId) != null;
 
-              if (!stillSameGeneration) {
-                _notify();
-                return;
-              }
+          if (!stillOwnedAndLive) {
+            _notify();
+            _syncAllEntries();
+            return;
+          }
 
-              if (error is HerdrRpcError &&
-                  (error.code == 'pane_not_found' ||
-                      error.code == 'not_found')) {
-                entry.cancelTimers();
-                sessionStore.markPaneClosed(key);
-                _notify();
-                return;
-              }
+          if (error is HerdrRpcError &&
+              (error.code == 'pane_not_found' || error.code == 'not_found')) {
+            entry.cancelTimers();
+            sessionStore.markPaneClosed(key);
+            _notify();
+            return;
+          }
 
-              if (_isEntryActive(entry)) {
-                entry.error = error;
-                _notify();
-                _schedulePostSettlement(entry);
-              } else {
-                _notify();
-              }
-            },
-          ),
+          entry.error = error;
+          _notify();
+          _schedulePostSettlement(entry);
+        },
+      ),
     );
   }
 

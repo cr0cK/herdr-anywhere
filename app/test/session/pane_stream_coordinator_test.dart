@@ -568,5 +568,195 @@ void main() {
       expect(reopened.single.expectedConnectionGeneration, 2);
       expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
     });
+
+    test('manual RESYNC retains same-generation active streams & targeted events without leaking slots', () async {
+      final snapGate = Completer<SessionSnapshot>();
+      await syncLive(m1.id, 1, _snap(['p1', 'p2']));
+
+      store.expandPane(PaneKey(m1.id, 'p1'), snap: false);
+      store.expandPane(PaneKey(m1.id, 'p2'), snap: false);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p2')).isLive, isTrue);
+
+      final p1Stream = coord
+          .slotStateFor(PaneKey(m1.id, 'p1'))
+          .streamGeneration!;
+      gw.sentCommands.clear();
+
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is FetchSessionSnapshot) {
+          unawaited(
+            snapGate.future.then(
+              (s) => gateway.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: s,
+                ),
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gateway.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+
+      unawaited(store.resyncMachine(m1.id));
+      await _pumpMicrotasks();
+
+      // Same-generation streams stay active and NOT closed during sync!
+      expect(gw.sentCommands.whereType<ClosePaneSubscription>(), isEmpty);
+      expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+
+      // Targeted status change event during resync is still buffered for its live owner.
+      gw.emit(
+        PaneSubscriptionEventNotification(
+          PaneSubscriptionData(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            streamGeneration: p1Stream,
+            envelope: SubscriptionEventEnvelope(
+              event: SubscriptionEventKind.paneAgentStatusChanged,
+              data: PaneAgentStatusChangedSubscriptionEvent(
+                paneId: 'p1',
+                workspaceId: 'ws-1',
+                agentStatus: AgentStatus.blocked,
+              ),
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+
+      snapGate.complete(_snap(['p1', 'p2']));
+      await _pumpMicrotasks();
+
+      expect(
+        store.stateFor(m1.id)?.snapshot?.paneById('p1')?.agentStatus,
+        AgentStatus.blocked,
+      );
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p2')).isLive, isTrue);
+      expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
+    });
+
+    test('multi-open scroll debounce ignores intervening store change, empty measured viewport opens 0 streams, pane_moved replaces atomically, fold+reopen clears degraded, and route owner guards dispose', () async {
+      await syncLive(m1.id, 1, _snap(['p1', 'p2', 'p3']));
+
+      final p1 = PaneKey(m1.id, 'p1');
+      final p2 = PaneKey(m1.id, 'p2');
+      final p3 = PaneKey(m1.id, 'p3');
+
+      store.expandPane(p1, snap: false);
+      store.expandPane(p2, snap: false);
+      store.expandPane(p3, snap: false);
+      coord.setMultiOpenVisibleTargets([p1, p2], immediate: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+      expect(coord.slotStateFor(p2).isLive, isTrue);
+
+      // Scroll during debounce: intervening store update must NOT apply pending ranking early.
+      gw.sentCommands.clear();
+      coord.setMultiOpenVisibleTargets([p2, p3], immediate: false);
+      store.setAgentStatusFilter(AgentStatusFilter.all);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p3).phase, PaneStreamPhase.inactive);
+
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p3).isLive, isTrue);
+
+      // Measured empty viewport opens 0 streams (no fallback to all expanded keys).
+      coord.setMultiOpenVisibleTargets(const [], immediate: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).phase, PaneStreamPhase.inactive);
+      expect(coord.slotStateFor(p3).phase, PaneStreamPhase.inactive);
+
+      // Multi-open pane_moved retargets ranking & triggers atomic replacesGeneration.
+      coord.setMultiOpenVisibleTargets([p2, p3], immediate: true);
+      await _pumpMicrotasks();
+      final p3Gen = coord.slotStateFor(p3).streamGeneration!;
+      gw.sentCommands.clear();
+      gw.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          envelope: EventEnvelope(
+            event: EventKind.paneMoved,
+            data: PaneMovedEvent(
+              previousPaneId: 'p3',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 'tab-1',
+              pane: PaneInfo(
+                paneId: 'p3-moved',
+                terminalId: 'term-p3',
+                workspaceId: 'ws-1',
+                tabId: 'tab-1',
+                focused: false,
+                agentStatus: AgentStatus.working,
+                revision: 20,
+                label: 'agent-p3',
+              ),
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      final moveOpens = gw.sentCommands
+          .whereType<OpenPaneSubscription>()
+          .toList();
+      expect(moveOpens, hasLength(1));
+      expect(moveOpens.single.replacesGeneration, p3Gen);
+      expect(coord.slotStateFor(PaneKey(m1.id, 'p3-moved')).isLive, isTrue);
+
+      // Fold + re-expand degraded pane retries stream cleanly.
+      gw.emit(
+        PaneSubscriptionEventNotification(
+          PaneSubscriptionError(
+            machineId: m1.id,
+            connectionGeneration: 1,
+            streamGeneration: coord.slotStateFor(p2).streamGeneration!,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.timeout,
+              message: 'lost',
+              isRetryable: true,
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).isDegraded, isTrue);
+      store.foldPane(p2);
+      await _pumpMicrotasks();
+      gw.sentCommands.clear();
+      store.expandPane(p2, snap: false);
+      coord.setMultiOpenVisibleTargets([
+        p2,
+        PaneKey(m1.id, 'p3-moved'),
+      ], immediate: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).isLive, isTrue);
+
+      // Outgoing route token cannot deactivate new replacement route.
+      final oldOwner = Object();
+      final newOwner = Object();
+      coord.setRouteActive(true, owner: oldOwner);
+      coord.setRouteActive(true, owner: newOwner);
+      coord.setRouteActive(false, owner: oldOwner);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).isLive, isTrue);
+    });
   });
 }

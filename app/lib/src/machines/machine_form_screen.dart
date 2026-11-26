@@ -513,7 +513,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         candidate,
         stagedTestResult: staged,
       );
-      if (!mounted) return;
+      if (!mounted || (route != null && !route.isCurrent)) return;
       if (!widget.isEditing &&
           saveResult.saved.autoConnect &&
           !saveResult.knownHostsBlocked &&
@@ -669,7 +669,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
 
     return PopScope(
-      canPop: true,
+      canPop: !_isSaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop && _isTesting) {
           _abortInFlightProbe(markUserCancelled: true);

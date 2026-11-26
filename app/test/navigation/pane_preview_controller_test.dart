@@ -304,7 +304,9 @@ void main() {
       await _pumpMicrotasks();
       expect(readCount, 1);
 
-      // Fold and immediately re-expand before first read completes
+      // Fold and immediately re-expand before first read completes: single-flight
+      // keeps only 1 outstanding RPC per (machineId, paneId), and dispatches
+      // the new mount's read as soon as the first settles while discarding stale result.
       store.foldPane(key);
       preview.setVisiblePanes({});
       await _pumpMicrotasks();
@@ -312,10 +314,10 @@ void main() {
       store.expandPane(key, snap: true);
       preview.setVisiblePanes({key});
       await _pumpMicrotasks();
-      expect(readCount, 2);
-      expect(preview.stateFor(key).lastValidResult?.text, 'fresh-second-mount');
+      expect(readCount, 1);
 
-      // Late completion of first mount's read must be discarded!
+      // Late completion of first mount's read must be discarded, and triggers
+      // the new mount's queued fetch immediately!
       delayedReadCompleter.complete(
         const PaneReadResult(
           paneId: 'p1',
@@ -329,6 +331,7 @@ void main() {
         ),
       );
       await _pumpMicrotasks();
+      expect(readCount, 2);
       expect(preview.stateFor(key).lastValidResult?.text, 'fresh-second-mount');
     });
 

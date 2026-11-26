@@ -121,6 +121,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     required this.transportPool,
     this.multiOpenDebounce = const Duration(milliseconds: 150),
   }) {
+    sessionStore.addPaneMoveListener(_onPaneMoved);
     sessionStore.addListener(_onStoreChanged);
     _reconcileAll();
   }
@@ -133,16 +134,51 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   bool _disposed = false;
   bool _lifecyclePaused = false;
   bool _routeActive = true;
+  Object? _activeRouteOwner;
+  int _reconcileEpoch = 0;
   bool _singleColumnMode = true;
-  List<PaneKey> _multiOpenVisibleRanked = const <PaneKey>[];
+  bool _multiOpenHasMeasured = false;
+  List<PaneKey> _pendingMultiOpenRanked = const <PaneKey>[];
+  List<PaneKey> _appliedMultiOpenRanked = const <PaneKey>[];
   Timer? _multiOpenDebounceTimer;
 
   final Map<PaneKey, _ManagedPaneSlot> _slots = <PaneKey, _ManagedPaneSlot>{};
   final Map<String, Set<PaneKey>> _openingKeysByMachine =
       <String, Set<PaneKey>>{};
   final Map<PaneKey, _DegradedSlot> _degraded = <PaneKey, _DegradedSlot>{};
+  final Map<PaneKey, Future<PaneReadResult>> _inFlightReadsByKey =
+      <PaneKey, Future<PaneReadResult>>{};
+  final Map<PaneKey, int> _slotAttemptTokens = <PaneKey, int>{};
+  int _attemptEpochSeq = 0;
   final Set<String> _reconcilingMachines = <String>{};
   final Set<String> _reconcileAgainMachines = <String>{};
+
+  int _currentAttemptToken(PaneKey key) => _slotAttemptTokens[key] ?? 0;
+
+  void _bumpAttemptToken(PaneKey key) {
+    _slotAttemptTokens[key] = ++_attemptEpochSeq;
+  }
+
+  /// Returns an active single-flight `pane.read` future for [key], if any.
+  Future<PaneReadResult>? pendingReadFor(PaneKey key) =>
+      _inFlightReadsByKey[key];
+
+  /// Executes [invoke] under a per-(machineId, paneId) single-flight gate.
+  Future<PaneReadResult> runSingleFlightRead(
+    PaneKey key,
+    Future<PaneReadResult> Function() invoke,
+  ) {
+    final existing = _inFlightReadsByKey[key];
+    if (existing != null) return existing;
+    late final Future<PaneReadResult> tracked;
+    tracked = invoke().whenComplete(() {
+      if (identical(_inFlightReadsByKey[key], tracked)) {
+        _inFlightReadsByKey.remove(key);
+      }
+    });
+    _inFlightReadsByKey[key] = tracked;
+    return tracked;
+  }
 
   void addListener(void Function() listener) {
     if (_disposed) return;
@@ -246,6 +282,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     if (_disposed || _lifecyclePaused == paused) return;
     _lifecyclePaused = paused;
     if (paused) {
+      _reconcileEpoch++;
       _multiOpenDebounceTimer?.cancel();
       _multiOpenDebounceTimer = null;
       _closeAllStreamsImmediately();
@@ -255,16 +292,33 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   }
 
   /// Updates whether `/feed` is actively visible (`NAV.md` §4.4).
-  void setRouteActive(bool active) {
-    if (_disposed || _routeActive == active) return;
-    _routeActive = active;
-    if (!active) {
-      _multiOpenDebounceTimer?.cancel();
-      _multiOpenDebounceTimer = null;
-      _closeAllStreamsImmediately();
-    } else {
+  ///
+  /// When [owner] is supplied, an outgoing route's deactivation cannot clobber
+  /// a newly mounted replacement route that already acquired ownership.
+  void setRouteActive(bool active, {Object? owner}) {
+    if (_disposed) return;
+    if (active) {
+      final ownerChanged =
+          owner != null && !identical(_activeRouteOwner, owner);
+      _activeRouteOwner = owner;
+      if (_routeActive && !ownerChanged) return;
+      _routeActive = true;
       _reconcileAll();
+      return;
     }
+
+    if (owner != null &&
+        _activeRouteOwner != null &&
+        !identical(_activeRouteOwner, owner)) {
+      return;
+    }
+    _activeRouteOwner = null;
+    if (!_routeActive) return;
+    _routeActive = false;
+    _reconcileEpoch++;
+    _multiOpenDebounceTimer?.cancel();
+    _multiOpenDebounceTimer = null;
+    _closeAllStreamsImmediately();
   }
 
   /// Switches between single-column Proposal D target selection and
@@ -287,24 +341,41 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   }) {
     if (_disposed) return;
     final next = List<PaneKey>.unmodifiable(rankedVisibleKeys);
-    if (_listEquals(_multiOpenVisibleRanked, next)) return;
-    _multiOpenVisibleRanked = next;
+    final wasMeasured = _multiOpenHasMeasured;
+    _multiOpenHasMeasured = true;
 
-    if (!_singleColumnMode ||
-        sessionStore.snappedPaneKey != null ||
-        sessionStore.expandedPaneKeys.isEmpty) {
+    if (!immediate && multiOpenDebounce > Duration.zero) {
+      if (wasMeasured && _listEquals(_pendingMultiOpenRanked, next)) {
+        return;
+      }
+      _pendingMultiOpenRanked = next;
+      if (_singleColumnMode &&
+          sessionStore.snappedPaneKey == null &&
+          sessionStore.expandedPaneKeys.isNotEmpty) {
+        _multiOpenDebounceTimer?.cancel();
+        _multiOpenDebounceTimer = Timer(multiOpenDebounce, () {
+          _multiOpenDebounceTimer = null;
+          if (_disposed) return;
+          if (!_listEquals(_appliedMultiOpenRanked, _pendingMultiOpenRanked)) {
+            _appliedMultiOpenRanked = _pendingMultiOpenRanked;
+            _reconcileAll();
+          }
+        });
+      }
       return;
     }
 
     _multiOpenDebounceTimer?.cancel();
     _multiOpenDebounceTimer = null;
-    if (immediate || multiOpenDebounce <= Duration.zero) {
-      _reconcileAll();
-    } else {
-      _multiOpenDebounceTimer = Timer(multiOpenDebounce, () {
-        _multiOpenDebounceTimer = null;
-        if (!_disposed) _reconcileAll();
-      });
+    final pendingDiffers = !_listEquals(_appliedMultiOpenRanked, next);
+    _pendingMultiOpenRanked = next;
+    _appliedMultiOpenRanked = next;
+    if (!wasMeasured || pendingDiffers) {
+      if (_singleColumnMode &&
+          sessionStore.snappedPaneKey == null &&
+          sessionStore.expandedPaneKeys.isNotEmpty) {
+        _reconcileAll();
+      }
     }
   }
 
@@ -318,22 +389,57 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _reconcileMachine(key.machineId);
   }
 
+  void _onPaneMoved(PaneKey from, PaneKey to) {
+    if (_disposed || from == to) return;
+    _appliedMultiOpenRanked = List<PaneKey>.unmodifiable([
+      for (final key in _appliedMultiOpenRanked) key == from ? to : key,
+    ]);
+    _pendingMultiOpenRanked = List<PaneKey>.unmodifiable([
+      for (final key in _pendingMultiOpenRanked) key == from ? to : key,
+    ]);
+    final degraded = _degraded.remove(from);
+    if (degraded != null) {
+      _degraded[to] = degraded;
+    }
+    final movedToken = _slotAttemptTokens.remove(from);
+    if (movedToken != null) {
+      _slotAttemptTokens[to] = movedToken;
+    }
+  }
+
   void _onStoreChanged() {
     if (_disposed) return;
-    // Clear stale degradation markers whenever a host disconnects or advances
-    // to a new connectionGeneration so reconnect (`syncPhase == live`) retries.
-    var degradedCleared = false;
+    var degradedChanged = false;
+    // Clear stale degradation markers on generation changes, non-live hosts,
+    // OR when the user folds/closes the navigation slot (while preserving
+    // markers for accordions merely scrolled off-screen).
     for (final key in _degraded.keys.toList()) {
       final session = sessionStore.stateFor(key.machineId);
       final degraded = _degraded[key]!;
-      if (session == null ||
+      final slotClosed = !sessionStore.isOpenNavigationSlot(key);
+      if (slotClosed ||
+          session == null ||
           session.connectionGeneration != degraded.connectionGeneration ||
-          session.syncPhase != SessionSyncPhase.live) {
+          (session.syncPhase != SessionSyncPhase.live &&
+              session.syncPhase != SessionSyncPhase.syncing)) {
         _degraded.remove(key);
-        degradedCleared = true;
+        degradedChanged = true;
       }
     }
-    if (degradedCleared) {
+    for (final key in _slotAttemptTokens.keys.toList()) {
+      if (!sessionStore.isOpenNavigationSlot(key)) {
+        _bumpAttemptToken(key);
+      }
+    }
+    if (sessionStore.expandedPaneKeys.isEmpty ||
+        sessionStore.snappedPaneKey != null) {
+      _multiOpenDebounceTimer?.cancel();
+      _multiOpenDebounceTimer = null;
+      _multiOpenHasMeasured = false;
+      _pendingMultiOpenRanked = const <PaneKey>[];
+      _appliedMultiOpenRanked = const <PaneKey>[];
+    }
+    if (degradedChanged) {
       _notify();
     }
     _reconcileAll();
@@ -342,6 +448,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   Map<String, List<PaneKey>> _computeDesiredTargetsByMachine() {
     final result = <String, List<PaneKey>>{};
     if (isPausedOrInactive) return result;
+    final explicitHostScope = sessionStore.activeHostScope;
 
     final rawCandidates = <PaneKey>[];
     if (_singleColumnMode) {
@@ -349,8 +456,8 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       if (snapped != null) {
         rawCandidates.add(snapped);
       } else if (sessionStore.expandedPaneKeys.isNotEmpty) {
-        if (_multiOpenVisibleRanked.isNotEmpty) {
-          for (final key in _multiOpenVisibleRanked) {
+        if (_multiOpenHasMeasured) {
+          for (final key in _appliedMultiOpenRanked) {
             if (sessionStore.expandedPaneKeys.contains(key)) {
               rawCandidates.add(key);
             }
@@ -368,6 +475,9 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
     for (final key in rawCandidates) {
       if (key.isTombstone) continue;
+      if (explicitHostScope != null && key.machineId != explicitHostScope) {
+        continue;
+      }
       if (sessionStore.closedPaneTombstones.containsKey(key)) continue;
       final session = sessionStore.stateFor(key.machineId);
       final transport = transportPool.stateFor(key.machineId);
@@ -426,22 +536,44 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
     // First close any unwanted slots on machines that are NOT opening a
     // replacement on that same machine (e.g. cross-host swaps or folds).
+    // Note: during same-connection manual RESYNC (`syncPhase == syncing`),
+    // retain same-generation slots so reservations don't leak and targeted
+    // events stay buffered with their owner until sync commits.
     var closedAny = false;
     for (final machineId in machinesToProcess) {
       final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
       final session = sessionStore.stateFor(machineId);
       final transport = transportPool.stateFor(machineId);
-      final isLive =
+      final connected = transport.phase == ConnectionPhase.connected;
+      final isSyncingSameConn =
+          !isPausedOrInactive &&
+          connected &&
           session != null &&
-          transport.phase == ConnectionPhase.connected &&
+          session.syncPhase == SessionSyncPhase.syncing;
+      final isLive =
+          !isPausedOrInactive &&
+          connected &&
+          session != null &&
           session.syncPhase == SessionSyncPhase.live;
       final currentGen = session?.connectionGeneration ?? -1;
+
+      if (isSyncingSameConn) {
+        for (final entry in _slots.entries.toList()) {
+          if (entry.key.machineId == machineId &&
+              entry.value.connectionGeneration != currentGen) {
+            _slots.remove(entry.key);
+            _closeLocalSlot(entry.value, notifyCloseRemote: false);
+            closedAny = true;
+          }
+        }
+        continue;
+      }
 
       if (!isLive) {
         for (final entry in _slots.entries.toList()) {
           if (entry.key.machineId == machineId) {
             _slots.remove(entry.key);
-            _closeLocalSlot(entry.value, notifyCloseRemote: false);
+            _closeLocalSlot(entry.value, notifyCloseRemote: connected);
             closedAny = true;
           }
         }
@@ -494,23 +626,37 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     try {
       while (!_disposed) {
         _reconcileAgainMachines.remove(machineId);
+        final epochAtStart = _reconcileEpoch;
         final desiredByMachine = _computeDesiredTargetsByMachine();
         final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
         final session = sessionStore.stateFor(machineId);
         final transport = transportPool.stateFor(machineId);
+        final connected = transport.phase == ConnectionPhase.connected;
+        final isSyncingSameConn =
+            !isPausedOrInactive &&
+            connected &&
+            session != null &&
+            session.syncPhase == SessionSyncPhase.syncing &&
+            transportPool.isActive;
         final isLive =
             !isPausedOrInactive &&
+            connected &&
             session != null &&
-            transport.phase == ConnectionPhase.connected &&
             session.syncPhase == SessionSyncPhase.live &&
             transportPool.isActive;
+
+        if (isSyncingSameConn) {
+          // Retain same-generation active/pending slots during manual RESYNC;
+          // wait for `live` before opening any new streams.
+          break;
+        }
 
         if (!isLive) {
           var changed = false;
           for (final entry in _slots.entries.toList()) {
             if (entry.key.machineId == machineId) {
               _slots.remove(entry.key);
-              _closeLocalSlot(entry.value, notifyCloseRemote: false);
+              _closeLocalSlot(entry.value, notifyCloseRemote: connected);
               changed = true;
             }
           }
@@ -544,33 +690,33 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
           break;
         }
 
-        var changed = false;
-        // Pair entering keys with leaving slots via `replacesGeneration` first.
-        while (entering.isNotEmpty) {
-          final targetKey = entering.first;
+        // Pair at most ONE entering key per loop iteration so desired, leaving,
+        // pause, and generation state are always freshly recomputed after await.
+        if (entering.isNotEmpty) {
           final currentMachineCount = _slots.values
               .where((s) => s.key.machineId == machineId && !s.closed)
               .length;
 
           _ManagedPaneSlot? toReplace;
+          var slotClosed = false;
           if (leaving.isNotEmpty) {
             toReplace = leaving.removeAt(0);
             _slots.remove(toReplace.key);
             _closeLocalSlot(toReplace, notifyCloseRemote: false);
-            changed = true;
+            slotClosed = true;
           } else if (currentMachineCount >= 2) {
+            // Reached cap without any leaving slot to replace.
             break;
           }
 
-          entering.removeAt(0);
+          final targetKey = entering.first;
           final openingSet = _openingKeysByMachine.putIfAbsent(
             machineId,
             () => <PaneKey>{},
           );
           openingSet.add(targetKey);
-          if (changed) {
+          if (slotClosed) {
             _notify();
-            changed = false;
           }
 
           final int? replacesGen = toReplace?.streamGeneration;
@@ -594,6 +740,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
             final postTransport = transportPool.stateFor(machineId);
             final stillValid =
                 !isPausedOrInactive &&
+                _reconcileEpoch == epochAtStart &&
                 postSession != null &&
                 postTransport.phase == ConnectionPhase.connected &&
                 postSession.syncPhase == SessionSyncPhase.live &&
@@ -606,7 +753,6 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
               try {
                 handle.close();
               } catch (_) {}
-              _reconcileAgainMachines.add(machineId);
               continue;
             }
 
@@ -623,12 +769,16 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
               onDone: () => _onSlotStreamDone(slot),
             );
             _notify();
+            // Loop immediately to reconcile any remaining entering/leaving slots
+            // from fresh state.
+            continue;
           } catch (e) {
             openingSet.remove(targetKey);
             final postSession = sessionStore.stateFor(machineId);
             final postTransport = transportPool.stateFor(machineId);
             final sameGenLive =
                 !isPausedOrInactive &&
+                _reconcileEpoch == epochAtStart &&
                 postSession != null &&
                 postTransport.phase == ConnectionPhase.connected &&
                 postSession.syncPhase == SessionSyncPhase.live &&
@@ -639,11 +789,14 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
                 error: e,
               );
               _notify();
+              continue;
             }
+            break;
           }
         }
 
         // Close any leftover leaving slots that were not replaced.
+        var changed = false;
         for (final leftover in leaving) {
           _slots.remove(leftover.key);
           _closeLocalSlot(leftover, notifyCloseRemote: true);
@@ -693,7 +846,14 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
         if (wasPendingAck &&
             error is HerdrRpcError &&
             (error.code == 'pane_not_found' || error.code == 'not_found')) {
-          unawaited(_verifyPreAckNotFound(slot.key, slot.connectionGeneration));
+          _bumpAttemptToken(slot.key);
+          unawaited(
+            _verifyPreAckNotFound(
+              slot.key,
+              slot.connectionGeneration,
+              _currentAttemptToken(slot.key),
+            ),
+          );
         }
       case PaneSubscriptionClosed():
         _slots.remove(slot.key);
@@ -748,12 +908,20 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   Future<void> _verifyPreAckNotFound(
     PaneKey key,
     int connectionGeneration,
+    int attemptToken,
   ) async {
-    if (_disposed) return;
+    if (_disposed || isPausedOrInactive) return;
     await sessionStore.reconcileMachineNow(key.machineId);
-    if (_disposed) return;
+    if (_disposed ||
+        isPausedOrInactive ||
+        attemptToken != _currentAttemptToken(key) ||
+        !sessionStore.isOpenNavigationSlot(key)) {
+      return;
+    }
     final state = sessionStore.stateFor(key.machineId);
+    final transport = transportPool.stateFor(key.machineId);
     if (state == null ||
+        transport.phase != ConnectionPhase.connected ||
         state.syncPhase != SessionSyncPhase.live ||
         state.connectionGeneration != connectionGeneration) {
       return;
@@ -763,9 +931,25 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       return;
     }
     try {
-      await transportPool.readPaneOutput(key.machineId, paneId: key.paneId);
+      await runSingleFlightRead(
+        key,
+        () => transportPool.readPaneOutput(key.machineId, paneId: key.paneId),
+      );
     } on HerdrRpcError catch (e) {
-      if (_disposed) return;
+      if (_disposed ||
+          isPausedOrInactive ||
+          attemptToken != _currentAttemptToken(key) ||
+          !sessionStore.isOpenNavigationSlot(key)) {
+        return;
+      }
+      final postState = sessionStore.stateFor(key.machineId);
+      final postTransport = transportPool.stateFor(key.machineId);
+      if (postState == null ||
+          postTransport.phase != ConnectionPhase.connected ||
+          postState.syncPhase != SessionSyncPhase.live ||
+          postState.connectionGeneration != connectionGeneration) {
+        return;
+      }
       if (e.code == 'pane_not_found' || e.code == 'not_found') {
         sessionStore.markPaneClosed(key);
       }
@@ -777,10 +961,14 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _reconcileEpoch++;
     _multiOpenDebounceTimer?.cancel();
     _multiOpenDebounceTimer = null;
     sessionStore.removeListener(_onStoreChanged);
+    sessionStore.removePaneMoveListener(_onPaneMoved);
     _closeAllStreamsImmediately();
+    _inFlightReadsByKey.clear();
+    _slotAttemptTokens.clear();
     _listeners.clear();
   }
 
