@@ -1703,7 +1703,13 @@ void main() {
           await tester.pumpAndSettle();
           expect(hostsOpened, 1);
 
-          // Resize to tablet 1024x768, restore clean pins? No, verify TAB-DUAL-TERM still surfaces banner.
+          // Short landscape window (600x180) with pinned block banner must not overflow.
+          await _setViewport(tester, const Size(600, 180));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
+
+          // Resize to tablet 1024x768 -> TAB-DUAL-TERM still surfaces banner.
           await _setViewport(tester, const Size(1024, 768));
           await tester.pumpAndSettle();
           await tester.tap(find.text('SPLIT 2'));
@@ -1759,12 +1765,23 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(HerdrDisabledButton), findsOneWidget);
 
-          // Reset filter to ALL -> ws-1 has 3 agents; enter dual mode and check ☰ LIST clears dualRightPaneKey.
+          // Reset filter to ALL -> ws-1 has 3 agents; enter dual mode and verify exact right pane, in-scope swap bar, and ☰ LIST clear.
           harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.all);
           await tester.pumpAndSettle();
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
           expect(find.text('☰ LIST'), findsOneWidget);
+          expect(
+            harness.sessionStore.dualRightPaneKey,
+            PaneKey(_m1.id, 'pane-2'),
+          );
+          expect(
+            find.descendant(
+              of: find.byType(FeedDualSwapBar),
+              matching: find.text('test-watcher'),
+            ),
+            findsOneWidget,
+          );
           expect(
             find.descendant(
               of: find.byType(FeedDualSwapBar),
@@ -1776,12 +1793,62 @@ void main() {
           await tester.pumpAndSettle();
           expect(harness.sessionStore.dualRightPaneKey, isNull);
 
-          // Push secondary route over /feed, trigger mismatch while covered, then pop back -> modal opens automatically.
-          navKey.currentState!.push<void>(
-            MaterialPageRoute<void>(
-              builder: (_) => const HerdrScaffold(body: Text('HOSTS ROUTE')),
+          // Under RUN filter, an already-open right pane that completes (working -> done) stays mounted.
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: harness.sessionStore
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'pane-3',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.working,
+                ),
+              ),
             ),
           );
+          await tester.pumpAndSettle();
+          harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.working);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.dualRightPaneKey,
+            PaneKey(_m1.id, 'pane-3'),
+          );
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: harness.sessionStore
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'pane-3',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.done,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(
+            harness.sessionStore.dualRightPaneKey,
+            PaneKey(_m1.id, 'pane-3'),
+          );
+          await tester.tap(find.text('☰ LIST'));
+          await tester.pumpAndSettle();
+
+          // Synchronously remove a covering route over /feed while challenge is pending -> post-frame modal opens without Navigator lock assertion.
+          final pushedRoute = MaterialPageRoute<void>(
+            builder: (_) => const HerdrScaffold(body: Text('HOSTS ROUTE')),
+          );
+          navKey.currentState!.push<void>(pushedRoute);
           await tester.pumpAndSettle();
           harness.machineController.connectInteractive(_m1);
           harness.gateway.emitState(
@@ -1808,8 +1875,9 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Remote Host Key Changed!'), findsNothing);
 
-          navKey.currentState!.pop();
+          navKey.currentState!.removeRoute(pushedRoute);
           await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
         },
       );
@@ -1883,6 +1951,109 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('NEEDS ATTENTION (1)'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'Scope switch updates focusedDetailPaneKey for tombstone capture and portrait rotation preserves tombstone over NAV-HOME-EMPTY',
+        (tester) async {
+          await _setViewport(tester, const Size(844, 390));
+          final twoWsSnap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(id: 'ws-a', number: 1, label: 'alpha', activeTabId: 'tab-a'),
+              _ws(id: 'ws-b', number: 2, label: 'beta', activeTabId: 'tab-b'),
+            ],
+            tabs: [
+              _tab(id: 'tab-a', wsId: 'ws-a', number: 1, label: 'a'),
+              _tab(id: 'tab-b', wsId: 'ws-b', number: 1, label: 'b'),
+            ],
+            panes: [
+              _pane(id: 'p-a', wsId: 'ws-a', tabId: 'tab-a', label: 'alpha-1'),
+              _pane(id: 'p-b', wsId: 'ws-b', tabId: 'tab-b', label: 'beta-1'),
+            ],
+            layouts: const [],
+            agents: const [],
+          );
+          final harness = _FeedTestHarness(machines: [_m1]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, twoWsSnap);
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m1.id, 'p-a'),
+          );
+
+          // Scope to ws-b -> focusedDetailPaneKey syncs to p-b automatically.
+          await tester.tap(find.text('2:beta'));
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m1.id, 'p-b'),
+          );
+
+          // Close p-b and ws-a -> only retained tombstone remains.
+          final gen = harness.sessionStore
+              .stateFor(_m1.id)!
+              .connectionGeneration;
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: gen,
+              envelope: const EventEnvelope(
+                event: EventKind.paneClosed,
+                data: PaneClosedEvent(paneId: 'p-b', workspaceId: 'ws-b'),
+              ),
+            ),
+          );
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: gen,
+              envelope: const EventEnvelope(
+                event: EventKind.workspaceClosed,
+                data: WorkspaceClosedEvent(workspaceId: 'ws-a'),
+              ),
+            ),
+          );
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: gen,
+              envelope: const EventEnvelope(
+                event: EventKind.workspaceClosed,
+                data: WorkspaceClosedEvent(workspaceId: 'ws-b'),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
+
+          // Rotate to Portrait (390x780) -> tombstone stays visible over NAV-HOME-EMPTY until explicit fold.
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
+          expect(find.text('No open workspaces on active hosts'), findsNothing);
+
+          await tester.tap(find.text('FOLD & RETURN TO LIST'));
+          await tester.pumpAndSettle();
+          expect(find.text('PANE CLOSED ON HOST'), findsNothing);
+          expect(
+            find.text('No open workspaces on active hosts'),
+            findsOneWidget,
+          );
         },
       );
     });

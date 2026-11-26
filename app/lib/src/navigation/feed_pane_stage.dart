@@ -140,70 +140,70 @@ class FeedStagePlaceholderBody extends StatelessWidget {
     return Container(
       color: tokens.bg,
       width: double.infinity,
-      padding: const EdgeInsets.all(HerdrSpacing.space12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            metaParts.join(' │ '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: tokens.monoBody.copyWith(
-              color: tokens.muted,
-              fontSize: 11,
-              height: 1.3,
-            ),
-          ),
-          const SizedBox(height: HerdrSpacing.space10),
-          Expanded(
-            child: SingleChildScrollView(
-              child: HerdrCard(
-                variant: HerdrCardVariant.muted,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        HerdrChip(
-                          tone: agent.isStale
-                              ? HerdrTone.neutral
-                              : HerdrTone.accent,
-                          label: agent.isStale ? 'STALE' : 'STAGE',
-                          value: shortStatusLabel(agent.pane.agentStatus),
-                        ),
-                        const SizedBox(width: HerdrSpacing.space8),
-                        Expanded(
-                          child: Text(
-                            agent.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tokens.monoBody.copyWith(
-                              color: tokens.fg,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: HerdrSpacing.space8),
-                    Text(
-                      agent.isStale
-                          ? 'Host offline — cached session metadata displayed. Reconnect to resume live output.'
-                          : 'Read-only stage slot ready. Live 20-line preview & targeted pane stream attach in NAV-P4.',
-                      style: TextStyle(
-                        fontFamily: HerdrTypography.uiFamily,
-                        color: tokens.muted,
-                        fontSize: 12,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
+      height: double.infinity,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(HerdrSpacing.space12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              metaParts.join(' │ '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.monoBody.copyWith(
+                color: tokens.muted,
+                fontSize: 11,
+                height: 1.3,
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: HerdrSpacing.space10),
+            HerdrCard(
+              variant: HerdrCardVariant.muted,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      HerdrChip(
+                        tone: agent.isStale
+                            ? HerdrTone.neutral
+                            : HerdrTone.accent,
+                        label: agent.isStale ? 'STALE' : 'STAGE',
+                        value: shortStatusLabel(agent.pane.agentStatus),
+                      ),
+                      const SizedBox(width: HerdrSpacing.space8),
+                      Expanded(
+                        child: Text(
+                          agent.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tokens.monoBody.copyWith(
+                            color: tokens.fg,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: HerdrSpacing.space8),
+                  Text(
+                    agent.isStale
+                        ? 'Host offline — cached session metadata displayed. Reconnect to resume live output.'
+                        : 'Read-only stage slot ready. Live 20-line preview & targeted pane stream attach in NAV-P4.',
+                    style: TextStyle(
+                      fontFamily: HerdrTypography.uiFamily,
+                      color: tokens.muted,
+                      fontSize: 12,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
