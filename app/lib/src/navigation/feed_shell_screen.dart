@@ -1623,6 +1623,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
             (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
         if (foldIntoScroll) {
           return CustomScrollView(
+            primary: mode == FeedLayoutMode.singleColumn,
             slivers: [
               SliverToBoxAdapter(
                 child: Column(
@@ -1682,6 +1683,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
                     key: const PageStorageKey<String>(
                       'feed_rail_pinned_scroll',
                     ),
+                    primary: mode == FeedLayoutMode.singleColumn,
                     slivers: bodySlivers,
                   ),
                 ),
@@ -1755,6 +1757,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
           border: Border(bottom: BorderSide(color: tokens.border)),
         ),
         child: SingleChildScrollView(
+          key: const PageStorageKey<String>('feed_ws_filter_strip'),
           scrollDirection: Axis.horizontal,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

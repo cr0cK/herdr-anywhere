@@ -1833,6 +1833,13 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
           expect(railFeedScrollable, findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('test-watcher'),
+            80,
+            scrollable: railFeedScrollable,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('test-watcher'), findsOneWidget);
           final pos250 = tester
               .state<ScrollableState>(railFeedScrollable)
               .position;
@@ -1900,17 +1907,14 @@ void main() {
             tester.state<ScrollableState>(railFeedScrollable).position.pixels,
             closeTo(pinnedOffsetAt250, 0.01),
           );
-          expect(
-            tester
-                .widget<CustomScrollView>(
-                  find.descendant(
-                    of: railFinder,
-                    matching: find.byType(CustomScrollView),
-                  ),
-                )
-                .controller,
-            isNull,
+          final splitCustomScroll = tester.widget<CustomScrollView>(
+            find.descendant(
+              of: railFinder,
+              matching: find.byType(CustomScrollView),
+            ),
           );
+          expect(splitCustomScroll.controller, isNull);
+          expect(splitCustomScroll.primary, isFalse);
           harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.blocked);
           await tester.pumpAndSettle();
           expect(
