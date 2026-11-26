@@ -76,7 +76,7 @@ Future<ServerSocket> startMockHerdrSocket(
           } else if (method == 'session.snapshot') {
             sock.add(
               utf8.encode(
-                '{"id":"$id","result":{"type":"session_snapshot","workspaces":[]}}\n',
+                '{"id":"$id","result":{"type":"session_snapshot","snapshot":{"version":"0.9.0","protocol":22,"workspaces":[],"tabs":[],"panes":[],"layouts":[],"agents":[]}}}\n',
               ),
             );
             unawaited(sock.flush().then((_) => sock.close()));
@@ -244,7 +244,7 @@ void main() {
       expect(syncRes.flushedCount, 1);
       expect(events.single.envelope.event, EventKind.workspaceFocused);
 
-      // Concurrent one-shot RPCs
+      // Concurrent one-shot RPCs + typed isolate-decoded fetchSessionSnapshot
       final rpcs = await Future.wait([
         controller.sendRpc(profile.id, HerdrRequest.ping(id: 'req-10')),
         controller.sendRpc(
@@ -254,6 +254,10 @@ void main() {
       ]);
       expect(rpcs[0].result['protocol'], 22);
       expect(rpcs[1].result['type'], 'session_snapshot');
+
+      final decodedSnap = await controller.fetchSessionSnapshot(profile.id);
+      expect(decodedSnap.protocol, 22);
+      expect(decodedSnap.version, '0.9.0');
     });
 
     test(

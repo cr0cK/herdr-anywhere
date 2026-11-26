@@ -34,12 +34,14 @@ final class TestConnectionHandle {
 final class PaneSubscriptionHandle {
   const PaneSubscriptionHandle({
     required this.machineId,
+    required this.connectionGeneration,
     required this.streamGeneration,
     required this.events,
     required this.close,
   });
 
   final String machineId;
+  final int connectionGeneration;
   final int streamGeneration;
   final Stream<PaneSubscriptionEvent> events;
   final void Function() close;
@@ -113,8 +115,9 @@ final class TransportPoolController {
   _pendingVerifications = {};
   Future<void> _lastConnectedWriteChain = Future<void>.value();
   final Map<String, _PendingRpcEntry> _pendingRpcs = {};
+  final Map<String, Completer<SessionSnapshot>> _pendingSnapshots = {};
   final Map<String, Completer<CompleteSessionSyncResult>> _pendingSyncs = {};
-  final Map<String, Completer<void>> _pendingPaneOpens = {};
+  final Map<String, Completer<int>> _pendingPaneOpens = {};
   final Map<int, StreamController<PaneSubscriptionEvent>>
   _paneStreamControllers = {};
   final Map<String, Completer<TestConnectionResult>> _pendingProbes = {};
@@ -632,6 +635,7 @@ final class TransportPoolController {
     HerdrRequest request, {
     Duration timeout = const Duration(seconds: 10),
     bool suppressCoupledRecoveryOnStalledOpen = false,
+    bool isPassiveNav = false,
   }) {
     _assertNotDisposed();
     if (_isolateTerminated || _gateway.isTerminated) {
@@ -657,6 +661,36 @@ final class TransportPoolController {
         timeout: timeout,
         suppressCoupledRecoveryOnStalledOpen:
             suppressCoupledRecoveryOnStalledOpen,
+        isPassiveNav: isPassiveNav,
+      ),
+    );
+    return completer.future;
+  }
+
+  /// Fetches and decodes `session.snapshot` inside `TransportIsolate` before
+  /// crossing the `SendPort` boundary (`NAV.md` §2.1).
+  Future<SessionSnapshot> fetchSessionSnapshot(
+    String machineId, {
+    Duration timeout = const Duration(seconds: 10),
+  }) {
+    _assertNotDisposed();
+    if (_isolateTerminated || _gateway.isTerminated) {
+      return Future.error(
+        const HerdrTransportError(
+          kind: HerdrTransportErrorKind.disconnectedInFlight,
+          message: 'Transport isolate terminated.',
+          isRetryable: false,
+        ),
+      );
+    }
+    final callId = 'snap-${++_callSeq}';
+    final completer = Completer<SessionSnapshot>();
+    _pendingSnapshots[callId] = completer;
+    _gateway.send(
+      FetchSessionSnapshot(
+        callId: callId,
+        machineId: machineId,
+        timeout: timeout,
       ),
     );
     return completer.future;
@@ -704,11 +738,12 @@ final class TransportPoolController {
     String machineId,
     List<HerdrSubscription> subscriptions, {
     int? replacesGeneration,
+    int? expectedConnectionGeneration,
   }) async {
     _assertHealthy();
     final callId = 'sub-${++_callSeq}';
     final streamGen = ++_streamSeq;
-    final openCompleter = Completer<void>();
+    final openCompleter = Completer<int>();
     final streamController =
         StreamController<PaneSubscriptionEvent>.broadcast();
 
@@ -722,11 +757,13 @@ final class TransportPoolController {
         streamGeneration: streamGen,
         subscriptions: subscriptions,
         replacesGeneration: replacesGeneration,
+        expectedConnectionGeneration: expectedConnectionGeneration,
       ),
     );
 
+    final int connectionGen;
     try {
-      await openCompleter.future;
+      connectionGen = await openCompleter.future;
     } catch (_) {
       _paneStreamControllers.remove(streamGen);
       await streamController.close();
@@ -735,6 +772,7 @@ final class TransportPoolController {
 
     return PaneSubscriptionHandle(
       machineId: machineId,
+      connectionGeneration: connectionGen,
       streamGeneration: streamGen,
       events: streamController.stream,
       close: () => closePaneSubscription(machineId, streamGen),
@@ -909,6 +947,18 @@ final class TransportPoolController {
       }
     }
     _pendingRpcs.clear();
+    for (final c in _pendingSnapshots.values.toList()) {
+      if (!c.isCompleted) {
+        c.completeError(
+          HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: message,
+            isRetryable: true,
+          ),
+        );
+      }
+    }
+    _pendingSnapshots.clear();
     for (final c in _pendingSyncs.values.toList()) {
       if (!c.isCompleted) {
         c.completeError(StateError(message));
@@ -1030,13 +1080,37 @@ final class TransportPoolController {
           );
         }
 
-      case PaneSubscriptionOpenResult(:final callId, :final error):
+      case SessionSnapshotResponse(:final callId):
+        final completer = _pendingSnapshots.remove(callId);
+        if (completer == null || completer.isCompleted) return;
+        if (event.snapshot != null) {
+          completer.complete(event.snapshot!);
+        } else if (event.parseError != null) {
+          completer.completeError(event.parseError!);
+        } else if (event.rpcError != null) {
+          completer.completeError(event.rpcError!);
+        } else {
+          completer.completeError(
+            event.transportError ??
+                const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.sshError,
+                  message: 'Unknown snapshot RPC failure.',
+                  isRetryable: true,
+                ),
+          );
+        }
+
+      case PaneSubscriptionOpenResult(
+        :final callId,
+        :final connectionGeneration,
+        :final error,
+      ):
         final completer = _pendingPaneOpens.remove(callId);
         if (completer == null || completer.isCompleted) return;
         if (error != null) {
           completer.completeError(error);
         } else {
-          completer.complete();
+          completer.complete(connectionGeneration);
         }
 
       case PaneSubscriptionEventNotification(:final event):

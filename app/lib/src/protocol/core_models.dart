@@ -356,6 +356,32 @@ final class WorkspaceInfo {
   final Map<String, String> tokens;
   final WorkspaceWorktreeInfo? worktree;
 
+  WorkspaceInfo copyWith({
+    String? workspaceId,
+    int? number,
+    String? label,
+    bool? focused,
+    int? paneCount,
+    int? tabCount,
+    String? activeTabId,
+    AgentStatus? agentStatus,
+    Map<String, String>? tokens,
+    WorkspaceWorktreeInfo? Function()? worktree,
+  }) {
+    return WorkspaceInfo(
+      workspaceId: workspaceId ?? this.workspaceId,
+      number: number ?? this.number,
+      label: label ?? this.label,
+      focused: focused ?? this.focused,
+      paneCount: paneCount ?? this.paneCount,
+      tabCount: tabCount ?? this.tabCount,
+      activeTabId: activeTabId ?? this.activeTabId,
+      agentStatus: agentStatus ?? this.agentStatus,
+      tokens: tokens ?? this.tokens,
+      worktree: worktree != null ? worktree() : this.worktree,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'workspace_id': workspaceId,
     'number': number,
@@ -514,6 +540,26 @@ final class TabInfo {
   final bool focused;
   final int paneCount;
   final AgentStatus agentStatus;
+
+  TabInfo copyWith({
+    String? tabId,
+    String? workspaceId,
+    int? number,
+    String? label,
+    bool? focused,
+    int? paneCount,
+    AgentStatus? agentStatus,
+  }) {
+    return TabInfo(
+      tabId: tabId ?? this.tabId,
+      workspaceId: workspaceId ?? this.workspaceId,
+      number: number ?? this.number,
+      label: label ?? this.label,
+      focused: focused ?? this.focused,
+      paneCount: paneCount ?? this.paneCount,
+      agentStatus: agentStatus ?? this.agentStatus,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'tab_id': tabId,
@@ -696,6 +742,56 @@ final class PaneInfo {
   final PaneScrollInfo? scroll;
   final Map<String, String> stateLabels;
   final Map<String, String> tokens;
+
+  PaneInfo copyWith({
+    String? paneId,
+    String? terminalId,
+    String? workspaceId,
+    String? tabId,
+    bool? focused,
+    AgentStatus? agentStatus,
+    int? revision,
+    String? Function()? agent,
+    String? Function()? displayAgent,
+    AgentSessionInfo? Function()? agentSession,
+    String? Function()? cwd,
+    String? Function()? foregroundCwd,
+    String? Function()? label,
+    String? Function()? title,
+    String? Function()? terminalTitle,
+    String? Function()? terminalTitleStripped,
+    PaneScrollInfo? Function()? scroll,
+    Map<String, String>? stateLabels,
+    Map<String, String>? tokens,
+  }) {
+    return PaneInfo(
+      paneId: paneId ?? this.paneId,
+      terminalId: terminalId ?? this.terminalId,
+      workspaceId: workspaceId ?? this.workspaceId,
+      tabId: tabId ?? this.tabId,
+      focused: focused ?? this.focused,
+      agentStatus: agentStatus ?? this.agentStatus,
+      revision: revision ?? this.revision,
+      agent: agent != null ? agent() : this.agent,
+      displayAgent: displayAgent != null ? displayAgent() : this.displayAgent,
+      agentSession: agentSession != null ? agentSession() : this.agentSession,
+      cwd: cwd != null ? cwd() : this.cwd,
+      foregroundCwd: foregroundCwd != null
+          ? foregroundCwd()
+          : this.foregroundCwd,
+      label: label != null ? label() : this.label,
+      title: title != null ? title() : this.title,
+      terminalTitle: terminalTitle != null
+          ? terminalTitle()
+          : this.terminalTitle,
+      terminalTitleStripped: terminalTitleStripped != null
+          ? terminalTitleStripped()
+          : this.terminalTitleStripped,
+      scroll: scroll != null ? scroll() : this.scroll,
+      stateLabels: stateLabels ?? this.stateLabels,
+      tokens: tokens ?? this.tokens,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'pane_id': paneId,
@@ -887,6 +983,68 @@ final class AgentInfo {
   final String? terminalTitleStripped;
   final Map<String, String> stateLabels;
   final Map<String, String> tokens;
+
+  AgentInfo copyWith({
+    String? terminalId,
+    AgentStatus? agentStatus,
+    String? workspaceId,
+    String? tabId,
+    String? paneId,
+    bool? focused,
+    int? revision,
+    String? Function()? agent,
+    String? Function()? displayAgent,
+    AgentSessionInfo? Function()? agentSession,
+    String? Function()? cwd,
+    String? Function()? foregroundCwd,
+    bool? Function()? interactiveReady,
+    bool? Function()? launchPending,
+    bool? Function()? screenDetectionSkipped,
+    int? stateChangeSeq,
+    String? Function()? name,
+    String? Function()? title,
+    String? Function()? terminalTitle,
+    String? Function()? terminalTitleStripped,
+    Map<String, String>? stateLabels,
+    Map<String, String>? tokens,
+  }) {
+    return AgentInfo(
+      terminalId: terminalId ?? this.terminalId,
+      agentStatus: agentStatus ?? this.agentStatus,
+      workspaceId: workspaceId ?? this.workspaceId,
+      tabId: tabId ?? this.tabId,
+      paneId: paneId ?? this.paneId,
+      focused: focused ?? this.focused,
+      revision: revision ?? this.revision,
+      agent: agent != null ? agent() : this.agent,
+      displayAgent: displayAgent != null ? displayAgent() : this.displayAgent,
+      agentSession: agentSession != null ? agentSession() : this.agentSession,
+      cwd: cwd != null ? cwd() : this.cwd,
+      foregroundCwd: foregroundCwd != null
+          ? foregroundCwd()
+          : this.foregroundCwd,
+      interactiveReady: interactiveReady != null
+          ? interactiveReady()
+          : this.interactiveReady,
+      launchPending: launchPending != null
+          ? launchPending()
+          : this.launchPending,
+      screenDetectionSkipped: screenDetectionSkipped != null
+          ? screenDetectionSkipped()
+          : this.screenDetectionSkipped,
+      stateChangeSeq: stateChangeSeq ?? this.stateChangeSeq,
+      name: name != null ? name() : this.name,
+      title: title != null ? title() : this.title,
+      terminalTitle: terminalTitle != null
+          ? terminalTitle()
+          : this.terminalTitle,
+      terminalTitleStripped: terminalTitleStripped != null
+          ? terminalTitleStripped()
+          : this.terminalTitleStripped,
+      stateLabels: stateLabels ?? this.stateLabels,
+      tokens: tokens ?? this.tokens,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'terminal_id': terminalId,

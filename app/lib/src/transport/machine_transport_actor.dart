@@ -27,6 +27,7 @@ final class TransportConfig {
     this.defaultRpcTimeout = const Duration(seconds: 10),
     this.subscriptionPreAckTimeout = const Duration(seconds: 10),
     this.maxConcurrentRpcs = 6,
+    this.maxPassiveRpcs = 5,
     this.maxPaneStreams = 2,
     this.sessionSyncBufferCapacity = 256,
     this.maxBackoff = const Duration(seconds: 30),
@@ -42,6 +43,7 @@ final class TransportConfig {
   final Duration defaultRpcTimeout;
   final Duration subscriptionPreAckTimeout;
   final int maxConcurrentRpcs;
+  final int maxPassiveRpcs;
   final int maxPaneStreams;
   final int sessionSyncBufferCapacity;
   final Duration maxBackoff;
@@ -132,14 +134,15 @@ final class MachineTransportActor {
   bool _authCheckSocketDropped = false;
   int? _supersededAuthCheckHandshakeId;
   bool _reconnectDeferredUntilRecovery = false;
-  final Set<_PendingRpcCall> _stalledPingOpenCalls = <_PendingRpcCall>{};
+  final Set<_PendingRpcCall> _stalledOpenCalls = <_PendingRpcCall>{};
   Timer? _authCheckVerifyTimer;
   HerdrTransportError? _pendingRejectedBannerError;
 
-  // Bounded 6-slot RPC pool.
+  // Bounded 6-slot RPC pool (with maxPassiveRpcs = 5 passive NAV cap).
   final Queue<_PendingRpcCall> _rpcQueue = Queue<_PendingRpcCall>();
   final Set<_PendingRpcCall> _inFlightRpcs = <_PendingRpcCall>{};
   int _reservedRpcSlots = 0;
+  int _reservedPassiveRpcSlots = 0;
 
   // Targeted pane streams (max 2).
   final Map<int, _PaneStreamEntry> _paneStreams = <int, _PaneStreamEntry>{};
@@ -675,23 +678,62 @@ final class MachineTransportActor {
     }
   }
 
+  static const Set<String> _passiveNavMethods = <String>{
+    'session.snapshot',
+    'pane.read',
+    'plugin.list',
+  };
+
   /// Dispatches or queues an ordinary one-shot Protocol 22 RPC (§2.1).
   void sendRpc(SendRpc command) {
+    final isPassive =
+        command.isPassiveNav ||
+        (command.suppressCoupledRecoveryOnStalledOpen &&
+            _passiveNavMethods.contains(command.request.method));
+    _enqueueRpc(
+      callId: command.callId,
+      request: command.request,
+      timeout: command.timeout,
+      suppressCoupledRecoveryOnStalledOpen:
+          command.suppressCoupledRecoveryOnStalledOpen || isPassive,
+      isPassiveNav: isPassive,
+      kind: _RpcCallKind.raw,
+    );
+  }
+
+  /// Dispatches or queues a typed `session.snapshot` RPC decoded inside
+  /// `TransportIsolate` before crossing `SendPort` (`NAV.md` §2.1).
+  void fetchSessionSnapshot(FetchSessionSnapshot command) {
+    _enqueueRpc(
+      callId: command.callId,
+      request: HerdrRequest(id: command.callId, method: 'session.snapshot'),
+      timeout: command.timeout,
+      suppressCoupledRecoveryOnStalledOpen: true,
+      isPassiveNav: true,
+      kind: _RpcCallKind.sessionSnapshot,
+    );
+  }
+
+  void _enqueueRpc({
+    required String callId,
+    required HerdrRequest request,
+    required Duration timeout,
+    required bool suppressCoupledRecoveryOnStalledOpen,
+    required bool isPassiveNav,
+    required _RpcCallKind kind,
+  }) {
     if (_disposed) return;
     if (_state.phase != ConnectionPhase.connected ||
         _sshClient == null ||
         _sshClient!.isClosed) {
-      emit(
-        RpcResponse(
-          callId: command.callId,
-          machineId: _profile.id,
-          transportError: const HerdrTransportError(
-            kind: HerdrTransportErrorKind.notConnected,
-            message:
-                'Cannot send RPC while machine transport is not connected.',
-            isRetryable: false,
-            isOutcomeUnknown: false,
-          ),
+      _emitCallTransportError(
+        callId: callId,
+        kind: kind,
+        error: const HerdrTransportError(
+          kind: HerdrTransportErrorKind.notConnected,
+          message: 'Cannot send RPC while machine transport is not connected.',
+          isRetryable: false,
+          isOutcomeUnknown: false,
         ),
       );
       return;
@@ -699,39 +741,35 @@ final class MachineTransportActor {
 
     final wireRequest = HerdrRequest(
       id: _reqIds.next(),
-      method: command.request.method,
-      params: command.request.params,
+      method: request.method,
+      params: request.params,
     );
     final Uint8List payloadBytes;
     try {
       payloadBytes = HerdrProtocolCodec.encodeRequestBytes(wireRequest);
     } on HerdrTransportError catch (e) {
-      emit(
-        RpcResponse(
-          callId: command.callId,
-          machineId: _profile.id,
-          transportError: e,
-        ),
-      );
+      _emitCallTransportError(callId: callId, kind: kind, error: e);
       return;
     }
 
     final gen = _connectionGeneration;
     final call = _PendingRpcCall(
-      callId: command.callId,
+      callId: callId,
       connectionGeneration: gen,
       request: wireRequest,
       payloadBytes: payloadBytes,
       isMutating: wireRequest.isMutating,
       suppressCoupledRecoveryOnStalledOpen:
-          command.suppressCoupledRecoveryOnStalledOpen,
+          suppressCoupledRecoveryOnStalledOpen,
+      isPassiveNav: isPassiveNav,
+      kind: kind,
     );
 
-    call.timeoutTimer = Timer(command.timeout, () {
+    call.timeoutTimer = Timer(timeout, () {
       _handleRpcTimeout(call);
     });
 
-    if (_reservedRpcSlots < config.maxConcurrentRpcs) {
+    if (_canDispatchRpc(call)) {
       _dispatchRpc(call);
     } else {
       _rpcQueue.addLast(call);
@@ -814,10 +852,6 @@ final class MachineTransportActor {
   void openPaneSubscription(OpenPaneSubscription command) {
     if (_disposed) return;
 
-    if (command.replacesGeneration != null) {
-      _closePaneStream(command.replacesGeneration!);
-    }
-
     if (_state.phase != ConnectionPhase.connected ||
         _sshClient == null ||
         _sshClient!.isClosed) {
@@ -825,6 +859,7 @@ final class MachineTransportActor {
         PaneSubscriptionOpenResult(
           callId: command.callId,
           machineId: _profile.id,
+          connectionGeneration: _connectionGeneration,
           streamGeneration: command.streamGeneration,
           error: const HerdrTransportError(
             kind: HerdrTransportErrorKind.notConnected,
@@ -836,11 +871,34 @@ final class MachineTransportActor {
       return;
     }
 
+    if (command.expectedConnectionGeneration != null &&
+        command.expectedConnectionGeneration != _connectionGeneration) {
+      emit(
+        PaneSubscriptionOpenResult(
+          callId: command.callId,
+          machineId: _profile.id,
+          connectionGeneration: _connectionGeneration,
+          streamGeneration: command.streamGeneration,
+          error: const HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: 'Connection generation changed before opening pane subscription.',
+            isRetryable: false,
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (command.replacesGeneration != null) {
+      _closePaneStream(command.replacesGeneration!);
+    }
+
     if (_paneStreams.length >= config.maxPaneStreams) {
       emit(
         PaneSubscriptionOpenResult(
           callId: command.callId,
           machineId: _profile.id,
+          connectionGeneration: _connectionGeneration,
           streamGeneration: command.streamGeneration,
           error: const HerdrTransportError(
             kind: HerdrTransportErrorKind.maxStreamsExceeded,
@@ -867,6 +925,7 @@ final class MachineTransportActor {
         PaneSubscriptionOpenResult(
           callId: command.callId,
           machineId: _profile.id,
+          connectionGeneration: _connectionGeneration,
           streamGeneration: command.streamGeneration,
           error: e,
         ),
@@ -884,6 +943,7 @@ final class MachineTransportActor {
       PaneSubscriptionOpenResult(
         callId: command.callId,
         machineId: _profile.id,
+        connectionGeneration: gen,
         streamGeneration: command.streamGeneration,
       ),
     );
@@ -1795,11 +1855,23 @@ final class MachineTransportActor {
   // RPC pool execution
   // ---------------------------------------------------------------------------
 
+  bool _canDispatchRpc(_PendingRpcCall call) {
+    if (_reservedRpcSlots >= config.maxConcurrentRpcs) return false;
+    if (call.isPassiveNav &&
+        _reservedPassiveRpcSlots >= config.maxPassiveRpcs) {
+      return false;
+    }
+    return true;
+  }
+
   void _releaseRpcSlot(_PendingRpcCall call) {
     if (call.slotReleased) return;
     call.slotReleased = true;
     if (call.connectionGeneration != _connectionGeneration) return;
     if (_reservedRpcSlots > 0) _reservedRpcSlots--;
+    if (call.isPassiveNav && _reservedPassiveRpcSlots > 0) {
+      _reservedPassiveRpcSlots--;
+    }
     _pumpRpcQueue();
   }
 
@@ -1808,6 +1880,9 @@ final class MachineTransportActor {
     call.dispatched = true;
     _inFlightRpcs.add(call);
     _reservedRpcSlots++;
+    if (call.isPassiveNav) {
+      _reservedPassiveRpcSlots++;
+    }
     _publishRpcCounts();
 
     final client = _sshClient;
@@ -1828,15 +1903,17 @@ final class MachineTransportActor {
     }
 
     if (call.suppressCoupledRecoveryOnStalledOpen &&
-        _stalledPingOpenCalls.any(
-          (c) => c.connectionGeneration == _connectionGeneration,
+        _stalledOpenCalls.any(
+          (c) =>
+              c.connectionGeneration == _connectionGeneration &&
+              c.stalledGuardKey == call.stalledGuardKey,
         )) {
       _settleRpcTransportError(
         call,
         HerdrTransportError(
           kind: HerdrTransportErrorKind.timeout,
           message:
-              'RPC "${call.request.method}" timed out while previous diagnostic ping channel open is stalled.',
+              'RPC "${call.request.method}" timed out while previous ${call.stalledGuardKey} channel open is stalled.',
           isRetryable: true,
         ),
       );
@@ -1873,18 +1950,18 @@ final class MachineTransportActor {
           onChannelOpened: (ch) => call.channel = ch,
           onAbortedChannelCloseStuck: () {
             if (call.suppressCoupledRecoveryOnStalledOpen) {
-              // §7.4: Ping Now failures stay inline without tearing down SSH or Channel 2;
-              // keep the 1 slot & stalled guard active until the opened channel closes.
+              // §7.4 / NAV §2.1: Stalled passive or ping opens stay inline without
+              // tearing down SSH or Channel 2; keep slot & per-guard lock until closed.
               final ch = call.channel;
               if (ch != null &&
                   !_disposed &&
                   call.connectionGeneration == _connectionGeneration &&
                   _state.phase == ConnectionPhase.connected) {
                 retainSlotUntilChannelDone = true;
-                _stalledPingOpenCalls.add(call);
+                _stalledOpenCalls.add(call);
                 unawaited(
                   ch.done.whenComplete(() {
-                    _stalledPingOpenCalls.remove(call);
+                    _stalledOpenCalls.remove(call);
                     if (call.dispatched) {
                       _releaseRpcSlot(call);
                     }
@@ -1934,7 +2011,7 @@ final class MachineTransportActor {
         }
       } finally {
         if (!retainSlotUntilChannelDone) {
-          _stalledPingOpenCalls.remove(call);
+          _stalledOpenCalls.remove(call);
           if (call.dispatched) {
             _releaseRpcSlot(call);
           }
@@ -1979,9 +2056,86 @@ final class MachineTransportActor {
     } else if (call.dispatched &&
         call.suppressCoupledRecoveryOnStalledOpen &&
         gen == _connectionGeneration) {
-      // Keep slot & guard active until client.execute / channel.done finishes
-      // so fast repeat Ping Now attempts cannot open duplicate stuck channels.
-      _stalledPingOpenCalls.add(call);
+      // Keep slot & per-guard lock active until client.execute / channel.done finishes.
+      _stalledOpenCalls.add(call);
+    }
+  }
+
+  void _emitCallSuccess(_PendingRpcCall call, HerdrSuccessResponse response) {
+    switch (call.kind) {
+      case _RpcCallKind.raw:
+        emit(
+          RpcResponse(
+            callId: call.callId,
+            machineId: _profile.id,
+            success: response,
+          ),
+        );
+      case _RpcCallKind.sessionSnapshot:
+        try {
+          final snapshot = SessionSnapshot.fromResponseResult(response.result);
+          emit(
+            SessionSnapshotResponse(
+              callId: call.callId,
+              machineId: _profile.id,
+              snapshot: snapshot,
+            ),
+          );
+        } on FormatException catch (e) {
+          emit(
+            SessionSnapshotResponse(
+              callId: call.callId,
+              machineId: _profile.id,
+              parseError: SessionSnapshotParseError(e.message, e),
+            ),
+          );
+        }
+    }
+  }
+
+  void _emitCallRpcError(_PendingRpcCall call, HerdrRpcError error) {
+    switch (call.kind) {
+      case _RpcCallKind.raw:
+        emit(
+          RpcResponse(
+            callId: call.callId,
+            machineId: _profile.id,
+            rpcError: error,
+          ),
+        );
+      case _RpcCallKind.sessionSnapshot:
+        emit(
+          SessionSnapshotResponse(
+            callId: call.callId,
+            machineId: _profile.id,
+            rpcError: error,
+          ),
+        );
+    }
+  }
+
+  void _emitCallTransportError({
+    required String callId,
+    required _RpcCallKind kind,
+    required HerdrTransportError error,
+  }) {
+    switch (kind) {
+      case _RpcCallKind.raw:
+        emit(
+          RpcResponse(
+            callId: callId,
+            machineId: _profile.id,
+            transportError: error,
+          ),
+        );
+      case _RpcCallKind.sessionSnapshot:
+        emit(
+          SessionSnapshotResponse(
+            callId: callId,
+            machineId: _profile.id,
+            transportError: error,
+          ),
+        );
     }
   }
 
@@ -1991,13 +2145,7 @@ final class MachineTransportActor {
     call.timeoutTimer?.cancel();
     _inFlightRpcs.remove(call);
     _publishRpcCounts();
-    emit(
-      RpcResponse(
-        callId: call.callId,
-        machineId: _profile.id,
-        success: response,
-      ),
-    );
+    _emitCallSuccess(call, response);
   }
 
   void _settleRpcServerError(_PendingRpcCall call, HerdrRpcError error) {
@@ -2006,9 +2154,7 @@ final class MachineTransportActor {
     call.timeoutTimer?.cancel();
     _inFlightRpcs.remove(call);
     _publishRpcCounts();
-    emit(
-      RpcResponse(callId: call.callId, machineId: _profile.id, rpcError: error),
-    );
+    _emitCallRpcError(call, error);
   }
 
   void _settleRpcTransportError(
@@ -2024,24 +2170,43 @@ final class MachineTransportActor {
     }
     _inFlightRpcs.remove(call);
     _publishRpcCounts();
-    emit(
-      RpcResponse(
-        callId: call.callId,
-        machineId: _profile.id,
-        transportError: error,
-      ),
-    );
+    _emitCallTransportError(callId: call.callId, kind: call.kind, error: error);
   }
 
+  bool _pumpingRpcQueue = false;
+  bool _pumpAgain = false;
+
   void _pumpRpcQueue() {
-    while (_reservedRpcSlots < config.maxConcurrentRpcs &&
-        _rpcQueue.isNotEmpty &&
-        !_disposed &&
-        _state.phase == ConnectionPhase.connected) {
-      final next = _rpcQueue.removeFirst();
-      if (!next.settled) {
-        _dispatchRpc(next);
-      }
+    if (_pumpingRpcQueue) {
+      _pumpAgain = true;
+      return;
+    }
+    _pumpingRpcQueue = true;
+    try {
+      do {
+        _pumpAgain = false;
+        if (_disposed || _state.phase != ConnectionPhase.connected) break;
+        if (_rpcQueue.isEmpty) break;
+        final remaining = Queue<_PendingRpcCall>();
+        while (_rpcQueue.isNotEmpty &&
+            !_disposed &&
+            _state.phase == ConnectionPhase.connected) {
+          final next = _rpcQueue.removeFirst();
+          if (next.settled) continue;
+          if (_canDispatchRpc(next)) {
+            _dispatchRpc(next);
+          } else {
+            remaining.addLast(next);
+          }
+        }
+        while (_rpcQueue.isNotEmpty) {
+          remaining.addLast(_rpcQueue.removeFirst());
+        }
+        _rpcQueue.addAll(remaining);
+      } while (_pumpAgain);
+    } finally {
+      _pumpingRpcQueue = false;
+      _pumpAgain = false;
     }
     _publishRpcCounts();
   }
@@ -2145,6 +2310,7 @@ final class MachineTransportActor {
                     PaneSubscriptionEventNotification(
                       PaneSubscriptionStarted(
                         machineId: _profile.id,
+                        connectionGeneration: entry.connectionGeneration,
                         streamGeneration: entry.streamGeneration,
                       ),
                     ),
@@ -2154,6 +2320,7 @@ final class MachineTransportActor {
                     PaneSubscriptionEventNotification(
                       PaneSubscriptionData(
                         machineId: _profile.id,
+                        connectionGeneration: entry.connectionGeneration,
                         streamGeneration: entry.streamGeneration,
                         envelope: envelope,
                       ),
@@ -2236,6 +2403,7 @@ final class MachineTransportActor {
       PaneSubscriptionEventNotification(
         PaneSubscriptionError(
           machineId: _profile.id,
+          connectionGeneration: entry.connectionGeneration,
           streamGeneration: entry.streamGeneration,
           error: error,
         ),
@@ -2253,6 +2421,7 @@ final class MachineTransportActor {
       PaneSubscriptionEventNotification(
         PaneSubscriptionClosed(
           machineId: _profile.id,
+          connectionGeneration: entry.connectionGeneration,
           streamGeneration: streamGeneration,
         ),
       ),
@@ -2336,7 +2505,8 @@ final class MachineTransportActor {
     _connectionGeneration++;
     _handshakeId++;
     _reservedRpcSlots = 0;
-    _stalledPingOpenCalls.clear();
+    _reservedPassiveRpcSlots = 0;
+    _stalledOpenCalls.clear();
 
     _connectTimer?.cancel();
     _connectTimer = null;
@@ -2375,16 +2545,14 @@ final class MachineTransportActor {
       call.settled = true;
       call.timeoutTimer?.cancel();
       if (shouldEmitRpc) {
-        emit(
-          RpcResponse(
-            callId: call.callId,
-            machineId: _profile.id,
-            transportError: HerdrTransportError(
-              kind: HerdrTransportErrorKind.disconnectedInFlight,
-              message: 'Transport disconnected while RPC was queued.',
-              isRetryable: !call.isMutating,
-              isOutcomeUnknown: false,
-            ),
+        _emitCallTransportError(
+          callId: call.callId,
+          kind: call.kind,
+          error: HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: 'Transport disconnected while RPC was queued.',
+            isRetryable: !call.isMutating,
+            isOutcomeUnknown: false,
           ),
         );
       }
@@ -2400,16 +2568,14 @@ final class MachineTransportActor {
         call.aborted.complete();
       }
       if (shouldEmitRpc) {
-        emit(
-          RpcResponse(
-            callId: call.callId,
-            machineId: _profile.id,
-            transportError: HerdrTransportError(
-              kind: HerdrTransportErrorKind.disconnectedInFlight,
-              message: 'Transport disconnected while RPC was in flight.',
-              isRetryable: !call.isMutating,
-              isOutcomeUnknown: call.isMutating && call.dispatched,
-            ),
+        _emitCallTransportError(
+          callId: call.callId,
+          kind: call.kind,
+          error: HerdrTransportError(
+            kind: HerdrTransportErrorKind.disconnectedInFlight,
+            message: 'Transport disconnected while RPC was in flight.',
+            isRetryable: !call.isMutating,
+            isOutcomeUnknown: call.isMutating && call.dispatched,
           ),
         );
       }
@@ -2780,6 +2946,8 @@ Future<_OneShotRpcOutcome> _runOneShotBridgeRpc({
   return outcome;
 }
 
+enum _RpcCallKind { raw, sessionSnapshot }
+
 final class _PendingRpcCall {
   _PendingRpcCall({
     required this.callId,
@@ -2788,6 +2956,8 @@ final class _PendingRpcCall {
     required this.payloadBytes,
     required this.isMutating,
     this.suppressCoupledRecoveryOnStalledOpen = false,
+    this.isPassiveNav = false,
+    this.kind = _RpcCallKind.raw,
   });
 
   final String callId;
@@ -2796,7 +2966,19 @@ final class _PendingRpcCall {
   final Uint8List payloadBytes;
   final bool isMutating;
   final bool suppressCoupledRecoveryOnStalledOpen;
+  final bool isPassiveNav;
+  final _RpcCallKind kind;
   final Completer<void> aborted = Completer<void>();
+
+  String get stalledGuardKey {
+    if (request.method == 'pane.read') {
+      final paneId = request.params['pane_id'];
+      if (paneId is String && paneId.isNotEmpty) {
+        return 'pane.read:$paneId';
+      }
+    }
+    return request.method;
+  }
 
   bool dispatched = false;
   bool slotReleased = false;

@@ -1,0 +1,190 @@
+/// Pure-Dart presentation derivation strictly from `SessionSnapshot` (`NAV.md` §3).
+library;
+
+import 'package:herdr_anywhere/src/protocol/protocol.dart';
+
+import 'session_models.dart';
+
+/// Deterministic metadata, vocabulary, path, and status aggregation helpers.
+abstract final class PanePresentation {
+  static final RegExp _homePrefixRegex = RegExp(
+    r'^/(?:Users|home)/[^/]+(?=/|$)',
+  );
+
+  /// 7-step agent display name fallback across joined [PaneInfo] + [AgentInfo] (`NAV.md` §3):
+  /// 1. `AgentInfo.name` -> 2. `PaneInfo.displayAgent` -> 3. `PaneInfo.agent` ->
+  /// 4. `PaneInfo.label` -> 5. `PaneInfo.terminalTitleStripped` ->
+  /// 6. `PaneInfo.title` -> 7. `"Pane ${pane.paneId}"`.
+  static String displayName(PaneInfo pane, [AgentInfo? agent]) {
+    final candidates = <String?>[
+      agent?.name,
+      pane.displayAgent,
+      pane.agent,
+      pane.label,
+      pane.terminalTitleStripped,
+      pane.title,
+    ];
+    for (final raw in candidates) {
+      if (raw != null && raw.trim().isNotEmpty) {
+        return raw;
+      }
+    }
+    return 'Pane ${pane.paneId}';
+  }
+
+  /// Merges metadata tokens and state labels strictly onto agent rows (`NAV.md` §3).
+  ///
+  /// Precedence: `AgentInfo.tokens > PaneInfo.tokens > AgentInfo.stateLabels > PaneInfo.stateLabels`.
+  /// Keys are deduplicated, sorted lexicographically ascending, and capped at `3`.
+  static const int maxMetadataTokens = 3;
+
+  static List<AgentMetadataToken> metadataTokens(
+    PaneInfo pane, [
+    AgentInfo? agent,
+    int limit = maxMetadataTokens,
+  ]) {
+    final effectiveLimit = limit <= 0
+        ? 0
+        : (limit > maxMetadataTokens ? maxMetadataTokens : limit);
+    final merged = <String, String>{};
+    merged.addAll(pane.stateLabels);
+    if (agent != null) {
+      merged.addAll(agent.stateLabels);
+    }
+    merged.addAll(pane.tokens);
+    if (agent != null) {
+      merged.addAll(agent.tokens);
+    }
+    if (merged.isEmpty || effectiveLimit == 0) {
+      return const <AgentMetadataToken>[];
+    }
+    final sortedKeys = merged.keys.toList()..sort();
+    final capped = sortedKeys.take(effectiveLimit);
+    return List<AgentMetadataToken>.unmodifiable([
+      for (final key in capped)
+        AgentMetadataToken(key: key, value: merged[key]!),
+    ]);
+  }
+
+  /// Shortens leading `/Users/<u>` or `/home/<u>` to `~`.
+  static String compactPath(String path) {
+    if (path.isEmpty) return path;
+    return path.replaceFirst(_homePrefixRegex, '~');
+  }
+
+  /// Returns the last non-empty path component of [path].
+  static String basename(String path) {
+    final trimmed = path.replaceAll(RegExp(r'/+$'), '');
+    if (trimmed.isEmpty) return path;
+    final idx = trimmed.lastIndexOf('/');
+    if (idx < 0 || idx == trimmed.length - 1) return trimmed;
+    return trimmed.substring(idx + 1);
+  }
+
+  /// Derives the workspace secondary line strictly from [WorkspaceInfo] + optional
+  /// cached `WorktreeInfo.branch` (`NAV.md` §3, zero extra RPCs).
+  static String? workspaceSubtitle(
+    WorkspaceInfo workspace, {
+    String? cachedBranch,
+  }) {
+    final wt = workspace.worktree;
+    if (wt == null) return null;
+
+    final base = basename(wt.checkoutPath);
+    final branchSuffix =
+        (cachedBranch != null && cachedBranch.trim().isNotEmpty)
+        ? ' · ${cachedBranch.trim()}'
+        : '';
+
+    if (wt.isLinkedWorktree) {
+      return '${wt.repoName}$branchSuffix · worktree: $base';
+    }
+    if (wt.checkoutPath != wt.repoRoot) {
+      return '${wt.repoName}$branchSuffix · $base';
+    }
+    return '${wt.repoName}$branchSuffix';
+  }
+
+  /// Derives the deterministic `HerdrAgentRow` subtitle strictly from `SessionSnapshot` (`NAV.md` §3):
+  /// `terminalTitleStripped` (if distinct from display name) -> `title` (if distinct) ->
+  /// compact `foregroundCwd ?? cwd` -> `null`.
+  static String? agentSubtitle(PaneInfo pane, [AgentInfo? agent]) {
+    final name = displayName(pane, agent);
+    final stripped = pane.terminalTitleStripped;
+    if (stripped != null && stripped.trim().isNotEmpty && stripped != name) {
+      return stripped;
+    }
+    final title = pane.title;
+    if (title != null && title.trim().isNotEmpty && title != name) {
+      return title;
+    }
+    final dir = pane.foregroundCwd ?? pane.cwd;
+    if (dir != null && dir.trim().isNotEmpty) {
+      return compactPath(dir);
+    }
+    return null;
+  }
+
+  /// Formats `WS-DETAIL` metadata key-value pairs strictly from `SessionSnapshot` (`NAV.md` §3).
+  static List<({String label, String value})> workspaceDetailRows(
+    WorkspaceInfo workspace, {
+    required String? sessionName,
+    required int agentCount,
+    String? cachedBranch,
+  }) {
+    final rows = <({String label, String value})>[];
+    final wt = workspace.worktree;
+    if (wt != null) {
+      final modeLabel = wt.isLinkedWorktree
+          ? 'Linked worktree'
+          : 'Main checkout';
+      final branchSuffix =
+          (cachedBranch != null && cachedBranch.trim().isNotEmpty)
+          ? ' · ${cachedBranch.trim()}'
+          : '';
+      rows.add((
+        label: 'Repo',
+        value: '${wt.repoName} ($modeLabel$branchSuffix)',
+      ));
+      rows.add((label: 'Checkout', value: compactPath(wt.checkoutPath)));
+    }
+    final effectiveSession =
+        (sessionName != null && sessionName.trim().isNotEmpty)
+        ? sessionName.trim()
+        : 'default';
+    final agentWord = agentCount == 1 ? 'agent' : 'agents';
+    rows.add((
+      label: 'Session',
+      value: '$effectiveSession · $agentCount $agentWord',
+    ));
+    return List<({String label, String value})>.unmodifiable(rows);
+  }
+
+  /// Computes workspace/tab aggregate status (`blocked > working > done > idle > unknown`).
+  static AgentStatus aggregateStatus(Iterable<AgentStatus> statuses) {
+    var hasWorking = false;
+    var hasDone = false;
+    var hasIdle = false;
+    var hasAny = false;
+    for (final status in statuses) {
+      hasAny = true;
+      switch (status) {
+        case AgentStatus.blocked:
+          return AgentStatus.blocked;
+        case AgentStatus.working:
+          hasWorking = true;
+        case AgentStatus.done:
+          hasDone = true;
+        case AgentStatus.idle:
+          hasIdle = true;
+        case AgentStatus.unknown:
+          break;
+      }
+    }
+    if (!hasAny) return AgentStatus.idle;
+    if (hasWorking) return AgentStatus.working;
+    if (hasDone) return AgentStatus.done;
+    if (hasIdle) return AgentStatus.idle;
+    return AgentStatus.unknown;
+  }
+}

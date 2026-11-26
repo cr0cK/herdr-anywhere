@@ -912,3 +912,41 @@ final class PluginActionInfo {
     platforms == null ? null : Object.hashAll(platforms!),
   );
 }
+
+/// Response result for `plugin.list` (`{"type": "plugin_list", "plugins": [...]}`).
+final class PluginListResult {
+  PluginListResult({required List<InstalledPluginInfo> plugins})
+    : plugins = List<InstalledPluginInfo>.unmodifiable(plugins);
+
+  factory PluginListResult.fromResponseResult(Map<String, dynamic> result) {
+    final type = requireString(result, 'type', context: 'PluginListResult');
+    if (type != 'plugin_list') {
+      throw FormatException('Expected result type "plugin_list", got "$type".');
+    }
+    return PluginListResult(
+      plugins: requireModelList(
+        result,
+        'plugins',
+        InstalledPluginInfo.fromJson,
+        context: 'PluginListResult',
+      ),
+    );
+  }
+
+  final List<InstalledPluginInfo> plugins;
+
+  Map<String, dynamic> toJson() => {
+    'type': 'plugin_list',
+    'plugins': plugins.map((e) => e.toJson()).toList(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PluginListResult &&
+          runtimeType == other.runtimeType &&
+          listEquals(plugins, other.plugins);
+
+  @override
+  int get hashCode => Object.hashAll(plugins);
+}

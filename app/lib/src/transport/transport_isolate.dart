@@ -157,6 +157,25 @@ final class TransportEngine {
         }
         actor.sendRpc(command);
 
+      case FetchSessionSnapshot():
+        final actor = _machines[command.machineId];
+        if (actor == null) {
+          emit(
+            SessionSnapshotResponse(
+              callId: command.callId,
+              machineId: command.machineId,
+              transportError: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.notConnected,
+                message: 'Machine is not registered in transport pool.',
+                isRetryable: false,
+                isOutcomeUnknown: false,
+              ),
+            ),
+          );
+          return;
+        }
+        actor.fetchSessionSnapshot(command);
+
       case CompleteSessionSync():
         final actor = _machines[command.machineId];
         if (actor == null) {
@@ -185,6 +204,7 @@ final class TransportEngine {
             PaneSubscriptionOpenResult(
               callId: command.callId,
               machineId: command.machineId,
+              connectionGeneration: command.expectedConnectionGeneration ?? 0,
               streamGeneration: command.streamGeneration,
               error: const HerdrTransportError(
                 kind: HerdrTransportErrorKind.notConnected,
