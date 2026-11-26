@@ -864,10 +864,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final Set<PaneKey> nextVisible;
     if (isSingle) {
       if (snappedAgent != null) {
+        _multiOpenScrollActive = false;
         _lastSyncedExpandedKeys = const <PaneKey>[];
         nextVisible = <PaneKey>{snappedAgent.key};
       } else if (isSingleColumnMultiOpen) {
-        final expandedKeys = widget.sessionStore.expandedPaneKeys;
+        final hostScope = widget.sessionStore.activeHostScope;
+        final expandedKeys = hostScope == null
+            ? widget.sessionStore.expandedPaneKeys
+            : widget.sessionStore.expandedPaneKeys
+                  .where((k) => k.machineId == hostScope)
+                  .toList(growable: false);
         final expandedChanged = !_listEquals(
           _lastSyncedExpandedKeys,
           expandedKeys,
@@ -883,15 +889,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         }
         return;
       } else {
+        _multiOpenScrollActive = false;
         _lastSyncedExpandedKeys = const <PaneKey>[];
         nextVisible = const <PaneKey>{};
       }
     } else if (effectiveTabletDual) {
+      _multiOpenScrollActive = false;
       nextVisible = <PaneKey>{
         if (focusedAgent != null) focusedAgent.key,
         if (rightAgent != null) rightAgent.key,
       };
     } else {
+      _multiOpenScrollActive = false;
       nextVisible = <PaneKey>{if (focusedAgent != null) focusedAgent.key};
     }
 
@@ -1126,7 +1135,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           label: 'FOLD ALL ($expandedCount)',
           active: true,
           showRightBorder: true,
-          onPressed: widget.sessionStore.foldAllPanes,
+          onPressed: () =>
+              widget.sessionStore.foldAllPanes(hostId: activeHostScope),
         ),
       ];
     } else if (expandedCount >= 2) {
@@ -1135,7 +1145,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           label: 'FOLD ALL ($expandedCount)',
           active: true,
           showRightBorder: true,
-          onPressed: widget.sessionStore.foldAllPanes,
+          onPressed: () =>
+              widget.sessionStore.foldAllPanes(hostId: activeHostScope),
         ),
         HerdrTopBarCellButton(
           label: 'MULTI',
@@ -1171,7 +1182,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         HerdrTopBarCellButton(
           label: '‹ LIST',
           semanticLabel: 'Return to feed list',
-          onPressed: widget.sessionStore.foldAllPanes,
+          onPressed: () =>
+              widget.sessionStore.foldAllPanes(hostId: activeHostScope),
         ),
       ],
       middle: SingleChildScrollView(
@@ -3254,9 +3266,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   if (widget.onOpenAgent != null) {
                     widget.onOpenAgent!.call(paneKey);
                   } else {
-                    final alreadyMulti =
-                        widget.sessionStore.snappedPaneKey == null &&
-                        widget.sessionStore.expandedPaneKeys.isNotEmpty;
+                    final activeHostScope = widget.sessionStore.activeHostScope;
+                    final rawSnapped = widget.sessionStore.snappedPaneKey;
+                    final hasEffectiveSnap =
+                        rawSnapped != null &&
+                        (activeHostScope == null ||
+                            rawSnapped.machineId == activeHostScope);
+                    final hasScopedExpanded = activeHostScope == null
+                        ? widget.sessionStore.expandedPaneKeys.isNotEmpty
+                        : widget.sessionStore.expandedPaneKeys.any(
+                            (k) => k.machineId == activeHostScope,
+                          );
+                    final alreadyMulti = !hasEffectiveSnap && hasScopedExpanded;
                     widget.sessionStore.expandPane(
                       paneKey,
                       snap: !alreadyMulti,

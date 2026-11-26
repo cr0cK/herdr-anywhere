@@ -356,12 +356,25 @@ final class SessionStoreController {
     _notify();
   }
 
-  void foldAllPanes() {
-    _expandedPaneKeys.clear();
-    _snappedPaneKey = null;
-    _closedPaneTombstones.removeWhere(
-      (k, _) => k != _focusedDetailPaneKey && k != _dualRightPaneKey,
-    );
+  void foldAllPanes({String? hostId}) {
+    if (hostId == null) {
+      _expandedPaneKeys.clear();
+      _snappedPaneKey = null;
+      _closedPaneTombstones.removeWhere(
+        (k, _) => k != _focusedDetailPaneKey && k != _dualRightPaneKey,
+      );
+    } else {
+      _expandedPaneKeys.removeWhere((k) => k.machineId == hostId);
+      if (_snappedPaneKey?.machineId == hostId) {
+        _snappedPaneKey = null;
+      }
+      _closedPaneTombstones.removeWhere(
+        (k, _) =>
+            k.machineId == hostId &&
+            k != _focusedDetailPaneKey &&
+            k != _dualRightPaneKey,
+      );
+    }
     _notify();
   }
 

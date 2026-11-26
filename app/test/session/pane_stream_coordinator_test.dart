@@ -872,5 +872,68 @@ void main() {
       await _pumpMicrotasks();
       expect(store.closedPaneTombstones.containsKey(p1), isFalse);
     });
+
+    test('openPaneSubscription failure after fold+re-expand does not mark new expansion degraded', () async {
+      await syncLive(m1.id, 1, _snap(['p1']), autoAckStreams: false);
+
+      final openGate1 = Completer<void>();
+      var openCalls = 0;
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          openCalls++;
+          if (openCalls == 1) {
+            unawaited(
+              openGate1.future.then(
+                (_) => gateway.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: 1,
+                    streamGeneration: cmd.streamGeneration,
+                    error: const HerdrTransportError(
+                      kind: HerdrTransportErrorKind.timeout,
+                      message: 'open failed',
+                      isRetryable: true,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          } else {
+            gateway.emit(
+              PaneSubscriptionOpenResult(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            );
+            gateway.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionStarted(
+                  machineId: cmd.machineId,
+                  connectionGeneration: 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              ),
+            );
+          }
+        }
+      };
+
+      final p1 = PaneKey(m1.id, 'p1');
+      store.expandPane(p1, snap: true);
+      await _pumpMicrotasks();
+      expect(openCalls, 1);
+
+      // Fold, re-expand, and THEN fail open1 -> must NOT degrade the new expansion!
+      store.foldPane(p1);
+      await _pumpMicrotasks();
+      store.expandPane(p1, snap: true);
+      await _pumpMicrotasks();
+      openGate1.complete();
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+    });
   });
 }

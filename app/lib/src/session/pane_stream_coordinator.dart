@@ -156,6 +156,9 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
   int _currentAttemptToken(PaneKey key) => _slotAttemptTokens[key] ?? 0;
 
+  int _ensureAttemptToken(PaneKey key) =>
+      _slotAttemptTokens.putIfAbsent(key, () => ++_attemptEpochSeq);
+
   void _bumpAttemptToken(PaneKey key) {
     _slotAttemptTokens[key] = ++_attemptEpochSeq;
   }
@@ -741,6 +744,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
             _notify();
           }
 
+          final openAttemptToken = _ensureAttemptToken(targetKey);
           final int? replacesGen = toReplace?.streamGeneration;
           try {
             final handle = await transportPool.openPaneSubscription(
@@ -770,6 +774,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
             final stillValid =
                 !isPausedOrInactive &&
                 _reconcileEpoch == epochAtStart &&
+                openAttemptToken == _currentAttemptToken(targetKey) &&
                 validSyncPhase &&
                 postTransport.phase == ConnectionPhase.connected &&
                 postSession.connectionGeneration == currentGen &&
@@ -811,6 +816,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
             final sameGenLive =
                 !isPausedOrInactive &&
                 _reconcileEpoch == epochAtStart &&
+                openAttemptToken == _currentAttemptToken(targetKey) &&
                 postSession != null &&
                 postTransport.phase == ConnectionPhase.connected &&
                 postSession.syncPhase == SessionSyncPhase.live &&
@@ -872,6 +878,13 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
         slot.closed = true;
         unawaited(slot.sub?.cancel());
         slot.sub = null;
+        final syncPhase = sessionStore.stateFor(slot.key.machineId)?.syncPhase;
+        if (syncPhase == SessionSyncPhase.syncing) {
+          // Wait for RESYNC to finish (`live`) so the host either reconciles
+          // and reopens cleanly or drops/tombstones the closed pane.
+          _notify();
+          return;
+        }
         _degraded[slot.key] = _DegradedSlot(
           connectionGeneration: slot.connectionGeneration,
           error: error,

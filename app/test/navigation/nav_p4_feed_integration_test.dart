@@ -984,7 +984,47 @@ void main() {
               SessionSnapshotResponse(
                 callId: cmd.callId,
                 machineId: cmd.machineId,
-                snapshot: _snapshot(workspaces: [], tabs: [], panes: []),
+                snapshot: _snapshot(
+                  workspaces: [_ws(id: 'ws-2', number: 1, label: 'ws-linux')],
+                  tabs: [_tab(id: 'tab-ws-2', wsId: 'ws-2')],
+                  panes: [
+                    _pane(
+                      id: 'p2',
+                      wsId: 'ws-2',
+                      tabId: 'tab-ws-2',
+                      label: 'linux-agent',
+                      status: AgentStatus.working,
+                    ),
+                  ],
+                  agents: [
+                    _agent(
+                      paneId: 'p2',
+                      wsId: 'ws-2',
+                      tabId: 'tab-ws-2',
+                      name: 'linux-agent',
+                      status: AgentStatus.working,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          } else if (cmd is OpenPaneSubscription) {
+            final streamConnGen = cmd.expectedConnectionGeneration ?? 1;
+            gw.emit(
+              PaneSubscriptionOpenResult(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                connectionGeneration: streamConnGen,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            );
+            gw.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionStarted(
+                  machineId: cmd.machineId,
+                  connectionGeneration: streamConnGen,
+                  streamGeneration: cmd.streamGeneration,
+                ),
               ),
             );
           } else if (cmd is CompleteSessionSync) {
@@ -1057,7 +1097,8 @@ void main() {
           isTrue,
         );
 
-        // Keep m1 pane snapped while opening m2 scope from Hosts -> ignores snapped m1 pane.
+        // Switch from m1 (with boot-agent snapped!) via NAV-HOST-SWITCHER to m2:
+        // retained foreign snap on m1 stays ignored AND m2's linux-agent still streams!
         await tester.tap(find.text('‹ LIST'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('ALL HOSTS ▾'));
@@ -1067,15 +1108,33 @@ void main() {
         await tester.tap(find.bySemanticsLabel('Connect Linux Box'));
         await tester.pumpAndSettle();
         expect(find.widgetWithText(OutlinedButton, 'DIAG'), findsNWidgets(2));
-        tester
-            .widget<MachinesScreen>(find.byType(MachinesScreen))
-            .sessionStore!
-            .expandPane(PaneKey(m1.id, 'p1'), snap: true);
-        await tester.tap(find.text('Linux Box'));
+        await tester.tap(find.text('‹ FEED'));
+        await tester.pumpAndSettle();
+
+        // Snap boot-agent on m1, open host switcher via W1 -> or simply jump from
+        // ALL HOSTS directly with snapped m1 set right before switching host scope!
+        final feedStore = tester
+            .widget<FeedShellScreen>(find.byType(FeedShellScreen))
+            .sessionStore;
+        await tester.tap(find.text('ALL HOSTS ▾'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Linux Box').last);
+        await tester.pumpAndSettle();
+        // Inject foreign snap on m1 while on Linux Box scope, then expand linux-agent:
+        feedStore.expandPane(PaneKey(m1.id, 'p1'), snap: true);
         await tester.pumpAndSettle();
         expect(find.text('Linux Box ▾'), findsOneWidget);
-        expect(find.byType(FeedAccordionHeader), findsNothing);
         expect(find.text('boot-agent'), findsNothing);
+
+        gateway.sentCommands.clear();
+        await tester.tap(find.text('linux-agent').first);
+        await tester.pumpAndSettle();
+        expect(
+          gateway.sentCommands.whereType<OpenPaneSubscription>().any(
+            (c) => c.machineId == m2.id && _subPaneId(c) == 'p2',
+          ),
+          isTrue,
+        );
       },
     );
 
