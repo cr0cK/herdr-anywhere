@@ -1607,8 +1607,8 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final reservedChromeHeight =
-            (showScopedHostBar ? (isLandscape ? 22.0 : 26.0) : 0.0) +
-            (scopedWsHostGroup != null ? (isLandscape ? 54.0 : 62.0) : 0.0);
+            (showScopedHostBar ? (isLandscape ? 22.0 : 28.0) : 0.0) +
+            (scopedWsHostGroup != null ? (isLandscape ? 54.0 : 64.0) : 0.0);
         final minListHeight = (hostScopeGroups.isEmpty || showEmptyLive)
             ? 80.0
             : 48.0;
@@ -1623,6 +1623,7 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
             (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
         if (foldIntoScroll) {
           return CustomScrollView(
+            key: const PageStorageKey<String>('feed_rail_scroll'),
             slivers: [
               SliverToBoxAdapter(
                 child: Column(
@@ -1652,7 +1653,12 @@ class _FeedShellScreenState extends State<FeedShellScreen> {
                   ),
                 ),
               ),
-            Expanded(child: CustomScrollView(slivers: bodySlivers)),
+            Expanded(
+              child: CustomScrollView(
+                key: const PageStorageKey<String>('feed_rail_scroll'),
+                slivers: bodySlivers,
+              ),
+            ),
           ],
         );
       },

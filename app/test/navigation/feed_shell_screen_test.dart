@@ -1760,17 +1760,37 @@ void main() {
             ),
             matching: find.byType(Scrollable),
           );
+          final bannerStartOffset = tester
+              .state<ScrollableState>(syncBannerScrollable)
+              .position
+              .pixels;
+          final listStartOffset = tester
+              .state<ScrollableState>(railFeedScrollable)
+              .position
+              .pixels;
+
           await tester.scrollUntilVisible(
             find.text('RESYNC'),
             80,
             scrollable: syncBannerScrollable,
           );
           await tester.pumpAndSettle();
+          final bannerAfterOffset = tester
+              .state<ScrollableState>(syncBannerScrollable)
+              .position
+              .pixels;
+          expect(bannerAfterOffset, greaterThan(bannerStartOffset));
           expect(
-            tester.state<ScrollableState>(syncBannerScrollable).position.pixels,
-            greaterThan(0),
+            tester.state<ScrollableState>(railFeedScrollable).position.pixels,
+            equals(listStartOffset),
+          );
+          expect(tester.getRect(find.text('⋮')), equals(headerBtnRectBefore));
+          expect(
+            tester.getRect(find.text('BLK (1)')),
+            equals(bannerRectBefore),
           );
           expect(find.text('RESYNC'), findsOneWidget);
+
           await tester.scrollUntilVisible(
             find.text('test-watcher'),
             80,
@@ -1779,14 +1799,18 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             tester.state<ScrollableState>(railFeedScrollable).position.pixels,
-            greaterThan(0),
+            greaterThan(listStartOffset),
           );
-          expect(find.text('test-watcher'), findsOneWidget);
+          expect(
+            tester.state<ScrollableState>(syncBannerScrollable).position.pixels,
+            equals(bannerAfterOffset),
+          );
           expect(tester.getRect(find.text('⋮')), equals(headerBtnRectBefore));
           expect(
             tester.getRect(find.text('BLK (1)')),
             equals(bannerRectBefore),
           );
+          expect(find.text('test-watcher'), findsOneWidget);
 
           // Reset both scrollables and verify 600x320, 600x250, and 600x142 reach bottom row & recovery actions with zero enclosing scrollables.
           tester.state<ScrollableState>(railFeedScrollable).position.jumpTo(0);
@@ -1820,7 +1844,23 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
+          expect(
+            find.descendant(
+              of: railFinder,
+              matching: find.byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              ),
+            ),
+            findsOneWidget,
+          );
           expect(railFeedScrollable, findsOneWidget);
+          expect(
+            find.ancestor(
+              of: find.text('RESYNC'),
+              matching: find.byType(CustomScrollView),
+            ),
+            findsOneWidget,
+          );
           await tester.scrollUntilVisible(
             find.text('RESYNC'),
             80,
