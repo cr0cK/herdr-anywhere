@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'herdr_feedback.dart';
 import 'herdr_theme.dart';
 
-/// Labeled form field with token-styled border, read-only state, and error text.
+/// Labeled `0px` CLI form field with token-styled border, read-only state, and
+/// error text.
 class HerdrTextField extends StatelessWidget {
   const HerdrTextField({
     super.key,
@@ -65,9 +66,10 @@ class HerdrTextField extends StatelessWidget {
         ExcludeSemantics(
           child: Text(
             label,
-            style: TextStyle(
+            style: tokens.monoBody.copyWith(
               color: tokens.muted,
-              fontSize: 12,
+              fontSize: 11,
+              height: 1.2,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -87,15 +89,20 @@ class HerdrTextField extends StatelessWidget {
             obscureText: obscureText,
             autovalidateMode: autovalidateMode,
             validator: validator,
-            style: TextStyle(
-              color: readOnly ? tokens.fg.withValues(alpha: 0.72) : tokens.fg,
-              fontSize: 14,
+            style: tokens.monoBody.copyWith(
+              color: readOnly ? tokens.muted : tokens.fg,
+              fontSize: 12.5,
+              height: 1.3,
             ),
             decoration: InputDecoration(
               filled: true,
-              fillColor: tokens.surfaceElevated,
+              fillColor: readOnly ? tokens.surfaceElevated : tokens.surface,
               hintText: hintText,
-              hintStyle: TextStyle(color: tokens.muted, fontSize: 14),
+              hintStyle: tokens.monoBody.copyWith(
+                color: tokens.muted,
+                fontSize: 12.5,
+                height: 1.3,
+              ),
               errorText: errorText,
               errorStyle: TextStyle(
                 color: tokens.danger,
@@ -104,7 +111,7 @@ class HerdrTextField extends StatelessWidget {
               ),
               errorMaxLines: 3,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: HerdrSpacing.space12,
+                horizontal: HerdrSpacing.space10,
                 vertical: HerdrSpacing.space12,
               ),
               constraints: const BoxConstraints(minHeight: 48),
@@ -121,7 +128,7 @@ class HerdrTextField extends StatelessWidget {
   }
 }
 
-/// Read-only field summary row with optional status badge (e.g., Auth Mode `V1`).
+/// Read-only `0px` CLI field summary row with optional status badge.
 class HerdrReadOnlyBadge extends StatelessWidget {
   const HerdrReadOnlyBadge({
     super.key,
@@ -148,7 +155,7 @@ class HerdrReadOnlyBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(tokens.radiusControl),
       ),
       padding: const EdgeInsets.symmetric(
-        horizontal: HerdrSpacing.space12,
+        horizontal: HerdrSpacing.space10,
         vertical: HerdrSpacing.space10,
       ),
       child: Row(
@@ -156,7 +163,11 @@ class HerdrReadOnlyBadge extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(color: tokens.fg, fontSize: 13),
+              style: tokens.monoBody.copyWith(
+                color: tokens.fg,
+                fontSize: 12.5,
+                height: 1.3,
+              ),
             ),
           ),
           if (badgeText != null) ...[
@@ -174,9 +185,10 @@ class HerdrReadOnlyBadge extends StatelessWidget {
       children: [
         Text(
           fieldLabel!,
-          style: TextStyle(
+          style: tokens.monoBody.copyWith(
             color: tokens.muted,
-            fontSize: 12,
+            fontSize: 11,
+            height: 1.2,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -187,8 +199,8 @@ class HerdrReadOnlyBadge extends StatelessWidget {
   }
 }
 
-/// Labeled toggle switch guaranteeing `>= 48x48dp` interactive hit boxes on both
-/// the full row tap area and the [Switch] control.
+/// Labeled `0px` CLI toggle switch guaranteeing `>= 48x48dp` interactive hit
+/// boxes on both the full row tap area and the [Switch] control.
 class HerdrSwitch extends StatelessWidget {
   const HerdrSwitch({
     super.key,
@@ -208,7 +220,11 @@ class HerdrSwitch extends StatelessWidget {
     final tokens = context.herdrTheme;
     return MergeSemantics(
       child: Material(
-        color: Colors.transparent,
+        color: tokens.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(tokens.radiusControl),
+          side: BorderSide(color: tokens.border),
+        ),
         child: InkWell(
           onTap: onChanged == null ? null : () => onChanged!(!value),
           canRequestFocus: false,
@@ -218,6 +234,7 @@ class HerdrSwitch extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(
+                horizontal: HerdrSpacing.space10,
                 vertical: HerdrSpacing.space6,
               ),
               child: Row(
@@ -229,17 +246,21 @@ class HerdrSwitch extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: TextStyle(
+                          style: tokens.monoBody.copyWith(
                             color: tokens.fg,
-                            fontSize: 14,
+                            fontSize: 12,
+                            height: 1.25,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         if (subtitle != null) ...[
-                          const SizedBox(height: HerdrSpacing.space4),
+                          const SizedBox(height: HerdrSpacing.space2),
                           Text(
                             subtitle!,
-                            style: TextStyle(color: tokens.muted, fontSize: 12),
+                            style: TextStyle(
+                              color: tokens.muted,
+                              fontSize: 11.5,
+                            ),
                           ),
                         ],
                       ],

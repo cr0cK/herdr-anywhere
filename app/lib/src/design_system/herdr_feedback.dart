@@ -2,7 +2,68 @@ import 'package:material_ui/material_ui.dart';
 
 import 'herdr_theme.dart';
 
-/// Semantic status pill with optional leading indicator dot.
+/// Borderless two-tone `KEY value` CLI chip (`height: 18`, `0px` geometry)
+/// per `NAV.md` §3 and §4.0.
+class HerdrChip extends StatelessWidget {
+  const HerdrChip({
+    super.key,
+    required this.label,
+    this.value,
+    this.tone = HerdrTone.neutral,
+  });
+
+  final String label;
+  final String? value;
+  final HerdrTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final palette = tokens.tonePalette(tone);
+
+    return Container(
+      height: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      color: palette.background,
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.monoBody.copyWith(
+              color: palette.foreground,
+              fontSize: 9.5,
+              height: 18 / 9.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.38,
+            ),
+          ),
+          if (value != null) ...[
+            const SizedBox(width: HerdrSpacing.space4),
+            Text(
+              value!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.monoBody.copyWith(
+                color: tokens.fg,
+                fontSize: 11,
+                height: 18 / 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Semantic status chip (`0px`) with optional leading indicator square dot.
 class HerdrStatusPill extends StatelessWidget {
   const HerdrStatusPill({
     super.key,
@@ -27,21 +88,14 @@ class HerdrStatusPill extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: HerdrSpacing.space10,
+          horizontal: HerdrSpacing.space8,
           vertical: HerdrSpacing.space4,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (showDot) ...[
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: palette.foreground,
-                  shape: BoxShape.circle,
-                ),
-              ),
+              Container(width: 6, height: 6, color: palette.foreground),
               const SizedBox(width: HerdrSpacing.space6),
             ],
             Flexible(
@@ -49,9 +103,10 @@ class HerdrStatusPill extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: tokens.monoBody.copyWith(
                   color: palette.foreground,
                   fontSize: 11,
+                  height: 1.15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -63,7 +118,8 @@ class HerdrStatusPill extends StatelessWidget {
   }
 }
 
-/// Semantic alert/info banner with bold title, body content, and optional actions.
+/// Semantic CLI alert/info banner (`0px`, `3px` left accent rail, bold mono
+/// title, body content, and optional actions).
 class HerdrBanner extends StatelessWidget {
   const HerdrBanner({
     super.key,
@@ -89,27 +145,36 @@ class HerdrBanner extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: palette.background,
-        border: Border.all(color: palette.border),
+        border: Border(
+          left: BorderSide(color: palette.border, width: 3),
+          top: BorderSide(color: tokens.border),
+          right: BorderSide(color: tokens.border),
+          bottom: BorderSide(color: tokens.border),
+        ),
         borderRadius: BorderRadius.circular(tokens.radiusBanner),
       ),
-      padding: const EdgeInsets.all(HerdrSpacing.space12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: HerdrSpacing.space10,
+        vertical: HerdrSpacing.space8,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             title,
-            style: TextStyle(
+            style: tokens.monoBody.copyWith(
               color: tokens.fg,
-              fontSize: 13,
+              fontSize: 12,
+              height: 1.3,
               fontWeight: FontWeight.w700,
             ),
           ),
           if (message != null) ...[
-            const SizedBox(height: HerdrSpacing.space6),
+            const SizedBox(height: HerdrSpacing.space4),
             Text(
               message!,
-              style: TextStyle(color: tokens.fg, fontSize: 12.5, height: 1.45),
+              style: TextStyle(color: tokens.fg, fontSize: 12, height: 1.4),
             ),
           ],
           if (body != null) ...[
@@ -117,7 +182,7 @@ class HerdrBanner extends StatelessWidget {
             body!,
           ],
           if (actions.isNotEmpty) ...[
-            const SizedBox(height: HerdrSpacing.space10),
+            const SizedBox(height: HerdrSpacing.space8),
             Wrap(
               spacing: HerdrSpacing.space8,
               runSpacing: HerdrSpacing.space8,

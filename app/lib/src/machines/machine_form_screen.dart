@@ -619,31 +619,32 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         }
       },
       child: HerdrScaffold(
-        appBar: HerdrAppBar(
-          title: widget.isEditing ? 'Edit Machine' : 'Add Machine',
-          leading: HerdrIconButton(
-            icon: Icons.chevron_left,
-            tooltip: 'Back',
-            onPressed: () {
-              if (_isTesting) {
-                _abortInFlightProbe(markUserCancelled: true);
-              }
-              Navigator.of(context).maybePop();
-            },
-          ),
-          actions: [
-            HerdrPrimaryButton(
-              label: 'Save',
-              compact: true,
-              onPressed: _isBusy ? null : _onSave,
+        appBar: HerdrTopBar(
+          leading: [
+            HerdrTopBarCellButton(
+              label: '‹ HOSTS',
+              semanticLabel: 'Back',
+              onPressed: () {
+                if (_isTesting) {
+                  _abortInFlightProbe(markUserCancelled: true);
+                }
+                Navigator.of(context).maybePop();
+              },
             ),
           ],
+          middle: Align(
+            alignment: Alignment.centerLeft,
+            child: HerdrTopBarCellButton(
+              label: widget.isEditing ? 'EDIT HOST' : 'NEW HOST',
+              active: true,
+            ),
+          ),
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            HerdrSpacing.space16,
-            HerdrSpacing.space14,
-            HerdrSpacing.space16,
+            HerdrSpacing.space12,
+            HerdrSpacing.space12,
+            HerdrSpacing.space12,
             HerdrSpacing.space20,
           ),
           child: Column(
@@ -728,7 +729,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               ),
               const SizedBox(height: HerdrSpacing.space12),
               const HerdrReadOnlyBadge(
-                fieldLabel: 'Authentication Mode',
+                fieldLabel: 'Auth Mode',
                 label: 'Tailscale SSH (Keyless)',
                 badgeText: 'V1',
               ),
@@ -748,7 +749,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               const SizedBox(height: HerdrSpacing.space12),
               HerdrCollapsibleSection(
                 key: ValueKey<String>('advanced-$_advancedSectionEpoch'),
-                title: 'Advanced (Custom Socket Path)',
+                title: 'Custom Socket Path (Advanced)',
                 initiallyExpanded: _advancedExpanded,
                 onExpansionChanged: (expanded) {
                   _advancedExpanded = expanded;
@@ -852,7 +853,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   children: [
                     const Expanded(
                       child: HerdrSecondaryButton(
-                        label: 'Test Connection',
+                        label: 'TEST CONNECTION',
                         expanded: true,
                         onPressed: null,
                       ),
@@ -860,25 +861,58 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                     const SizedBox(width: HerdrSpacing.space8),
                     Expanded(
                       child: HerdrSecondaryButton(
-                        label: 'Cancel Test',
+                        label: 'CANCEL TEST',
                         expanded: true,
                         onPressed: _onCancelTest,
                       ),
                     ),
                   ],
                 ),
-              ] else
-                HerdrSecondaryButton(
-                  label: 'Test Connection',
+                const SizedBox(height: HerdrSpacing.space8),
+                HerdrPrimaryButton(
+                  label: (!widget.isEditing && _autoConnect)
+                      ? 'SAVE & CONNECT'
+                      : 'SAVE',
                   expanded: true,
-                  onPressed:
-                      (_isBusy ||
-                          widget
-                              .controller
-                              .areAllConnectionsBlockedByKnownHosts)
-                      ? null
-                      : _onTestConnection,
+                  onPressed: null,
                 ),
+              ] else if (_testResult != null) ...[
+                HerdrPrimaryButton(
+                  label: (!widget.isEditing && _autoConnect)
+                      ? 'SAVE & CONNECT'
+                      : 'SAVE',
+                  expanded: true,
+                  onPressed: _isBusy ? null : _onSave,
+                ),
+              ] else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: HerdrSecondaryButton(
+                        label: 'TEST CONNECTION',
+                        expanded: true,
+                        onPressed:
+                            (_isBusy ||
+                                widget
+                                    .controller
+                                    .areAllConnectionsBlockedByKnownHosts)
+                            ? null
+                            : _onTestConnection,
+                      ),
+                    ),
+                    const SizedBox(width: HerdrSpacing.space8),
+                    Expanded(
+                      child: HerdrPrimaryButton(
+                        label: (!widget.isEditing && _autoConnect)
+                            ? 'SAVE & CONNECT'
+                            : 'SAVE',
+                        expanded: true,
+                        onPressed: _isBusy ? null : _onSave,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (widget.isEditing) ...[
                 const SizedBox(height: HerdrSpacing.space10),
                 HerdrDangerOutlineButton(
