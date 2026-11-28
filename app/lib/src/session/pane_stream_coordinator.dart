@@ -356,8 +356,9 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
         degradedChanged = true;
       }
     }
+    final fsKey = _singleColumnMode ? _effectiveFullscreenKey() : null;
     for (final key in _slotAttemptTokens.keys.toList()) {
-      if (!_isLayoutSlotActive(key)) {
+      if (!_isLayoutSlotActive(key) || (fsKey != null && fsKey != key)) {
         _bumpAttemptToken(key);
       }
     }

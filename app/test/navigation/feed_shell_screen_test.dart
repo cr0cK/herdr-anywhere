@@ -4540,7 +4540,8 @@ void main() {
           await tester.tap(find.textContaining('ALL ('));
           await tester.pumpAndSettle();
 
-          // Opening `pd1` Fullscreen while `pd2` accordion verifier is waiting cancels `pd2` verifier too:
+          // Opening `pd1` Fullscreen then immediately returning to list before snapshot settles
+          // permanently invalidates `pd2`'s old verifier token (no revived `pane.read` or tombstone):
           final fsVerifySnapGate = Completer<SessionSnapshot>();
           holdVerifySnapshotGate = fsVerifySnapGate;
           pd2ReadGate = null;
@@ -4549,9 +4550,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(verifySnapshotCount, 3);
           final pd2ReadsBeforeFs = pd2ReadCount;
+          failPd2SubNotFound = false;
           rotationHarness.sessionStore.openFullscreenPane(
             PaneKey(m1.id, 'pd1'),
           );
+          rotationHarness.sessionStore.setFullscreenPane(null);
           fsVerifySnapGate.complete(demoteSnap);
           await tester.pumpAndSettle();
           expect(pd2ReadCount, pd2ReadsBeforeFs);
@@ -4561,8 +4564,36 @@ void main() {
             ),
             isFalse,
           );
-          failPd2SubNotFound = false;
           rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+
+          // Pausing and resuming on the same connectionGeneration advances `_reconcileEpoch` and rejects
+          // pre-pause verifiers even while the replacement stream is still pending ACK:
+          final pauseVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = pauseVerifySnapGate;
+          failPd2SubNotFound = true;
+          rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          expect(verifySnapshotCount, 4);
+          final pd2ReadsBeforePause = pd2ReadCount;
+          failPd2SubNotFound = false;
+          rotCoord.setLifecyclePaused(true);
+          rotCoord.setLifecyclePaused(false);
+          pauseVerifySnapGate.complete(demoteSnap);
+          await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforePause);
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
+            PaneStreamPhase.pendingAck,
+          );
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
 
           // Rotate working agent `pd1` fullscreen ALL -> Tablet, change filter ALL -> RUN while pd1 matches ->
           // rotating back to Portrait STILL restores pd1 fullscreen!
