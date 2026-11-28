@@ -219,6 +219,15 @@ final class PanePreviewController {
     }
   }
 
+  /// Synchronously removes [key] from active preview ownership (e.g. when a
+  /// scope/filter action excludes the staged pane before the next build).
+  void dropOwnedPaneGuard(PaneKey key) {
+    if (_disposed) return;
+    final base = _pendingOwnedGuard ?? _visibleKeys;
+    if (!base.contains(key)) return;
+    updateOwnedPaneGuard(base.where((k) => k != key).toSet());
+  }
+
   /// Updates the set of currently expanded/staged AND visible panes.
   void setVisiblePanes(Set<PaneKey> visibleKeys) {
     if (_disposed) return;

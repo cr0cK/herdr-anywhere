@@ -4084,6 +4084,7 @@ void main() {
           tabletHarness.sessionStore.setFocusedDetailPane(
             PaneKey(m1.id, 'ps2'),
           );
+          tabletHarness.sessionStore.setDualRightPane(PaneKey(m1.id, 'ps1'));
           tabletHarness.sessionStore.setFullscreenPane(PaneKey(m1.id, 'ps1'));
           expect(tabletOpenedSubs, isEmpty);
 
@@ -4102,6 +4103,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tabletHarness.sessionStore.fullscreenPaneKey, isNull);
+          expect(tabletHarness.sessionStore.dualRightPaneKey, isNull);
           expect(
             tabletHarness.sessionStore.focusedDetailPaneKey,
             PaneKey(m1.id, 'ps2'),
@@ -4137,8 +4139,22 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(FeedTombstoneStage), findsOneWidget);
 
-          // Fold right tombstone, then disconnect `m1` -> SPLIT 2 disabled for offline left pane!
+          // Fold right tombstone, rotate Tablet -> empty Portrait list -> Tablet closes pending subscription cleanly,
+          // then back to Tablet & disconnect `m1` -> SPLIT 2 disabled for offline left pane!
           await tester.tap(find.text('RETURN TO SHELLS'));
+          await tester.pumpAndSettle();
+          tabletHarness.sessionStore.foldPane(PaneKey(m1.id, 'ps1'));
+          expect(
+            tabletCoord.slotStateFor(PaneKey(m1.id, 'ps2')).phase,
+            PaneStreamPhase.pendingAck,
+          );
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(
+            tabletCoord.slotStateFor(PaneKey(m1.id, 'ps2')).phase,
+            PaneStreamPhase.inactive,
+          );
+          await _setViewport(tester, const Size(1024, 768));
           await tester.pumpAndSettle();
           tabletHarness.gateway.emitState(
             MachineTransportState(
@@ -4263,7 +4279,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.textContaining('1/1'), findsOneWidget);
 
-          // 6d. Agent fullscreen -> Landscape -> demote to Shell -> Portrait restores under `‹ SHELLS`!
+          // 6d. Agent fullscreen -> Tablet filter exclusion (`BLK` drops stale pending read guard without tombstone),
+          //     and demote-to-Shell while another agent remains + tapping `BLK` preserves Portrait `‹ SHELLS` restore!
           final demoteSnap = SessionSnapshot(
             protocol: 22,
             version: '0.9.0',
@@ -4273,16 +4290,26 @@ void main() {
                 number: 1,
                 label: 'api',
                 status: AgentStatus.working,
-                paneCount: 1,
+                paneCount: 2,
               ),
             ],
-            tabs: [_tab(id: 'td1', wsId: 'ws-d1', number: 1, label: 'claude')],
+            tabs: [
+              _tab(id: 'td1', wsId: 'ws-d1', number: 1, label: 'claude'),
+              _tab(id: 'td2', wsId: 'ws-d1', number: 2, label: 'codex'),
+            ],
             panes: [
               _pane(
                 id: 'pd1',
                 wsId: 'ws-d1',
                 tabId: 'td1',
                 label: 'claude',
+                status: AgentStatus.working,
+              ),
+              _pane(
+                id: 'pd2',
+                wsId: 'ws-d1',
+                tabId: 'td2',
+                label: 'codex',
                 status: AgentStatus.working,
               ),
             ],
@@ -4295,11 +4322,48 @@ void main() {
                 name: 'claude',
                 status: AgentStatus.working,
               ),
+              _agent(
+                paneId: 'pd2',
+                wsId: 'ws-d1',
+                tabId: 'td2',
+                name: 'codex',
+                status: AgentStatus.working,
+              ),
             ],
             focusedWorkspaceId: 'ws-d1',
             focusedTabId: 'td1',
             focusedPaneId: 'pd1',
           );
+          Completer<PaneReadResult>? pd2ReadGate;
+          final prevDemoteHandler = rotationHarness.gateway.onCommand;
+          rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is ReadPaneOutput && cmd.paneId == 'pd2') {
+              final gate = pd2ReadGate;
+              if (gate != null && !gate.isCompleted) {
+                pd2ReadGate = null;
+                unawaited(
+                  gate.future.then(
+                    (res) => gw.emit(
+                      PaneReadResponse(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        result: res,
+                      ),
+                    ),
+                    onError: (Object err) => gw.emit(
+                      PaneReadResponse(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        rpcError: err is HerdrRpcError ? err : null,
+                      ),
+                    ),
+                  ),
+                );
+                return;
+              }
+            }
+            prevDemoteHandler?.call(cmd, gw);
+          };
           await rotationHarness.syncMachineLive(m1.id, demoteSnap);
           rotationHarness.sessionStore.setScopedWorkspace(
             WorkspaceKey(m1.id, 'ws-d1'),
@@ -4310,8 +4374,35 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('‹ AGENTS'), findsOneWidget);
 
-          // Rotate working agent fullscreen ALL -> Tablet, change filter ALL -> RUN while pd1 matches ->
+          // Working agent `pd2` pending read in Tablet + tap `BLK` -> failing `not_found` pre-frame does NOT tombstone `pd2`:
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          final filterExcludeGate = Completer<PaneReadResult>();
+          pd2ReadGate = filterExcludeGate;
+          await tester.tap(find.text('codex').first);
+          await tester.pumpAndSettle();
+          expect(pd2ReadGate, isNull);
+          await tester.tap(find.textContaining('BLK ('));
+          filterExcludeGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          await tester.tap(find.textContaining('ALL ('));
+          await tester.pumpAndSettle();
+
+          // Rotate working agent `pd1` fullscreen ALL -> Tablet, change filter ALL -> RUN while pd1 matches ->
           // rotating back to Portrait STILL restores pd1 fullscreen!
+          await _setViewport(tester, const Size(390, 780));
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd1'),
+          );
+          await tester.pumpAndSettle();
           await _setViewport(tester, const Size(1024, 768));
           await tester.pumpAndSettle();
           await tester.tap(find.textContaining('RUN ('));
@@ -4324,7 +4415,9 @@ void main() {
             PaneKey(m1.id, 'pd1'),
           );
 
-          await _setViewport(tester, const Size(844, 390));
+          // Rotate to Tablet, demote pd1 to Shell while pd2 remains, tap `BLK`, then rotate back to Portrait ->
+          // STILL restores pd1 under `‹ SHELLS`!
+          await _setViewport(tester, const Size(1024, 768));
           await tester.pumpAndSettle();
           rotationHarness.gateway.emit(
             EventReceived(
@@ -4342,9 +4435,15 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          await tester.tap(find.textContaining('BLK ('));
+          await tester.pumpAndSettle();
           await _setViewport(tester, const Size(390, 780));
           await tester.pumpAndSettle();
           expect(find.text('‹ SHELLS'), findsOneWidget);
+          expect(
+            rotationHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'pd1'),
+          );
           expect(
             rotationHarness.sessionStore.activeEntityView,
             FeedEntityView.shells,

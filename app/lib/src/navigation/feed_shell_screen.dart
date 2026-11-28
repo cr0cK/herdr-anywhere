@@ -106,6 +106,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         widget.sessionStore.setFullscreenPane(null);
       }
     }
+    if (widget.sessionStore.dualRightPaneKey != null) {
+      widget.sessionStore.setDualRightPane(null);
+    }
     _previewController = _createPreviewController();
     widget.sessionStore.addListener(_onStoreChanged);
     widget.machineController.addListener(_onMachineChanged);
@@ -150,12 +153,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final isSingle =
-        resolveFeedLayoutMode(MediaQuery.sizeOf(context)) ==
-        FeedLayoutMode.singleColumn;
-    widget.paneStreamCoordinator?.updateSingleColumnGuard(isSingle);
-    _previewController.updateSingleColumnGuard(isSingle);
-    _lastReportedSingleColumn ??= isSingle;
+    if (_lastReportedSingleColumn == null) {
+      final isSingle =
+          resolveFeedLayoutMode(MediaQuery.sizeOf(context)) ==
+          FeedLayoutMode.singleColumn;
+      _lastReportedSingleColumn = isSingle;
+      widget.paneStreamCoordinator?.updateSingleColumnGuard(isSingle);
+      _previewController.updateSingleColumnGuard(isSingle);
+    }
 
     final routeActive = TickerMode.valuesOf(context).enabled;
     _previewController.setRouteActive(routeActive);
@@ -3221,20 +3226,28 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     AgentStatusFilter activeFilter,
   ) {
     if (activeFilter == filter) return;
-    if (_openedFromFullscreen) {
-      final focusedKey = widget.sessionStore.focusedDetailPaneKey;
-      final graph = focusedKey != null
-          ? widget.sessionStore.stateFor(focusedKey.machineId)?.snapshot
-          : null;
-      final pane = (focusedKey != null && graph != null)
-          ? graph.paneById(focusedKey.paneId)
-          : null;
-      final staysVisibleUnderFilter =
-          pane != null &&
-          graph!.agentForPane(focusedKey!.paneId) != null &&
-          SessionStoreController.matchesStatusFilter(pane.agentStatus, filter);
-      if (!staysVisibleUnderFilter) {
-        _openedFromFullscreen = false;
+    final focusedKey = widget.sessionStore.focusedDetailPaneKey;
+    final graph = focusedKey != null
+        ? widget.sessionStore.stateFor(focusedKey.machineId)?.snapshot
+        : null;
+    final pane = (focusedKey != null && graph != null)
+        ? graph.paneById(focusedKey.paneId)
+        : null;
+    final isAgent =
+        focusedKey != null &&
+        graph != null &&
+        graph.agentForPane(focusedKey.paneId) != null;
+    final staysVisibleUnderFilter =
+        pane != null &&
+        (!isAgent ||
+            SessionStoreController.matchesStatusFilter(
+              pane.agentStatus,
+              filter,
+            ));
+    if (!staysVisibleUnderFilter) {
+      _openedFromFullscreen = false;
+      if (focusedKey != null) {
+        _previewController.dropOwnedPaneGuard(focusedKey);
       }
     }
     widget.sessionStore.setAgentStatusFilter(filter);
