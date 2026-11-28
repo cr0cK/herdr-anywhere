@@ -978,6 +978,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
               slot.key,
               slot.connectionGeneration,
               _currentAttemptToken(slot.key),
+              _reconcileEpoch,
             ),
           );
         }
@@ -1035,11 +1036,15 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     PaneKey key,
     int connectionGeneration,
     int attemptToken,
+    int reconcileEpoch,
   ) async {
     bool isStillValidVerifier() {
+      final fsKey = _singleColumnMode ? _effectiveFullscreenKey() : null;
       if (_disposed ||
           isPausedOrInactive ||
+          reconcileEpoch != _reconcileEpoch ||
           attemptToken != _currentAttemptToken(key) ||
+          (fsKey != null && fsKey != key) ||
           !_isLayoutSlotActive(key)) {
         return false;
       }

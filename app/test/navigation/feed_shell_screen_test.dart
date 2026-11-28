@@ -4357,10 +4357,30 @@ void main() {
             focusedPaneId: 'pd1',
           );
           var pd1ReadCount = 0;
+          var pd2ReadCount = 0;
+          var verifySnapshotCount = 0;
+          Completer<SessionSnapshot>? holdVerifySnapshotGate;
           Completer<PaneReadResult>? pd2ReadGate;
           var failPd2SubNotFound = false;
           final prevDemoteHandler = rotationHarness.gateway.onCommand;
           rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is FetchSessionSnapshot && holdVerifySnapshotGate != null) {
+              verifySnapshotCount++;
+              final snapGate = holdVerifySnapshotGate!;
+              holdVerifySnapshotGate = null;
+              unawaited(
+                snapGate.future.then(
+                  (snap) => gw.emit(
+                    SessionSnapshotResponse(
+                      callId: cmd.callId,
+                      machineId: cmd.machineId,
+                      snapshot: snap,
+                    ),
+                  ),
+                ),
+              );
+              return;
+            }
             if (cmd is OpenPaneSubscription && failPd2SubNotFound) {
               final subPaneId =
                   (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
@@ -4404,6 +4424,7 @@ void main() {
               pd1ReadCount++;
             }
             if (cmd is ReadPaneOutput && cmd.paneId == 'pd2') {
+              pd2ReadCount++;
               final gate = pd2ReadGate;
               if (gate != null && !gate.isCompleted) {
                 pd2ReadGate = null;
@@ -4444,18 +4465,28 @@ void main() {
           // closes `pd2` slot cleanly AND pre-frame `not_found` does NOT tombstone `pd2`:
           await _setViewport(tester, const Size(1024, 768));
           await tester.pumpAndSettle();
+          final tabletVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = tabletVerifySnapGate;
           final filterExcludeGate = Completer<PaneReadResult>();
           pd2ReadGate = filterExcludeGate;
           failPd2SubNotFound = true;
           await tester.tap(find.text('codex').first);
           await tester.pumpAndSettle();
           expect(pd2ReadGate, isNull);
+          expect(verifySnapshotCount, 1);
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).isDegraded,
+            isTrue,
+          );
+          final pd2ReadsBeforeBlkTablet = pd2ReadCount;
           await tester.tap(find.textContaining('BLK ('));
           expect(rotationHarness.sessionStore.focusedDetailPaneKey, isNull);
           filterExcludeGate.completeError(
             const HerdrRpcError(code: 'not_found', message: 'gone'),
           );
+          tabletVerifySnapGate.complete(demoteSnap);
           await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforeBlkTablet);
           expect(
             rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
             PaneStreamPhase.inactive,
@@ -4474,16 +4505,26 @@ void main() {
           await _setViewport(tester, const Size(390, 780));
           rotationHarness.sessionStore.setFullscreenPane(null);
           await tester.pumpAndSettle();
+          final portraitVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = portraitVerifySnapGate;
           final portraitFilterGate = Completer<PaneReadResult>();
           pd2ReadGate = portraitFilterGate;
           failPd2SubNotFound = true;
           rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'pd2'));
           await tester.pumpAndSettle();
+          expect(verifySnapshotCount, 2);
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).isDegraded,
+            isTrue,
+          );
+          final pd2ReadsBeforeBlkPortrait = pd2ReadCount;
           await tester.tap(find.textContaining('BLK ('));
           portraitFilterGate.completeError(
             const HerdrRpcError(code: 'not_found', message: 'gone'),
           );
+          portraitVerifySnapGate.complete(demoteSnap);
           await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforeBlkPortrait);
           expect(
             rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
             PaneStreamPhase.inactive,
@@ -4498,6 +4539,30 @@ void main() {
           rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
           await tester.tap(find.textContaining('ALL ('));
           await tester.pumpAndSettle();
+
+          // Opening `pd1` Fullscreen while `pd2` accordion verifier is waiting cancels `pd2` verifier too:
+          final fsVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = fsVerifySnapGate;
+          pd2ReadGate = null;
+          failPd2SubNotFound = true;
+          rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          expect(verifySnapshotCount, 3);
+          final pd2ReadsBeforeFs = pd2ReadCount;
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd1'),
+          );
+          fsVerifySnapGate.complete(demoteSnap);
+          await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforeFs);
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          failPd2SubNotFound = false;
+          rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
 
           // Rotate working agent `pd1` fullscreen ALL -> Tablet, change filter ALL -> RUN while pd1 matches ->
           // rotating back to Portrait STILL restores pd1 fullscreen!
