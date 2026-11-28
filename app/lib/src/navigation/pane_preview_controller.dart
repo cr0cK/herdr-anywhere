@@ -301,6 +301,7 @@ final class PanePreviewController {
       if (hasEffectiveFs) {
         if (key != fsKey) return false;
       } else {
+        if (!sessionStore.expandedPaneKeys.contains(key)) return false;
         final isAgent = graph.agentForPane(key.paneId) != null;
         final matchesView =
             sessionStore.activeEntityView == FeedEntityView.agents

@@ -74,6 +74,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   bool _visibleSyncScheduled = false;
   int _fullscreenSlideDir = 1;
   PaneKey? _lastFullscreenKey;
+  bool _preferFullscreenOverDetailOnWide = false;
 
   bool _modalOpen = false;
   String? _lastPromptedMachineId;
@@ -606,6 +607,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             ? ws.agents
             : ws.shells;
         for (final entry in entries) {
+          if (widget.sessionStore.closedPaneTombstones.containsKey(
+            PaneKey(g.machine.id, entry.pane.paneId),
+          )) {
+            continue;
+          }
           if (entityView == FeedEntityView.agents &&
               filter != null &&
               !_matchesStatusFilter(entry, filter)) {
@@ -669,6 +675,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     return result;
   }
 
+  ResolvedFeedAgent? _findPendingWideFullscreenAgent(
+    List<ResolvedFeedAgent> allCrossEntity,
+    String? activeHostScope,
+  ) {
+    final pendingFsKey = widget.sessionStore.fullscreenPaneKey;
+    if (pendingFsKey == null ||
+        (activeHostScope != null &&
+            pendingFsKey.machineId != activeHostScope)) {
+      return null;
+    }
+    for (final a in allCrossEntity) {
+      if (a.key == pendingFsKey) return a;
+    }
+    return null;
+  }
+
   ResolvedFeedAgent? _resolveFocusedAgent(
     FeedLayoutMode mode,
     List<HostAgentGroup> hostScopeEntityGroups,
@@ -679,15 +701,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required bool hasStatusFilter,
   }) {
     final activeHostScope = widget.sessionStore.activeHostScope;
-    if (mode != FeedLayoutMode.singleColumn) {
-      final pendingFsKey = widget.sessionStore.fullscreenPaneKey;
-      if (pendingFsKey != null &&
-          (activeHostScope == null ||
-              pendingFsKey.machineId == activeHostScope)) {
-        for (final a in allCrossEntity) {
-          if (a.key == pendingFsKey) return a;
-        }
-      }
+    if (mode != FeedLayoutMode.singleColumn &&
+        _preferFullscreenOverDetailOnWide) {
+      final fsAgent = _findPendingWideFullscreenAgent(
+        allCrossEntity,
+        activeHostScope,
+      );
+      if (fsAgent != null) return fsAgent;
     }
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
     if (focusedKey != null &&
@@ -715,6 +735,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           }
         }
       }
+    }
+    if (mode != FeedLayoutMode.singleColumn) {
+      final fsAgent = _findPendingWideFullscreenAgent(
+        allCrossEntity,
+        activeHostScope,
+      );
+      if (fsAgent != null) return fsAgent;
     }
 
     for (final g in hostScopeEntityGroups) {
@@ -854,9 +881,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         mode != FeedLayoutMode.singleColumn) {
       final fsKey = widget.sessionStore.fullscreenPaneKey;
       if (fsKey != null && !_rotationSyncScheduled) {
+        _preferFullscreenOverDetailOnWide = true;
         _rotationSyncScheduled = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _rotationSyncScheduled = false;
+          _preferFullscreenOverDetailOnWide = false;
           if (!mounted) return;
           final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
           if (currentMode == FeedLayoutMode.singleColumn) return;
@@ -877,6 +906,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     if (previousMode != FeedLayoutMode.singleColumn &&
         mode == FeedLayoutMode.singleColumn) {
+      _preferFullscreenOverDetailOnWide = false;
       final shouldRestoreFullscreen = _openedFromFullscreen;
       final focusedKey = widget.sessionStore.focusedDetailPaneKey;
       if (!_rotationSyncScheduled) {
@@ -893,7 +923,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             setState(() => _landscapeFullTerm = false);
           }
           if (shouldRestoreFullscreen && focusedKey != null) {
-            widget.sessionStore.setFullscreenPane(focusedKey);
+            if (widget.sessionStore.closedPaneTombstones.containsKey(
+              focusedKey,
+            )) {
+              widget.sessionStore.setFullscreenPane(focusedKey);
+            } else {
+              widget.sessionStore.openFullscreenPane(
+                focusedKey,
+                preserveStatusFilter: true,
+              );
+            }
           } else {
             _openedFromFullscreen = false;
           }
@@ -2938,7 +2977,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                         PageStorage.maybeOf(notification.context)?.writeState(
                           notification.context,
                           notification.metrics.pixels,
-                          identifier: foldStorageKey,
                         );
                       }
                       return false;
@@ -3116,54 +3154,51 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   active: activeFilter == AgentStatusFilter.all,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () {
-                    _openedFromFullscreen = false;
-                    widget.sessionStore.setAgentStatusFilter(
-                      AgentStatusFilter.all,
-                    );
-                  },
+                  onPressed: () =>
+                      _selectStatusFilter(AgentStatusFilter.all, activeFilter),
                 ),
                 HerdrTopBarCellButton(
                   label: 'BLK ($blk)',
                   active: activeFilter == AgentStatusFilter.blocked,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () {
-                    _openedFromFullscreen = false;
-                    widget.sessionStore.setAgentStatusFilter(
-                      AgentStatusFilter.blocked,
-                    );
-                  },
+                  onPressed: () => _selectStatusFilter(
+                    AgentStatusFilter.blocked,
+                    activeFilter,
+                  ),
                 ),
                 HerdrTopBarCellButton(
                   label: 'RUN ($run)',
                   active: activeFilter == AgentStatusFilter.working,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () {
-                    _openedFromFullscreen = false;
-                    widget.sessionStore.setAgentStatusFilter(
-                      AgentStatusFilter.working,
-                    );
-                  },
+                  onPressed: () => _selectStatusFilter(
+                    AgentStatusFilter.working,
+                    activeFilter,
+                  ),
                 ),
                 HerdrTopBarCellButton(
                   label: 'OK ($ok)',
                   active: activeFilter == AgentStatusFilter.done,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () {
-                    _openedFromFullscreen = false;
-                    widget.sessionStore.setAgentStatusFilter(
-                      AgentStatusFilter.done,
-                    );
-                  },
+                  onPressed: () =>
+                      _selectStatusFilter(AgentStatusFilter.done, activeFilter),
                 ),
               ],
             ),
           ),
         ),
     ];
+  }
+
+  void _selectStatusFilter(
+    AgentStatusFilter filter,
+    AgentStatusFilter activeFilter,
+  ) {
+    if (activeFilter == filter) return;
+    _openedFromFullscreen = false;
+    widget.sessionStore.setAgentStatusFilter(filter);
   }
 
   bool _allSyncing(List<HostAgentGroup> hosts) {

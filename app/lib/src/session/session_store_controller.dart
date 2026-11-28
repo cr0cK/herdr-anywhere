@@ -470,7 +470,11 @@ final class SessionStoreController {
     _notify();
   }
 
-  void openFullscreenPane(PaneKey key, {bool clearConflictingScopes = false}) {
+  void openFullscreenPane(
+    PaneKey key, {
+    bool clearConflictingScopes = false,
+    bool preserveStatusFilter = false,
+  }) {
     _fullscreenPaneKey = key;
     final graph = _machineStates[key.machineId]?.snapshot;
     final pane = graph?.paneById(key.paneId);
@@ -493,7 +497,8 @@ final class SessionStoreController {
       }
       if (!isAgent) {
         _agentStatusFilter = AgentStatusFilter.all;
-      } else if (_scopedWorkspaceKey != null &&
+      } else if (!preserveStatusFilter &&
+          _scopedWorkspaceKey != null &&
           _agentStatusFilter != AgentStatusFilter.all &&
           !matchesStatusFilter(pane.agentStatus, _agentStatusFilter)) {
         _agentStatusFilter = AgentStatusFilter.all;
