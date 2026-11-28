@@ -1469,12 +1469,56 @@ void main() {
       resyncSnapGate.complete(_snap(['p1', 'p2', 'p3']));
       await _pumpMicrotasks();
 
-      // With p1 active + p2 degraded, entering cross-entity Fullscreen (or changing host scope)
-      // batches degraded-slot pruning with stream revocation so listeners NEVER observe [true, false] on p1:
+      // With p1 active + p2 degraded, entering Agent-to-Shell Fullscreen AND changing host scope
+      // BOTH prune `p2`'s degraded slot cleanly inside the reconcile batch so listeners NEVER observe [true, false] on p1:
       store.foldAllPanes();
       store.setFullscreenPane(null);
       await syncLive(m1.id, 2, _snap(['p1', 'p2', 'p3']));
-      await syncLive(m2.id, 1, _snap(['q1']));
+      final q1ShellSnap = SessionSnapshot(
+        protocol: 22,
+        version: '0.9.0',
+        workspaces: [
+          WorkspaceInfo(
+            workspaceId: 'ws-q',
+            number: 1,
+            label: 'sh',
+            focused: true,
+            paneCount: 1,
+            tabCount: 1,
+            activeTabId: 'tab-q',
+            agentStatus: AgentStatus.idle,
+          ),
+        ],
+        tabs: [
+          const TabInfo(
+            tabId: 'tab-q',
+            workspaceId: 'ws-q',
+            number: 1,
+            label: 'zsh',
+            focused: true,
+            paneCount: 1,
+            agentStatus: AgentStatus.idle,
+          ),
+        ],
+        panes: [
+          PaneInfo(
+            paneId: 'q1',
+            terminalId: 'term-q1',
+            workspaceId: 'ws-q',
+            tabId: 'tab-q',
+            focused: true,
+            agentStatus: AgentStatus.idle,
+            revision: 10,
+            label: 'zsh',
+          ),
+        ],
+        layouts: const [],
+        agents: const [],
+        focusedWorkspaceId: 'ws-q',
+        focusedTabId: 'tab-q',
+        focusedPaneId: 'q1',
+      );
+      await syncLive(m2.id, 1, q1ShellSnap);
       await _pumpMicrotasks();
 
       gw.onCommand = (cmd, gateway) {
@@ -1518,21 +1562,42 @@ void main() {
         }
       };
 
+      // Case A: Agent-to-Shell Fullscreen switch prunes p2 and revokes p1 atomically:
       store.expandPane(p1);
       store.expandPane(p2);
       await _pumpMicrotasks();
       expect(coord.hasActiveStatusStream(m1.id, 2, 'p1'), isTrue);
       expect(coord.slotStateFor(p2).isDegraded, isTrue);
 
-      final p1ObservedStates = <bool>[];
-      void recordP1Ownership() {
-        p1ObservedStates.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
+      final p1ObservedShellSwitch = <bool>[];
+      void recordP1ShellSwitch() {
+        p1ObservedShellSwitch.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
       }
 
-      coord.addListener(recordP1Ownership);
+      coord.addListener(recordP1ShellSwitch);
       store.openFullscreenPane(PaneKey(m2.id, 'q1'));
-      coord.removeListener(recordP1Ownership);
-      expect(p1ObservedStates, equals([false]));
+      coord.removeListener(recordP1ShellSwitch);
+      expect(coord.slotStateFor(p2).isDegraded, isFalse);
+      expect(p1ObservedShellSwitch, equals([false]));
+      await _pumpMicrotasks();
+
+      // Case B: Explicit host-scope change (`all` -> `m2`) prunes p2 and revokes p1 atomically:
+      store.setFullscreenPane(null);
+      store.setEntityView(FeedEntityView.agents);
+      await _pumpMicrotasks();
+      expect(coord.hasActiveStatusStream(m1.id, 2, 'p1'), isTrue);
+      expect(coord.slotStateFor(p2).isDegraded, isTrue);
+
+      final p1ObservedHostSwitch = <bool>[];
+      void recordP1HostSwitch() {
+        p1ObservedHostSwitch.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
+      }
+
+      coord.addListener(recordP1HostSwitch);
+      store.setHostScope(m2.id);
+      coord.removeListener(recordP1HostSwitch);
+      expect(coord.slotStateFor(p2).isDegraded, isFalse);
+      expect(p1ObservedHostSwitch, equals([false]));
       await _pumpMicrotasks();
     });
   });
