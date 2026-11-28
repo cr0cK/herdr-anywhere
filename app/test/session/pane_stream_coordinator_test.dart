@@ -119,7 +119,19 @@ SessionSnapshot _snap(List<String> paneIds, {String wsId = 'ws-1'}) {
         ),
     ],
     layouts: const [],
-    agents: const [],
+    agents: [
+      for (var i = 0; i < paneIds.length; i++)
+        AgentInfo(
+          terminalId: 'term-${paneIds[i]}',
+          agentStatus: AgentStatus.working,
+          workspaceId: wsId,
+          tabId: 'tab-1',
+          paneId: paneIds[i],
+          focused: i == 0,
+          revision: 10 + i,
+          agent: 'claude',
+        ),
+    ],
   );
 }
 
@@ -249,7 +261,7 @@ void main() {
     test('distinguishes pendingAck vs active for hasActiveStatusStream and subscribes with exact standalone Protocol 22 selectors', () async {
       await syncLive(m1.id, 1, _snap(['p1', 'p2']), autoAckStreams: false);
 
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
 
       final opens = gw.sentCommands.whereType<OpenPaneSubscription>().toList();
@@ -346,9 +358,9 @@ void main() {
     test('FEED-MULTI-OPEN caps at 2 per machine ranked by visible viewport order debounced 150ms', () async {
       await syncLive(m1.id, 1, _snap(['p1', 'p2', 'p3']));
 
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: false);
-      store.expandPane(PaneKey(m1.id, 'p2'), snap: false);
-      store.expandPane(PaneKey(m1.id, 'p3'), snap: false);
+      store.expandPane(PaneKey(m1.id, 'p1'));
+      store.expandPane(PaneKey(m1.id, 'p2'));
+      store.expandPane(PaneKey(m1.id, 'p3'));
       await _pumpMicrotasks();
 
       // Initial expand opens at most 2 on m1 (p1, p2)
@@ -388,7 +400,7 @@ void main() {
 
     test('pane_moved keeps stream when previousPaneId == pane.paneId and replaces via replacesGeneration when ID changes', () async {
       await syncLive(m1.id, 1, _snap(['p1', 'p2']));
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
       final initialGen = coord
           .slotStateFor(PaneKey(m1.id, 'p1'))
@@ -466,7 +478,7 @@ void main() {
 
     test('pre-ack not_found error marks STREAM_DEGRADED, runs silent reconcile, and mounts tombstone if confirmed gone', () async {
       await syncLive(m1.id, 1, _snap(['p1']), autoAckStreams: false);
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
 
       final openCmd = gw.sentCommands.whereType<OpenPaneSubscription>().single;
@@ -518,7 +530,7 @@ void main() {
 
     test('lifecycle pause closes all streams immediately and resume waits for syncPhase == live before re-opening', () async {
       await syncLive(m1.id, 1, _snap(['p1']));
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
       expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
       final gen1Stream = coord
@@ -573,8 +585,8 @@ void main() {
       final snapGate = Completer<SessionSnapshot>();
       await syncLive(m1.id, 1, _snap(['p1', 'p2']));
 
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: false);
-      store.expandPane(PaneKey(m1.id, 'p2'), snap: false);
+      store.expandPane(PaneKey(m1.id, 'p1'));
+      store.expandPane(PaneKey(m1.id, 'p2'));
       await _pumpMicrotasks();
       expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
       expect(coord.slotStateFor(PaneKey(m1.id, 'p2')).isLive, isTrue);
@@ -659,9 +671,9 @@ void main() {
       final p2 = PaneKey(m1.id, 'p2');
       final p3 = PaneKey(m1.id, 'p3');
 
-      store.expandPane(p1, snap: false);
-      store.expandPane(p2, snap: false);
-      store.expandPane(p3, snap: false);
+      store.expandPane(p1);
+      store.expandPane(p2);
+      store.expandPane(p3);
       coord.setMultiOpenVisibleTargets([p1, p2], immediate: true);
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p1).isLive, isTrue);
@@ -689,8 +701,8 @@ void main() {
       // Debounced initial empty viewport (`[]`) after fresh expand opens 0 fallback streams.
       store.foldAllPanes();
       await _pumpMicrotasks();
-      store.expandPane(p1, snap: false);
-      store.expandPane(p2, snap: false);
+      store.expandPane(p1);
+      store.expandPane(p2);
       coord.setMultiOpenVisibleTargets(const [], immediate: false);
       await Future<void>.delayed(const Duration(milliseconds: 30));
       await _pumpMicrotasks();
@@ -698,9 +710,9 @@ void main() {
       expect(coord.slotStateFor(p2).phase, PaneStreamPhase.inactive);
       store.foldAllPanes();
       await _pumpMicrotasks();
-      store.expandPane(p1, snap: false);
-      store.expandPane(p2, snap: false);
-      store.expandPane(p3, snap: false);
+      store.expandPane(p1);
+      store.expandPane(p2);
+      store.expandPane(p3);
 
       // Multi-open pane_moved retargets ranking & triggers atomic replacesGeneration.
       coord.setMultiOpenVisibleTargets([p2, p3], immediate: true);
@@ -759,7 +771,7 @@ void main() {
       store.foldPane(p2);
       await _pumpMicrotasks();
       gw.sentCommands.clear();
-      store.expandPane(p2, snap: false);
+      store.expandPane(p2);
       coord.setMultiOpenVisibleTargets([
         p2,
         PaneKey(m1.id, 'p3-moved'),
@@ -782,7 +794,7 @@ void main() {
 
       final verifyReadGate = Completer<PaneReadResult>();
       final p1 = PaneKey(m1.id, 'p1');
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       final open1 = gw.sentCommands.whereType<OpenPaneSubscription>().single;
 
@@ -929,14 +941,14 @@ void main() {
       await _pumpMicrotasks();
       expect(openCalls, 0);
 
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       expect(openCalls, 1);
 
       // Fold, re-expand, and THEN fail open1 -> must NOT degrade the new expansion!
       store.foldPane(p1);
       await _pumpMicrotasks();
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       openGate1.complete();
       await _pumpMicrotasks();
@@ -1016,7 +1028,7 @@ void main() {
         }
       };
 
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       expect(openCalls, 1);
 

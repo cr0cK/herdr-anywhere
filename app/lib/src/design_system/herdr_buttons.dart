@@ -569,6 +569,220 @@ class HerdrTopBarCellButton extends StatelessWidget {
   }
 }
 
+/// Compact inset host path trigger (`all/` or `<shortName>/`) for `HerdrTopBar`
+/// (`24dp` Portrait/Tablet, `22dp` Landscape) with **no status dot** and
+/// pinned `tokens.accent` `/` (`NAV.md` §4.1).
+class HerdrHostPathButton extends StatelessWidget {
+  const HerdrHostPathButton({
+    super.key,
+    required this.hostName,
+    this.active = false,
+    this.compact = false,
+    this.onPressed,
+    this.semanticLabel,
+  });
+
+  final String hostName;
+  final bool active;
+  final bool compact;
+  final VoidCallback? onPressed;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final height = compact ? 22.0 : 24.0;
+    final bgColor = active
+        ? Color.alphaBlend(tokens.accBg, tokens.surfaceElevated)
+        : tokens.surfaceElevated;
+    final borderColor = active ? tokens.accent : tokens.borderStrong;
+    final labelStyle = tokens.monoBody.copyWith(
+      fontSize: 11,
+      height: 1.0,
+      fontWeight: FontWeight.w600,
+      color: tokens.fg,
+    );
+
+    final box = Container(
+      height: height,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 7),
+      decoration: BoxDecoration(border: Border.all(color: borderColor)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 76),
+            child: Text(
+              hostName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
+              style: labelStyle,
+            ),
+          ),
+          Text(
+            '/',
+            maxLines: 1,
+            softWrap: false,
+            style: labelStyle.copyWith(
+              color: tokens.accent,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final interactive = Material(
+      color: bgColor,
+      child: onPressed == null
+          ? box
+          : InkWell(
+              onTap: onPressed,
+              borderRadius: BorderRadius.circular(tokens.radiusControlCompact),
+              child: box,
+            ),
+    );
+
+    return Semantics(
+      button: onPressed != null,
+      enabled: onPressed != null,
+      selected: active,
+      label: semanticLabel ?? 'Switch host, current $hostName/',
+      onTap: onPressed,
+      child: ExcludeSemantics(child: interactive),
+    );
+  }
+}
+
+/// Option A two-segment entity switcher bar (`AGENTS (N)` | `SHELLS (M)`)
+/// (`32dp` Portrait/Landscape, `36dp` Tablet) per `NAV.md` §4.1.
+class HerdrEntitySwitchBar extends StatelessWidget {
+  const HerdrEntitySwitchBar({
+    super.key,
+    required this.leftLabel,
+    required this.rightLabel,
+    required this.leftActive,
+    required this.onSelectLeft,
+    required this.onSelectRight,
+    this.height = 32,
+    this.leftSemanticLabel,
+    this.rightSemanticLabel,
+  });
+
+  final String leftLabel;
+  final String rightLabel;
+  final bool leftActive;
+  final VoidCallback onSelectLeft;
+  final VoidCallback onSelectRight;
+  final double height;
+  final String? leftSemanticLabel;
+  final String? rightSemanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        border: Border(bottom: BorderSide(color: tokens.border)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _EntitySwitchSegment(
+              label: leftLabel,
+              active: leftActive,
+              showRightBorder: true,
+              semanticLabel: leftSemanticLabel ?? leftLabel,
+              onPressed: onSelectLeft,
+            ),
+          ),
+          Expanded(
+            child: _EntitySwitchSegment(
+              label: rightLabel,
+              active: !leftActive,
+              showRightBorder: false,
+              semanticLabel: rightSemanticLabel ?? rightLabel,
+              onPressed: onSelectRight,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EntitySwitchSegment extends StatelessWidget {
+  const _EntitySwitchSegment({
+    required this.label,
+    required this.active,
+    required this.showRightBorder,
+    required this.semanticLabel,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool active;
+  final bool showRightBorder;
+  final String semanticLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final bgColor = active ? tokens.surfaceElevated : Colors.transparent;
+    final fgColor = active ? tokens.accent : tokens.fg;
+
+    final content = Container(
+      padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space8),
+      decoration: BoxDecoration(
+        border: Border(
+          right: showRightBorder
+              ? BorderSide(color: tokens.border)
+              : BorderSide.none,
+          bottom: active
+              ? BorderSide(color: tokens.accent, width: 2)
+              : BorderSide.none,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: tokens.monoBody.copyWith(
+          fontSize: 11,
+          height: 1.0,
+          fontWeight: FontWeight.w600,
+          color: fgColor,
+        ),
+      ),
+    );
+
+    return Semantics(
+      button: true,
+      enabled: true,
+      selected: active,
+      label: semanticLabel,
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: Material(
+          color: bgColor,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(tokens.radiusControlCompact),
+            child: content,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Bordered icon button guaranteed `>= 48x48dp` hit target.
 class HerdrIconButton extends StatelessWidget {
   const HerdrIconButton({

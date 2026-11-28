@@ -328,7 +328,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   bool _isLayoutSlotActive(PaneKey key) {
     if (_singleColumnMode) {
       return sessionStore.expandedPaneKeys.contains(key) ||
-          _effectiveSnappedKey() == key;
+          _effectiveFullscreenKey() == key;
     }
     return sessionStore.focusedDetailPaneKey == key ||
         sessionStore.dualRightPaneKey == key;
@@ -392,7 +392,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       }
       _pendingMultiOpenRanked = next;
       if (_singleColumnMode &&
-          _effectiveSnappedKey() == null &&
+          _effectiveFullscreenKey() == null &&
           sessionStore.expandedPaneKeys.isNotEmpty) {
         _multiOpenDebounceTimer?.cancel();
         _multiOpenDebounceTimer = Timer(multiOpenDebounce, () {
@@ -419,7 +419,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _appliedMultiOpenRanked = next;
     if (!wasApplied || pendingDiffers) {
       if (_singleColumnMode &&
-          _effectiveSnappedKey() == null &&
+          _effectiveFullscreenKey() == null &&
           sessionStore.expandedPaneKeys.isNotEmpty) {
         _reconcileAll();
       }
@@ -459,7 +459,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     if (_disposed) return;
     final degradedChanged = _pruneInactiveSlotState();
     if (sessionStore.expandedPaneKeys.isEmpty ||
-        _effectiveSnappedKey() != null) {
+        _effectiveFullscreenKey() != null) {
       _multiOpenDebounceTimer?.cancel();
       _multiOpenDebounceTimer = null;
       _pendingHasMeasured = false;
@@ -473,14 +473,25 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _reconcileAll();
   }
 
-  PaneKey? _effectiveSnappedKey() {
-    final snapped = sessionStore.snappedPaneKey;
-    if (snapped == null) return null;
+  PaneKey? _effectiveFullscreenKey() {
+    final fullscreen = sessionStore.fullscreenPaneKey;
+    if (fullscreen == null) return null;
     final explicitHostScope = sessionStore.activeHostScope;
-    if (explicitHostScope != null && snapped.machineId != explicitHostScope) {
+    if (explicitHostScope != null &&
+        fullscreen.machineId != explicitHostScope) {
       return null;
     }
-    return snapped;
+    return fullscreen;
+  }
+
+  bool _isVisibleInActiveEntityView(PaneKey key) {
+    final graph = sessionStore.stateFor(key.machineId)?.snapshot;
+    if (graph == null) return false;
+    if (graph.paneById(key.paneId) == null) return false;
+    final isAgent = graph.agentForPane(key.paneId) != null;
+    return sessionStore.activeEntityView == FeedEntityView.agents
+        ? isAgent
+        : !isAgent;
   }
 
   Map<String, List<PaneKey>> _computeDesiredTargetsByMachine({
@@ -492,18 +503,23 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
     final rawCandidates = <PaneKey>[];
     if (_singleColumnMode) {
-      final snapped = _effectiveSnappedKey();
-      if (snapped != null) {
-        rawCandidates.add(snapped);
+      final fullscreen = _effectiveFullscreenKey();
+      if (fullscreen != null) {
+        rawCandidates.add(fullscreen);
       } else if (sessionStore.expandedPaneKeys.isNotEmpty) {
         if (_appliedHasMeasured) {
           for (final key in _appliedMultiOpenRanked) {
-            if (sessionStore.expandedPaneKeys.contains(key)) {
+            if (sessionStore.expandedPaneKeys.contains(key) &&
+                _isVisibleInActiveEntityView(key)) {
               rawCandidates.add(key);
             }
           }
         } else {
-          rawCandidates.addAll(sessionStore.expandedPaneKeys);
+          for (final key in sessionStore.expandedPaneKeys) {
+            if (_isVisibleInActiveEntityView(key)) {
+              rawCandidates.add(key);
+            }
+          }
         }
       }
     } else {

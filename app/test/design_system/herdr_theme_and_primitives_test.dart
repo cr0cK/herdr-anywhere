@@ -1876,6 +1876,146 @@ void main() {
           expect(find.byType(HerdrBottomSheet), findsNothing);
         },
       );
+
+      testWidgets(
+        'NAV-P5 primitives: HerdrAgentIcon, HerdrHostPathButton, HerdrEntitySwitchBar, HerdrSectionHeader variants, HerdrKeyValueList, and HerdrTopSheet flush scrim/alignment/dismissal',
+        (tester) async {
+          tester.view.physicalSize = const Size(390, 780);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          var selectedRight = false;
+          var pathTapped = false;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: HerdrScaffold(
+                appBar: HerdrTopBar(
+                  leading: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Center(
+                        child: HerdrHostPathButton(
+                          hostName: 'super-long-host-name-exceeding-76dp',
+                          onPressed: () => pathTapped = true,
+                        ),
+                      ),
+                    ),
+                  ],
+                  middle: const SizedBox.shrink(),
+                  trailing: [
+                    Builder(
+                      builder: (ctx) => HerdrTopBarCellButton(
+                        label: '!1',
+                        onPressed: () {
+                          HerdrTopSheet.show<void>(
+                            context: ctx,
+                            alignment: HerdrTopSheetAlignment.end,
+                            builder: (_) => const HerdrTopSheet(
+                              dangerAccent: true,
+                              alignment: HerdrTopSheetAlignment.end,
+                              header: HerdrSectionHeader(
+                                title: 'BLOCKED TRIAGE',
+                                variant: HerdrSectionHeaderVariant.sheetTitle,
+                                tone: HerdrTone.danger,
+                              ),
+                              body: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  HerdrSectionHeader(
+                                    title: 'WORKTREE & SESSION',
+                                    variant: HerdrSectionHeaderVariant.section,
+                                  ),
+                                  HerdrKeyValueList(
+                                    rows: [
+                                      HerdrKeyValueRow(
+                                        label: 'Repo',
+                                        value: 'herdr-anywhere',
+                                      ),
+                                      HerdrKeyValueRow(
+                                        label: 'Session',
+                                        value: 'default',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                body: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    HerdrEntitySwitchBar(
+                      leftLabel: 'AGENTS (0)',
+                      rightLabel: 'SHELLS (0)',
+                      leftActive: !selectedRight,
+                      onSelectLeft: () {},
+                      onSelectRight: () => selectedRight = true,
+                    ),
+                    const Row(
+                      children: [
+                        HerdrAgentIcon(glyph: HerdrAgentGlyph.claude),
+                        HerdrAgentIcon(glyph: HerdrAgentGlyph.codex),
+                        HerdrAgentIcon(glyph: HerdrAgentGlyph.agy),
+                        HerdrAgentIcon(glyph: HerdrAgentGlyph.generic),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(HerdrAgentIcon), findsNWidgets(4));
+          expect(tester.getSize(find.byType(HerdrHostPathButton)).height, 24);
+          expect(tester.getSize(find.byType(HerdrEntitySwitchBar)).height, 32);
+
+          // Both switch segments remain interactive even at (0).
+          await tester.tap(find.text('SHELLS (0)'));
+          await tester.pumpAndSettle();
+          expect(selectedRight, isTrue);
+
+          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.pumpAndSettle();
+          expect(pathTapped, isTrue);
+
+          // Open HerdrTopSheet: starts flush at top = 38dp (gap === 0), 2px bottom danger rule.
+          await tester.tap(find.text('!1'));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
+          expect(tester.getRect(find.byType(HerdrTopSheet)).top, 38.0);
+          expect(tester.getRect(find.byType(HerdrTopSheet)).width, 390.0);
+          expect(find.text('WORKTREE & SESSION'), findsOneWidget);
+          expect(find.text('herdr-anywhere'), findsOneWidget);
+
+          // Tapping anywhere on HerdrTopBar cleanly pops HerdrTopSheet via transparent barrier.
+          await tester.tapAt(const Offset(30, 18));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsNothing);
+
+          // At >= 600dp, end alignment constrains width to <= 440dp and right-aligns.
+          tester.view.physicalSize = const Size(844, 390);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('!1'));
+          await tester.pumpAndSettle();
+          final wideSheetRect = tester.getRect(find.byType(HerdrTopSheet));
+          expect(wideSheetRect.top, 32.0);
+          expect(wideSheetRect.width, lessThanOrEqualTo(440.0));
+          expect(wideSheetRect.right, 844.0);
+          await tester.tapAt(const Offset(100, 120));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsNothing);
+        },
+      );
     });
   }
 

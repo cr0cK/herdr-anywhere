@@ -1,5 +1,5 @@
-/// Reactive bottom-sheet overlays for `/feed`: `WS-DETAIL`,
-/// `NAV-HOST-SWITCHER`, and `NAV-TRIAGE` (`NAV.md` §4.2, §5).
+/// Reactive top-sheet overlays for `/feed`: `WS-DETAIL`,
+/// `NAV-HOST-SWITCHER`, and `NAV-TRIAGE` (`NAV.md` §4.1–§4.2, §5).
 library;
 
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
@@ -76,15 +76,17 @@ final class WorkspaceDetailOpenAgent extends WorkspaceDetailResult {
   final PaneKey paneKey;
 }
 
-/// Shows `WS-DETAIL` (`/feed#ws-1`) bottom sheet (`NAV.md` §4.2).
+/// Shows `WS-DETAIL` (`/feed#ws-1`) top-anchored sheet (`NAV.md` §4.1, §4.2).
 Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
   required BuildContext context,
   required SessionStoreController sessionStore,
   required MachineShellController machineController,
   required WorkspaceKey workspaceKey,
 }) {
-  return HerdrBottomSheet.show<WorkspaceDetailResult>(
+  return HerdrTopSheet.show<WorkspaceDetailResult>(
     context: context,
+    alignment: HerdrTopSheetAlignment.center,
+    maxWidth: 560,
     builder: (sheetCtx) {
       return _ReactiveSheetScope(
         sessionStore: sessionStore,
@@ -108,16 +110,19 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
           }
 
           if (hostGroup == null || wsGroup == null) {
-            return HerdrBottomSheet(
+            return HerdrTopSheet(
+              alignment: HerdrTopSheetAlignment.center,
+              maxWidth: 560,
               header: HerdrSectionHeader(
                 title: 'WORKSPACE CLOSED',
+                variant: HerdrSectionHeaderVariant.sheetTitle,
                 compact: isLandscape,
                 trailing: HerdrInlineCliButton(
-                  label: 'ESC',
+                  label: '×',
                   semanticLabel: 'Close workspace details',
                   minHeight: 22,
-                  minWidth: 32,
-                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  minWidth: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   onPressed: () => Navigator.of(sheetCtx).pop(),
                 ),
               ),
@@ -141,19 +146,23 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
             ws,
             sessionName: machine.sessionName,
             agentCount: wsGroup.agents.length,
+            shellCount: wsGroup.shells.length,
             cachedBranch: wsGroup.cachedBranch,
           );
 
-          return HerdrBottomSheet(
+          return HerdrTopSheet(
+            alignment: HerdrTopSheetAlignment.center,
+            maxWidth: 560,
             header: HerdrSectionHeader(
               title: 'WORKSPACE #${ws.number} ${ws.label} │ ${machine.name}',
+              variant: HerdrSectionHeaderVariant.sheetTitle,
               compact: isLandscape,
               trailing: HerdrInlineCliButton(
-                label: 'ESC',
+                label: '×',
                 semanticLabel: 'Close workspace details',
                 minHeight: 22,
-                minWidth: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minWidth: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 onPressed: () => Navigator.of(sheetCtx).pop(),
               ),
             ),
@@ -161,19 +170,16 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(HerdrSpacing.space10),
-                  child: HerdrKeyValueList(
-                    labelWidth: 90,
-                    rows: [
-                      for (final row in detailRows)
-                        HerdrKeyValueRow(
-                          label: row.label,
-                          value: row.value,
-                          monospaceValue: true,
-                        ),
-                    ],
-                  ),
+                HerdrKeyValueList(
+                  labelWidth: 106,
+                  rows: [
+                    for (final row in detailRows)
+                      HerdrKeyValueRow(
+                        label: row.label,
+                        value: row.value,
+                        monospaceValue: true,
+                      ),
+                  ],
                 ),
                 HerdrSectionHeader(
                   title:
@@ -194,9 +200,11 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
                   for (final entry in wsGroup.agents)
                     HerdrAgentRow(
                       tone: toneForAgentStatus(entry.pane.agentStatus),
+                      leadingGlyph: agentGlyphFor(entry.pane, entry.agent),
                       name: PanePresentation.displayName(
                         entry.pane,
                         entry.agent,
+                        entry.tab,
                       ),
                       chips: buildAgentRowChips(
                         entry.pane,
@@ -205,7 +213,41 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
                       ),
                       compact: isLandscape,
                       semanticLabel:
-                          '${PanePresentation.displayName(entry.pane, entry.agent)}, ${semanticStatusWord(entry.pane.agentStatus, isStale: isStale)}',
+                          '${PanePresentation.displayName(entry.pane, entry.agent, entry.tab)}, ${semanticStatusWord(entry.pane.agentStatus, isStale: isStale)}',
+                      onTap: () => Navigator.of(sheetCtx).pop(
+                        WorkspaceDetailOpenAgent(
+                          PaneKey(machine.id, entry.pane.paneId),
+                        ),
+                      ),
+                    ),
+                HerdrSectionHeader(
+                  title:
+                      'SHELLS IN #${ws.number} ${ws.label} (${wsGroup.shells.length})',
+                  compact: isLandscape,
+                ),
+                if (wsGroup.shells.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(HerdrSpacing.space12),
+                    child: Text(
+                      'No shells in this workspace.',
+                      style: ctx.herdrTheme.monoBody.copyWith(
+                        color: ctx.herdrTheme.muted,
+                      ),
+                    ),
+                  )
+                else
+                  for (final entry in wsGroup.shells)
+                    HerdrAgentRow(
+                      tone: toneForAgentStatus(entry.pane.agentStatus),
+                      name: PanePresentation.displayName(
+                        entry.pane,
+                        null,
+                        entry.tab,
+                      ),
+                      chips: buildAgentRowChips(entry.pane, null, isStale),
+                      compact: isLandscape,
+                      semanticLabel:
+                          '${PanePresentation.displayName(entry.pane, null, entry.tab)}, shell, ${semanticStatusWord(entry.pane.agentStatus, isStale: isStale)}',
                       onTap: () => Navigator.of(sheetCtx).pop(
                         WorkspaceDetailOpenAgent(
                           PaneKey(machine.id, entry.pane.paneId),
@@ -311,6 +353,11 @@ final class HostSwitcherResyncMachine extends HostSwitcherResult {
   final String machineId;
 }
 
+final class HostSwitcherResyncScope extends HostSwitcherResult {
+  const HostSwitcherResyncScope(this.machineIds);
+  final List<String> machineIds;
+}
+
 final class HostSwitcherDisconnectMachine extends HostSwitcherResult {
   const HostSwitcherDisconnectMachine(this.machineId);
   final String machineId;
@@ -336,20 +383,23 @@ final class HostSwitcherOpenPlugin extends HostSwitcherResult {
   final InstalledPluginInfo plugin;
 }
 
-/// Shows `NAV-HOST-SWITCHER` (`/feed#hosts`) bottom sheet (`NAV.md` §4.2, §5).
+/// Shows `NAV-HOST-SWITCHER` (`/feed#hosts`) top-anchored sheet (`NAV.md` §4.1–§4.2, §5).
 Future<HostSwitcherResult?> showHostSwitcherSheet({
   required BuildContext context,
   required SessionStoreController sessionStore,
   required MachineShellController machineController,
   required PluginExtensionRegistry pluginRegistry,
 }) {
-  return HerdrBottomSheet.show<HostSwitcherResult>(
+  return HerdrTopSheet.show<HostSwitcherResult>(
     context: context,
+    alignment: HerdrTopSheetAlignment.start,
+    maxWidth: 420,
     builder: (sheetCtx) {
       return _ReactiveSheetScope(
         sessionStore: sessionStore,
         machineController: machineController,
         builder: (ctx) {
+          final tokens = ctx.herdrTheme;
           final size = MediaQuery.sizeOf(ctx);
           final isLandscape = size.width >= 600 && size.height < 500;
           final connectionsBlocked =
@@ -377,6 +427,21 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
             }
           }
 
+          final activeHostScope = sessionStore.activeHostScope;
+          final scopeTargets = activeHostScope != null
+              ? <String>[activeHostScope]
+              : <String>[for (final g in groups) g.machine.id];
+          final eligibleResyncIds = <String>[
+            for (final id in scopeTargets)
+              if (machineController.stateFor(id).phase ==
+                      ConnectionPhase.connected &&
+                  (sessionStore.stateFor(id)?.syncPhase ==
+                          SessionSyncPhase.live ||
+                      sessionStore.stateFor(id)?.syncPhase ==
+                          SessionSyncPhase.syncError))
+                id,
+          ];
+
           final pluginMatches =
               <
                 ({
@@ -398,16 +463,19 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
             }
           }
 
-          return HerdrBottomSheet(
+          return HerdrTopSheet(
+            alignment: HerdrTopSheetAlignment.start,
+            maxWidth: 420,
             header: HerdrSectionHeader(
-              title: 'SWITCH HOST │ $liveCount LIVE',
+              title: 'HOSTS & MENU │ $liveCount LIVE',
+              variant: HerdrSectionHeaderVariant.sheetTitle,
               compact: isLandscape,
               trailing: HerdrInlineCliButton(
-                label: 'ESC',
+                label: '×',
                 semanticLabel: 'Close host switcher',
                 minHeight: 22,
-                minWidth: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minWidth: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 onPressed: () => Navigator.of(sheetCtx).pop(),
               ),
             ),
@@ -470,17 +538,45 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
                       ),
                     ),
                 ],
-                Padding(
-                  padding: const EdgeInsets.all(HerdrSpacing.space10),
-                  child: HerdrSecondaryButton(
-                    label: 'MANAGE HOSTS (/machines)',
-                    expanded: true,
-                    onPressed: () =>
-                        Navigator.of(sheetCtx)
-                            .pop(const HostSwitcherOpenHosts()),
-                  ),
-                ),
               ],
+            ),
+            footer: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: HerdrSpacing.space10,
+                vertical: HerdrSpacing.space8,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.surface,
+                border: Border(top: BorderSide(color: tokens.border)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: HerdrSecondaryButton(
+                      label: 'MANAGE HOSTS',
+                      compact: true,
+                      onPressed: () =>
+                          Navigator.of(sheetCtx)
+                              .pop(const HostSwitcherOpenHosts()),
+                    ),
+                  ),
+                  const SizedBox(width: HerdrSpacing.space8),
+                  if (eligibleResyncIds.isNotEmpty)
+                    HerdrPrimaryButton(
+                      label: 'RESYNC',
+                      compact: true,
+                      onPressed: () =>
+                          Navigator.of(sheetCtx)
+                              .pop(HostSwitcherResyncScope(eligibleResyncIds)),
+                    )
+                  else
+                    const HerdrDisabledButton(
+                      label: 'RESYNC',
+                      compact: true,
+                      minHeight: 48,
+                    ),
+                ],
+              ),
             ),
           );
         },
@@ -693,13 +789,15 @@ final class BlockedTriageViewStale extends BlockedTriageResult {
   final String machineId;
 }
 
-/// Shows `NAV-TRIAGE` (`/feed#triage`) cross-host blocked attention sheet (`NAV.md` §4.2).
+/// Shows `NAV-TRIAGE` (`/feed#triage`) top-anchored cross-host blocked attention sheet (`NAV.md` §4.1–§4.2).
 Future<BlockedTriageResult?> showBlockedTriageSheet({
   required BuildContext context,
   required SessionStoreController sessionStore,
 }) {
-  return HerdrBottomSheet.show<BlockedTriageResult>(
+  return HerdrTopSheet.show<BlockedTriageResult>(
     context: context,
+    alignment: HerdrTopSheetAlignment.end,
+    maxWidth: 440,
     builder: (sheetCtx) {
       return _ReactiveSheetScope(
         sessionStore: sessionStore,
@@ -709,18 +807,21 @@ Future<BlockedTriageResult?> showBlockedTriageSheet({
           final liveBlocked = sessionStore.liveBlockedAgents;
           final staleBlocked = sessionStore.staleBlockedAgents;
 
-          return HerdrBottomSheet(
+          return HerdrTopSheet(
+            alignment: HerdrTopSheetAlignment.end,
+            maxWidth: 440,
             dangerAccent: true,
             header: HerdrSectionHeader(
               title: 'BLOCKED TRIAGE',
               tone: HerdrTone.danger,
+              variant: HerdrSectionHeaderVariant.sheetTitle,
               compact: isLandscape,
               trailing: HerdrInlineCliButton(
-                label: 'ESC',
+                label: '×',
                 semanticLabel: 'Close blocked triage',
                 minHeight: 22,
-                minWidth: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minWidth: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 onPressed: () => Navigator.of(sheetCtx).pop(),
               ),
             ),
@@ -775,8 +876,12 @@ Widget _buildTriageLiveRow(
   required BlockedAgentItem item,
   required bool compact,
 }) {
-  final name = PanePresentation.displayName(item.pane, item.agent);
-  final baseSub = PanePresentation.agentSubtitle(item.pane, item.agent);
+  final name = PanePresentation.displayName(item.pane, item.agent, item.tab);
+  final baseSub = PanePresentation.agentSubtitle(
+    item.pane,
+    item.agent,
+    item.tab,
+  );
   final wsLabel = '#${item.workspace.number} ${item.workspace.label}';
   final subtitle = baseSub != null ? '$wsLabel │ $baseSub' : wsLabel;
   final metaChips = PanePresentation.metadataTokens(item.pane, item.agent, 2);
@@ -792,6 +897,7 @@ Widget _buildTriageLiveRow(
 
   return HerdrAgentRow(
     tone: HerdrTone.danger,
+    leadingGlyph: agentGlyphFor(item.pane, item.agent),
     name: name,
     chips: chips,
     subtitle: subtitle,
@@ -814,10 +920,11 @@ Widget _buildTriageStaleRow(
   required BlockedAgentItem item,
   required bool compact,
 }) {
-  final name = PanePresentation.displayName(item.pane, item.agent);
+  final name = PanePresentation.displayName(item.pane, item.agent, item.tab);
   final wsLabel = '#${item.workspace.number} ${item.workspace.label}';
   return HerdrAgentRow(
     tone: HerdrTone.neutral,
+    leadingGlyph: agentGlyphFor(item.pane, item.agent),
     name: name,
     chips: [
       const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),

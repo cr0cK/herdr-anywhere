@@ -115,7 +115,8 @@ typedef PaneTerminalHeaderActionsBuilder = List<Widget> Function(
   PaneTerminalSlotArgs args,
 );
 
-/// Resolved live agent descriptor paired with its owning host and workspace.
+/// Resolved live agent or shell descriptor paired with its owning host,
+/// workspace, and tab.
 @immutable
 final class ResolvedFeedAgent {
   const ResolvedFeedAgent({
@@ -124,6 +125,7 @@ final class ResolvedFeedAgent {
     required this.workspace,
     required this.pane,
     this.agent,
+    this.tab,
     this.cachedBranch,
   });
 
@@ -132,11 +134,26 @@ final class ResolvedFeedAgent {
   final WorkspaceInfo workspace;
   final PaneInfo pane;
   final AgentInfo? agent;
+  final TabInfo? tab;
   final String? cachedBranch;
 
   PaneKey get key => PaneKey(machine.id, pane.paneId);
+  bool get isAgent => agent != null;
   bool get isStale => sessionState.freshness == SessionFreshness.stale;
-  String get displayName => PanePresentation.displayName(pane, agent);
+  String get displayName => PanePresentation.displayName(pane, agent, tab);
+  HerdrAgentGlyph? get agentGlyph => agentGlyphFor(pane, agent);
+}
+
+/// Maps [PanePresentation.agentKind] to a monochrome [HerdrAgentGlyph]
+/// (`null` for Shells per `NAV.md` §3).
+HerdrAgentGlyph? agentGlyphFor(PaneInfo pane, [AgentInfo? agent]) {
+  return switch (PanePresentation.agentKind(agent, pane)) {
+    null => null,
+    AgentKind.claude => HerdrAgentGlyph.claude,
+    AgentKind.codex => HerdrAgentGlyph.codex,
+    AgentKind.agy => HerdrAgentGlyph.agy,
+    AgentKind.generic => HerdrAgentGlyph.generic,
+  };
 }
 
 /// Maps Protocol 22 [AgentStatus] to semantic [HerdrTone].
@@ -199,14 +216,16 @@ HerdrTone toneForMetadataToken(AgentMetadataToken token) {
   return HerdrTone.neutral;
 }
 
-/// Builds `HerdrChip` list for an agent row (`STALE` when stale + up to 3
-/// metadata tokens from [PanePresentation.metadataTokens]).
+/// Builds `HerdrChip` list for an Agent or Shell row (`STALE` when stale + up
+/// to 3 metadata tokens strictly for Agents per `NAV.md` §3).
 List<HerdrChip> buildAgentRowChips(
   PaneInfo pane, [
   AgentInfo? agent,
   bool isStale = false,
 ]) {
-  final tokens = PanePresentation.metadataTokens(pane, agent);
+  final tokens = agent != null
+      ? PanePresentation.metadataTokens(pane, agent)
+      : const <AgentMetadataToken>[];
   if (!isStale && tokens.isEmpty) return const <HerdrChip>[];
   return List<HerdrChip>.unmodifiable([
     if (isStale) const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
@@ -219,19 +238,18 @@ List<HerdrChip> buildAgentRowChips(
   ]);
 }
 
-/// Builds metadata, status, host, and workspace chips shared by `.acc-hdr`
+/// Builds metadata, host, and workspace chips shared by `.acc-hdr`
 /// (`FeedStageHeader`) and `LAND-TERM-FULL` topbar (`NAV.md` §3, §4.3).
 List<HerdrChip> buildStageMetadataChips(
-  ResolvedFeedAgent agent, {
+  ResolvedFeedAgent entry, {
   required bool showHostChip,
   required bool showWorkspaceChip,
 }) {
-  final metadataChips = PanePresentation.metadataTokens(
-    agent.pane,
-    agent.agent,
-  );
+  final metadataChips = entry.isAgent
+      ? PanePresentation.metadataTokens(entry.pane, entry.agent)
+      : const <AgentMetadataToken>[];
   return List<HerdrChip>.unmodifiable([
-    if (agent.isStale) const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
+    if (entry.isStale) const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
     for (final token in metadataChips)
       HerdrChip(
         tone: toneForMetadataToken(token),
@@ -242,13 +260,13 @@ List<HerdrChip> buildStageMetadataChips(
       HerdrChip(
         tone: HerdrTone.neutral,
         label: 'HOST',
-        value: agent.machine.name,
+        value: entry.machine.name,
       ),
     if (showWorkspaceChip)
       HerdrChip(
         tone: HerdrTone.accent,
         label: 'WS',
-        value: compactWorkspaceTabLabel(agent.workspace),
+        value: compactWorkspaceTabLabel(entry.workspace),
       ),
   ]);
 }

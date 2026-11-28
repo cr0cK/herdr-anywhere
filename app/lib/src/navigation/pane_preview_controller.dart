@@ -337,7 +337,8 @@ final class PanePreviewController {
   Set<PaneKey> _currentOpenNavigationSlots() {
     return <PaneKey>{
       ...sessionStore.expandedPaneKeys,
-      if (sessionStore.snappedPaneKey != null) sessionStore.snappedPaneKey!,
+      if (sessionStore.fullscreenPaneKey != null)
+        sessionStore.fullscreenPaneKey!,
       if (sessionStore.focusedDetailPaneKey != null)
         sessionStore.focusedDetailPaneKey!,
       if (sessionStore.dualRightPaneKey != null) sessionStore.dualRightPaneKey!,

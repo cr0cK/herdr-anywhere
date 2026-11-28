@@ -11,11 +11,15 @@ abstract final class PanePresentation {
     r'^/(?:Users|home)/[^/]+(?=/|$)',
   );
 
-  /// 7-step agent display name fallback across joined [PaneInfo] + [AgentInfo] (`NAV.md` §3):
-  /// 1. `AgentInfo.name` -> 2. `PaneInfo.displayAgent` -> 3. `PaneInfo.agent` ->
-  /// 4. `PaneInfo.label` -> 5. `PaneInfo.terminalTitleStripped` ->
-  /// 6. `PaneInfo.title` -> 7. `"Pane ${pane.paneId}"`.
-  static String displayName(PaneInfo pane, [AgentInfo? agent]) {
+  /// 8-step display name fallback across joined [TabInfo] + [PaneInfo] + [AgentInfo] (`NAV.md` §3):
+  /// 1. `TabInfo.label` verbatim -> 2. `AgentInfo.name` -> 3. `PaneInfo.displayAgent` ->
+  /// 4. `PaneInfo.agent` -> 5. `PaneInfo.label` -> 6. `PaneInfo.terminalTitleStripped` ->
+  /// 7. `PaneInfo.title` -> 8. `"Pane ${pane.paneId}"`.
+  static String displayName(PaneInfo pane, [AgentInfo? agent, TabInfo? tab]) {
+    final tabLabel = tab?.label;
+    if (tabLabel != null && tabLabel.trim().isNotEmpty) {
+      return tabLabel;
+    }
     final candidates = <String?>[
       agent?.name,
       pane.displayAgent,
@@ -30,6 +34,28 @@ abstract final class PanePresentation {
       }
     }
     return 'Pane ${pane.paneId}';
+  }
+
+  /// Resolves the normalized monochrome [AgentKind] strictly for detected
+  /// agents (`agentInfo != null`), returning `null` for Shells (`NAV.md` §3).
+  static AgentKind? agentKind(AgentInfo? agentInfo, PaneInfo pane) {
+    if (agentInfo == null) return null;
+    for (final raw in <String?>[
+      agentInfo.agent,
+      pane.agent,
+      pane.displayAgent,
+    ]) {
+      if (raw == null) continue;
+      final normalized = raw.trim().toLowerCase();
+      if (normalized.isEmpty) continue;
+      return switch (normalized) {
+        'claude' => AgentKind.claude,
+        'codex' => AgentKind.codex,
+        'agy' || 'antigravity' => AgentKind.agy,
+        _ => AgentKind.generic,
+      };
+    }
+    return AgentKind.generic;
   }
 
   /// Merges metadata tokens and state labels strictly onto agent rows (`NAV.md` §3).
@@ -108,8 +134,12 @@ abstract final class PanePresentation {
   /// Derives the deterministic `HerdrAgentRow` subtitle strictly from `SessionSnapshot` (`NAV.md` §3):
   /// `terminalTitleStripped` (if distinct from display name) -> `title` (if distinct) ->
   /// compact `foregroundCwd ?? cwd` -> `null`.
-  static String? agentSubtitle(PaneInfo pane, [AgentInfo? agent]) {
-    final name = displayName(pane, agent);
+  static String? agentSubtitle(
+    PaneInfo pane, [
+    AgentInfo? agent,
+    TabInfo? tab,
+  ]) {
+    final name = displayName(pane, agent, tab);
     final stripped = pane.terminalTitleStripped;
     if (stripped != null && stripped.trim().isNotEmpty && stripped != name) {
       return stripped;
@@ -130,6 +160,7 @@ abstract final class PanePresentation {
     WorkspaceInfo workspace, {
     required String? sessionName,
     required int agentCount,
+    int shellCount = 0,
     String? cachedBranch,
   }) {
     final rows = <({String label, String value})>[];
@@ -153,9 +184,11 @@ abstract final class PanePresentation {
         ? sessionName.trim()
         : 'default';
     final agentWord = agentCount == 1 ? 'agent' : 'agents';
+    final shellWord = shellCount == 1 ? 'shell' : 'shells';
     rows.add((
       label: 'Session',
-      value: '$effectiveSession · $agentCount $agentWord',
+      value:
+          '$effectiveSession · $agentCount $agentWord · $shellCount $shellWord',
     ));
     return List<({String label, String value})>.unmodifiable(rows);
   }

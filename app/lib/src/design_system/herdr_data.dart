@@ -48,18 +48,23 @@ class HerdrKeyValueRow {
   final Widget? valueWidget;
 }
 
-/// Aligned label/value list for diagnostics and probe summaries.
+/// Aligned label/value list for diagnostics, probe summaries, and `WS-DETAIL`.
+///
+/// Uses `tokens.surface` on both key and value columns with a `1px`
+/// `tokens.border` vertical divider per `NAV.md` §4.1.
 class HerdrKeyValueList extends StatelessWidget {
   const HerdrKeyValueList({
     super.key,
     required this.rows,
     this.labelWidth = 118,
     this.rowSpacing = HerdrSpacing.space6,
+    this.showRowDividers = true,
   });
 
   final List<HerdrKeyValueRow> rows;
   final double labelWidth;
   final double rowSpacing;
+  final bool showRowDividers;
 
   @override
   Widget build(BuildContext context) {
@@ -67,39 +72,71 @@ class HerdrKeyValueList extends StatelessWidget {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) SizedBox(height: rowSpacing),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: labelWidth,
-                child: Text(
-                  rows[i].label,
-                  style: TextStyle(color: tokens.muted, fontSize: 12.5),
-                ),
-              ),
-              const SizedBox(width: HerdrSpacing.space10),
-              Expanded(
-                child:
-                    rows[i].valueWidget ??
-                    Text(
-                      rows[i].value,
-                      style: rows[i].monospaceValue
-                          ? tokens.monoBody.copyWith(
-                              fontWeight: FontWeight.w500,
-                            )
-                          : TextStyle(
-                              color: tokens.fg,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                            ),
+        for (var i = 0; i < rows.length; i++)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              border: showRowDividers
+                  ? Border(bottom: BorderSide(color: tokens.border))
+                  : null,
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    width: labelWidth,
+                    color: tokens.surface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: HerdrSpacing.space10,
+                      vertical: HerdrSpacing.space6,
                     ),
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      rows[i].label,
+                      style: tokens.monoBody.copyWith(
+                        color: tokens.muted,
+                        fontSize: 11.5,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                  Container(width: 1, color: tokens.border),
+                  Expanded(
+                    child: Container(
+                      color: tokens.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: HerdrSpacing.space10,
+                        vertical: HerdrSpacing.space6,
+                      ),
+                      alignment: Alignment.centerLeft,
+                      child:
+                          rows[i].valueWidget ??
+                          Text(
+                            rows[i].value,
+                            style: rows[i].monospaceValue
+                                ? tokens.monoBody.copyWith(
+                                    color: tokens.fg,
+                                    fontSize: 11.5,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w500,
+                                  )
+                                : TextStyle(
+                                    fontFamily: HerdrTypography.uiFamily,
+                                    color: tokens.fg,
+                                    fontSize: 12,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                          ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ],
       ],
     );
   }

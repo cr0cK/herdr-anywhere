@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'chip_layout_metrics.dart';
 import 'herdr_buttons.dart';
 import 'herdr_feedback.dart';
+import 'herdr_icons.dart';
 import 'herdr_theme.dart';
 
 /// Surface variant for [HerdrCard].
@@ -155,6 +156,9 @@ class _HerdrCollapsibleSectionState extends State<HerdrCollapsibleSection> {
   }
 }
 
+/// Hierarchical visual level for [HerdrSectionHeader] (`NAV.md` §4.1).
+enum HerdrSectionHeaderVariant { sheetTitle, section }
+
 /// Fixed-height uppercase CLI section header (`32dp` Portrait/Tablet, `28dp`
 /// Landscape) per `NAV.md` §4.1.
 class HerdrSectionHeader extends StatelessWidget {
@@ -163,31 +167,39 @@ class HerdrSectionHeader extends StatelessWidget {
     required this.title,
     this.trailing,
     this.tone = HerdrTone.neutral,
+    this.variant = HerdrSectionHeaderVariant.section,
     this.compact = false,
   });
 
   final String title;
   final Widget? trailing;
   final HerdrTone tone;
+  final HerdrSectionHeaderVariant variant;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final titleColor = switch (tone) {
+    final toneColor = switch (tone) {
       HerdrTone.danger => tokens.danger,
       HerdrTone.warn => tokens.warn,
       HerdrTone.ok => tokens.ok,
       HerdrTone.accent => tokens.accent,
-      HerdrTone.neutral => tokens.muted,
+      HerdrTone.neutral => tokens.fg,
     };
+
+    final isSheetTitle = variant == HerdrSectionHeaderVariant.sheetTitle;
+    final bgColor = isSheetTitle ? tokens.surfaceElevated : tokens.bg;
+    final titleColor = isSheetTitle
+        ? (tone == HerdrTone.danger ? tokens.danger : tokens.fg)
+        : toneColor;
 
     return Container(
       height: compact ? 28 : 32,
       padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space10),
       decoration: BoxDecoration(
-        color: tokens.surfaceElevated,
-        border: Border(bottom: BorderSide(color: tokens.border)),
+        color: bgColor,
+        border: Border(bottom: BorderSide(color: tokens.borderStrong)),
       ),
       child: Row(
         children: [
@@ -198,10 +210,10 @@ class HerdrSectionHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: tokens.monoBody.copyWith(
                 color: titleColor,
-                fontSize: 10.5,
+                fontSize: isSheetTitle ? 11.5 : 10.5,
                 height: 1.1,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0.42,
+                letterSpacing: isSheetTitle ? 0.42 : 0.63,
               ),
             ),
           ),
@@ -378,14 +390,16 @@ class HerdrWorkspaceHeader extends StatelessWidget {
   }
 }
 
-/// Uniform-height CLI Agent row (`50dp` standard / `44dp` Landscape) with
-/// `3px` left status rail, flush `18dp` top track, `selBg@surface` selection,
-/// and assistive [Semantics] status label per `NAV.md` §3 & §4.1.
+/// Uniform-height CLI Agent/Shell row (`50dp` standard / `44dp` Landscape)
+/// with `3px` left status rail, optional monochrome [HerdrAgentIcon], flush
+/// `18dp` top track, `selBg@surface` selection, and assistive [Semantics]
+/// status label per `NAV.md` §3 & §4.1.
 class HerdrAgentRow extends StatelessWidget {
   const HerdrAgentRow({
     super.key,
     required this.tone,
     required this.name,
+    this.leadingGlyph,
     this.chips = const <HerdrChip>[],
     this.subtitle,
     this.monospaceSubtitle = false,
@@ -399,6 +413,7 @@ class HerdrAgentRow extends StatelessWidget {
 
   final HerdrTone tone;
   final String name;
+  final HerdrAgentGlyph? leadingGlyph;
   final List<HerdrChip> chips;
   final String? subtitle;
   final bool monospaceSubtitle;
@@ -441,6 +456,13 @@ class HerdrAgentRow extends StatelessWidget {
         SizedBox(
           height: 18,
           child: _TitleAndChipsLine(
+            leadingIcon: leadingGlyph == null
+                ? null
+                : HerdrAgentIcon(
+                    glyph: leadingGlyph!,
+                    size: 14,
+                    selected: selected,
+                  ),
             title: Text(
               name,
               maxLines: 1,
@@ -682,16 +704,19 @@ class HerdrCliRow extends StatelessWidget {
 
 class _TitleAndChipsLine extends StatelessWidget {
   const _TitleAndChipsLine({
+    this.leadingIcon,
     this.leadingChips = const <Widget>[],
     required this.title,
     this.trailingChips = const <Widget>[],
   });
 
+  final Widget? leadingIcon;
   final List<Widget> leadingChips;
   final Text title;
   final List<Widget> trailingChips;
 
   static const double _gap = HerdrSpacing.space6;
+  static const double _leadingIconReserve = 14.0 + _gap;
 
   ({double keyMin, double desired}) _chipBounds(
     BuildContext context,
@@ -749,7 +774,7 @@ class _TitleAndChipsLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (leadingChips.isEmpty && trailingChips.isEmpty) {
+    if (leadingIcon == null && leadingChips.isEmpty && trailingChips.isEmpty) {
       return title;
     }
 
@@ -763,6 +788,10 @@ class _TitleAndChipsLine extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final c in leadingChips) ...[c, const SizedBox(width: _gap)],
+              if (leadingIcon != null) ...[
+                leadingIcon!,
+                const SizedBox(width: _gap),
+              ],
               Flexible(child: title),
               for (final c in trailingChips) ...[
                 const SizedBox(width: _gap),
@@ -773,6 +802,12 @@ class _TitleAndChipsLine extends StatelessWidget {
         }
 
         final totalW = constraints.maxWidth;
+        final iconReserve = leadingIcon != null ? _leadingIconReserve : 0.0;
+        final availableForChipsAndTitle = clampDouble(
+          totalW - iconReserve,
+          0,
+          totalW,
+        );
         final titleDesired =
             measureTextWidth(
               context,
@@ -804,17 +839,21 @@ class _TitleAndChipsLine extends StatelessWidget {
             : trailBounds.fold<double>(0, (s, b) => s + b.keyMin) +
                   _gap * trailBounds.length;
         final minTitleReserve = trailBounds.isEmpty
-            ? (titleDesired < totalW * 0.38 ? titleDesired : totalW * 0.38)
-            : (titleDesired < totalW * 0.24 ? titleDesired : totalW * 0.24);
+            ? (titleDesired < availableForChipsAndTitle * 0.38
+                  ? titleDesired
+                  : availableForChipsAndTitle * 0.38)
+            : (titleDesired < availableForChipsAndTitle * 0.24
+                  ? titleDesired
+                  : availableForChipsAndTitle * 0.24);
         final leadBudget = leadBounds.isEmpty
             ? 0.0
             : clampDouble(
                 leadDesired,
                 0,
                 clampDouble(
-                  totalW - minTitleReserve - trailKeyMinSum,
+                  availableForChipsAndTitle - minTitleReserve - trailKeyMinSum,
                   0,
-                  totalW,
+                  availableForChipsAndTitle,
                 ),
               );
         final leadAllocs = distributeChipWidths(
@@ -828,7 +867,11 @@ class _TitleAndChipsLine extends StatelessWidget {
             : leadAllocs.fold<double>(0, (a, b) => a + b) +
                   _gap * leadAllocs.length;
 
-        final afterLead = clampDouble(totalW - leadUsed, 0, totalW);
+        final afterLead = clampDouble(
+          availableForChipsAndTitle - leadUsed,
+          0,
+          availableForChipsAndTitle,
+        );
 
         final double titleW;
         if (trailBounds.isEmpty) {
@@ -860,6 +903,10 @@ class _TitleAndChipsLine extends StatelessWidget {
           children: [
             for (var i = 0; i < leadingChips.length; i++) ...[
               _applyChipBudget(leadingChips[i], leadAllocs[i]),
+              const SizedBox(width: _gap),
+            ],
+            if (leadingIcon != null) ...[
+              leadingIcon!,
               const SizedBox(width: _gap),
             ],
             ConstrainedBox(
