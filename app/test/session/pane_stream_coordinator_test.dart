@@ -1303,8 +1303,20 @@ void main() {
         }
       };
 
-      // Entering Fullscreen on p3 closes p2 BEFORE dispatching open(p3), AND removes p1 immediately from local slots!
+      // Entering Fullscreen on p3 closes p2 BEFORE dispatching open(p3), AND removes p1 immediately from local slots
+      // WITHOUT emitting an intermediate notification where p1 or p2 still report active ownership!
+      var observedPartialActiveDuringTransition = false;
+      void checkAtomicRevokeListener() {
+        if (coord.hasActiveStatusStream(m1.id, 1, 'p1') ||
+            coord.hasActiveStatusStream(m1.id, 1, 'p2')) {
+          observedPartialActiveDuringTransition = true;
+        }
+      }
+
+      coord.addListener(checkAtomicRevokeListener);
       store.openFullscreenPane(p3);
+      coord.removeListener(checkAtomicRevokeListener);
+      expect(observedPartialActiveDuringTransition, isFalse);
       expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isFalse);
       expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
       final closeIdx = gw.sentCommands.indexWhere(
@@ -1320,22 +1332,47 @@ void main() {
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p3).isLive, isTrue);
 
-      // Re-open [p1, p2], start a held OpenPaneSubscription(p3) -> switch to Fullscreen(p1) mid-await ->
-      // any remaining outgoing slot (`p2`) loses ownership immediately before the in-flight await finishes!
+      // Start with p1 active + expand p2 while holding OpenPaneSubscription(p2), then enter Fullscreen(p3)
+      // mid-await -> p1's exact ClosePaneSubscription is dispatched synchronously BEFORE p2OpenGate resolves!
       store.setFullscreenPane(null);
+      store.foldAllPanes();
       await _pumpMicrotasks();
-      expect(coord.slotStateFor(p1).isLive, isTrue);
-      expect(coord.slotStateFor(p2).isLive, isTrue);
 
-      final secondP3Gate = Completer<void>();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionStarted(
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            ),
+          );
+        }
+      };
+      store.expandPane(p1);
+      await _pumpMicrotasks();
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+      final p1StreamGen = coord.slotStateFor(p1).streamGeneration!;
+
+      final p2OpenGate = Completer<void>();
       gw.sentCommands.clear();
       gw.onCommand = (cmd, gateway) {
         if (cmd is OpenPaneSubscription) {
           final targetId =
               (cmd.subscriptions.first.toJson()['pane_id'] as String?) ?? '';
-          if (targetId == 'p3') {
+          if (targetId == 'p2') {
             unawaited(
-              secondP3Gate.future.then((_) {
+              p2OpenGate.future.then((_) {
                 gateway.emit(
                   PaneSubscriptionOpenResult(
                     callId: cmd.callId,
@@ -1376,15 +1413,23 @@ void main() {
           );
         }
       };
+      store.expandPane(p2);
+      gw.sentCommands.clear();
       store.openFullscreenPane(p3);
-      store.openFullscreenPane(p1);
-      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
-      expect(gw.sentCommands.whereType<ClosePaneSubscription>(), isNotEmpty);
-      secondP3Gate.complete();
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isFalse);
+      expect(
+        gw.sentCommands.whereType<ClosePaneSubscription>().any(
+          (c) => c.streamGeneration == p1StreamGen,
+        ),
+        isTrue,
+      );
+      p2OpenGate.complete();
       await _pumpMicrotasks();
 
       // Re-establish [p1, p2], start manual RESYNC, then open Fullscreen(p1) mid-RESYNC ->
       // p2 is dropped synchronously during RESYNC while p1 stays retained!
+      store.expandPane(p1);
+      store.expandPane(p2);
       store.setFullscreenPane(null);
       await _pumpMicrotasks();
       final resyncSnapGate = Completer<SessionSnapshot>();

@@ -154,6 +154,16 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   int _attemptEpochSeq = 0;
   final Set<String> _reconcilingMachines = <String>{};
   final Set<String> _reconcileAgainMachines = <String>{};
+  bool _batchingReconcileNotifications = false;
+  bool _pendingBatchNotify = false;
+
+  void _emitReconcileNotify() {
+    if (_batchingReconcileNotifications) {
+      _pendingBatchNotify = true;
+      return;
+    }
+    _notify();
+  }
 
   int _currentAttemptToken(PaneKey key) => _slotAttemptTokens[key] ?? 0;
 
@@ -642,90 +652,95 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       ..._openingKeysByMachine.keys,
     };
 
-    // First close any excess unwanted slots immediately so outgoing rows lose
-    // stream ownership synchronously, keeping at most `enteringCount` slots on
-    // idle machines to pass via `replacesGeneration`.
-    // During same-connection manual RESYNC (`syncPhase == syncing`), retain only
-    // same-generation slots still desired by the active navigation view.
-    var closedAny = false;
-    for (final machineId in machinesToProcess) {
-      final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
-      final session = sessionStore.stateFor(machineId);
-      final transport = transportPool.stateFor(machineId);
-      final connected = transport.phase == ConnectionPhase.connected;
-      final isSyncingSameConn =
-          !isPausedOrInactive &&
-          connected &&
-          session != null &&
-          session.syncPhase == SessionSyncPhase.syncing;
-      final isLive =
-          !isPausedOrInactive &&
-          connected &&
-          session != null &&
-          session.syncPhase == SessionSyncPhase.live;
-      final currentGen = session?.connectionGeneration ?? -1;
+    // First close excess leaving slots and dispatch same-machine replacements
+    // within a single notification batch so listeners never observe partial
+    // intermediate ownership while another outgoing accordion still reports active.
+    _batchingReconcileNotifications = true;
+    try {
+      for (final machineId in machinesToProcess) {
+        final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
+        final session = sessionStore.stateFor(machineId);
+        final transport = transportPool.stateFor(machineId);
+        final connected = transport.phase == ConnectionPhase.connected;
+        final isSyncingSameConn =
+            !isPausedOrInactive &&
+            connected &&
+            session != null &&
+            session.syncPhase == SessionSyncPhase.syncing;
+        final isLive =
+            !isPausedOrInactive &&
+            connected &&
+            session != null &&
+            session.syncPhase == SessionSyncPhase.live;
+        final currentGen = session?.connectionGeneration ?? -1;
 
-      if (isSyncingSameConn) {
-        final syncDesired =
-            desiredSyncByMachine[machineId] ?? const <PaneKey>[];
-        for (final entry in _slots.entries.toList()) {
-          if (entry.key.machineId == machineId) {
-            final staleGen = entry.value.connectionGeneration != currentGen;
-            if (staleGen || !syncDesired.contains(entry.key)) {
-              _slots.remove(entry.key);
-              _closeLocalSlot(entry.value, notifyCloseRemote: !staleGen);
-              closedAny = true;
+        if (isSyncingSameConn) {
+          final syncDesired =
+              desiredSyncByMachine[machineId] ?? const <PaneKey>[];
+          for (final entry in _slots.entries.toList()) {
+            if (entry.key.machineId == machineId) {
+              final staleGen = entry.value.connectionGeneration != currentGen;
+              if (staleGen || !syncDesired.contains(entry.key)) {
+                _slots.remove(entry.key);
+                _closeLocalSlot(entry.value, notifyCloseRemote: !staleGen);
+                _pendingBatchNotify = true;
+              }
             }
           }
+          continue;
         }
-        continue;
-      }
 
-      if (!isLive) {
+        if (!isLive) {
+          for (final entry in _slots.entries.toList()) {
+            if (entry.key.machineId == machineId) {
+              _slots.remove(entry.key);
+              _closeLocalSlot(entry.value, notifyCloseRemote: connected);
+              _pendingBatchNotify = true;
+            }
+          }
+          continue;
+        }
+
+        // Close stale generation slots immediately.
         for (final entry in _slots.entries.toList()) {
-          if (entry.key.machineId == machineId) {
+          if (entry.key.machineId == machineId &&
+              entry.value.connectionGeneration != currentGen) {
             _slots.remove(entry.key);
-            _closeLocalSlot(entry.value, notifyCloseRemote: connected);
-            closedAny = true;
+            _closeLocalSlot(entry.value, notifyCloseRemote: false);
+            _pendingBatchNotify = true;
           }
         }
-        continue;
-      }
 
-      // Close stale generation slots immediately.
-      for (final entry in _slots.entries.toList()) {
-        if (entry.key.machineId == machineId &&
-            entry.value.connectionGeneration != currentGen) {
-          _slots.remove(entry.key);
-          _closeLocalSlot(entry.value, notifyCloseRemote: false);
-          closedAny = true;
+        final enteringCount = desired.where((k) {
+          if (_slots.containsKey(k)) return false;
+          final deg = _degraded[k];
+          return deg == null || deg.connectionGeneration != currentGen;
+        }).length;
+        final leavingCap = _reconcilingMachines.contains(machineId)
+            ? 0
+            : enteringCount;
+        final leavingEntries = _slots.entries
+            .where(
+              (e) => e.key.machineId == machineId && !desired.contains(e.key),
+            )
+            .toList();
+        while (leavingEntries.length > leavingCap) {
+          final extra = leavingEntries.removeLast();
+          _slots.remove(extra.key);
+          _closeLocalSlot(extra.value, notifyCloseRemote: true);
+          _pendingBatchNotify = true;
         }
       }
 
-      final enteringCount = desired.where((k) {
-        if (_slots.containsKey(k)) return false;
-        final deg = _degraded[k];
-        return deg == null || deg.connectionGeneration != currentGen;
-      }).length;
-      final leavingCap = _reconcilingMachines.contains(machineId)
-          ? 0
-          : enteringCount;
-      final leavingEntries = _slots.entries
-          .where(
-            (e) => e.key.machineId == machineId && !desired.contains(e.key),
-          )
-          .toList();
-      while (leavingEntries.length > leavingCap) {
-        final extra = leavingEntries.removeLast();
-        _slots.remove(extra.key);
-        _closeLocalSlot(extra.value, notifyCloseRemote: true);
-        closedAny = true;
+      for (final machineId in machinesToProcess) {
+        unawaited(_reconcileMachine(machineId));
       }
-    }
-    if (closedAny) _notify();
-
-    for (final machineId in machinesToProcess) {
-      unawaited(_reconcileMachine(machineId));
+    } finally {
+      _batchingReconcileNotifications = false;
+      if (_pendingBatchNotify) {
+        _pendingBatchNotify = false;
+        _notify();
+      }
     }
   }
 
@@ -773,7 +788,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
               changed = true;
             }
           }
-          if (changed) _notify();
+          if (changed) _emitReconcileNotify();
           break;
         }
 
@@ -835,7 +850,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
           );
           openingSet.add(targetKey);
           if (slotClosed) {
-            _notify();
+            _emitReconcileNotify();
           }
 
           final openAttemptToken = _ensureAttemptToken(targetKey);
