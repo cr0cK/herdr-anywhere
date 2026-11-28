@@ -633,17 +633,20 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   void _reconcileAll() {
     if (_disposed) return;
     final desiredByMachine = _computeDesiredTargetsByMachine();
+    final desiredSyncByMachine = _computeDesiredTargetsByMachine(
+      allowSyncing: true,
+    );
     final machinesToProcess = <String>{
       ...desiredByMachine.keys,
       ..._slots.keys.map((k) => k.machineId),
       ..._openingKeysByMachine.keys,
     };
 
-    // First close any unwanted slots on machines that are NOT opening a
-    // replacement on that same machine (e.g. cross-host swaps or folds).
-    // Note: during same-connection manual RESYNC (`syncPhase == syncing`),
-    // retain same-generation slots so reservations don't leak and targeted
-    // events stay buffered with their owner until sync commits.
+    // First close any excess unwanted slots immediately so outgoing rows lose
+    // stream ownership synchronously, keeping at most `enteringCount` slots on
+    // idle machines to pass via `replacesGeneration`.
+    // During same-connection manual RESYNC (`syncPhase == syncing`), retain only
+    // same-generation slots still desired by the active navigation view.
     var closedAny = false;
     for (final machineId in machinesToProcess) {
       final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
@@ -663,12 +666,16 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       final currentGen = session?.connectionGeneration ?? -1;
 
       if (isSyncingSameConn) {
+        final syncDesired =
+            desiredSyncByMachine[machineId] ?? const <PaneKey>[];
         for (final entry in _slots.entries.toList()) {
-          if (entry.key.machineId == machineId &&
-              entry.value.connectionGeneration != currentGen) {
-            _slots.remove(entry.key);
-            _closeLocalSlot(entry.value, notifyCloseRemote: false);
-            closedAny = true;
+          if (entry.key.machineId == machineId) {
+            final staleGen = entry.value.connectionGeneration != currentGen;
+            if (staleGen || !syncDesired.contains(entry.key)) {
+              _slots.remove(entry.key);
+              _closeLocalSlot(entry.value, notifyCloseRemote: !staleGen);
+              closedAny = true;
+            }
           }
         }
         continue;
@@ -695,23 +702,24 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
         }
       }
 
-      // If no entering keys need a `replacesGeneration` on this machine,
-      // close excess leaving slots immediately so cross-host swaps free the
-      // old host's slot before opening on the target host.
       final enteringCount = desired.where((k) {
         if (_slots.containsKey(k)) return false;
         final deg = _degraded[k];
         return deg == null || deg.connectionGeneration != currentGen;
       }).length;
-      if (enteringCount == 0) {
-        for (final entry in _slots.entries.toList()) {
-          if (entry.key.machineId == machineId &&
-              !desired.contains(entry.key)) {
-            _slots.remove(entry.key);
-            _closeLocalSlot(entry.value, notifyCloseRemote: true);
-            closedAny = true;
-          }
-        }
+      final leavingCap = _reconcilingMachines.contains(machineId)
+          ? 0
+          : enteringCount;
+      final leavingEntries = _slots.entries
+          .where(
+            (e) => e.key.machineId == machineId && !desired.contains(e.key),
+          )
+          .toList();
+      while (leavingEntries.length > leavingCap) {
+        final extra = leavingEntries.removeLast();
+        _slots.remove(extra.key);
+        _closeLocalSlot(extra.value, notifyCloseRemote: true);
+        closedAny = true;
       }
     }
     if (closedAny) _notify();

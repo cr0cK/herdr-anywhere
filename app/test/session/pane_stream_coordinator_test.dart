@@ -1236,5 +1236,193 @@ void main() {
       expect(coord.slotStateFor(p3).isLive, isFalse);
       expect(coord.slotStateFor(p1).isLive, isTrue);
     });
+
+    test('Fullscreen entry synchronously revokes outgoing accordions during held opens and manual RESYNC', () async {
+      await syncLive(m1.id, 1, _snap(['p1', 'p2', 'p3']));
+
+      final p1 = PaneKey(m1.id, 'p1');
+      final p2 = PaneKey(m1.id, 'p2');
+      final p3 = PaneKey(m1.id, 'p3');
+
+      // Hold OpenPaneSubscription for p3 + track command ordering.
+      store.expandPane(p1);
+      store.expandPane(p2);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+      expect(coord.slotStateFor(p2).isLive, isTrue);
+
+      gw.sentCommands.clear();
+      final p3OpenGate = Completer<void>();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          final targetId =
+              (cmd.subscriptions.first.toJson()['pane_id'] as String?) ?? '';
+          if (targetId == 'p3') {
+            unawaited(
+              p3OpenGate.future.then((_) {
+                gateway.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: 1,
+                    streamGeneration: cmd.streamGeneration,
+                  ),
+                );
+                gateway.emit(
+                  PaneSubscriptionEventNotification(
+                    PaneSubscriptionStarted(
+                      machineId: cmd.machineId,
+                      connectionGeneration: 1,
+                      streamGeneration: cmd.streamGeneration,
+                    ),
+                  ),
+                );
+              }),
+            );
+            return;
+          }
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionStarted(
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            ),
+          );
+        } else if (cmd is FetchSessionSnapshot) {
+          // Hold manual RESYNC snapshot separately when needed.
+        }
+      };
+
+      // Entering Fullscreen on p3 closes p2 BEFORE dispatching open(p3), AND removes p1 immediately from local slots!
+      store.openFullscreenPane(p3);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isFalse);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
+      final closeIdx = gw.sentCommands.indexWhere(
+        (c) => c is ClosePaneSubscription,
+      );
+      final openIdx = gw.sentCommands.indexWhere(
+        (c) => c is OpenPaneSubscription,
+      );
+      expect(closeIdx, isNonNegative);
+      expect(openIdx, greaterThan(closeIdx));
+
+      p3OpenGate.complete();
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p3).isLive, isTrue);
+
+      // Re-open [p1, p2], start a held OpenPaneSubscription(p3) -> switch to Fullscreen(p1) mid-await ->
+      // any remaining outgoing slot (`p2`) loses ownership immediately before the in-flight await finishes!
+      store.setFullscreenPane(null);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+      expect(coord.slotStateFor(p2).isLive, isTrue);
+
+      final secondP3Gate = Completer<void>();
+      gw.sentCommands.clear();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          final targetId =
+              (cmd.subscriptions.first.toJson()['pane_id'] as String?) ?? '';
+          if (targetId == 'p3') {
+            unawaited(
+              secondP3Gate.future.then((_) {
+                gateway.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: 1,
+                    streamGeneration: cmd.streamGeneration,
+                  ),
+                );
+                gateway.emit(
+                  PaneSubscriptionEventNotification(
+                    PaneSubscriptionStarted(
+                      machineId: cmd.machineId,
+                      connectionGeneration: 1,
+                      streamGeneration: cmd.streamGeneration,
+                    ),
+                  ),
+                );
+              }),
+            );
+            return;
+          }
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionStarted(
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            ),
+          );
+        }
+      };
+      store.openFullscreenPane(p3);
+      store.openFullscreenPane(p1);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
+      expect(gw.sentCommands.whereType<ClosePaneSubscription>(), isNotEmpty);
+      secondP3Gate.complete();
+      await _pumpMicrotasks();
+
+      // Re-establish [p1, p2], start manual RESYNC, then open Fullscreen(p1) mid-RESYNC ->
+      // p2 is dropped synchronously during RESYNC while p1 stays retained!
+      store.setFullscreenPane(null);
+      await _pumpMicrotasks();
+      final resyncSnapGate = Completer<SessionSnapshot>();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is FetchSessionSnapshot) {
+          unawaited(
+            resyncSnapGate.future.then(
+              (s) => gateway.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: s,
+                ),
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gateway.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isTrue);
+      unawaited(store.resyncMachine(m1.id));
+      store.openFullscreenPane(p1);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
+      resyncSnapGate.complete(_snap(['p1', 'p2', 'p3']));
+      await _pumpMicrotasks();
+    });
   });
 }
