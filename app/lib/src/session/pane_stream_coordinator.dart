@@ -389,9 +389,6 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _singleColumnMode = isSingleColumn;
     _multiOpenDebounceTimer?.cancel();
     _multiOpenDebounceTimer = null;
-    if (_pruneInactiveSlotState()) {
-      _notify();
-    }
     _reconcileAll();
   }
 
@@ -490,7 +487,6 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
   void _onStoreChanged() {
     if (_disposed) return;
-    final degradedChanged = _pruneInactiveSlotState();
     if (sessionStore.expandedPaneKeys.isEmpty ||
         _effectiveFullscreenKey() != null) {
       _multiOpenDebounceTimer?.cancel();
@@ -499,9 +495,6 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       _appliedHasMeasured = false;
       _pendingMultiOpenRanked = const <PaneKey>[];
       _appliedMultiOpenRanked = const <PaneKey>[];
-    }
-    if (degradedChanged) {
-      _notify();
     }
     _reconcileAll();
   }
@@ -657,6 +650,9 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     // intermediate ownership while another outgoing accordion still reports active.
     _batchingReconcileNotifications = true;
     try {
+      if (_pruneInactiveSlotState()) {
+        _pendingBatchNotify = true;
+      }
       for (final machineId in machinesToProcess) {
         final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
         final session = sessionStore.stateFor(machineId);

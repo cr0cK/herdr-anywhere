@@ -1468,6 +1468,72 @@ void main() {
       expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
       resyncSnapGate.complete(_snap(['p1', 'p2', 'p3']));
       await _pumpMicrotasks();
+
+      // With p1 active + p2 degraded, entering cross-entity Fullscreen (or changing host scope)
+      // batches degraded-slot pruning with stream revocation so listeners NEVER observe [true, false] on p1:
+      store.foldAllPanes();
+      store.setFullscreenPane(null);
+      await syncLive(m1.id, 2, _snap(['p1', 'p2', 'p3']));
+      await syncLive(m2.id, 1, _snap(['q1']));
+      await _pumpMicrotasks();
+
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          final targetId =
+              (cmd.subscriptions.first.toJson()['pane_id'] as String?) ?? '';
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: cmd.machineId == m1.id ? 2 : 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          if (targetId == 'p2') {
+            gateway.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionError(
+                  machineId: cmd.machineId,
+                  connectionGeneration: 2,
+                  streamGeneration: cmd.streamGeneration,
+                  error: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.timeout,
+                    message: 'lost',
+                    isRetryable: true,
+                  ),
+                ),
+              ),
+            );
+          } else {
+            gateway.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionStarted(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.machineId == m1.id ? 2 : 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              ),
+            );
+          }
+        }
+      };
+
+      store.expandPane(p1);
+      store.expandPane(p2);
+      await _pumpMicrotasks();
+      expect(coord.hasActiveStatusStream(m1.id, 2, 'p1'), isTrue);
+      expect(coord.slotStateFor(p2).isDegraded, isTrue);
+
+      final p1ObservedStates = <bool>[];
+      void recordP1Ownership() {
+        p1ObservedStates.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
+      }
+
+      coord.addListener(recordP1Ownership);
+      store.openFullscreenPane(PaneKey(m2.id, 'q1'));
+      coord.removeListener(recordP1Ownership);
+      expect(p1ObservedStates, equals([false]));
+      await _pumpMicrotasks();
     });
   });
 }
