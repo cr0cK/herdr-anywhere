@@ -704,10 +704,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         }
       } else {
         // Keep stage live across in-scope `pane_agent_detected` promotion/demotion
-        // (`NAV.md` §2.5), even while a status filter hides the left rail's active view.
+        // (`NAV.md` §2.5), AND preserve fullscreen-transferred panes across rotation
+        // (`NAV.md` §4.3) even while a status filter excludes them.
         for (final a in allScopedUnfiltered) {
           if (a.key == focusedKey &&
-              (!hasStatusFilter ||
+              (_openedFromFullscreen ||
+                  !hasStatusFilter ||
                   a.isAgent != (activeEntityView == FeedEntityView.agents))) {
             return a;
           }
@@ -824,7 +826,29 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   void _handleLayoutModeTransition(FeedLayoutMode mode) {
     final previousMode = _lastLayoutMode;
     _lastLayoutMode = mode;
-    if (previousMode == null || previousMode == mode) return;
+    if (previousMode == null) {
+      if (mode != FeedLayoutMode.singleColumn &&
+          widget.sessionStore.fullscreenPaneKey != null &&
+          !_rotationSyncScheduled) {
+        final fsKey = widget.sessionStore.fullscreenPaneKey!;
+        _rotationSyncScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _rotationSyncScheduled = false;
+          if (!mounted) return;
+          final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
+          if (currentMode == FeedLayoutMode.singleColumn) return;
+          _lastReportedSingleColumn = false;
+          widget.paneStreamCoordinator?.setSingleColumnMode(false);
+          _previewController.setSingleColumnMode(false);
+          if (widget.sessionStore.focusedDetailPaneKey == null) {
+            widget.sessionStore.setFocusedDetailPane(fsKey);
+          }
+          widget.sessionStore.setFullscreenPane(null);
+        });
+      }
+      return;
+    }
+    if (previousMode == mode) return;
 
     if (previousMode == FeedLayoutMode.singleColumn &&
         mode != FeedLayoutMode.singleColumn) {
@@ -841,6 +865,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           _lastReportedSingleColumn = false;
           widget.sessionStore.setFocusedDetailPane(latestFsKey);
           widget.paneStreamCoordinator?.setSingleColumnMode(false);
+          _previewController.setSingleColumnMode(false);
           widget.sessionStore.setFullscreenPane(null);
           if (currentMode == FeedLayoutMode.landscapeSplit) {
             setState(() => _landscapeFullTerm = true);
@@ -868,18 +893,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             setState(() => _landscapeFullTerm = false);
           }
           if (shouldRestoreFullscreen && focusedKey != null) {
-            if (widget.sessionStore.closedPaneTombstones.containsKey(
-              focusedKey,
-            )) {
-              widget.sessionStore.setFullscreenPane(focusedKey);
-            } else {
-              widget.sessionStore.openFullscreenPane(focusedKey);
-            }
+            widget.sessionStore.setFullscreenPane(focusedKey);
           } else {
             _openedFromFullscreen = false;
           }
           _lastReportedSingleColumn = true;
           widget.paneStreamCoordinator?.setSingleColumnMode(true);
+          _previewController.setSingleColumnMode(true);
         });
       }
     }
@@ -942,10 +962,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       entityView: activeEntityView,
       filter: activeFilter,
     );
-    final scopedEntityViewEntries =
-        activeFilter == null || activeFilter == AgentStatusFilter.all
-        ? activeCandidates
-        : _flattenEntities(scopedEntityGroups, entityView: activeEntityView);
     final otherCandidates = _flattenEntities(
       scopedUnfilteredGroups,
       entityView: otherEntityView,
@@ -1090,7 +1106,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           hostScopeEntityGroups: hostScopeEntityGroups,
           scopedEntityGroups: scopedEntityGroups,
           scopedUnfilteredGroups: scopedUnfilteredGroups,
-          scopedEntityViewEntries: scopedEntityViewEntries,
           activeCandidates: activeCandidates,
           otherCandidates: otherCandidates,
           effectiveLandscapeFull: effectiveLandscapeFull,
@@ -1115,11 +1130,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required ResolvedFeedAgent? rightAgent,
   }) {
     final isSingle = mode == FeedLayoutMode.singleColumn;
+    _previewController.updateSingleColumnGuard(isSingle);
     if (_lastReportedSingleColumn != isSingle) {
       _lastReportedSingleColumn = isSingle;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         widget.paneStreamCoordinator?.setSingleColumnMode(isSingle);
+        _previewController.setSingleColumnMode(isSingle);
       });
     }
 
@@ -1129,6 +1146,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         _multiOpenScrollActive = false;
         _lastSyncedExpandedKeys = const <PaneKey>[];
         nextVisible = <PaneKey>{fullscreenAgent.key};
+      } else if (_rotationSyncScheduled &&
+          _openedFromFullscreen &&
+          focusedAgent != null) {
+        // Keep preview ownership intact on the 1 transition frame before
+        // post-frame rotation handoff restores fullscreenPaneKey.
+        _multiOpenScrollActive = false;
+        _lastSyncedExpandedKeys = const <PaneKey>[];
+        nextVisible = <PaneKey>{focusedAgent.key};
       } else if (isSingleColumnMultiOpen) {
         final hostScope = widget.sessionStore.activeHostScope;
         final activeView = widget.sessionStore.activeEntityView;
@@ -1821,7 +1846,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required List<HostAgentGroup> hostScopeEntityGroups,
     required List<HostAgentGroup> scopedEntityGroups,
     required List<HostAgentGroup> scopedUnfilteredGroups,
-    required List<ResolvedFeedAgent> scopedEntityViewEntries,
     required List<ResolvedFeedAgent> activeCandidates,
     required List<ResolvedFeedAgent> otherCandidates,
     required bool effectiveLandscapeFull,
@@ -1847,7 +1871,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               key: const ValueKey<String>('portrait_vue2'),
               child: _buildPortraitFullscreenView(
                 context,
-                scopedEntityViewEntries: scopedEntityViewEntries,
                 activeCandidates: activeCandidates,
                 fullscreenAgent: fullscreenAgent,
                 fullscreenTombstone: fullscreenTombstone,
@@ -2349,7 +2372,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   Widget _buildPortraitFullscreenView(
     BuildContext context, {
-    required List<ResolvedFeedAgent> scopedEntityViewEntries,
     required List<ResolvedFeedAgent> activeCandidates,
     required ResolvedFeedAgent? fullscreenAgent,
     required ClosedPaneTombstone? fullscreenTombstone,
@@ -2373,28 +2395,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
 
     final agent = fullscreenAgent!;
-    final List<ResolvedFeedAgent> stepList;
-    if (activeCandidates.any((a) => a.key == agent.key)) {
-      stepList = activeCandidates;
+    final idx = activeCandidates.indexWhere((a) => a.key == agent.key);
+    final totalCount = activeCandidates.length;
+    final ResolvedFeedAgent? prevAgent;
+    final ResolvedFeedAgent? nextAgent;
+    if (idx >= 0) {
+      prevAgent = totalCount > 1
+          ? activeCandidates[(idx - 1 + totalCount) % totalCount]
+          : null;
+      nextAgent = totalCount > 1
+          ? activeCandidates[(idx + 1) % totalCount]
+          : null;
     } else {
-      final candidateKeys = {for (final c in activeCandidates) c.key};
-      final scopedWithCurrent = [
-        for (final entry in scopedEntityViewEntries)
-          if (entry.key == agent.key || candidateKeys.contains(entry.key))
-            entry,
-      ];
-      stepList = scopedWithCurrent.any((a) => a.key == agent.key)
-          ? scopedWithCurrent
-          : <ResolvedFeedAgent>[agent, ...activeCandidates];
+      prevAgent = activeCandidates.isNotEmpty ? activeCandidates.last : null;
+      nextAgent = activeCandidates.isNotEmpty ? activeCandidates.first : null;
     }
-    final idx = stepList.indexWhere((a) => a.key == agent.key);
-    final safeIdx = idx < 0 ? 0 : idx;
-    final prevAgent = stepList.length > 1
-        ? stepList[(safeIdx - 1 + stepList.length) % stepList.length]
-        : null;
-    final nextAgent = stepList.length > 1
-        ? stepList[(safeIdx + 1) % stepList.length]
-        : null;
+    final safeIdx = idx;
 
     void goPrev() {
       if (prevAgent == null) return;
@@ -2451,7 +2467,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           workspaceNumber: agent.workspace.number,
           workspaceLabel: agent.workspace.label,
           currentIndex: safeIdx,
-          totalCount: stepList.length,
+          totalCount: totalCount,
           onPrevious: prevAgent != null ? goPrev : null,
           onNext: nextAgent != null ? goNext : null,
         ),
@@ -2879,6 +2895,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         final foldIntoScroll =
             (pinnedChrome.isNotEmpty && constraints.maxHeight < 110) ||
             (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
+        final foldStorageKey = PageStorageKey<String>(
+          '${listStorageKey.value}_folded',
+        );
         if (foldIntoScroll) {
           return wrapWithViewportOwner(
             ownerKey: ValueKey<String>(
@@ -2912,18 +2931,32 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     }
                     return false;
                   },
-                  child: CustomScrollView(
-                    primary: mode == FeedLayoutMode.singleColumn,
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [...pinnedChrome, ...bannerWidgets],
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (notification) {
+                      if (notification.depth == 0 &&
+                          notification.metrics.axis == Axis.vertical) {
+                        PageStorage.maybeOf(notification.context)?.writeState(
+                          notification.context,
+                          notification.metrics.pixels,
+                          identifier: foldStorageKey,
+                        );
+                      }
+                      return false;
+                    },
+                    child: CustomScrollView(
+                      key: foldStorageKey,
+                      primary: mode == FeedLayoutMode.singleColumn,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [...pinnedChrome, ...bannerWidgets],
+                          ),
                         ),
-                      ),
-                      ...buildSliversForOwner(accordionKeys),
-                    ],
+                        ...buildSliversForOwner(accordionKeys),
+                      ],
+                    ),
                   ),
                 ),
           );
@@ -3083,36 +3116,48 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   active: activeFilter == AgentStatusFilter.all,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                    AgentStatusFilter.all,
-                  ),
+                  onPressed: () {
+                    _openedFromFullscreen = false;
+                    widget.sessionStore.setAgentStatusFilter(
+                      AgentStatusFilter.all,
+                    );
+                  },
                 ),
                 HerdrTopBarCellButton(
                   label: 'BLK ($blk)',
                   active: activeFilter == AgentStatusFilter.blocked,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                    AgentStatusFilter.blocked,
-                  ),
+                  onPressed: () {
+                    _openedFromFullscreen = false;
+                    widget.sessionStore.setAgentStatusFilter(
+                      AgentStatusFilter.blocked,
+                    );
+                  },
                 ),
                 HerdrTopBarCellButton(
                   label: 'RUN ($run)',
                   active: activeFilter == AgentStatusFilter.working,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                    AgentStatusFilter.working,
-                  ),
+                  onPressed: () {
+                    _openedFromFullscreen = false;
+                    widget.sessionStore.setAgentStatusFilter(
+                      AgentStatusFilter.working,
+                    );
+                  },
                 ),
                 HerdrTopBarCellButton(
                   label: 'OK ($ok)',
                   active: activeFilter == AgentStatusFilter.done,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                    AgentStatusFilter.done,
-                  ),
+                  onPressed: () {
+                    _openedFromFullscreen = false;
+                    widget.sessionStore.setAgentStatusFilter(
+                      AgentStatusFilter.done,
+                    );
+                  },
                 ),
               ],
             ),

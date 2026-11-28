@@ -3171,12 +3171,16 @@ void main() {
           await tester.pump();
           expect(vScroll.offset, equals(vAfterLockStart));
 
-          // Move 2 fingers +40dp (below 48dp), replace p2 with p2b, then move +15dp -> must stay on 2/4!
+          // Move 2 fingers +40dp (below 48dp), lift p2 while p1 stays down & drags vertically ->
+          // vertical scroll must stay locked across the 1-pointer interval until ALL fingers lift!
           await p1.moveBy(const Offset(40, 0));
           await p2.moveBy(const Offset(40, 0));
           await tester.pump();
           await p2.up();
           await tester.pump();
+          await p1.moveBy(const Offset(0, -40));
+          await tester.pump();
+          expect(vScroll.offset, equals(vAfterLockStart));
           final p2b = await tester.startGesture(
             bodyCenter + const Offset(25, 0),
             pointer: 104,
@@ -3541,8 +3545,8 @@ void main() {
 
           final openStreamPanes = <PaneKey>[];
           int? lastP1StreamGen;
-          var p1ReadIntercepted = false;
-          final p1ReadGate = Completer<PaneReadResult>();
+          final initialP1ReadGate = Completer<PaneReadResult>();
+          Completer<PaneReadResult>? p1ReadGate = initialP1ReadGate;
           twoHostHarness.gateway.onCommand = (cmd, gw) {
             if (cmd is FetchSessionSnapshot) {
               gw.emit(
@@ -3595,10 +3599,11 @@ void main() {
                 ),
               );
             } else if (cmd is ReadPaneOutput) {
-              if (cmd.paneId == 'p1' && !p1ReadIntercepted) {
-                p1ReadIntercepted = true;
+              final activeGate = cmd.paneId == 'p1' ? p1ReadGate : null;
+              if (activeGate != null && !activeGate.isCompleted) {
+                p1ReadGate = null;
                 unawaited(
-                  p1ReadGate.future.then(
+                  activeGate.future.then(
                     (res) => gw.emit(
                       PaneReadResponse(
                         callId: cmd.callId,
@@ -3666,11 +3671,30 @@ void main() {
           twoHostHarness.sessionStore.expandPane(PaneKey(m1.id, 'p1'));
           await tester.pumpAndSettle();
           twoHostHarness.sessionStore.openFullscreenPane(PaneKey(m1.id, 'p2'));
-          p1ReadGate.completeError(
+          initialP1ReadGate.completeError(
             const HerdrRpcError(code: 'not_found', message: 'gone'),
           );
           await tester.pumpAndSettle();
           expect(twoHostHarness.sessionStore.closedPaneTombstones, isEmpty);
+
+          // Fold & re-expand p1 with a fresh pending read, switch AGENTS -> SHELLS and fail p1
+          // BEFORE pumping the next frame -> NO tombstone created for p1 either!
+          twoHostHarness.sessionStore.setFullscreenPane(null);
+          twoHostHarness.sessionStore.foldPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          final preEntityReadGate = Completer<PaneReadResult>();
+          p1ReadGate = preEntityReadGate;
+          twoHostHarness.sessionStore.expandPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          expect(p1ReadGate, isNull);
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          preEntityReadGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(twoHostHarness.sessionStore.closedPaneTombstones, isEmpty);
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.agents);
+          await tester.pumpAndSettle();
 
           // Rapid Vue 1 <-> Vue 2 AND rapid AGENTS -> SHELLS -> AGENTS mid-crossfade cause zero GlobalKey assertion!
           twoHostHarness.sessionStore.setFullscreenPane(null);
@@ -3799,7 +3823,30 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.textContaining('1/2'), findsOneWidget);
+          expect(find.textContaining('0/1'), findsOneWidget);
+          // Rotate expired RUN fullscreen pane Portrait -> Landscape -> Portrait: stays pinned to p1!
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(
+            twoHostHarness.sessionStore.focusedDetailPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(
+            twoHostHarness.sessionStore.focusedDetailPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          expect(
+            twoHostHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          expect(find.textContaining('0/1'), findsOneWidget);
+
           await tester.tap(find.text('›'));
           await tester.pumpAndSettle();
           expect(find.textContaining('1/1'), findsOneWidget);
@@ -3820,7 +3867,8 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.textContaining('1/1'), findsOneWidget);
+          expect(find.textContaining('0/0'), findsOneWidget);
+          expect(find.text('OK'), findsOneWidget);
 
           // Open HerdrTopSheet (WS-DETAIL), then rotate Portrait (38dp) -> Landscape (32dp) -> scrim/sheet top updates cleanly without gap!
           await tester.tap(find.text('1:api'));
@@ -3887,6 +3935,128 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('VIEW SHELLS (1)'), findsOneWidget);
+
+          // 6. Fresh Tablet mount clears stale fullscreenPaneKey (unblocking dual-pane right preview reads),
+          //    and wide -> Portrait rotation preserves in-flight ReadPaneOutput without restarting!
+          await _setViewport(tester, const Size(1024, 768));
+          final tabletHarness = _FeedTestHarness(machines: [m1], pins: [m1Pin]);
+          addTearDown(tabletHarness.dispose);
+          await tabletHarness.initialize();
+          var ps1ReadCount = 0;
+          final ps1ReadGate = Completer<PaneReadResult>();
+          final prevTabletHandler = tabletHarness.gateway.onCommand;
+          tabletHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is ReadPaneOutput) {
+              if (cmd.paneId == 'ps1') {
+                ps1ReadCount++;
+                unawaited(
+                  ps1ReadGate.future.then(
+                    (res) => gw.emit(
+                      PaneReadResponse(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        result: res,
+                      ),
+                    ),
+                  ),
+                );
+                return;
+              }
+              gw.emit(
+                PaneReadResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  result: PaneReadResult(
+                    paneId: cmd.paneId,
+                    workspaceId: 'ws-s1',
+                    tabId: 'ts1',
+                    source: ReadSource.recentUnwrapped,
+                    format: ReadFormat.text,
+                    text: 'ps2 dual right output',
+                    revision: 100,
+                    truncated: false,
+                  ),
+                ),
+              );
+              return;
+            }
+            prevTabletHandler?.call(cmd, gw);
+          };
+          final dualShellsSnap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(
+                id: 'ws-s1',
+                number: 1,
+                label: 'sh',
+                status: AgentStatus.idle,
+                paneCount: 2,
+              ),
+            ],
+            tabs: [
+              _tab(
+                id: 'ts1',
+                wsId: 'ws-s1',
+                number: 1,
+                label: 'zsh',
+                paneCount: 2,
+              ),
+            ],
+            panes: [
+              _pane(id: 'ps1', wsId: 'ws-s1', tabId: 'ts1', label: 'zsh'),
+              _pane(id: 'ps2', wsId: 'ws-s1', tabId: 'ts1', label: 'bash'),
+            ],
+            layouts: const [],
+            agents: const [],
+            focusedWorkspaceId: 'ws-s1',
+            focusedTabId: 'ts1',
+            focusedPaneId: 'ps1',
+          );
+          await tabletHarness.syncMachineLive(m1.id, dualShellsSnap);
+          tabletHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          tabletHarness.sessionStore.setFullscreenPane(PaneKey(m1.id, 'ps1'));
+          tabletHarness.sessionStore.expandPane(PaneKey(m1.id, 'ps1'));
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: tabletHarness.sessionStore,
+                machineController: tabletHarness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tabletHarness.sessionStore.fullscreenPaneKey, isNull);
+          expect(ps1ReadCount, 1);
+
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('ps2 dual right output'), findsOneWidget);
+
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(ps1ReadCount, 1);
+          expect(tabletHarness.sessionStore.closedPaneTombstones, isEmpty);
+
+          ps1ReadGate.complete(
+            const PaneReadResult(
+              paneId: 'ps1',
+              workspaceId: 'ws-s1',
+              tabId: 'ts1',
+              source: ReadSource.recentUnwrapped,
+              format: ReadFormat.text,
+              text: 'ps1 pending fetch survived rotation',
+              revision: 100,
+              truncated: false,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.textContaining('ps1 pending fetch survived rotation'),
+            findsOneWidget,
+          );
         },
       );
     });

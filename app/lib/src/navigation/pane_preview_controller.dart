@@ -93,6 +93,7 @@ final class PanePreviewController {
   bool _standaloneEnabled = true;
   bool _lifecyclePaused = false;
   bool _routeActive = true;
+  bool _singleColumnMode = true;
   Set<PaneKey> _visibleKeys = const <PaneKey>{};
   Set<PaneKey>? _pendingOwnedGuard;
 
@@ -172,6 +173,20 @@ final class PanePreviewController {
   void setRouteActive(bool active) {
     if (_disposed || _routeActive == active) return;
     _routeActive = active;
+    _syncAllEntries();
+  }
+
+  /// Synchronously updates single-column vs wide layout flag during `build()`
+  /// without notifying listeners (`setSingleColumnMode` reconciles post-frame).
+  void updateSingleColumnGuard(bool isSingleColumn) {
+    if (_disposed) return;
+    _singleColumnMode = isSingleColumn;
+  }
+
+  /// Updates whether single-column Portrait rules govern preview ownership.
+  void setSingleColumnMode(bool isSingleColumn) {
+    if (_disposed || _singleColumnMode == isSingleColumn) return;
+    _singleColumnMode = isSingleColumn;
     _syncAllEntries();
   }
 
@@ -262,11 +277,8 @@ final class PanePreviewController {
     if (!_isGloballyActive || !_visibleKeys.contains(key)) return false;
     final guard = _pendingOwnedGuard;
     if (guard != null && !guard.contains(key)) return false;
-    final fsKey = sessionStore.fullscreenPaneKey;
     final activeHostScope = sessionStore.activeHostScope;
-    if (fsKey != null &&
-        (activeHostScope == null || fsKey.machineId == activeHostScope) &&
-        key != fsKey) {
+    if (activeHostScope != null && key.machineId != activeHostScope) {
       return false;
     }
     if (sessionStore.closedPaneTombstones.containsKey(key)) return false;
@@ -277,7 +289,44 @@ final class PanePreviewController {
         session.syncPhase != SessionSyncPhase.live) {
       return false;
     }
-    return session.snapshot?.paneById(key.paneId) != null;
+    final graph = session.snapshot;
+    final pane = graph?.paneById(key.paneId);
+    if (graph == null || pane == null) return false;
+
+    if (_singleColumnMode) {
+      final fsKey = sessionStore.fullscreenPaneKey;
+      final hasEffectiveFs =
+          fsKey != null &&
+          (activeHostScope == null || fsKey.machineId == activeHostScope);
+      if (hasEffectiveFs) {
+        if (key != fsKey) return false;
+      } else {
+        final isAgent = graph.agentForPane(key.paneId) != null;
+        final matchesView =
+            sessionStore.activeEntityView == FeedEntityView.agents
+            ? isAgent
+            : !isAgent;
+        if (!matchesView) return false;
+        final wsScope = sessionStore.scopedWorkspaceKey;
+        if (wsScope != null) {
+          if (key.machineId != wsScope.machineId ||
+              pane.workspaceId != wsScope.workspaceId) {
+            return false;
+          }
+          if (sessionStore.activeEntityView == FeedEntityView.agents) {
+            final filter = sessionStore.agentStatusFilter;
+            if (filter != AgentStatusFilter.all &&
+                !SessionStoreController.matchesStatusFilter(
+                  pane.agentStatus,
+                  filter,
+                )) {
+              return false;
+            }
+          }
+        }
+      }
+    }
+    return true;
   }
 
   bool _isEntryActive(_PreviewSlotEntry entry) =>

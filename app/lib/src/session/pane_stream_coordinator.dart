@@ -496,15 +496,6 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     return fullscreen;
   }
 
-  bool _matchesAgentStatusFilter(AgentStatus status, AgentStatusFilter filter) {
-    return switch (filter) {
-      AgentStatusFilter.all => true,
-      AgentStatusFilter.blocked => status == AgentStatus.blocked,
-      AgentStatusFilter.working => status == AgentStatus.working,
-      AgentStatusFilter.done => status == AgentStatus.done,
-    };
-  }
-
   bool _isVisibleInActiveFeedScope(PaneKey key) {
     final hostScope = sessionStore.activeHostScope;
     if (hostScope != null && key.machineId != hostScope) return false;
@@ -527,7 +518,10 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       if (sessionStore.activeEntityView == FeedEntityView.agents) {
         final filter = sessionStore.agentStatusFilter;
         if (filter != AgentStatusFilter.all &&
-            !_matchesAgentStatusFilter(pane.agentStatus, filter)) {
+            !SessionStoreController.matchesStatusFilter(
+              pane.agentStatus,
+              filter,
+            )) {
           return false;
         }
       }

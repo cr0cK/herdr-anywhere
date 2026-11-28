@@ -495,7 +495,7 @@ final class SessionStoreController {
         _agentStatusFilter = AgentStatusFilter.all;
       } else if (_scopedWorkspaceKey != null &&
           _agentStatusFilter != AgentStatusFilter.all &&
-          !_matchesStatusFilter(pane.agentStatus, _agentStatusFilter)) {
+          !matchesStatusFilter(pane.agentStatus, _agentStatusFilter)) {
         _agentStatusFilter = AgentStatusFilter.all;
       }
     }
@@ -508,7 +508,7 @@ final class SessionStoreController {
     _notify();
   }
 
-  static bool _matchesStatusFilter(
+  static bool matchesStatusFilter(
     AgentStatus status,
     AgentStatusFilter filter,
   ) {
