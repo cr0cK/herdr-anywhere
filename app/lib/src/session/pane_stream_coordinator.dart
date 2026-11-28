@@ -361,6 +361,13 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     return degradedChanged;
   }
 
+  /// Synchronously seeds single-column vs wide layout flag before route
+  /// activation without triggering listener notifications.
+  void updateSingleColumnGuard(bool isSingleColumn) {
+    if (_disposed) return;
+    _singleColumnMode = isSingleColumn;
+  }
+
   /// Switches between single-column Proposal D target selection and
   /// Landscape/Tablet target selection.
   void setSingleColumnMode(bool isSingleColumn) {
@@ -558,7 +565,8 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
         }
       }
     } else {
-      final left = sessionStore.focusedDetailPaneKey;
+      final left =
+          sessionStore.focusedDetailPaneKey ?? _effectiveFullscreenKey();
       final right = sessionStore.dualRightPaneKey;
       if (left != null) rawCandidates.add(left);
       if (right != null && right != left) rawCandidates.add(right);

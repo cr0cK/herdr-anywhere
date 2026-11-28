@@ -3975,10 +3975,31 @@ void main() {
           final tabletHarness = _FeedTestHarness(machines: [m1], pins: [m1Pin]);
           addTearDown(tabletHarness.dispose);
           await tabletHarness.initialize();
+          final tabletCoord = PaneStreamCoordinator(
+            sessionStore: tabletHarness.sessionStore,
+            transportPool: tabletHarness.pool,
+          );
+          addTearDown(tabletCoord.dispose);
+          final tabletOpenedSubs = <String>[];
           var ps1ReadCount = 0;
           Completer<PaneReadResult>? ps1ReadGate;
           final prevTabletHandler = tabletHarness.gateway.onCommand;
           tabletHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is OpenPaneSubscription) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              tabletOpenedSubs.add(subPaneId);
+              gw.emit(
+                PaneSubscriptionOpenResult(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  connectionGeneration: 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              );
+              return;
+            }
             if (cmd is ReadPaneOutput) {
               if (cmd.paneId == 'ps1') {
                 ps1ReadCount++;
@@ -3992,6 +4013,13 @@ void main() {
                           callId: cmd.callId,
                           machineId: cmd.machineId,
                           result: res,
+                        ),
+                      ),
+                      onError: (Object err) => gw.emit(
+                        PaneReadResponse(
+                          callId: cmd.callId,
+                          machineId: cmd.machineId,
+                          rpcError: err is HerdrRpcError ? err : null,
                         ),
                       ),
                     ),
@@ -4051,11 +4079,13 @@ void main() {
             focusedPaneId: 'ps1',
           );
           await tabletHarness.syncMachineLive(m1.id, dualShellsSnap);
+          tabletCoord.setRouteActive(false);
           tabletHarness.sessionStore.setEntityView(FeedEntityView.shells);
           tabletHarness.sessionStore.setFocusedDetailPane(
             PaneKey(m1.id, 'ps2'),
           );
           tabletHarness.sessionStore.setFullscreenPane(PaneKey(m1.id, 'ps1'));
+          expect(tabletOpenedSubs, isEmpty);
 
           await tester.pumpWidget(
             _buildThemedApp(
@@ -4065,6 +4095,7 @@ void main() {
                 child: FeedShellScreen(
                   sessionStore: tabletHarness.sessionStore,
                   machineController: tabletHarness.machineController,
+                  paneStreamCoordinator: tabletCoord,
                 ),
               ),
             ),
@@ -4075,12 +4106,55 @@ void main() {
             tabletHarness.sessionStore.focusedDetailPaneKey,
             PaneKey(m1.id, 'ps2'),
           );
+          expect(tabletOpenedSubs, equals(['ps2']));
           expect(ps1ReadCount, 0);
           expect(find.textContaining('ps2 dual output'), findsOneWidget);
 
+          // Wide outgoing pane guard: even with `ps1` in expandedPaneKeys from Portrait,
+          // switching Tablet detail focus `ps1 -> ps2` before `ps1` read returns `not_found` -> NO tombstone!
+          tabletHarness.sessionStore.expandPane(PaneKey(m1.id, 'ps1'));
+          final wideSwitchGate = Completer<PaneReadResult>();
+          ps1ReadGate = wideSwitchGate;
+          tabletHarness.sessionStore.setFocusedDetailPane(
+            PaneKey(m1.id, 'ps1'),
+          );
+          await tester.pumpAndSettle();
+          expect(ps1ReadGate, isNull);
+          tabletHarness.sessionStore.setFocusedDetailPane(
+            PaneKey(m1.id, 'ps2'),
+          );
+          wideSwitchGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(tabletHarness.sessionStore.closedPaneTombstones, isEmpty);
+
+          // Enter SPLIT 2, then tombstone dual right pane `ps1` -> FeedTombstoneStage renders (never stale snapshot!):
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
           expect(find.textContaining('ps1 dual output'), findsOneWidget);
+          tabletHarness.sessionStore.markPaneClosed(PaneKey(m1.id, 'ps1'));
+          await tester.pumpAndSettle();
+          expect(find.byType(FeedTombstoneStage), findsOneWidget);
+
+          // Fold right tombstone, then disconnect `m1` -> SPLIT 2 disabled for offline left pane!
+          await tester.tap(find.text('RETURN TO SHELLS'));
+          await tester.pumpAndSettle();
+          tabletHarness.gateway.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.disconnected,
+              connectionGeneration: 1,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final splitDisabled = tester.widget<HerdrDisabledButton>(
+            find.ancestor(
+              of: find.text('SPLIT 2'),
+              matching: find.byType(HerdrDisabledButton),
+            ),
+          );
+          expect(splitDisabled.label, 'SPLIT 2');
 
           // 6b. Portrait Fullscreen (ps1, NOT pre-expanded) -> wide (Tablet) -> Portrait with pending ReadPaneOutput:
           //     pending fetch survives rotation without restarting AND fullscreen restores ps1 on return!
@@ -4227,11 +4301,28 @@ void main() {
             focusedPaneId: 'pd1',
           );
           await rotationHarness.syncMachineLive(m1.id, demoteSnap);
+          rotationHarness.sessionStore.setScopedWorkspace(
+            WorkspaceKey(m1.id, 'ws-d1'),
+          );
           rotationHarness.sessionStore.openFullscreenPane(
             PaneKey(m1.id, 'pd1'),
           );
           await tester.pumpAndSettle();
           expect(find.text('‹ AGENTS'), findsOneWidget);
+
+          // Rotate working agent fullscreen ALL -> Tablet, change filter ALL -> RUN while pd1 matches ->
+          // rotating back to Portrait STILL restores pd1 fullscreen!
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          await tester.tap(find.textContaining('RUN ('));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsOneWidget);
+          expect(
+            rotationHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'pd1'),
+          );
 
           await _setViewport(tester, const Size(844, 390));
           await tester.pumpAndSettle();

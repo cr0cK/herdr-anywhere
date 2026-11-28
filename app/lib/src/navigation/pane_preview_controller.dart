@@ -94,6 +94,8 @@ final class PanePreviewController {
   bool _lifecyclePaused = false;
   bool _routeActive = true;
   bool _singleColumnMode = true;
+  bool? _pendingSingleColumnGuard;
+  bool _layoutModeConfigured = false;
   Set<PaneKey> _visibleKeys = const <PaneKey>{};
   Set<PaneKey>? _pendingOwnedGuard;
 
@@ -180,12 +182,16 @@ final class PanePreviewController {
   /// without notifying listeners (`setSingleColumnMode` reconciles post-frame).
   void updateSingleColumnGuard(bool isSingleColumn) {
     if (_disposed) return;
-    _singleColumnMode = isSingleColumn;
+    _layoutModeConfigured = true;
+    _pendingSingleColumnGuard = isSingleColumn;
   }
 
   /// Updates whether single-column Portrait rules govern preview ownership.
   void setSingleColumnMode(bool isSingleColumn) {
-    if (_disposed || _singleColumnMode == isSingleColumn) return;
+    if (_disposed) return;
+    _layoutModeConfigured = true;
+    _pendingSingleColumnGuard = null;
+    if (_singleColumnMode == isSingleColumn) return;
     _singleColumnMode = isSingleColumn;
     _syncAllEntries();
   }
@@ -293,7 +299,9 @@ final class PanePreviewController {
     final pane = graph?.paneById(key.paneId);
     if (graph == null || pane == null) return false;
 
-    if (_singleColumnMode) {
+    final effectiveSingleColumn =
+        _pendingSingleColumnGuard ?? _singleColumnMode;
+    if (effectiveSingleColumn) {
       final fsKey = sessionStore.fullscreenPaneKey;
       final hasEffectiveFs =
           fsKey != null &&
@@ -325,6 +333,15 @@ final class PanePreviewController {
             }
           }
         }
+      }
+    } else if (_layoutModeConfigured) {
+      final focusedKey = sessionStore.focusedDetailPaneKey;
+      final rightKey = sessionStore.dualRightPaneKey;
+      final fallbackFsKey = focusedKey == null
+          ? sessionStore.fullscreenPaneKey
+          : null;
+      if (key != focusedKey && key != rightKey && key != fallbackFsKey) {
+        return false;
       }
     }
     return true;

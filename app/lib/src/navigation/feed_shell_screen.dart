@@ -150,6 +150,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final isSingle =
+        resolveFeedLayoutMode(MediaQuery.sizeOf(context)) ==
+        FeedLayoutMode.singleColumn;
+    widget.paneStreamCoordinator?.updateSingleColumnGuard(isSingle);
+    _previewController.updateSingleColumnGuard(isSingle);
+    _lastReportedSingleColumn ??= isSingle;
+
     final routeActive = TickerMode.valuesOf(context).enabled;
     _previewController.setRouteActive(routeActive);
     widget.paneStreamCoordinator?.setRouteActive(
@@ -646,6 +653,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       for (final wsGroup in g.workspaces) {
         final ws = wsGroup.workspace;
         for (final pane in graph.panesForWorkspace(ws.workspaceId)) {
+          if (widget.sessionStore.closedPaneTombstones.containsKey(
+            PaneKey(g.machine.id, pane.paneId),
+          )) {
+            continue;
+          }
           final agent = graph.agentForPane(pane.paneId);
           final tab = graph.tabById(pane.tabId);
           final isAgent = agent != null;
@@ -2017,7 +2029,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           activeCandidates: activeCandidates,
           otherCandidates: otherCandidates,
         );
-        layoutControl = focusedAgent != null && dualRightCandidate != null
+        final isLeftLive =
+            focusedAgent != null &&
+            isHostLive(
+              widget.machineController.stateFor(focusedAgent.machine.id),
+              focusedAgent.sessionState,
+            );
+        layoutControl = isLeftLive && dualRightCandidate != null
             ? HerdrInlineCliButton(
                 label: 'SPLIT 2',
                 semanticLabel: 'Open dual pane terminal split',
@@ -2948,24 +2966,30 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 NotificationListener<ScrollNotification>(
                   key: scrollKey,
                   onNotification: (notification) {
+                    final scrollContext = notification.context;
                     if (notification.depth == 0 &&
                         notification.metrics.axis == Axis.vertical &&
-                        mode == FeedLayoutMode.singleColumn) {
-                      if (notification is ScrollStartNotification) {
-                        _multiOpenScrollActive = true;
-                      } else if (notification is ScrollEndNotification) {
-                        _multiOpenScrollActive = false;
-                      }
-                      final rawFs = widget.sessionStore.fullscreenPaneKey;
-                      final hasEffectiveFs =
-                          rawFs != null &&
-                          (activeHostScope == null ||
-                              rawFs.machineId == activeHostScope);
-                      if (!hasEffectiveFs &&
-                          widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                        _measureMultiOpenVisibleAccordions(
-                          immediate: notification is ScrollEndNotification,
-                        );
+                        scrollContext != null) {
+                      PageStorage.maybeOf(
+                        scrollContext,
+                      )?.writeState(scrollContext, notification.metrics.pixels);
+                      if (mode == FeedLayoutMode.singleColumn) {
+                        if (notification is ScrollStartNotification) {
+                          _multiOpenScrollActive = true;
+                        } else if (notification is ScrollEndNotification) {
+                          _multiOpenScrollActive = false;
+                        }
+                        final rawFs = widget.sessionStore.fullscreenPaneKey;
+                        final hasEffectiveFs =
+                            rawFs != null &&
+                            (activeHostScope == null ||
+                                rawFs.machineId == activeHostScope);
+                        if (!hasEffectiveFs &&
+                            widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                          _measureMultiOpenVisibleAccordions(
+                            immediate: notification is ScrollEndNotification,
+                          );
+                        }
                       }
                     }
                     return false;
@@ -3197,7 +3221,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     AgentStatusFilter activeFilter,
   ) {
     if (activeFilter == filter) return;
-    _openedFromFullscreen = false;
+    if (_openedFromFullscreen) {
+      final focusedKey = widget.sessionStore.focusedDetailPaneKey;
+      final graph = focusedKey != null
+          ? widget.sessionStore.stateFor(focusedKey.machineId)?.snapshot
+          : null;
+      final pane = (focusedKey != null && graph != null)
+          ? graph.paneById(focusedKey.paneId)
+          : null;
+      final staysVisibleUnderFilter =
+          pane != null &&
+          graph!.agentForPane(focusedKey!.paneId) != null &&
+          SessionStoreController.matchesStatusFilter(pane.agentStatus, filter);
+      if (!staysVisibleUnderFilter) {
+        _openedFromFullscreen = false;
+      }
+    }
     widget.sessionStore.setAgentStatusFilter(filter);
   }
 
