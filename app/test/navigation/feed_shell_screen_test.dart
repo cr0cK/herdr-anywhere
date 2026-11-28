@@ -4334,9 +4334,13 @@ void main() {
             focusedTabId: 'td1',
             focusedPaneId: 'pd1',
           );
+          var pd1ReadCount = 0;
           Completer<PaneReadResult>? pd2ReadGate;
           final prevDemoteHandler = rotationHarness.gateway.onCommand;
           rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is ReadPaneOutput && cmd.paneId == 'pd1') {
+              pd1ReadCount++;
+            }
             if (cmd is ReadPaneOutput && cmd.paneId == 'pd2') {
               final gate = pd2ReadGate;
               if (gate != null && !gate.isCompleted) {
@@ -4383,6 +4387,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(pd2ReadGate, isNull);
           await tester.tap(find.textContaining('BLK ('));
+          expect(rotationHarness.sessionStore.focusedDetailPaneKey, isNull);
           filterExcludeGate.completeError(
             const HerdrRpcError(code: 'not_found', message: 'gone'),
           );
@@ -4414,6 +4419,22 @@ void main() {
             rotationHarness.sessionStore.fullscreenPaneKey,
             PaneKey(m1.id, 'pd1'),
           );
+
+          // Rotate to Tablet, quickly toggle BLK -> RUN before next build -> 2s polling on `pd1` resumes cleanly:
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          final readsBeforeQuickToggle = pd1ReadCount;
+          await tester.tap(find.textContaining('BLK ('));
+          await tester.tap(find.textContaining('RUN ('));
+          await tester.pumpAndSettle();
+          await tester.pump(const Duration(seconds: 3));
+          await tester.pumpAndSettle();
+          expect(pd1ReadCount, greaterThan(readsBeforeQuickToggle));
+          await _setViewport(tester, const Size(390, 780));
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd1'),
+          );
+          await tester.pumpAndSettle();
 
           // Rotate to Tablet, demote pd1 to Shell while pd2 remains, tap `BLK`, then rotate back to Portrait ->
           // STILL restores pd1 under `‹ SHELLS`!
@@ -4447,6 +4468,25 @@ void main() {
           expect(
             rotationHarness.sessionStore.activeEntityView,
             FeedEntityView.shells,
+          );
+
+          // Retained tombstone in Tablet + tap `BLK` still preserves Portrait Fullscreen tombstone restore!
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd2'),
+          );
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          rotationHarness.sessionStore.markPaneClosed(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.textContaining('BLK ('));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.byType(FeedTombstoneAccordion), findsOneWidget);
+          expect(
+            rotationHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'pd2'),
           );
         },
       );

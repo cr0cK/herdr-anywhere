@@ -96,6 +96,7 @@ final class PanePreviewController {
   bool _singleColumnMode = true;
   bool? _pendingSingleColumnGuard;
   bool _layoutModeConfigured = false;
+  bool _ownedGuardDirty = false;
   Set<PaneKey> _visibleKeys = const <PaneKey>{};
   Set<PaneKey>? _pendingOwnedGuard;
 
@@ -219,12 +220,15 @@ final class PanePreviewController {
     }
   }
 
+  bool get hasDirtyOwnedGuard => _ownedGuardDirty;
+
   /// Synchronously removes [key] from active preview ownership (e.g. when a
   /// scope/filter action excludes the staged pane before the next build).
   void dropOwnedPaneGuard(PaneKey key) {
     if (_disposed) return;
     final base = _pendingOwnedGuard ?? _visibleKeys;
     if (!base.contains(key)) return;
+    _ownedGuardDirty = true;
     updateOwnedPaneGuard(base.where((k) => k != key).toSet());
   }
 
@@ -235,8 +239,10 @@ final class PanePreviewController {
       for (final k in visibleKeys)
         if (!k.isTombstone) k,
     };
+    final dirty = _ownedGuardDirty;
+    _ownedGuardDirty = false;
     _pendingOwnedGuard = null;
-    if (_setEquals(_visibleKeys, clean)) return;
+    if (!dirty && _setEquals(_visibleKeys, clean)) return;
     _visibleKeys = clean;
     _syncAllEntries();
   }

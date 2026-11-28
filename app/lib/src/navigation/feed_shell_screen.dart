@@ -1257,7 +1257,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       nextVisible = <PaneKey>{if (focusedAgent != null) focusedAgent.key};
     }
 
-    if (!_setEquals(_lastReportedVisiblePanes, nextVisible)) {
+    if (!_setEquals(_lastReportedVisiblePanes, nextVisible) ||
+        _previewController.hasDirtyOwnedGuard) {
       _lastReportedVisiblePanes = nextVisible;
       _previewController.updateOwnedPaneGuard(nextVisible);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -3183,36 +3184,30 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   active: activeFilter == AgentStatusFilter.all,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () =>
-                      _selectStatusFilter(AgentStatusFilter.all, activeFilter),
+                  onPressed: () => _selectStatusFilter(AgentStatusFilter.all),
                 ),
                 HerdrTopBarCellButton(
                   label: 'BLK ($blk)',
                   active: activeFilter == AgentStatusFilter.blocked,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () => _selectStatusFilter(
-                    AgentStatusFilter.blocked,
-                    activeFilter,
-                  ),
+                  onPressed: () =>
+                      _selectStatusFilter(AgentStatusFilter.blocked),
                 ),
                 HerdrTopBarCellButton(
                   label: 'RUN ($run)',
                   active: activeFilter == AgentStatusFilter.working,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () => _selectStatusFilter(
-                    AgentStatusFilter.working,
-                    activeFilter,
-                  ),
+                  onPressed: () =>
+                      _selectStatusFilter(AgentStatusFilter.working),
                 ),
                 HerdrTopBarCellButton(
                   label: 'OK ($ok)',
                   active: activeFilter == AgentStatusFilter.done,
                   compact: isLandscape,
                   showRightBorder: true,
-                  onPressed: () =>
-                      _selectStatusFilter(AgentStatusFilter.done, activeFilter),
+                  onPressed: () => _selectStatusFilter(AgentStatusFilter.done),
                 ),
               ],
             ),
@@ -3221,12 +3216,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     ];
   }
 
-  void _selectStatusFilter(
-    AgentStatusFilter filter,
-    AgentStatusFilter activeFilter,
-  ) {
-    if (activeFilter == filter) return;
+  void _selectStatusFilter(AgentStatusFilter filter) {
+    if (widget.sessionStore.agentStatusFilter == filter) return;
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
+    final hasTombstone =
+        focusedKey != null &&
+        widget.sessionStore.closedPaneTombstones.containsKey(focusedKey);
     final graph = focusedKey != null
         ? widget.sessionStore.stateFor(focusedKey.machineId)?.snapshot
         : null;
@@ -3238,16 +3233,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         graph != null &&
         graph.agentForPane(focusedKey.paneId) != null;
     final staysVisibleUnderFilter =
-        pane != null &&
-        (!isAgent ||
-            SessionStoreController.matchesStatusFilter(
-              pane.agentStatus,
-              filter,
-            ));
-    if (!staysVisibleUnderFilter) {
+        hasTombstone ||
+        (pane != null &&
+            (!isAgent ||
+                SessionStoreController.matchesStatusFilter(
+                  pane.agentStatus,
+                  filter,
+                )));
+    if (!staysVisibleUnderFilter && !_tabletDualMode) {
       _openedFromFullscreen = false;
       if (focusedKey != null) {
         _previewController.dropOwnedPaneGuard(focusedKey);
+        widget.sessionStore.setFocusedDetailPane(null);
       }
     }
     widget.sessionStore.setAgentStatusFilter(filter);
