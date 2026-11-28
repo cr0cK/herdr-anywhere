@@ -4180,10 +4180,31 @@ void main() {
           );
           addTearDown(rotationHarness.dispose);
           await rotationHarness.initialize();
+          final rotCoord = PaneStreamCoordinator(
+            sessionStore: rotationHarness.sessionStore,
+            transportPool: rotationHarness.pool,
+          );
+          addTearDown(rotCoord.dispose);
           var rotPs1Count = 0;
           final rotPs1Gate = Completer<PaneReadResult>();
           final prevRotHandler = rotationHarness.gateway.onCommand;
           rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is OpenPaneSubscription) {
+              final gen =
+                  rotationHarness.sessionStore
+                      .stateFor(cmd.machineId)
+                      ?.connectionGeneration ??
+                  1;
+              gw.emit(
+                PaneSubscriptionOpenResult(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  connectionGeneration: gen,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              );
+              return;
+            }
             if (cmd is ReadPaneOutput && cmd.paneId == 'ps1') {
               rotPs1Count++;
               unawaited(
@@ -4233,6 +4254,7 @@ void main() {
                 child: FeedShellScreen(
                   sessionStore: rotationHarness.sessionStore,
                   machineController: rotationHarness.machineController,
+                  paneStreamCoordinator: rotCoord,
                 ),
               ),
             ),
@@ -4336,8 +4358,48 @@ void main() {
           );
           var pd1ReadCount = 0;
           Completer<PaneReadResult>? pd2ReadGate;
+          var failPd2SubNotFound = false;
           final prevDemoteHandler = rotationHarness.gateway.onCommand;
           rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is OpenPaneSubscription && failPd2SubNotFound) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              if (subPaneId == 'pd2') {
+                final gen =
+                    rotationHarness.sessionStore
+                        .stateFor(cmd.machineId)
+                        ?.connectionGeneration ??
+                    2;
+                gw.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: gen,
+                    streamGeneration: cmd.streamGeneration,
+                  ),
+                );
+                unawaited(
+                  Future<void>.delayed(
+                    Duration.zero,
+                    () => gw.emit(
+                      PaneSubscriptionEventNotification(
+                        PaneSubscriptionError(
+                          machineId: cmd.machineId,
+                          connectionGeneration: gen,
+                          streamGeneration: cmd.streamGeneration,
+                          error: const HerdrRpcError(
+                            code: 'not_found',
+                            message: 'missing',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+                return;
+              }
+            }
             if (cmd is ReadPaneOutput && cmd.paneId == 'pd1') {
               pd1ReadCount++;
             }
@@ -4378,11 +4440,13 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('‹ AGENTS'), findsOneWidget);
 
-          // Working agent `pd2` pending read in Tablet + tap `BLK` -> failing `not_found` pre-frame does NOT tombstone `pd2`:
+          // Working agent `pd2` pending read + coordinator pre-ACK `not_found` in Tablet, then tap `BLK` ->
+          // closes `pd2` slot cleanly AND pre-frame `not_found` does NOT tombstone `pd2`:
           await _setViewport(tester, const Size(1024, 768));
           await tester.pumpAndSettle();
           final filterExcludeGate = Completer<PaneReadResult>();
           pd2ReadGate = filterExcludeGate;
+          failPd2SubNotFound = true;
           await tester.tap(find.text('codex').first);
           await tester.pumpAndSettle();
           expect(pd2ReadGate, isNull);
@@ -4393,11 +4457,45 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
+            PaneStreamPhase.inactive,
+          );
+          expect(
             rotationHarness.sessionStore.closedPaneTombstones.containsKey(
               PaneKey(m1.id, 'pd2'),
             ),
             isFalse,
           );
+          failPd2SubNotFound = false;
+          await tester.tap(find.textContaining('ALL ('));
+          await tester.pumpAndSettle();
+
+          // Portrait expanded RUN accordion `pd2` pre-ACK `not_found` while tapping `BLK` -> NO tombstone:
+          await _setViewport(tester, const Size(390, 780));
+          rotationHarness.sessionStore.setFullscreenPane(null);
+          await tester.pumpAndSettle();
+          final portraitFilterGate = Completer<PaneReadResult>();
+          pd2ReadGate = portraitFilterGate;
+          failPd2SubNotFound = true;
+          rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.textContaining('BLK ('));
+          portraitFilterGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
+            PaneStreamPhase.inactive,
+          );
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          failPd2SubNotFound = false;
+          rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
           await tester.tap(find.textContaining('ALL ('));
           await tester.pumpAndSettle();
 

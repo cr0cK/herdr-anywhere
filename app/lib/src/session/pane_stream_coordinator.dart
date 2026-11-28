@@ -328,8 +328,11 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
   bool _isLayoutSlotActive(PaneKey key) {
     if (_singleColumnMode) {
-      return sessionStore.expandedPaneKeys.contains(key) ||
-          _effectiveFullscreenKey() == key;
+      if (_effectiveFullscreenKey() == key) {
+        return true;
+      }
+      return sessionStore.expandedPaneKeys.contains(key) &&
+          _isVisibleInActiveFeedScope(key);
     }
     return sessionStore.focusedDetailPaneKey == key ||
         sessionStore.dualRightPaneKey == key;
