@@ -1570,8 +1570,10 @@ void main() {
       expect(coord.slotStateFor(p2).isDegraded, isTrue);
 
       final p1ObservedShellSwitch = <bool>[];
+      final p2ObservedShellSwitch = <PaneStreamPhase>[];
       void recordP1ShellSwitch() {
         p1ObservedShellSwitch.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
+        p2ObservedShellSwitch.add(coord.slotStateFor(p2).phase);
       }
 
       coord.addListener(recordP1ShellSwitch);
@@ -1579,6 +1581,7 @@ void main() {
       coord.removeListener(recordP1ShellSwitch);
       expect(coord.slotStateFor(p2).isDegraded, isFalse);
       expect(p1ObservedShellSwitch, equals([false]));
+      expect(p2ObservedShellSwitch, equals([PaneStreamPhase.inactive]));
       await _pumpMicrotasks();
 
       // Case B: Explicit host-scope change (`all` -> `m2`) prunes p2 and revokes p1 atomically:
@@ -1589,8 +1592,10 @@ void main() {
       expect(coord.slotStateFor(p2).isDegraded, isTrue);
 
       final p1ObservedHostSwitch = <bool>[];
+      final p2ObservedHostSwitch = <PaneStreamPhase>[];
       void recordP1HostSwitch() {
         p1ObservedHostSwitch.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
+        p2ObservedHostSwitch.add(coord.slotStateFor(p2).phase);
       }
 
       coord.addListener(recordP1HostSwitch);
@@ -1598,6 +1603,7 @@ void main() {
       coord.removeListener(recordP1HostSwitch);
       expect(coord.slotStateFor(p2).isDegraded, isFalse);
       expect(p1ObservedHostSwitch, equals([false]));
+      expect(p2ObservedHostSwitch, equals([PaneStreamPhase.inactive]));
       await _pumpMicrotasks();
     });
   });
