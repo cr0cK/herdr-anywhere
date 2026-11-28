@@ -81,8 +81,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   ModalRoute<dynamic>? _observedRoute;
 
   late PanePreviewController _previewController;
-  final GlobalKey _multiFeedScrollKey = GlobalKey();
-  final Map<PaneKey, GlobalKey> _multiAccordionKeys = <PaneKey, GlobalKey>{};
+  _PortraitFeedViewportOwnerState? _activePortraitViewport;
   final Object _routeActivationToken = Object();
   Set<PaneKey> _lastReportedVisiblePanes = const <PaneKey>{};
   List<PaneKey> _lastSyncedExpandedKeys = const <PaneKey>[];
@@ -110,6 +109,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     widget.sessionStore.addListener(_onStoreChanged);
     widget.machineController.addListener(_onMachineChanged);
     widget.paneStreamCoordinator?.addListener(_onStreamCoordinatorChanged);
+    widget.paneStreamCoordinator?.setRequireViewportMeasurement(true);
     _syncInitialLifecycle();
     _scheduleFocusedModalCheck();
   }
@@ -202,6 +202,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         _onStreamCoordinatorChanged,
       );
       widget.paneStreamCoordinator?.addListener(_onStreamCoordinatorChanged);
+      widget.paneStreamCoordinator?.setRequireViewportMeasurement(true);
     }
     if (oldWidget.sessionStore != widget.sessionStore ||
         oldWidget.machineController != widget.machineController ||
@@ -674,9 +675,20 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     List<ResolvedFeedAgent> activeCandidates,
     List<ResolvedFeedAgent> allScopedUnfiltered,
     List<ResolvedFeedAgent> allCrossEntity, {
+    required FeedEntityView activeEntityView,
     required bool hasStatusFilter,
   }) {
     final activeHostScope = widget.sessionStore.activeHostScope;
+    if (mode != FeedLayoutMode.singleColumn) {
+      final pendingFsKey = widget.sessionStore.fullscreenPaneKey;
+      if (pendingFsKey != null &&
+          (activeHostScope == null ||
+              pendingFsKey.machineId == activeHostScope)) {
+        for (final a in allCrossEntity) {
+          if (a.key == pendingFsKey) return a;
+        }
+      }
+    }
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
     if (focusedKey != null &&
         (activeHostScope == null || focusedKey.machineId == activeHostScope)) {
@@ -690,11 +702,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         for (final a in allCrossEntity) {
           if (a.key == focusedKey) return a;
         }
-      } else if (!hasStatusFilter) {
+      } else {
         // Keep stage live across in-scope `pane_agent_detected` promotion/demotion
-        // (`NAV.md` §2.5) while still updating focus on workspace/filter/view changes.
+        // (`NAV.md` §2.5), even while a status filter hides the left rail's active view.
         for (final a in allScopedUnfiltered) {
-          if (a.key == focusedKey) return a;
+          if (a.key == focusedKey &&
+              (!hasStatusFilter ||
+                  a.isAgent != (activeEntityView == FeedEntityView.agents))) {
+            return a;
+          }
         }
       }
     }
@@ -721,6 +737,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   ) {
     if (mode == FeedLayoutMode.singleColumn) return;
     if (focusedTombstone != null) return;
+    if (_rotationSyncScheduled ||
+        widget.sessionStore.fullscreenPaneKey != null) {
+      return;
+    }
     final targetKey = resolved?.key;
     if (widget.sessionStore.focusedDetailPaneKey == targetKey) return;
     if (_initialPaneSyncScheduled) return;
@@ -728,6 +748,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initialPaneSyncScheduled = false;
       if (!mounted) return;
+      if (_rotationSyncScheduled ||
+          widget.sessionStore.fullscreenPaneKey != null) {
+        return;
+      }
       final activeHostScope = widget.sessionStore.activeHostScope;
       final currentFocused = widget.sessionStore.focusedDetailPaneKey;
       if (currentFocused != null &&
@@ -904,10 +928,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     final allCrossEntity = _flattenCrossEntity(allGroupsUnfiltered);
     final allScopedUnfiltered = _flattenCrossEntity(scopedUnfilteredGroups);
-    final allActiveViewEntries = _flattenEntities(
-      allGroupsUnfiltered,
-      entityView: activeEntityView,
-    );
     final activeFilter =
         (widget.sessionStore.scopedWorkspaceKey != null &&
             activeEntityView == FeedEntityView.agents)
@@ -929,6 +949,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       activeCandidates,
       allScopedUnfiltered,
       allCrossEntity,
+      activeEntityView: activeEntityView,
       hasStatusFilter:
           activeFilter != null && activeFilter != AgentStatusFilter.all,
     );
@@ -1061,7 +1082,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           hostScopeEntityGroups: hostScopeEntityGroups,
           scopedEntityGroups: scopedEntityGroups,
           scopedUnfilteredGroups: scopedUnfilteredGroups,
-          allActiveViewEntries: allActiveViewEntries,
           activeCandidates: activeCandidates,
           otherCandidates: otherCandidates,
           effectiveLandscapeFull: effectiveLandscapeFull,
@@ -1149,10 +1169,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     if (!_setEquals(_lastReportedVisiblePanes, nextVisible)) {
       _lastReportedVisiblePanes = nextVisible;
+      _previewController.updateOwnedPaneGuard(nextVisible);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _previewController.setVisiblePanes(nextVisible);
+        _previewController.setVisiblePanes(_lastReportedVisiblePanes);
       });
+    } else {
+      _previewController.updateOwnedPaneGuard(nextVisible);
     }
   }
 
@@ -1178,7 +1201,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (expandedKeys.isEmpty || hasEffectiveFs) {
       return;
     }
-    final scrollContext = _multiFeedScrollKey.currentContext;
+    final viewportOwner = _activePortraitViewport;
+    final scrollContext = viewportOwner?.scrollKey.currentContext;
     final scrollBox = scrollContext?.findRenderObject() as RenderBox?;
     if (scrollBox == null || !scrollBox.hasSize) {
       final fallback = expandedKeys.where((k) => !k.isTombstone).toList();
@@ -1195,7 +1219,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     final measured = <({PaneKey key, double visibleHeight, double top})>[];
     for (final key in expandedKeys) {
-      final itemCtx = _multiAccordionKeys[key]?.currentContext;
+      final itemCtx = viewportOwner?.accordionKeys[key]?.currentContext;
       final itemBox = itemCtx?.findRenderObject() as RenderBox?;
       if (itemBox == null || !itemBox.hasSize) continue;
       final itemRect = itemBox.localToGlobal(Offset.zero) & itemBox.size;
@@ -1765,8 +1789,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       fit: StackFit.expand,
       children: [
         for (final child in previousChildren)
-          IgnorePointer(child: ExcludeSemantics(child: child)),
-        ?currentChild,
+          IgnorePointer(
+            key: child.key != null ? ValueKey<Object?>(child.key) : null,
+            child: ExcludeSemantics(child: child),
+          ),
+        if (currentChild != null)
+          IgnorePointer(
+            key: currentChild.key != null
+                ? ValueKey<Object?>(currentChild.key)
+                : null,
+            ignoring: false,
+            child: ExcludeSemantics(excluding: false, child: currentChild),
+          ),
       ],
     );
   }
@@ -1778,7 +1812,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required List<HostAgentGroup> hostScopeEntityGroups,
     required List<HostAgentGroup> scopedEntityGroups,
     required List<HostAgentGroup> scopedUnfilteredGroups,
-    required List<ResolvedFeedAgent> allActiveViewEntries,
     required List<ResolvedFeedAgent> activeCandidates,
     required List<ResolvedFeedAgent> otherCandidates,
     required bool effectiveLandscapeFull,
@@ -1804,15 +1837,20 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               key: const ValueKey<String>('portrait_vue2'),
               child: _buildPortraitFullscreenView(
                 context,
-                allActiveViewEntries: allActiveViewEntries,
                 activeCandidates: activeCandidates,
                 fullscreenAgent: fullscreenAgent,
                 fullscreenTombstone: fullscreenTombstone,
               ),
             )
-          : KeyedSubtree(
+          : _PortraitFeedViewportOwner(
               key: const ValueKey<String>('portrait_vue1'),
-              child: _buildFeedColumn(
+              onRegister: (owner) => _activePortraitViewport = owner,
+              onUnregister: (owner) {
+                if (identical(_activePortraitViewport, owner)) {
+                  _activePortraitViewport = null;
+                }
+              },
+              builder: (context, scrollKey, accordionKeys) => _buildFeedColumn(
                 context,
                 mode: mode,
                 hostScopeUnfiltered: hostScopeUnfiltered,
@@ -1820,6 +1858,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 scopedEntityGroups: scopedEntityGroups,
                 selectedKey: null,
                 stagedLeftTombstoneKey: null,
+                portraitScrollKey: scrollKey,
+                portraitAccordionKeys: accordionKeys,
               ),
             );
       content = AnimatedSwitcher(
@@ -1940,8 +1980,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         isLandscape: isLandscape,
         isFullScreen: false,
         isDualPane: false,
-        showHostChip: showHostChip,
-        showWorkspaceChip: !isLandscape,
+        showHostChip: isLandscape ? true : showHostChip,
+        showWorkspaceChip: true,
         showHeader: true,
         layoutControl: layoutControl,
       );
@@ -2306,7 +2346,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   Widget _buildPortraitFullscreenView(
     BuildContext context, {
-    required List<ResolvedFeedAgent> allActiveViewEntries,
     required List<ResolvedFeedAgent> activeCandidates,
     required ResolvedFeedAgent? fullscreenAgent,
     required ClosedPaneTombstone? fullscreenTombstone,
@@ -2332,9 +2371,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final agent = fullscreenAgent!;
     final stepList = activeCandidates.any((a) => a.key == agent.key)
         ? activeCandidates
-        : (allActiveViewEntries.any((a) => a.key == agent.key)
-              ? allActiveViewEntries
-              : <ResolvedFeedAgent>[agent]);
+        : <ResolvedFeedAgent>[agent];
     final idx = stepList.indexWhere((a) => a.key == agent.key);
     final safeIdx = idx < 0 ? 0 : idx;
     final prevAgent = stepList.length > 1
@@ -2532,6 +2569,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required List<HostAgentGroup> scopedEntityGroups,
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
+    Key? portraitScrollKey,
+    Map<PaneKey, GlobalKey>? portraitAccordionKeys,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
@@ -2552,6 +2591,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       widget.sessionStore.setEntityView(nextView);
       if (mode != FeedLayoutMode.singleColumn) {
         final currentFocused = widget.sessionStore.focusedDetailPaneKey;
+        final isFocusedTombstone =
+            currentFocused != null &&
+            (activeHostScope == null ||
+                currentFocused.machineId == activeHostScope) &&
+            widget.sessionStore.closedPaneTombstones.containsKey(
+              currentFocused,
+            );
+        if (isFocusedTombstone) {
+          return;
+        }
         final nextGroups = widget.sessionStore.buildHostGroups(
           entityView: nextView,
         );
@@ -2653,10 +2702,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               (activeHostScope == null || t.key.machineId == activeHostScope),
         );
     final bool showEmptyEntityCta =
+        hasAnyLiveHost &&
         totalHostScopeEntityWorkspaces == 0 &&
-        nonLiveHosts.isEmpty &&
         !hasScopedTombstones &&
-        hasOtherEntityWorkspaces;
+        hasOtherEntityWorkspaces &&
+        otherEntityCount > 0;
     final bool showEmptyLive =
         hasAnyLiveHost &&
         totalHostScopeEntityWorkspaces == 0 &&
@@ -2718,6 +2768,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       selectedKey: selectedKey,
       stagedLeftTombstoneKey: stagedLeftTombstoneKey,
       connectionsBlocked: connectionsBlocked,
+      portraitAccordionKeys: portraitAccordionKeys,
     );
 
     Widget wrapScrollList(Widget child) {
@@ -2776,7 +2827,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
         if (foldIntoScroll) {
           return NotificationListener<ScrollNotification>(
-            key: _multiFeedScrollKey,
+            key: portraitScrollKey,
             onNotification: (notification) {
               if (notification.depth == 0 &&
                   notification.metrics.axis == Axis.vertical &&
@@ -2836,7 +2887,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               ),
             Expanded(
               child: NotificationListener<ScrollNotification>(
-                key: _multiFeedScrollKey,
+                key: portraitScrollKey,
                 onNotification: (notification) {
                   final scrollContext = notification.context;
                   if (notification.depth == 0 &&
@@ -3279,6 +3330,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
     required bool connectionsBlocked,
+    Map<PaneKey, GlobalKey>? portraitAccordionKeys,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final tokens = context.herdrTheme;
@@ -3319,6 +3371,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       ];
     }
 
+    Widget? emptyEntityCard;
     if (showEmptyEntityCta) {
       final isShellCta = otherView == FeedEntityView.shells;
       final buttonLabel = isShellCta
@@ -3327,49 +3380,49 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       final emptyTitle = activeView == FeedEntityView.agents
           ? 'No active agents in scope'
           : 'No open shells in scope';
-      return [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(HerdrSpacing.space12),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: HerdrCard(
-                  padding: const EdgeInsets.all(HerdrSpacing.space14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      HerdrChip(
-                        tone: HerdrTone.neutral,
-                        label: activeView == FeedEntityView.agents
-                            ? 'AGENTS (0)'
-                            : 'SHELLS (0)',
-                      ),
-                      const SizedBox(height: HerdrSpacing.space8),
-                      Text(
-                        emptyTitle,
-                        style: tokens.monoBody.copyWith(
-                          color: tokens.fg,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: HerdrSpacing.space10),
-                      HerdrPrimaryButton(
-                        label: buttonLabel,
-                        compact: true,
-                        onPressed: onSwitchToOtherEntity,
-                      ),
-                    ],
+      emptyEntityCard = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(HerdrSpacing.space12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: HerdrCard(
+              padding: const EdgeInsets.all(HerdrSpacing.space14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  HerdrChip(
+                    tone: HerdrTone.neutral,
+                    label: activeView == FeedEntityView.agents
+                        ? 'AGENTS (0)'
+                        : 'SHELLS (0)',
                   ),
-                ),
+                  const SizedBox(height: HerdrSpacing.space8),
+                  Text(
+                    emptyTitle,
+                    style: tokens.monoBody.copyWith(
+                      color: tokens.fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: HerdrSpacing.space10),
+                  HerdrPrimaryButton(
+                    label: buttonLabel,
+                    compact: true,
+                    onPressed: onSwitchToOtherEntity,
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      ];
+      );
+      if (nonLiveHosts.isEmpty && !showTopHostBanner) {
+        return [
+          SliverFillRemaining(hasScrollBody: false, child: emptyEntityCard),
+        ];
+      }
     }
 
     if (showEmptyLive) {
@@ -3461,7 +3514,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         .toList(growable: false);
 
     final expandedPaneKeys = widget.sessionStore.expandedPaneKeys;
-    _multiAccordionKeys.removeWhere((k, _) => !expandedPaneKeys.contains(k));
+    portraitAccordionKeys?.removeWhere((k, _) => !expandedPaneKeys.contains(k));
 
     final items = <Widget>[];
 
@@ -3656,7 +3709,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               isMultiOpen: true,
               onFold: () => widget.sessionStore.foldPane(paneKey),
             );
-            final accKey = _multiAccordionKeys.putIfAbsent(
+            final accKey = portraitAccordionKeys?.putIfAbsent(
               paneKey,
               GlobalKey.new,
             );
@@ -3752,6 +3805,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           );
         }
       }
+    }
+
+    if (emptyEntityCard != null) {
+      items.add(emptyEntityCard);
     }
 
     return [
@@ -3970,15 +4027,60 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 }
 
+class _PortraitFeedViewportOwner extends StatefulWidget {
+  const _PortraitFeedViewportOwner({
+    super.key,
+    required this.onRegister,
+    required this.onUnregister,
+    required this.builder,
+  });
+
+  final void Function(_PortraitFeedViewportOwnerState owner) onRegister;
+  final void Function(_PortraitFeedViewportOwnerState owner) onUnregister;
+  final Widget Function(
+    BuildContext context,
+    GlobalKey scrollKey,
+    Map<PaneKey, GlobalKey> accordionKeys,
+  )
+  builder;
+
+  @override
+  State<_PortraitFeedViewportOwner> createState() =>
+      _PortraitFeedViewportOwnerState();
+}
+
+class _PortraitFeedViewportOwnerState
+    extends State<_PortraitFeedViewportOwner> {
+  final GlobalKey scrollKey = GlobalKey();
+  final Map<PaneKey, GlobalKey> accordionKeys = <PaneKey, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onRegister(this);
+  }
+
+  @override
+  void dispose() {
+    widget.onUnregister(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, scrollKey, accordionKeys);
+}
+
 /// Raw-pointer 2-finger horizontal swipe detector for Portrait Fullscreen
 /// terminal views (`NAV.md` §4.2).
 ///
 /// Tracks simultaneous active pointers:
-/// - When 2 pointers become active, locks child `Scrollable` physics to
-///   [NeverScrollableScrollPhysics] and resets the centroid origin so prior
-///   1-finger scroll offset is ignored.
-/// - Emits at most one prev/next swipe once `|dx| >= 48dp && |dx| > |dy| * 1.3`.
-/// - Restores scroll physics when pointer count returns to 0.
+/// - When 2 pointers become active, locks descendant `Scrollable` physics to
+///   [NeverScrollableScrollPhysics] and resets incremental displacement from
+///   multi-touch engagement so prior 1-finger scroll offset and mid-gesture
+///   3rd-finger taps do not produce false jumps.
+/// - Emits at most one prev/next swipe per gesture cycle (`pointers == 0`
+///   resets the latch) once `|dx| >= 48dp && |dx| > |dy| * 1.3`.
 class _TwoFingerSwipeHost extends StatefulWidget {
   const _TwoFingerSwipeHost({
     required this.child,
@@ -3996,43 +4098,30 @@ class _TwoFingerSwipeHost extends StatefulWidget {
 
 class _TwoFingerSwipeHostState extends State<_TwoFingerSwipeHost> {
   final Map<int, Offset> _pointers = <int, Offset>{};
-  Offset? _twoFingerOrigin;
+  Offset _accumulatedDelta = Offset.zero;
   bool _twoFingerSwitched = false;
   bool _scrollLocked = false;
 
-  Offset _centroid() {
-    var sumX = 0.0;
-    var sumY = 0.0;
-    for (final pos in _pointers.values) {
-      sumX += pos.dx;
-      sumY += pos.dy;
-    }
-    final count = _pointers.length;
-    return Offset(sumX / count, sumY / count);
-  }
-
   void _handlePointerDown(PointerDownEvent event) {
     _pointers[event.pointer] = event.position;
-    if (_pointers.length == 2) {
-      _twoFingerOrigin = _centroid();
-      _twoFingerSwitched = false;
-      if (!_scrollLocked) {
-        setState(() => _scrollLocked = true);
-      }
+    if (!_scrollLocked && _pointers.length >= 2) {
+      _accumulatedDelta = Offset.zero;
+      setState(() => _scrollLocked = true);
     }
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
-    if (!_pointers.containsKey(event.pointer)) return;
+    final prevPos = _pointers[event.pointer];
+    if (prevPos == null) return;
     _pointers[event.pointer] = event.position;
-    if (_pointers.length < 2 || _twoFingerSwitched) return;
-    final origin = _twoFingerOrigin;
-    if (origin == null) return;
+    if (!_scrollLocked || _pointers.length < 2 || _twoFingerSwitched) return;
 
-    final delta = _centroid() - origin;
-    if (delta.dx.abs() >= 48.0 && delta.dx.abs() > delta.dy.abs() * 1.3) {
+    final step = (event.position - prevPos) / _pointers.length.toDouble();
+    _accumulatedDelta += step;
+    if (_accumulatedDelta.dx.abs() >= 48.0 &&
+        _accumulatedDelta.dx.abs() > _accumulatedDelta.dy.abs() * 1.3) {
       _twoFingerSwitched = true;
-      if (delta.dx > 0) {
+      if (_accumulatedDelta.dx > 0) {
         widget.onSwipePrevious?.call();
       } else {
         widget.onSwipeNext?.call();
@@ -4043,7 +4132,7 @@ class _TwoFingerSwipeHostState extends State<_TwoFingerSwipeHost> {
   void _handlePointerEnd(int pointer) {
     _pointers.remove(pointer);
     if (_pointers.isEmpty) {
-      _twoFingerOrigin = null;
+      _accumulatedDelta = Offset.zero;
       _twoFingerSwitched = false;
       if (_scrollLocked) {
         setState(() => _scrollLocked = false);

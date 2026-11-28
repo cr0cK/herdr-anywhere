@@ -94,6 +94,7 @@ final class PanePreviewController {
   bool _lifecyclePaused = false;
   bool _routeActive = true;
   Set<PaneKey> _visibleKeys = const <PaneKey>{};
+  Set<PaneKey>? _pendingOwnedGuard;
 
   int _mountTokenSeq = 0;
   final Map<PaneKey, _PreviewSlotEntry> _entries =
@@ -174,6 +175,26 @@ final class PanePreviewController {
     _syncAllEntries();
   }
 
+  /// Synchronously constrains active preview ownership without notifying
+  /// listeners or starting fetches (safe to call during widget `build()` so
+  /// in-flight `pane.read` settlements cannot tombstone outgoing panes).
+  void updateOwnedPaneGuard(Set<PaneKey> ownedKeys) {
+    if (_disposed) return;
+    final clean = <PaneKey>{
+      for (final k in ownedKeys)
+        if (!k.isTombstone) k,
+    };
+    _pendingOwnedGuard = clean;
+    for (final entry in _entries.values) {
+      if (!clean.contains(entry.key)) {
+        entry.cancelTimers();
+        entry.previewMountToken = ++_mountTokenSeq;
+        entry.inFlight = false;
+        entry.wasActive = false;
+      }
+    }
+  }
+
   /// Updates the set of currently expanded/staged AND visible panes.
   void setVisiblePanes(Set<PaneKey> visibleKeys) {
     if (_disposed) return;
@@ -181,6 +202,7 @@ final class PanePreviewController {
       for (final k in visibleKeys)
         if (!k.isTombstone) k,
     };
+    _pendingOwnedGuard = null;
     if (_setEquals(_visibleKeys, clean)) return;
     _visibleKeys = clean;
     _syncAllEntries();
@@ -235,6 +257,8 @@ final class PanePreviewController {
 
   bool _isKeyEligibleAndLive(PaneKey key) {
     if (!_isGloballyActive || !_visibleKeys.contains(key)) return false;
+    final guard = _pendingOwnedGuard;
+    if (guard != null && !guard.contains(key)) return false;
     if (sessionStore.closedPaneTombstones.containsKey(key)) return false;
     final session = sessionStore.stateFor(key.machineId);
     final transport = transportPool.stateFor(key.machineId);

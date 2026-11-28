@@ -137,6 +137,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   Object? _activeRouteOwner;
   int _reconcileEpoch = 0;
   bool _singleColumnMode = true;
+  bool _requireViewportMeasurement = false;
   bool _pendingHasMeasured = false;
   bool _appliedHasMeasured = false;
   List<PaneKey> _pendingMultiOpenRanked = const <PaneKey>[];
@@ -373,6 +374,17 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _reconcileAll();
   }
 
+  /// Requires explicit viewport measurement via [setMultiOpenVisibleTargets]
+  /// before opening single-column multi-open streams (prevents off-screen
+  /// accordions from consuming slots on Fullscreen exit before layout).
+  void setRequireViewportMeasurement(bool required) {
+    if (_disposed || _requireViewportMeasurement == required) return;
+    _requireViewportMeasurement = required;
+    if (!required) {
+      _reconcileAll();
+    }
+  }
+
   /// Updates the viewport-ranked visible accordions for `FEED-MULTI-OPEN`.
   ///
   /// Debounced by [multiOpenDebounce] (`150ms`) during active scrolling, or
@@ -484,14 +496,43 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     return fullscreen;
   }
 
-  bool _isVisibleInActiveEntityView(PaneKey key) {
+  bool _matchesAgentStatusFilter(AgentStatus status, AgentStatusFilter filter) {
+    return switch (filter) {
+      AgentStatusFilter.all => true,
+      AgentStatusFilter.blocked => status == AgentStatus.blocked,
+      AgentStatusFilter.working => status == AgentStatus.working,
+      AgentStatusFilter.done => status == AgentStatus.done,
+    };
+  }
+
+  bool _isVisibleInActiveFeedScope(PaneKey key) {
+    final hostScope = sessionStore.activeHostScope;
+    if (hostScope != null && key.machineId != hostScope) return false;
     final graph = sessionStore.stateFor(key.machineId)?.snapshot;
     if (graph == null) return false;
-    if (graph.paneById(key.paneId) == null) return false;
+    final pane = graph.paneById(key.paneId);
+    if (pane == null) return false;
     final isAgent = graph.agentForPane(key.paneId) != null;
-    return sessionStore.activeEntityView == FeedEntityView.agents
+    final matchesView = sessionStore.activeEntityView == FeedEntityView.agents
         ? isAgent
         : !isAgent;
+    if (!matchesView) return false;
+
+    final wsScope = sessionStore.scopedWorkspaceKey;
+    if (wsScope != null) {
+      if (key.machineId != wsScope.machineId ||
+          pane.workspaceId != wsScope.workspaceId) {
+        return false;
+      }
+      if (sessionStore.activeEntityView == FeedEntityView.agents) {
+        final filter = sessionStore.agentStatusFilter;
+        if (filter != AgentStatusFilter.all &&
+            !_matchesAgentStatusFilter(pane.agentStatus, filter)) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   Map<String, List<PaneKey>> _computeDesiredTargetsByMachine({
@@ -510,13 +551,13 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
         if (_appliedHasMeasured) {
           for (final key in _appliedMultiOpenRanked) {
             if (sessionStore.expandedPaneKeys.contains(key) &&
-                _isVisibleInActiveEntityView(key)) {
+                _isVisibleInActiveFeedScope(key)) {
               rawCandidates.add(key);
             }
           }
-        } else {
+        } else if (!_requireViewportMeasurement) {
           for (final key in sessionStore.expandedPaneKeys) {
-            if (_isVisibleInActiveEntityView(key)) {
+            if (_isVisibleInActiveFeedScope(key)) {
               rawCandidates.add(key);
             }
           }

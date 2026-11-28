@@ -428,15 +428,19 @@ class HerdrTopSheet extends StatelessWidget {
   final HerdrTopSheetAlignment alignment;
   final double? maxWidth;
 
-  static Future<T?> show<T>({
-    required BuildContext context,
-    required WidgetBuilder builder,
-    bool isDismissible = true,
-    HerdrTopSheetAlignment alignment = HerdrTopSheetAlignment.center,
+  static ({
+    bool isLandscape,
+    bool isWide,
+    double topOffset,
+    double maxWidth,
+    Alignment resolvedAlignment,
+  })
+  _resolveMetrics(
+    BuildContext context, {
+    required HerdrTopSheetAlignment alignment,
     double? maxWidth,
     double? topBarHeight,
   }) {
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width >= 600 && size.height < 500;
     final resolvedTopBarHeight = topBarHeight ?? (isLandscape ? 32.0 : 38.0);
@@ -457,6 +461,24 @@ class HerdrTopSheet extends StatelessWidget {
             HerdrTopSheetAlignment.center => Alignment.topCenter,
             HerdrTopSheetAlignment.end => Alignment.topRight,
           };
+    return (
+      isLandscape: isLandscape,
+      isWide: isWide,
+      topOffset: topOffset,
+      maxWidth: isWide ? resolvedMaxWidth : double.infinity,
+      resolvedAlignment: resolvedAlignment,
+    );
+  }
+
+  static Future<T?> show<T>({
+    required BuildContext context,
+    required WidgetBuilder builder,
+    bool isDismissible = true,
+    HerdrTopSheetAlignment alignment = HerdrTopSheetAlignment.center,
+    double? maxWidth,
+    double? topBarHeight,
+  }) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return showGeneralDialog<T>(
       context: context,
@@ -466,15 +488,31 @@ class HerdrTopSheet extends StatelessWidget {
       transitionDuration: disableAnimations
           ? Duration.zero
           : const Duration(milliseconds: 180),
-      pageBuilder: (dialogCtx, _, _) => _HerdrTopSheetScope(
-        alignment: alignment,
-        maxWidth: isWide ? resolvedMaxWidth : double.infinity,
-        topOffset: topOffset,
-        isWide: isWide,
-        isLandscape: isLandscape,
-        child: builder(dialogCtx),
+      pageBuilder: (dialogCtx, _, _) => Builder(
+        builder: (innerCtx) {
+          final metrics = _resolveMetrics(
+            innerCtx,
+            alignment: alignment,
+            maxWidth: maxWidth,
+            topBarHeight: topBarHeight,
+          );
+          return _HerdrTopSheetScope(
+            alignment: alignment,
+            maxWidth: metrics.maxWidth,
+            topOffset: metrics.topOffset,
+            isWide: metrics.isWide,
+            isLandscape: metrics.isLandscape,
+            child: builder(innerCtx),
+          );
+        },
       ),
       transitionBuilder: (dialogCtx, animation, _, child) {
+        final metrics = _resolveMetrics(
+          dialogCtx,
+          alignment: alignment,
+          maxWidth: maxWidth,
+          topBarHeight: topBarHeight,
+        );
         final curved = CurvedAnimation(
           parent: animation,
           curve: Curves.easeOutCubic,
@@ -488,7 +526,7 @@ class HerdrTopSheet extends StatelessWidget {
         return Stack(
           children: [
             Positioned(
-              top: topOffset,
+              top: metrics.topOffset,
               left: 0,
               right: 0,
               bottom: 0,
@@ -500,12 +538,12 @@ class HerdrTopSheet extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: topOffset,
+              top: metrics.topOffset,
               left: 0,
               right: 0,
               bottom: 0,
               child: Align(
-                alignment: resolvedAlignment,
+                alignment: metrics.resolvedAlignment,
                 child: SlideTransition(position: slideAnimation, child: child),
               ),
             ),

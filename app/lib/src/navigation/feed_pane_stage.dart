@@ -248,6 +248,9 @@ class _FeedAccordionHeaderState extends State<FeedAccordionHeader> {
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              physics: widget.isFullscreen
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
