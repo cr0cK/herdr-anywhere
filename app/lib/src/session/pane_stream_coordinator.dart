@@ -804,6 +804,12 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
           _ManagedPaneSlot? toReplace;
           var slotClosed = false;
+          while (leaving.length > 1) {
+            final extra = leaving.removeLast();
+            _slots.remove(extra.key);
+            _closeLocalSlot(extra, notifyCloseRemote: true);
+            slotClosed = true;
+          }
           if (leaving.isNotEmpty) {
             toReplace = leaving.removeAt(0);
             _slots.remove(toReplace.key);

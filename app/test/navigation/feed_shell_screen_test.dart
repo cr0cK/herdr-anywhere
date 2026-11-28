@@ -4360,10 +4360,40 @@ void main() {
           var pd2ReadCount = 0;
           var verifySnapshotCount = 0;
           Completer<SessionSnapshot>? holdVerifySnapshotGate;
+          Completer<void>? holdPd2OpenGate;
           Completer<PaneReadResult>? pd2ReadGate;
           var failPd2SubNotFound = false;
           final prevDemoteHandler = rotationHarness.gateway.onCommand;
           rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is OpenPaneSubscription &&
+                !failPd2SubNotFound &&
+                holdPd2OpenGate != null) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              if (subPaneId == 'pd2') {
+                final openGate = holdPd2OpenGate!;
+                holdPd2OpenGate = null;
+                final gen =
+                    rotationHarness.sessionStore
+                        .stateFor(cmd.machineId)
+                        ?.connectionGeneration ??
+                    2;
+                unawaited(
+                  openGate.future.then(
+                    (_) => gw.emit(
+                      PaneSubscriptionOpenResult(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        connectionGeneration: gen,
+                        streamGeneration: cmd.streamGeneration,
+                      ),
+                    ),
+                  ),
+                );
+                return;
+              }
+            }
             if (cmd is FetchSessionSnapshot && holdVerifySnapshotGate != null) {
               verifySnapshotCount++;
               final snapGate = holdVerifySnapshotGate!;
@@ -4568,7 +4598,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Pausing and resuming on the same connectionGeneration advances `_reconcileEpoch` and rejects
-          // pre-pause verifiers even while the replacement stream is still pending ACK:
+          // pre-pause verifiers BEFORE any replacement slot or attempt token bump lands:
           final pauseVerifySnapGate = Completer<SessionSnapshot>();
           holdVerifySnapshotGate = pauseVerifySnapGate;
           failPd2SubNotFound = true;
@@ -4576,6 +4606,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(verifySnapshotCount, 4);
           final pd2ReadsBeforePause = pd2ReadCount;
+          final replacementOpenGate = Completer<void>();
+          holdPd2OpenGate = replacementOpenGate;
           failPd2SubNotFound = false;
           rotCoord.setLifecyclePaused(true);
           rotCoord.setLifecyclePaused(false);
@@ -4583,14 +4615,16 @@ void main() {
           await tester.pumpAndSettle();
           expect(pd2ReadCount, pd2ReadsBeforePause);
           expect(
-            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
-            PaneStreamPhase.pendingAck,
-          );
-          expect(
             rotationHarness.sessionStore.closedPaneTombstones.containsKey(
               PaneKey(m1.id, 'pd2'),
             ),
             isFalse,
+          );
+          replacementOpenGate.complete();
+          await tester.pumpAndSettle();
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
+            PaneStreamPhase.pendingAck,
           );
           rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
           await tester.pumpAndSettle();
