@@ -3154,6 +3154,7 @@ void main() {
           expect(vScroll.offset, greaterThan(0));
           final vBefore2Finger = vScroll.offset;
 
+          // Pre-switch finger replacement must reset origin (avoiding carrying +40dp into +15dp = +55dp):
           final bodyCenter = tester.getCenter(find.byType(ListView).first);
           final p1 = await tester.startGesture(bodyCenter, pointer: 101);
           await p1.moveBy(const Offset(0, -40));
@@ -3170,17 +3171,30 @@ void main() {
           await tester.pump();
           expect(vScroll.offset, equals(vAfterLockStart));
 
-          await p1.moveBy(const Offset(80, 0));
-          await p2.moveBy(const Offset(80, 0));
+          // Move 2 fingers +40dp (below 48dp), replace p2 with p2b, then move +15dp -> must stay on 2/4!
+          await p1.moveBy(const Offset(40, 0));
+          await p2.moveBy(const Offset(40, 0));
           await tester.pump();
-          await p1.moveBy(const Offset(80, 0));
-          await p2.moveBy(const Offset(80, 0));
+          await p2.up();
+          await tester.pump();
+          final p2b = await tester.startGesture(
+            bodyCenter + const Offset(25, 0),
+            pointer: 104,
+          );
+          await tester.pump();
+          await p1.moveBy(const Offset(15, 0));
+          await p2b.moveBy(const Offset(15, 0));
+          await tester.pump();
+          expect(find.textContaining('2/4'), findsOneWidget);
+
+          // Now move +55dp -> triggers single switch back to 1/4!
+          await p1.moveBy(const Offset(55, 0));
+          await p2b.moveBy(const Offset(55, 0));
           await tester.pump();
           expect(find.textContaining('1/4'), findsOneWidget);
-          expect(vScroll.offset, equals(vAfterLockStart));
 
-          // Lift p2 while p1 stays down, add p3, drag left -> latch stays latched until all fingers lift!
-          await p2.up();
+          // Lift p2b while p1 stays down, add p3, drag left -> latch stays latched until all fingers lift!
+          await p2b.up();
           await tester.pump();
           final p3 = await tester.startGesture(
             bodyCenter + const Offset(40, 0),
@@ -3519,6 +3533,15 @@ void main() {
           );
           addTearDown(twoHostHarness.dispose);
           await twoHostHarness.initialize();
+          final twoHostCoord = PaneStreamCoordinator(
+            sessionStore: twoHostHarness.sessionStore,
+            transportPool: twoHostHarness.pool,
+          );
+          addTearDown(twoHostCoord.dispose);
+
+          final openStreamPanes = <PaneKey>[];
+          int? lastP1StreamGen;
+          var p1ReadIntercepted = false;
           final p1ReadGate = Completer<PaneReadResult>();
           twoHostHarness.gateway.onCommand = (cmd, gw) {
             if (cmd is FetchSessionSnapshot) {
@@ -3541,8 +3564,39 @@ void main() {
                   ),
                 ),
               );
+            } else if (cmd is OpenPaneSubscription) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              openStreamPanes.add(PaneKey(cmd.machineId, subPaneId));
+              if (subPaneId == 'p1') {
+                lastP1StreamGen = cmd.streamGeneration;
+              }
+              gw.emit(
+                PaneSubscriptionOpenResult(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  connectionGeneration: 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              );
+              unawaited(
+                Future<void>.delayed(
+                  Duration.zero,
+                  () => gw.emit(
+                    PaneSubscriptionEventNotification(
+                      PaneSubscriptionStarted(
+                        machineId: cmd.machineId,
+                        connectionGeneration: 1,
+                        streamGeneration: cmd.streamGeneration,
+                      ),
+                    ),
+                  ),
+                ),
+              );
             } else if (cmd is ReadPaneOutput) {
-              if (cmd.paneId == 'p1') {
+              if (cmd.paneId == 'p1' && !p1ReadIntercepted) {
+                p1ReadIntercepted = true;
                 unawaited(
                   p1ReadGate.future.then(
                     (res) => gw.emit(
@@ -3601,38 +3655,103 @@ void main() {
               home: FeedShellScreen(
                 sessionStore: twoHostHarness.sessionStore,
                 machineController: twoHostHarness.machineController,
+                paneStreamCoordinator: twoHostCoord,
               ),
             ),
           );
           await tester.pumpAndSettle();
 
-          // Expand p1 (starts pending ReadPaneOutput), then immediately open p2 Fullscreen and fail p1's stale read with not_found -> NO tombstone created for p1!
+          // Expand p1 (starts pending ReadPaneOutput), switch to p2 Fullscreen and fail p1's stale read
+          // BEFORE pumping the next frame -> NO tombstone created for p1!
           twoHostHarness.sessionStore.expandPane(PaneKey(m1.id, 'p1'));
           await tester.pumpAndSettle();
           twoHostHarness.sessionStore.openFullscreenPane(PaneKey(m1.id, 'p2'));
-          await tester.pump();
           p1ReadGate.completeError(
             const HerdrRpcError(code: 'not_found', message: 'gone'),
           );
           await tester.pumpAndSettle();
           expect(twoHostHarness.sessionStore.closedPaneTombstones, isEmpty);
 
-          // Rapid Vue 1 <-> Vue 2 toggle mid-200ms transition (50ms) causes zero duplicate GlobalKey assertion!
+          // Rapid Vue 1 <-> Vue 2 AND rapid AGENTS -> SHELLS -> AGENTS mid-crossfade cause zero GlobalKey assertion!
           twoHostHarness.sessionStore.setFullscreenPane(null);
           await tester.pump(const Duration(milliseconds: 50));
           twoHostHarness.sessionStore.openFullscreenPane(PaneKey(m1.id, 'p2'));
           await tester.pump(const Duration(milliseconds: 50));
           twoHostHarness.sessionStore.setFullscreenPane(null);
           await tester.pumpAndSettle();
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.agents);
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.agents);
+          await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
 
-          // Scope to m1 ws-1 + RUN, open p1 Fullscreen, verify horizontal drag directly on overflowing title steps panes, and when p1 stops matching RUN, stepList isolates to [agent] (1/1)!
+          // Portrait Fullscreen -> Landscape -> Portrait keeps p1's targeted stream open without close/reopen gap,
+          // AND with longTitle in Fullscreen, STREAM DEGRADED remains visible & tappable for retry!
+          twoHostHarness.sessionStore.foldPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
           twoHostHarness.sessionStore.setHostScope(m1.id);
           twoHostHarness.sessionStore.setScopedWorkspace(
             WorkspaceKey(m1.id, 'ws-1'),
           );
           twoHostHarness.sessionStore.openFullscreenPane(PaneKey(m1.id, 'p1'));
           await tester.pumpAndSettle();
+          expect(lastP1StreamGen, isNotNull);
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).streamGeneration,
+            lastP1StreamGen,
+          );
+          twoHostHarness.gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionError(
+                machineId: m1.id,
+                connectionGeneration: 1,
+                streamGeneration: lastP1StreamGen!,
+                error: const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.timeout,
+                  message: 'lost',
+                  isRetryable: true,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isDegraded,
+            isTrue,
+          );
+          expect(find.text('STREAM DEGRADED'), findsOneWidget);
+          expect(
+            tester.getRect(find.text('STREAM DEGRADED')).right,
+            lessThanOrEqualTo(390.0),
+          );
+          await tester.tap(find.text('STREAM DEGRADED'));
+          await tester.pumpAndSettle();
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+
+          openStreamPanes.clear();
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(openStreamPanes, isEmpty);
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(openStreamPanes, isEmpty);
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+
+          // Horizontal drag directly on overflowing title steps p1 -> p2 (`1/2 -> 2/2`).
           expect(find.textContaining('1/2'), findsOneWidget);
           await tester.dragFrom(
             tester.getTopLeft(find.text(longTitle).first) + const Offset(40, 8),
@@ -3641,10 +3760,26 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.textContaining('2/2'), findsOneWidget);
 
-          // Move back to p1, enable RUN filter, then flip p1 to done -> stepping disables cleanly (`1/1`), never crossing to m2/ws-2!
+          // Enable RUN filter with both p1 & p2 working, then flip p1 -> done while p2 remains RUN ->
+          // stepping keeps p2 reachable (`1/2` -> › reaches p2 `1/1`), and only when p2 also stops matching RUN becomes `1/1` isolated!
           await tester.tap(find.text('‹'));
           await tester.pumpAndSettle();
           expect(find.textContaining('1/2'), findsOneWidget);
+          twoHostHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'p2',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.working,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
           twoHostHarness.sessionStore.setAgentStatusFilter(
             AgentStatusFilter.working,
           );
@@ -3657,6 +3792,27 @@ void main() {
                 event: EventKind.paneAgentStatusChanged,
                 data: PaneAgentStatusChangedEventData(
                   paneId: 'p1',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.done,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('1/2'), findsOneWidget);
+          await tester.tap(find.text('›'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('1/1'), findsOneWidget);
+          expect(find.text('tab-two'), findsWidgets);
+
+          twoHostHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'p2',
                   workspaceId: 'ws-1',
                   agentStatus: AgentStatus.done,
                 ),

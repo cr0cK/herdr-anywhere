@@ -138,14 +138,14 @@ class FeedStageHeader extends StatelessWidget {
                     const SizedBox(width: HerdrSpacing.space6),
                     chip,
                   ],
-                  if (streamState.isDegraded) ...[
-                    const SizedBox(width: HerdrSpacing.space6),
-                    FeedStreamDegradedChip(onTap: onRetryStream),
-                  ],
                 ],
               ),
             ),
           ),
+          if (streamState.isDegraded) ...[
+            const SizedBox(width: HerdrSpacing.space6),
+            FeedStreamDegradedChip(onTap: onRetryStream),
+          ],
           if (headerActions.isNotEmpty) ...[
             const SizedBox(width: HerdrSpacing.space6),
             for (var i = 0; i < headerActions.length; i++) ...[
@@ -274,14 +274,14 @@ class _FeedAccordionHeaderState extends State<FeedAccordionHeader> {
                     const SizedBox(width: HerdrSpacing.space6),
                     chip,
                   ],
-                  if (widget.streamState.isDegraded) ...[
-                    const SizedBox(width: HerdrSpacing.space6),
-                    FeedStreamDegradedChip(onTap: widget.onRetryStream),
-                  ],
                 ],
               ),
             ),
           ),
+          if (widget.streamState.isDegraded) ...[
+            const SizedBox(width: HerdrSpacing.space6),
+            FeedStreamDegradedChip(onTap: widget.onRetryStream),
+          ],
           for (final action in widget.headerActions) ...[
             const SizedBox(width: HerdrSpacing.space4),
             action,

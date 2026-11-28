@@ -1072,7 +1072,7 @@ void main() {
             number: 1,
             label: 'api',
             focused: true,
-            paneCount: 2,
+            paneCount: 3,
             tabCount: 1,
             activeTabId: 't1',
             agentStatus: AgentStatus.blocked,
@@ -1085,7 +1085,7 @@ void main() {
             paneCount: 1,
             tabCount: 1,
             activeTabId: 't2',
-            agentStatus: AgentStatus.working,
+            agentStatus: AgentStatus.blocked,
           ),
         ],
         tabs: const [
@@ -1095,7 +1095,7 @@ void main() {
             number: 1,
             label: 't1',
             focused: true,
-            paneCount: 2,
+            paneCount: 3,
             agentStatus: AgentStatus.blocked,
           ),
           TabInfo(
@@ -1105,7 +1105,7 @@ void main() {
             label: 't2',
             focused: false,
             paneCount: 1,
-            agentStatus: AgentStatus.working,
+            agentStatus: AgentStatus.blocked,
           ),
         ],
         panes: [
@@ -1117,7 +1117,7 @@ void main() {
             focused: true,
             revision: 1,
             label: 'p1',
-            agentStatus: AgentStatus.working,
+            agentStatus: AgentStatus.blocked,
           ),
           PaneInfo(
             paneId: 'p2',
@@ -1127,7 +1127,7 @@ void main() {
             focused: false,
             revision: 1,
             label: 'p2',
-            agentStatus: AgentStatus.blocked,
+            agentStatus: AgentStatus.working,
           ),
           PaneInfo(
             paneId: 'p3',
@@ -1137,7 +1137,17 @@ void main() {
             focused: false,
             revision: 1,
             label: 'p3',
-            agentStatus: AgentStatus.working,
+            agentStatus: AgentStatus.blocked,
+          ),
+          PaneInfo(
+            paneId: 'p4',
+            terminalId: 'term-p4',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: false,
+            revision: 1,
+            label: 'p4',
+            agentStatus: AgentStatus.blocked,
           ),
         ],
         layouts: const [],
@@ -1150,7 +1160,7 @@ void main() {
             focused: true,
             revision: 1,
             agent: 'claude',
-            agentStatus: AgentStatus.working,
+            agentStatus: AgentStatus.blocked,
           ),
           AgentInfo(
             paneId: 'p2',
@@ -1160,7 +1170,7 @@ void main() {
             focused: false,
             revision: 1,
             agent: 'codex',
-            agentStatus: AgentStatus.blocked,
+            agentStatus: AgentStatus.working,
           ),
           AgentInfo(
             paneId: 'p3',
@@ -1170,7 +1180,17 @@ void main() {
             focused: false,
             revision: 1,
             agent: 'claude',
-            agentStatus: AgentStatus.working,
+            agentStatus: AgentStatus.blocked,
+          ),
+          AgentInfo(
+            paneId: 'p4',
+            terminalId: 'term-p4',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: false,
+            revision: 1,
+            agent: 'claude',
+            agentStatus: AgentStatus.blocked,
           ),
         ],
         focusedWorkspaceId: 'ws-1',
@@ -1184,29 +1204,37 @@ void main() {
       final p1 = PaneKey(m1.id, 'p1');
       final p2 = PaneKey(m1.id, 'p2');
       final p3 = PaneKey(m1.id, 'p3');
+      final p4 = PaneKey(m1.id, 'p4');
       store.expandPane(p1);
       store.expandPane(p2);
       store.expandPane(p3);
       store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       store.setAgentStatusFilter(AgentStatusFilter.blocked);
-      store.openFullscreenPane(p2);
+      store.openFullscreenPane(p4);
       await _pumpMicrotasks();
-      expect(coord.slotStateFor(p2).isLive, isTrue);
+      expect(coord.slotStateFor(p4).isLive, isTrue);
 
-      // Exit Fullscreen: with requireViewportMeasurement = true, off-screen p1/p3
-      // do not open before setMultiOpenVisibleTargets runs.
+      // Exit Fullscreen: p1 matches BOTH ws-1 AND BLK, yet with requireViewportMeasurement
+      // enabled it does not open before setMultiOpenVisibleTargets runs!
       gw.sentCommands.clear();
       store.setFullscreenPane(null);
       await _pumpMicrotasks();
       expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
-
-      // Even if viewport reports all expanded keys, p1 (excluded by BLK filter)
-      // and p3 (excluded by ws-1 scope) cannot consume stream slots; only p2 opens.
-      coord.setMultiOpenVisibleTargets([p1, p3, p2], immediate: true);
-      await _pumpMicrotasks();
       expect(coord.slotStateFor(p1).isLive, isFalse);
+
+      // p2 (ws-1, working) fails BLK filter; p3 (ws-2, blocked) matches BLK and
+      // is rejected strictly by ws-1 workspace check -> neither opens!
+      coord.setMultiOpenVisibleTargets([p2, p3], immediate: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).isLive, isFalse);
       expect(coord.slotStateFor(p3).isLive, isFalse);
-      expect(coord.slotStateFor(p2).isLive, isTrue);
+
+      // Reporting p1 now opens only p1!
+      coord.setMultiOpenVisibleTargets([p2, p3, p1], immediate: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).isLive, isFalse);
+      expect(coord.slotStateFor(p3).isLive, isFalse);
+      expect(coord.slotStateFor(p1).isLive, isTrue);
     });
   });
 }

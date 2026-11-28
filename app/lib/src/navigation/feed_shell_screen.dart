@@ -838,7 +838,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           if (currentMode == FeedLayoutMode.singleColumn) return;
           final latestFsKey = widget.sessionStore.fullscreenPaneKey ?? fsKey;
           _openedFromFullscreen = true;
+          _lastReportedSingleColumn = false;
           widget.sessionStore.setFocusedDetailPane(latestFsKey);
+          widget.paneStreamCoordinator?.setSingleColumnMode(false);
           widget.sessionStore.setFullscreenPane(null);
           if (currentMode == FeedLayoutMode.landscapeSplit) {
             setState(() => _landscapeFullTerm = true);
@@ -876,6 +878,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           } else {
             _openedFromFullscreen = false;
           }
+          _lastReportedSingleColumn = true;
+          widget.paneStreamCoordinator?.setSingleColumnMode(true);
         });
       }
     }
@@ -938,6 +942,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       entityView: activeEntityView,
       filter: activeFilter,
     );
+    final scopedEntityViewEntries =
+        activeFilter == null || activeFilter == AgentStatusFilter.all
+        ? activeCandidates
+        : _flattenEntities(scopedEntityGroups, entityView: activeEntityView);
     final otherCandidates = _flattenEntities(
       scopedUnfilteredGroups,
       entityView: otherEntityView,
@@ -1082,6 +1090,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           hostScopeEntityGroups: hostScopeEntityGroups,
           scopedEntityGroups: scopedEntityGroups,
           scopedUnfilteredGroups: scopedUnfilteredGroups,
+          scopedEntityViewEntries: scopedEntityViewEntries,
           activeCandidates: activeCandidates,
           otherCandidates: otherCandidates,
           effectiveLandscapeFull: effectiveLandscapeFull,
@@ -1790,13 +1799,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       children: [
         for (final child in previousChildren)
           IgnorePointer(
-            key: child.key != null ? ValueKey<Object?>(child.key) : null,
+            key: child.key != null ? ValueKey<Key?>(child.key) : null,
             child: ExcludeSemantics(child: child),
           ),
         if (currentChild != null)
           IgnorePointer(
             key: currentChild.key != null
-                ? ValueKey<Object?>(currentChild.key)
+                ? ValueKey<Key?>(currentChild.key)
                 : null,
             ignoring: false,
             child: ExcludeSemantics(excluding: false, child: currentChild),
@@ -1812,6 +1821,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required List<HostAgentGroup> hostScopeEntityGroups,
     required List<HostAgentGroup> scopedEntityGroups,
     required List<HostAgentGroup> scopedUnfilteredGroups,
+    required List<ResolvedFeedAgent> scopedEntityViewEntries,
     required List<ResolvedFeedAgent> activeCandidates,
     required List<ResolvedFeedAgent> otherCandidates,
     required bool effectiveLandscapeFull,
@@ -1837,20 +1847,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               key: const ValueKey<String>('portrait_vue2'),
               child: _buildPortraitFullscreenView(
                 context,
+                scopedEntityViewEntries: scopedEntityViewEntries,
                 activeCandidates: activeCandidates,
                 fullscreenAgent: fullscreenAgent,
                 fullscreenTombstone: fullscreenTombstone,
               ),
             )
-          : _PortraitFeedViewportOwner(
+          : KeyedSubtree(
               key: const ValueKey<String>('portrait_vue1'),
-              onRegister: (owner) => _activePortraitViewport = owner,
-              onUnregister: (owner) {
-                if (identical(_activePortraitViewport, owner)) {
-                  _activePortraitViewport = null;
-                }
-              },
-              builder: (context, scrollKey, accordionKeys) => _buildFeedColumn(
+              child: _buildFeedColumn(
                 context,
                 mode: mode,
                 hostScopeUnfiltered: hostScopeUnfiltered,
@@ -1858,8 +1863,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 scopedEntityGroups: scopedEntityGroups,
                 selectedKey: null,
                 stagedLeftTombstoneKey: null,
-                portraitScrollKey: scrollKey,
-                portraitAccordionKeys: accordionKeys,
               ),
             );
       content = AnimatedSwitcher(
@@ -2346,6 +2349,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   Widget _buildPortraitFullscreenView(
     BuildContext context, {
+    required List<ResolvedFeedAgent> scopedEntityViewEntries,
     required List<ResolvedFeedAgent> activeCandidates,
     required ResolvedFeedAgent? fullscreenAgent,
     required ClosedPaneTombstone? fullscreenTombstone,
@@ -2369,9 +2373,20 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
 
     final agent = fullscreenAgent!;
-    final stepList = activeCandidates.any((a) => a.key == agent.key)
-        ? activeCandidates
-        : <ResolvedFeedAgent>[agent];
+    final List<ResolvedFeedAgent> stepList;
+    if (activeCandidates.any((a) => a.key == agent.key)) {
+      stepList = activeCandidates;
+    } else {
+      final candidateKeys = {for (final c in activeCandidates) c.key};
+      final scopedWithCurrent = [
+        for (final entry in scopedEntityViewEntries)
+          if (entry.key == agent.key || candidateKeys.contains(entry.key))
+            entry,
+      ];
+      stepList = scopedWithCurrent.any((a) => a.key == agent.key)
+          ? scopedWithCurrent
+          : <ResolvedFeedAgent>[agent, ...activeCandidates];
+    }
     final idx = stepList.indexWhere((a) => a.key == agent.key);
     final safeIdx = idx < 0 ? 0 : idx;
     final prevAgent = stepList.length > 1
@@ -2569,8 +2584,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required List<HostAgentGroup> scopedEntityGroups,
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
-    Key? portraitScrollKey,
-    Map<PaneKey, GlobalKey>? portraitAccordionKeys,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
@@ -2750,7 +2763,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           )
         : const <Widget>[];
 
-    final bodySlivers = _buildFeedSlivers(
+    List<Widget> buildSliversForOwner(
+      Map<PaneKey, GlobalKey>? portraitAccordionKeys,
+    ) => _buildFeedSlivers(
       context,
       mode: mode,
       activeView: activeView,
@@ -2771,10 +2786,43 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       portraitAccordionKeys: portraitAccordionKeys,
     );
 
-    Widget wrapScrollList(Widget child) {
-      if (mode != FeedLayoutMode.singleColumn || !showEntitySwitch) {
-        return child;
+    Widget wrapWithViewportOwner({
+      required Key ownerKey,
+      required Widget Function(
+        BuildContext context,
+        GlobalKey? scrollKey,
+        Map<PaneKey, GlobalKey>? accordionKeys,
+      )
+      builder,
+    }) {
+      if (mode != FeedLayoutMode.singleColumn) {
+        return builder(context, null, null);
       }
+      return _PortraitFeedViewportOwner(
+        key: ownerKey,
+        onRegister: (owner) => _activePortraitViewport = owner,
+        onUnregister: (owner) {
+          if (identical(_activePortraitViewport, owner)) {
+            _activePortraitViewport = null;
+          }
+        },
+        builder: (ctx, scrollKey, accordionKeys) =>
+            builder(ctx, scrollKey, accordionKeys),
+      );
+    }
+
+    Widget wrapScrollList(
+      Widget Function(Key? scrollKey, Map<PaneKey, GlobalKey>? accordionKeys)
+      buildChild,
+    ) {
+      if (mode != FeedLayoutMode.singleColumn || !showEntitySwitch) {
+        return buildChild(null, null);
+      }
+      final viewKey = ValueKey<String>(
+        activeView == FeedEntityView.agents
+            ? 'feed_list_agents_view'
+            : 'feed_list_shells_view',
+      );
       return AnimatedSwitcher(
         duration: disableAnimations
             ? Duration.zero
@@ -2782,13 +2830,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeOut,
         layoutBuilder: _frozenLayoutBuilder,
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
         child: KeyedSubtree(
-          key: ValueKey<String>(
-            activeView == FeedEntityView.agents
-                ? 'feed_list_agents_view'
-                : 'feed_list_shells_view',
+          key: viewKey,
+          child: wrapWithViewportOwner(
+            ownerKey: ValueKey<String>(
+              activeView == FeedEntityView.agents
+                  ? 'vp_list_agents'
+                  : 'vp_list_shells',
+            ),
+            builder: (_, scrollKey, accordionKeys) =>
+                buildChild(scrollKey, accordionKeys),
           ),
-          child: child,
         ),
       );
     }
@@ -2826,44 +2880,52 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             (pinnedChrome.isNotEmpty && constraints.maxHeight < 110) ||
             (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
         if (foldIntoScroll) {
-          return NotificationListener<ScrollNotification>(
-            key: portraitScrollKey,
-            onNotification: (notification) {
-              if (notification.depth == 0 &&
-                  notification.metrics.axis == Axis.vertical &&
-                  mode == FeedLayoutMode.singleColumn) {
-                if (notification is ScrollStartNotification) {
-                  _multiOpenScrollActive = true;
-                } else if (notification is ScrollEndNotification) {
-                  _multiOpenScrollActive = false;
-                }
-                final rawFs = widget.sessionStore.fullscreenPaneKey;
-                final hasEffectiveFs =
-                    rawFs != null &&
-                    (activeHostScope == null ||
-                        rawFs.machineId == activeHostScope);
-                if (!hasEffectiveFs &&
-                    widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                  _measureMultiOpenVisibleAccordions(
-                    immediate: notification is ScrollEndNotification,
-                  );
-                }
-              }
-              return false;
-            },
-            child: CustomScrollView(
-              primary: mode == FeedLayoutMode.singleColumn,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [...pinnedChrome, ...bannerWidgets],
+          return wrapWithViewportOwner(
+            ownerKey: ValueKey<String>(
+              activeView == FeedEntityView.agents
+                  ? 'vp_fold_agents'
+                  : 'vp_fold_shells',
+            ),
+            builder: (_, scrollKey, accordionKeys) =>
+                NotificationListener<ScrollNotification>(
+                  key: scrollKey,
+                  onNotification: (notification) {
+                    if (notification.depth == 0 &&
+                        notification.metrics.axis == Axis.vertical &&
+                        mode == FeedLayoutMode.singleColumn) {
+                      if (notification is ScrollStartNotification) {
+                        _multiOpenScrollActive = true;
+                      } else if (notification is ScrollEndNotification) {
+                        _multiOpenScrollActive = false;
+                      }
+                      final rawFs = widget.sessionStore.fullscreenPaneKey;
+                      final hasEffectiveFs =
+                          rawFs != null &&
+                          (activeHostScope == null ||
+                              rawFs.machineId == activeHostScope);
+                      if (!hasEffectiveFs &&
+                          widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                        _measureMultiOpenVisibleAccordions(
+                          immediate: notification is ScrollEndNotification,
+                        );
+                      }
+                    }
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    primary: mode == FeedLayoutMode.singleColumn,
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [...pinnedChrome, ...bannerWidgets],
+                        ),
+                      ),
+                      ...buildSliversForOwner(accordionKeys),
+                    ],
                   ),
                 ),
-                ...bodySlivers,
-              ],
-            ),
           );
         }
 
@@ -2886,39 +2948,42 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 ),
               ),
             Expanded(
-              child: NotificationListener<ScrollNotification>(
-                key: portraitScrollKey,
-                onNotification: (notification) {
-                  final scrollContext = notification.context;
-                  if (notification.depth == 0 &&
-                      notification.metrics.axis == Axis.vertical &&
-                      scrollContext != null) {
-                    PageStorage.maybeOf(
-                      scrollContext,
-                    )?.writeState(scrollContext, notification.metrics.pixels);
-                    if (mode == FeedLayoutMode.singleColumn) {
-                      if (notification is ScrollStartNotification) {
-                        _multiOpenScrollActive = true;
-                      } else if (notification is ScrollEndNotification) {
-                        _multiOpenScrollActive = false;
-                      }
-                      final rawFs = widget.sessionStore.fullscreenPaneKey;
-                      final hasEffectiveFs =
-                          rawFs != null &&
-                          (activeHostScope == null ||
-                              rawFs.machineId == activeHostScope);
-                      if (!hasEffectiveFs &&
-                          widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                        _measureMultiOpenVisibleAccordions(
-                          immediate: notification is ScrollEndNotification,
-                        );
+              child: wrapScrollList(
+                (
+                  scrollKey,
+                  accordionKeys,
+                ) => NotificationListener<ScrollNotification>(
+                  key: scrollKey,
+                  onNotification: (notification) {
+                    final scrollContext = notification.context;
+                    if (notification.depth == 0 &&
+                        notification.metrics.axis == Axis.vertical &&
+                        scrollContext != null) {
+                      PageStorage.maybeOf(
+                        scrollContext,
+                      )?.writeState(scrollContext, notification.metrics.pixels);
+                      if (mode == FeedLayoutMode.singleColumn) {
+                        if (notification is ScrollStartNotification) {
+                          _multiOpenScrollActive = true;
+                        } else if (notification is ScrollEndNotification) {
+                          _multiOpenScrollActive = false;
+                        }
+                        final rawFs = widget.sessionStore.fullscreenPaneKey;
+                        final hasEffectiveFs =
+                            rawFs != null &&
+                            (activeHostScope == null ||
+                                rawFs.machineId == activeHostScope);
+                        if (!hasEffectiveFs &&
+                            widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                          _measureMultiOpenVisibleAccordions(
+                            immediate: notification is ScrollEndNotification,
+                          );
+                        }
                       }
                     }
-                  }
-                  return false;
-                },
-                child: wrapScrollList(
-                  NotificationListener<ScrollMetricsNotification>(
+                    return false;
+                  },
+                  child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (notification) {
                       if (notification.depth == 0 &&
                           notification.metrics.axis == Axis.vertical) {
@@ -2932,7 +2997,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     child: CustomScrollView(
                       key: listStorageKey,
                       primary: mode == FeedLayoutMode.singleColumn,
-                      slivers: bodySlivers,
+                      slivers: buildSliversForOwner(accordionKeys),
                     ),
                   ),
                 ),
@@ -4103,10 +4168,13 @@ class _TwoFingerSwipeHostState extends State<_TwoFingerSwipeHost> {
   bool _scrollLocked = false;
 
   void _handlePointerDown(PointerDownEvent event) {
+    final prevCount = _pointers.length;
     _pointers[event.pointer] = event.position;
-    if (!_scrollLocked && _pointers.length >= 2) {
+    if (prevCount < 2 && _pointers.length >= 2) {
       _accumulatedDelta = Offset.zero;
-      setState(() => _scrollLocked = true);
+      if (!_scrollLocked && mounted) {
+        setState(() => _scrollLocked = true);
+      }
     }
   }
 
@@ -4131,10 +4199,12 @@ class _TwoFingerSwipeHostState extends State<_TwoFingerSwipeHost> {
 
   void _handlePointerEnd(int pointer) {
     _pointers.remove(pointer);
-    if (_pointers.isEmpty) {
+    if (_pointers.length < 2) {
       _accumulatedDelta = Offset.zero;
+    }
+    if (_pointers.isEmpty) {
       _twoFingerSwitched = false;
-      if (_scrollLocked) {
+      if (_scrollLocked && mounted) {
         setState(() => _scrollLocked = false);
       }
     }

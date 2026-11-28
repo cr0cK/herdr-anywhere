@@ -191,6 +191,9 @@ final class PanePreviewController {
         entry.previewMountToken = ++_mountTokenSeq;
         entry.inFlight = false;
         entry.wasActive = false;
+        if (entry.lastValidResult == null) {
+          entry.lastFetchedGeneration = null;
+        }
       }
     }
   }
@@ -259,6 +262,13 @@ final class PanePreviewController {
     if (!_isGloballyActive || !_visibleKeys.contains(key)) return false;
     final guard = _pendingOwnedGuard;
     if (guard != null && !guard.contains(key)) return false;
+    final fsKey = sessionStore.fullscreenPaneKey;
+    final activeHostScope = sessionStore.activeHostScope;
+    if (fsKey != null &&
+        (activeHostScope == null || fsKey.machineId == activeHostScope) &&
+        key != fsKey) {
+      return false;
+    }
     if (sessionStore.closedPaneTombstones.containsKey(key)) return false;
     final session = sessionStore.stateFor(key.machineId);
     final transport = transportPool.stateFor(key.machineId);
