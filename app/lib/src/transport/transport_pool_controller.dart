@@ -1509,6 +1509,7 @@ final class TransportPoolController {
               ? await repository.getPassword(profile.id)
               : null;
           final blocked = switch (lookup?.kind) {
+            CredentialLookupKind.quarantinedForMachine ||
             CredentialLookupKind.storeCorrupt => _corruptCredentialStore,
             CredentialLookupKind.storeLocked => _unavailableCredentialStore,
             _ => null,

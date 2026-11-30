@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -286,6 +287,49 @@ void main() {
       );
     },
   );
+
+  for (final isProbe in [false, true]) {
+    test(
+      'quarantined password blocks ${isProbe ? 'an edit-mode probe' : 'a live connect'} despite a cached password',
+      () async {
+        final server = _passwordServer();
+        final h = _Harness(server);
+        await h.start();
+        final profile = h.profile(remember: true);
+        await h.stores.machines.save(profile);
+        await h.pin(profile);
+        final rawCredentials = jsonEncode({
+          'schemaVersion': 1,
+          'passwords': {
+            MachineProfile.generateUuidV4(): _password,
+            profile.id: 42,
+          },
+          'quarantined': <Object?>[],
+        });
+        h.stores.store.setRawValue(credentialsStorageKey, rawCredentials);
+        expect(
+          (await h.stores.passwords.getPassword(profile.id)).kind,
+          CredentialLookupKind.quarantinedForMachine,
+        );
+        h.pool.sessionCredentialCache.setMachinePassword(profile.id, _password);
+
+        final corrupt = _errorKind(
+          HerdrTransportErrorKind.credentialStoreCorrupt,
+        );
+        if (isProbe) {
+          final probe = h.pool.startTestConnection(profile, isEditing: true);
+          await expectLater(probe.future.timeout(_wait), throwsA(corrupt));
+        } else {
+          final failed = h.phase(profile, ConnectionPhase.error);
+          h.pool.connectMachine(profile);
+          expect((await failed).error, corrupt);
+        }
+
+        expect(server.authMethodsReceived, isEmpty);
+        expect(h.stores.store.rawValue(credentialsStorageKey), rawCredentials);
+      },
+    );
+  }
 
   for (final scenario in [
     (
@@ -625,6 +669,11 @@ void main() {
           .startTestConnection(profile, overrideKeyPassphrase: _rejected)
           .future,
       throwsA(_errorKind(HerdrTransportErrorKind.keyDecryptFailed)),
+    );
+    await h.settleStores();
+    expect(
+      h.pool.sessionCredentialCache.keyPassphrase(record.entry.id),
+      _passphrase,
     );
     expect(
       (await h.stores.keys.getSecretRecord(record.entry.id))!.storedPassphrase,

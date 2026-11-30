@@ -161,7 +161,8 @@ _unlockKey({
       );
     } on SshKeyParseException catch (error) {
       if (isStale()) return null;
-      reject(reply);
+      // A probe override is independent of the passphrase used by live sessions.
+      if (!explicitPassphrase) reject(reply);
       final wrong = error.kind == SshKeyParseErrorKind.wrongPassphrase;
       if (wrong &&
           !explicitPassphrase &&
