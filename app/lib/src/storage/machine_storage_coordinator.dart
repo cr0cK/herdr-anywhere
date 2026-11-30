@@ -392,7 +392,7 @@ final class MachineStorageCoordinator {
         }
       } catch (_) {
         if (keyPolicyChanged) {
-          await _compensate(() => keyRepository.save(priorKeyPolicy!));
+          await _compensate(() => keyRepository.restoreRecord(priorKeyPolicy!));
         }
         if (credentialChanged) {
           await _compensate(

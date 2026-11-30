@@ -27,10 +27,6 @@ final class ParsedSshKey {
   final String fingerprintSha256;
   final String publicKeyAuthorized;
 
-  static String _fingerprint(Uint8List publicKey) => validateFingerprintSha256(
-    'SHA256:${base64.encode(Hash.sha256(publicKey)).replaceAll('=', '')}',
-  );
-
   static String _authorizedKey(SSHKeyPair pair, String comment) {
     final publicKey =
         '${pair.name} ${base64.encode(pair.toPublicKey().encode())}';
@@ -41,6 +37,10 @@ final class ParsedSshKey {
 }
 
 final _unsafeComment = RegExp(r'[\r\n\x00]');
+
+String _fingerprint(Uint8List publicKey) => validateFingerprintSha256(
+  'SHA256:${base64.encode(Hash.sha256(publicKey)).replaceAll('=', '')}',
+);
 
 final class SshKeyCryptoService {
   const SshKeyCryptoService();
@@ -59,6 +59,23 @@ final class SshKeyCryptoService {
   /// Checks the envelope without decrypting the private key.
   bool isEncryptedPem(String pem) => _inspect(pem).isEncrypted;
 
+  /// Verifies the OpenSSH public metadata without a decryption passphrase.
+  void verifyEncryptedKeyMetadata(String pem, SshKeyEntry entry) {
+    final key = _inspect(pem);
+    if (!key.isEncrypted) {
+      throw const FormatException('SSH key encryption metadata is invalid.');
+    }
+    // Encrypted PKCS#1 has no cleartext public key. An OpenSSH key's
+    // comment is encrypted with the private key, so compare only the blob.
+    final publicKey = key.openSshPublicKey;
+    if (publicKey == null) return;
+    if (SSHHostKey.getType(publicKey) != entry.keyType ||
+        _fingerprint(publicKey) != entry.fingerprintSha256 ||
+        base64.encode(publicKey) != entry.publicKeyAuthorized.split(' ')[1]) {
+      throw const FormatException('SSH key metadata does not match the key.');
+    }
+  }
+
   static const _unsupported = SshKeyParseException(
     SshKeyParseErrorKind.unsupportedOrCorrupt,
     'Private key is unsupported or corrupt.',
@@ -73,9 +90,13 @@ final class SshKeyCryptoService {
     message,
   );
 
-  static ({String normalized, bool isEncrypted, bool isRsa}) _inspect(
-    String input,
-  ) {
+  static ({
+    String normalized,
+    bool isEncrypted,
+    bool isRsa,
+    Uint8List? openSshPublicKey,
+  })
+  _inspect(String input) {
     if (input.length > maxPemBytes || utf8.encode(input).length > maxPemBytes) {
       _reject('Private key exceeds 64 KiB limit.');
     }
@@ -121,8 +142,11 @@ final class SshKeyCryptoService {
     }
     try {
       final pem = SSHPem.decode(normalized);
+      final openSsh = pem.type == 'OPENSSH PRIVATE KEY'
+          ? _inspectOpenSsh(pem)
+          : null;
       final isEncrypted = switch (pem.type) {
-        'OPENSSH PRIVATE KEY' => _inspectOpenSsh(pem),
+        'OPENSSH PRIVATE KEY' => openSsh!.isEncrypted,
         'RSA PRIVATE KEY' => _inspectRsa(pem),
         'EC PRIVATE KEY' => _inspectEc(pem),
         _ => throw _unsupported,
@@ -131,6 +155,7 @@ final class SshKeyCryptoService {
         normalized: normalized,
         isEncrypted: isEncrypted,
         isRsa: pem.type == 'RSA PRIVATE KEY',
+        openSshPublicKey: openSsh?.publicKeys.single,
       );
     } on SshKeyParseException {
       rethrow;
@@ -140,7 +165,7 @@ final class SshKeyCryptoService {
     }
   }
 
-  static bool _inspectOpenSsh(SSHPem pem) {
+  static OpenSSHKeyPairs _inspectOpenSsh(SSHPem pem) {
     final pairs = OpenSSHKeyPairs.decode(pem.content);
     if (pairs.publicKeys.length != 1 ||
         !SshKeyEntry.supportedKeyTypes.contains(
@@ -150,7 +175,7 @@ final class SshKeyCryptoService {
     }
     if (!pairs.isEncrypted) {
       if (pairs.kdfName != 'none') throw _unsupported;
-      return false;
+      return pairs;
     }
     final cipher = SSHCipherType.fromName(pairs.cipherName);
     final options = pairs.kdfOptions;
@@ -173,7 +198,7 @@ final class SshKeyCryptoService {
         pairs.privateKeyBlob.length % cipher.blockSize != 0) {
       throw _unsupported;
     }
-    return true;
+    return pairs;
   }
 
   static bool _inspectRsa(SSHPem pem) {

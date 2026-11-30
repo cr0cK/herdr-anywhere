@@ -77,37 +77,50 @@ final class SecureKeyRepository {
     );
   });
 
-  Future<void> save(SshKeyRecord record) => _mutex.run(() async {
-    final data = await _envelope.requireReadable();
-    final entry = record.entry;
-    if (data.records.values.any(
-      (existing) =>
-          existing.entry.id != entry.id &&
-          existing.entry.name.toLowerCase() == entry.name.toLowerCase(),
-    )) {
-      throw const ModelValidationException(
-        'name',
-        'An SSH key already uses this name.',
-      );
-    }
-    if (entry.isEncrypted && !entry.hasStoredPassphrase) {
-      _validateRecord(record, _crypto);
-    } else {
-      final parsed = await _crypto.parse(
-        record.privateKeyPem,
-        passphrase: record.storedPassphrase,
-      );
-      if (parsed.keyType != entry.keyType ||
-          parsed.fingerprintSha256 != entry.fingerprintSha256 ||
-          parsed.publicKeyAuthorized != entry.publicKeyAuthorized ||
-          parsed.isEncrypted != entry.isEncrypted) {
-        throw const FormatException('SSH key metadata does not match the key.');
-      }
-    }
-    data.records[entry.id] = record;
-    data.quarantined.removeWhere((row) => _quarantinedId(row) == entry.id);
-    await _envelope.write(data.toJson());
-  });
+  Future<void> save(SshKeyRecord record) =>
+      _writeRecord(record, verifyKey: true);
+
+  /// Restores a previously loaded record during compensation, even if its
+  /// old passphrase no longer unlocks the key.
+  Future<void> restoreRecord(SshKeyRecord record) =>
+      _writeRecord(record, verifyKey: false);
+
+  Future<void> _writeRecord(SshKeyRecord record, {required bool verifyKey}) =>
+      _mutex.run(() async {
+        final data = await _envelope.requireReadable();
+        final entry = record.entry;
+        if (data.records.values.any(
+          (existing) =>
+              existing.entry.id != entry.id &&
+              existing.entry.name.toLowerCase() == entry.name.toLowerCase(),
+        )) {
+          throw const ModelValidationException(
+            'name',
+            'An SSH key already uses this name.',
+          );
+        }
+        if (!verifyKey) {
+          _validateRecord(record, _crypto);
+        } else if (entry.isEncrypted && !entry.hasStoredPassphrase) {
+          _crypto.verifyEncryptedKeyMetadata(record.privateKeyPem, entry);
+        } else {
+          final parsed = await _crypto.parse(
+            record.privateKeyPem,
+            passphrase: record.storedPassphrase,
+          );
+          if (parsed.keyType != entry.keyType ||
+              parsed.fingerprintSha256 != entry.fingerprintSha256 ||
+              parsed.publicKeyAuthorized != entry.publicKeyAuthorized ||
+              parsed.isEncrypted != entry.isEncrypted) {
+            throw const FormatException(
+              'SSH key metadata does not match the key.',
+            );
+          }
+        }
+        data.records[entry.id] = record;
+        data.quarantined.removeWhere((row) => _quarantinedId(row) == entry.id);
+        await _envelope.write(data.toJson());
+      });
 
   Future<SshKeyRecord?> getSecretRecord(String keyId) => _mutex.run(() async {
     final data = await _envelope.requireReadable();

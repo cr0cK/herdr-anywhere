@@ -337,6 +337,58 @@ void main() {
     },
   );
 
+  test(
+    'failed pin replacement restores a stale stored key passphrase',
+    () async {
+      final h = _Harness();
+      final key = await _key(encrypted: true);
+      const stalePassphrase = 'stale test passphrase';
+      final priorKey = SshKeyRecord(
+        entry: key.entry.copyWith(hasStoredPassphrase: true),
+        privateKeyPem: key.privateKeyPem,
+        storedPassphrase: stalePassphrase,
+      );
+      final priorVault = jsonEncode({
+        'schemaVersion': 1,
+        'keys': [priorKey.toJson()],
+        'quarantined': <Object?>[],
+      });
+      h.store.memory.setRawValue(keysStorageKey, priorVault);
+      final previous = _profile(auth: AuthMode.privateKey, keyId: key.entry.id);
+      await h.machines.save(previous);
+      final pin = await h.pin(previous);
+      final next = previous.copyWith(name: 'Renamed host');
+      h.store.writes.clear();
+      h.store.shouldFail = (key) => key == knownHostsStorageKey;
+
+      await expectLater(
+        h.coordinator.saveMachine(
+          next,
+          stagedTestResult: _staged(next, replaces: pin),
+          stagedRememberKeyPassphrase: true,
+          stagedKeyPassphrase: _passphrase,
+        ),
+        throwsA(isA<KnownHostStoreUnavailableException>()),
+      );
+
+      expect(h.store.writes, [
+        machinesStorageKey,
+        keysStorageKey,
+        knownHostsStorageKey,
+        keysStorageKey,
+        machinesStorageKey,
+      ]);
+      final restored = await h.keys.getSecretRecord(key.entry.id);
+      expect(restored?.entry.hasStoredPassphrase, isTrue);
+      expect(restored?.storedPassphrase, stalePassphrase);
+      expect(h.store.memory.rawValue(keysStorageKey) == priorVault, isTrue);
+      expect(await h.machines.getMachine(previous.id), previous);
+      expect(await h.pins.getPin(previous.hostPortKey), pin);
+      expect(h.pool.keyCredentialRevision(key.entry.id), 0);
+      expect(h.gateway.sentCommands, isEmpty);
+    },
+  );
+
   for (final replaces in [false, true]) {
     test(
       'failed old-pin cleanup compensates auth writes after staged TOFU (replace: $replaces)',

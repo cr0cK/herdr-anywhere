@@ -131,12 +131,14 @@ void main() {
     },
   );
 
-  test(
-    'saving a key rejects metadata that does not match its private key',
-    () async {
+  for (final encrypted in [false, true]) {
+    final keyFormat = encrypted ? 'encrypted (no stored passphrase)' : 'plain';
+    test('saving a key rejects mismatched metadata ($keyFormat)', () async {
       final store = InMemorySecureKeyValueStore();
       final repository = SecureKeyRepository(store: store);
-      final parsed = await _crypto.generateEd25519();
+      final parsed = await _crypto.generateEd25519(
+        passphrase: encrypted ? _passphrase : null,
+      );
       final other = await _crypto.generateEd25519();
       final record = _record(parsed);
       await repository.save(record);
@@ -164,6 +166,68 @@ void main() {
         await expectLater(repository.save(mismatched), throwsFormatException);
         expect(store.rawValue(keysStorageKey), before);
       }
+    });
+  }
+
+  test('restoring a key keeps validation and quarantine rules', () async {
+    final store = InMemorySecureKeyValueStore();
+    final repository = SecureKeyRepository(store: store);
+    final parsed = await _crypto.generateEd25519();
+    final existing = _record(parsed);
+    final restored = _record(parsed, id: _second, name: 'Recovered key');
+    final quarantined = {...restored.toJson(), 'privateKeyPem': 'damaged'};
+    final unrelated = {'raw': 42};
+    final before = jsonEncode(
+      _keys([existing.toJson()], [quarantined, unrelated]),
+    );
+    store.setRawValue(keysStorageKey, before);
+
+    await expectLater(
+      repository.restoreRecord(_record(parsed, id: _second, name: 'WORK KEY')),
+      throwsA(
+        isA<ModelValidationException>().having((e) => e.field, 'field', 'name'),
+      ),
+    );
+    final invalid = SshKeyRecord(
+      entry: SshKeyEntry.fromJson({
+        ...restored.entry.toJson(),
+        'isEncrypted': true,
+      }),
+      privateKeyPem: restored.privateKeyPem,
+    );
+    await expectLater(repository.restoreRecord(invalid), throwsFormatException);
+    expect(store.rawValue(keysStorageKey) == before, isTrue);
+
+    await repository.restoreRecord(restored);
+    final load = await repository.load();
+    expect(load.keys.map((entry) => entry.id), containsAll([_first, _second]));
+    expect(load.quarantinedKeyIds, isEmpty);
+    expect(load.quarantinedCount, 1);
+    final envelope =
+        jsonDecode(store.rawValue(keysStorageKey)!) as Map<String, Object?>;
+    expect(envelope['quarantined'], [unrelated]);
+  });
+
+  test(
+    'saving an encrypted key allows a different public key comment',
+    () async {
+      final repository = SecureKeyRepository(
+        store: InMemorySecureKeyValueStore(),
+      );
+      final parsed = await _crypto.generateEd25519(passphrase: _passphrase);
+      final record = _record(parsed);
+      final publicKey = parsed.publicKeyAuthorized.split(' ').take(2).join(' ');
+      final entry = SshKeyEntry.fromJson({
+        ...record.entry.toJson(),
+        'publicKeyAuthorized': '$publicKey display note',
+      });
+      await repository.save(
+        SshKeyRecord(entry: entry, privateKeyPem: record.privateKeyPem),
+      );
+      expect(
+        (await repository.load()).keys.single.publicKeyAuthorized,
+        entry.publicKeyAuthorized,
+      );
     },
   );
 
