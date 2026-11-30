@@ -612,12 +612,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    margin: -8px -10px 8px -10px;
     padding: 4px 10px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     font: 600 10.5px/1.2 "JetBrains Mono", ui-monospace, monospace;
     color: var(--muted);
-    flex-shrink: 0;
+    white-space: normal;
   }
   .term-load-bar .cli-btn { min-height: 20px; height: 20px; padding: 0 7px; font-size: 10px; }
 
@@ -627,21 +628,23 @@
     overflow-y: auto;
     padding: 8px 10px;
     font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 11.5px;
-    line-height: 1.46;
+    font-size: 12px;
+    line-height: 1.45;
     color: var(--fg);
     white-space: pre-wrap;
     word-break: break-word;
   }
   .term-stream.size-s { font-size: 10.5px; line-height: 1.38; }
-  .term-stream.size-l { font-size: 13px; line-height: 1.5; }
+  .term-stream.size-l { font-size: 13.5px; line-height: 1.5; }
   .term-raw {
-    font-size: 10.8px;
-    line-height: 1.34;
+    font-size: 11px;
+    line-height: 1.32;
     white-space: pre;
     overflow-x: auto;
     word-break: normal;
   }
+  .term-raw.size-s { font-size: 9.5px; line-height: 1.28; }
+  .term-raw.size-l { font-size: 12.5px; line-height: 1.38; }
 
   /* TRM §2.2 ANSI SGR styling (0.45 dim lerp) */
   .a1  { color: var(--ansi-1); }
@@ -1452,12 +1455,7 @@
 
     <div class="term-stage">
       <div class="term-viewport">
-        <div class="term-load-bar">
-          <span>SCROLLBACK · 200 LINES</span>
-          <button type="button" class="cli-btn" data-load-more>LOAD MORE (200 → 500)</button>
-        </div>
-
-        <div class="term-stream"><span class="a-dim">~/dev/herdr-api-trm · feat/trm · pr:#42 · rev:412</span>
+        <div class="term-stream"><div class="term-load-bar"><span>SCROLLBACK · 200 LINES</span><button type="button" class="cli-btn" data-load-more>LOAD MORE (200 → 500)</button></div><span class="a-dim">~/dev/herdr-api-trm · feat/trm · pr:#42 · rev:412</span>
 <span class="a6 a-bold">$ codex exec --sandbox read-only "verify TRM-P1"</span>
 <span class="a4">[1/4]</span> Inspecting <span class="a14">lib/src/terminal/ansi_parser.dart</span>
   <span class="a2">✓</span> CSI SGR reset, bold, dim, italic, underline, inverse
@@ -1787,12 +1785,7 @@ Select an action:
 
     <div class="term-stage">
       <div class="term-viewport">
-        <div class="term-load-bar">
-          <span>SHOWING LAST 1000 LINES (TRUNCATED ON HOST)</span>
-          <button type="button" class="cli-btn" data-copy-sel>COPY SEL</button>
-        </div>
-
-        <div class="term-stream"><span class="a-dim">~/dev/herdr-anywhere/app · main · pr:#18 · rev:309</span>
+        <div class="term-stream"><div class="term-load-bar"><span>SHOWING LAST 1000 LINES (TRUNCATED ON HOST)</span><button type="button" class="cli-btn" data-copy-sel>COPY SEL</button></div><span class="a-dim">~/dev/herdr-anywhere/app · main · pr:#18 · rev:309</span>
 <span class="a6">$ gh pr view 18 --web</span>
 PR <span class="a14">#18</span>: <span class="a15">TRM ANSI parser &amp; SelectionArea polish</span>
 URL (OSC 8): <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/18" target="_blank" rel="noopener noreferrer">https://github.com/herdr/herdr-anywhere/pull/18</a>
@@ -2451,11 +2444,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
 
         <div class="term-stage">
           <div class="term-viewport">
-            <div class="term-load-bar">
-              <span>SCROLLBACK · 200 LINES</span>
-              <button type="button" class="cli-btn" data-load-more>LOAD MORE (200 → 500)</button>
-            </div>
-            <div class="term-stream"><span class="a-dim">~/dev/herdr-api-trm · feat/trm · pr:#42 · ci:ok · rev:418</span>
+            <div class="term-stream"><div class="term-load-bar"><span>SCROLLBACK · 200 LINES</span><button type="button" class="cli-btn" data-load-more>LOAD MORE (200 → 500)</button></div><span class="a-dim">~/dev/herdr-api-trm · feat/trm · pr:#42 · ci:ok · rev:418</span>
 <span class="a6 a-bold">$ cargo test --workspace --locked</span>
    Compiling herdr-core v0.9.0
    Compiling herdr-protocol v0.22.0
@@ -3018,7 +3007,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   let theme = 'dark', flow = false, vp = 'phone', vpManual = false, collapsed = false;
   let pendingFocusComposer = false;
   let pendingToast = null;
-  let sheetCtx = { title: 'VRG-07', mode: 'READ', textSize: 'M', lines: 14, offline: false, exited: false, pluginIdx: 0 };
+  let sheetCtx = { title: 'VRG-07', mode: 'READ', textSize: 'M', lines: 14, offline: false, exited: false, pluginIdx: 0, paneSide: 'left' };
   const renamedLabels = {};
 
   const hashIndex = () => {
@@ -3082,7 +3071,16 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
     for (const v of ['phone', 'landscape', 'tablet']) document.querySelector(`[data-act=vp-${v}]`).setAttribute('aria-pressed', String(vp === v));
     for (const t of ['dark', 'light']) document.querySelector(`[data-act=${t}]`).setAttribute('aria-pressed', String(theme === t));
     document.querySelector('[data-act=flow]').setAttribute('aria-pressed', String(flow));
-    const initCtx = JSON.stringify({ stateId: s.id, focusComposer: pendingFocusComposer, toast: pendingToast, ctx: sheetCtx, renamed: renamedLabels[s.id] || null });
+    const initCtx = JSON.stringify({
+      stateId: s.id,
+      focusComposer: pendingFocusComposer,
+      toast: pendingToast,
+      ctx: sheetCtx,
+      renamed: {
+        left: renamedLabels[s.id + ':left'] || null,
+        right: renamedLabels[s.id + ':right'] || null
+      }
+    });
     pendingFocusComposer = false;
     pendingToast = null;
     frame.srcdoc = `<!DOCTYPE html><html data-theme="${theme}" data-vp="${vp}"><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>${productCss}
@@ -3101,7 +3099,12 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       };
       if (INIT.toast) showToast(INIT.toast);
       if (INIT.renamed) {
-        document.querySelectorAll('.acc-hdr .cli-row-name').forEach((n) => { n.textContent = INIT.renamed; });
+        if (INIT.renamed.left) {
+          document.querySelectorAll('.pane-col:not([data-right-pane]) .acc-hdr .cli-row-name, .stage-col .acc-hdr .cli-row-name, .phone > .acc-hdr .cli-row-name').forEach((n) => { n.textContent = INIT.renamed.left; });
+        }
+        if (INIT.renamed.right) {
+          document.querySelectorAll('[data-right-pane] .acc-hdr .cli-row-name').forEach((n) => { n.textContent = INIT.renamed.right; });
+        }
       }
       if (INIT.focusComposer) {
         const ta = document.querySelector('.composer-input:not(:disabled)');
@@ -3140,12 +3143,11 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           }
         }
       }
-      if (INIT.ctx && (INIT.stateId === 'TRM-FULL-READ' || INIT.stateId === 'TRM-FULL-BLOCKED' || INIT.stateId === 'TRM-FULL-RAW' || INIT.stateId === 'TRM-FULL-LINKS' || INIT.stateId === 'TRM-LAND-SPLIT' || INIT.stateId === 'TRM-TAB-MASTER')) {
-        const st = document.querySelector('.term-stream');
-        if (st) {
+      if (INIT.ctx) {
+        document.querySelectorAll('.term-stream').forEach((st) => {
           st.classList.toggle('size-s', INIT.ctx.textSize === 'S');
           st.classList.toggle('size-l', INIT.ctx.textSize === 'L');
-        }
+        });
       }
       document.addEventListener('input', (e) => {
         const ta = e.target.closest('.composer-input');
@@ -3271,13 +3273,14 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         if (loadBtn) {
           e.preventDefault();
           const bar = loadBtn.closest('.term-load-bar');
-          const stream = bar?.parentElement?.querySelector('.term-stream');
+          const stream = bar?.closest('.term-stream') || bar?.parentElement?.querySelector('.term-stream');
           if (stream) {
             const prevTop = stream.scrollTop;
             const prevHeight = stream.scrollHeight;
             const older = document.createElement('div');
             older.innerHTML = '<span class="a-dim">── prepended earlier scrollback lines ──</span>\\n<span class="a4">[0/4]</span> Booting TransportIsolate worker pool…\\n<span class="a2">✓</span> Channel 2 event ring armed (256 slots)\\n';
-            stream.prepend(older);
+            if (bar && bar.parentElement === stream) bar.insertAdjacentElement('afterend', older);
+            else stream.prepend(older);
             stream.scrollTop = prevTop + (stream.scrollHeight - prevHeight);
           }
           if (bar) {
@@ -3372,9 +3375,11 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         const t = e.target.closest('[data-goto]');
         if (t) {
           e.preventDefault();
-          const scopeTitle = document.querySelector('.acc-hdr .cli-row-name')?.textContent?.trim();
-          const scopeStream = document.querySelector('.term-stream');
-          const scopeMode = document.querySelector('.acc-hdr [data-mode-toggle]')?.textContent?.trim();
+          const scope = t.closest('.pane-col,.stage-col,.phone');
+          const scopeTitle = scope?.querySelector('.acc-hdr .cli-row-name')?.textContent?.trim();
+          const scopeStream = scope?.querySelector('.term-stream');
+          const scopeMode = scope?.querySelector('.acc-hdr [data-mode-toggle]')?.textContent?.trim();
+          const paneSide = scope?.hasAttribute('data-right-pane') ? 'right' : 'left';
           const payload = {
             mockupGoto: t.dataset.goto,
             mockupClose: !!t.closest('.cli-sheet > .cli-sec-hdr:first-child'),
@@ -3385,7 +3390,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
               mode: scopeMode === 'RAW' ? 'RAW' : 'READ',
               lines: scopeStream ? scopeStream.textContent.split('\\n').length : 14,
               offline: t.hasAttribute('data-ctx-offline'),
-              exited: t.hasAttribute('data-ctx-exited')
+              exited: t.hasAttribute('data-ctx-exited'),
+              paneSide
             } : null
           };
           parent.postMessage(payload, '*');
@@ -3438,7 +3444,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
     }
     if (e.data.mockupRenameDone) {
       const target = returnState || 'TRM-FULL-READ';
-      renamedLabels[target] = e.data.mockupRenameDone;
+      const side = sheetCtx.paneSide || 'left';
+      renamedLabels[target + ':' + side] = e.data.mockupRenameDone;
       sheetCtx.title = e.data.mockupRenameDone;
       pendingToast = `✓ Renamed tab to "${e.data.mockupRenameDone}"`;
       const ri = ordered.findIndex((s) => s.id === target);
