@@ -1144,7 +1144,7 @@
             <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
           </div>
           <div class="cli-field-err" id="f-pe-pwd-err" role="alert" data-edit-pwd-err hidden>Enter a new password or cancel password change</div>
-          <div class="grid-2" style="margin-top:4px">
+          <div class="grid-2" data-edit-pwd-actions style="margin-top:4px">
             <button type="button" class="cli-btn" data-edit-change-pwd>CHANGE PASSWORD</button>
             <button type="button" class="cli-btn danger-out" data-edit-clear-pwd>CLEAR</button>
           </div>
@@ -2458,11 +2458,11 @@
     staging: { id: 'staging', name: 'staging-ed25519', type: 'ssh-ed25519', origin: 'Pasted PEM', fp: 'SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy', encrypted: false, saved: false, hosts: [] },
   };
   const HOSTS_CATALOG = {
-    mbp: { id: 'mbp', name: 'MacBook Pro M3', host: 'mbp-m3.ts.net', port: '22', user: 'alexis', mode: 'tailscale', endpoint: 'alexis@mbp-m3.ts.net:22', auth: 'Tailscale SSH (none)', pin: 'SHA256:9xK2pL7v…9uVw (v1)', rtt: '18 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['MacBook Pro M3 (alexis@mbp-m3.ts.net:22)'] },
-    prod: { id: 'prod', name: 'Prod API', host: 'prod.example.com', port: '2222', user: 'alice', mode: 'privateKey', endpoint: 'alice@prod.example.com:2222', auth: 'Public Key (prod-ed25519)', pin: 'SHA256:3vR8kL1p…9wXz (v1)', rtt: '21 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Prod API (alice@prod.example.com:2222)', 'Prod Worker (ci@prod.example.com:2222)'] },
-    staging: { id: 'staging', name: 'Staging Box', host: '10.24.8.15', port: '2222', user: 'deploy', mode: 'password', savedPwd: false, endpoint: 'deploy@10.24.8.15:2222', auth: 'Password', pin: 'SHA256:5cA2mN9p…4zQw (v1)', rtt: '24 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Staging Box (deploy@10.24.8.15:2222)'] },
-    bastion: { id: 'bastion', name: 'Bastion EU', host: 'bastion.example.com', port: '2222', user: 'ci', mode: 'privateKey', endpoint: 'ci@bastion.example.com:2222', auth: 'Public Key (bastion-rsa)', pin: 'SHA256:4aB8cD2e…aBc (v1)', rtt: '34 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Bastion EU (ci@bastion.example.com:2222)'] },
-    cache: { id: 'cache', name: 'Build Cache', host: 'cache.internal', port: '2222', user: 'runner', mode: 'password', savedPwd: true, endpoint: 'runner@cache.internal:2222', auth: 'Password', pin: 'SHA256:2fK8qW3z…7vLm (v1)', rtt: '14 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Build Cache (runner@cache.internal:2222)', 'Cache Replica (ci@cache.internal:2222)'] },
+    mbp: { id: 'mbp', name: 'MacBook Pro M3', host: 'mbp-m3.ts.net', port: '22', user: 'alexis', mode: 'tailscale', savedPwd: false, rememberPassword: false, endpoint: 'alexis@mbp-m3.ts.net:22', auth: 'Tailscale SSH (none)', pin: 'SHA256:9xK2pL7v…9uVw (v1)', rtt: '18 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['MacBook Pro M3 (alexis@mbp-m3.ts.net:22)'] },
+    prod: { id: 'prod', name: 'Prod API', host: 'prod.example.com', port: '2222', user: 'alice', mode: 'privateKey', savedPwd: false, rememberPassword: false, endpoint: 'alice@prod.example.com:2222', auth: 'Public Key (prod-ed25519)', pin: 'SHA256:3vR8kL1p…9wXz (v1)', rtt: '21 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Prod API (alice@prod.example.com:2222)', 'Prod Worker (ci@prod.example.com:2222)'] },
+    staging: { id: 'staging', name: 'Staging Box', host: '10.24.8.15', port: '2222', user: 'deploy', mode: 'password', savedPwd: false, rememberPassword: false, endpoint: 'deploy@10.24.8.15:2222', auth: 'Password', pin: 'SHA256:5cA2mN9p…4zQw (v1)', rtt: '24 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Staging Box (deploy@10.24.8.15:2222)'] },
+    bastion: { id: 'bastion', name: 'Bastion EU', host: 'bastion.example.com', port: '2222', user: 'ci', mode: 'privateKey', savedPwd: false, rememberPassword: false, endpoint: 'ci@bastion.example.com:2222', auth: 'Public Key (bastion-rsa)', pin: 'SHA256:4aB8cD2e…aBc (v1)', rtt: '34 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Bastion EU (ci@bastion.example.com:2222)'] },
+    cache: { id: 'cache', name: 'Build Cache', host: 'cache.internal', port: '2222', user: 'runner', mode: 'password', savedPwd: true, rememberPassword: true, endpoint: 'runner@cache.internal:2222', auth: 'Password', pin: 'SHA256:2fK8qW3z…7vLm (v1)', rtt: '14 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Build Cache (runner@cache.internal:2222)', 'Cache Replica (ci@cache.internal:2222)'] },
   };
   const ctx = {
     selectedKeyId: 'prod',
@@ -2743,11 +2743,20 @@
           form.querySelector('[data-field="port"]').value = h.port;
           form.querySelectorAll('[data-field="user"]').forEach((u) => { u.value = h.user; });
           setFormMode(form, h.mode || 'password');
+          const hasSaved = h.savedPwd !== false;
+          form.dataset.pendingClearPwd = 'false';
+          form.dataset.changePwdActive = 'false';
+          const badge = document.querySelector('[data-edit-pwd-badge]');
           const pwdTxt = document.querySelector('[data-edit-pwd-text]');
-          if (pwdTxt) pwdTxt.textContent = h.savedPwd === false ? 'Not saved (ask per session)' : 'Saved in Keychain/Keystore';
+          const wrap = document.querySelector('[data-edit-pwd-input]');
+          const actions = document.querySelector('[data-edit-pwd-actions]');
+          if (badge) badge.hidden = !hasSaved;
+          if (actions) actions.hidden = !hasSaved;
+          if (wrap) wrap.hidden = hasSaved;
+          if (pwdTxt) pwdTxt.textContent = hasSaved ? 'Saved in Keychain/Keystore' : 'Not saved (ask per session)';
           const remSw = form.querySelector('[data-field="remember"]');
-          if (remSw && h.mode === 'password') {
-            const on = h.savedPwd !== false;
+          if (remSw) {
+            const on = h.rememberPassword !== undefined ? !!h.rememberPassword : hasSaved;
             remSw.setAttribute('aria-checked', String(on));
             const chip = remSw.querySelector('[data-switch-chip]');
             if (chip) { chip.className = 'chip ' + (on ? 'c-ok' : 'c-neu'); chip.querySelector('.ck').textContent = on ? 'ON' : 'OFF'; }
@@ -3184,12 +3193,14 @@
         const editChg = e.target.closest('[data-edit-change-pwd]');
         if (editChg) {
           e.preventDefault();
+          const form = editChg.closest('.cli-form');
           const wrap = document.querySelector('[data-edit-pwd-input]');
           const err = document.querySelector('[data-edit-pwd-err]');
           const inp = wrap?.querySelector('input');
           const vis = wrap?.querySelector('[data-vis-toggle]');
           const active = wrap && wrap.hidden;
           if (wrap) wrap.hidden = !active;
+          if (form) form.dataset.changePwdActive = active ? 'true' : 'false';
           if (inp) { inp.type = 'password'; inp.removeAttribute('aria-describedby'); }
           if (vis) { vis.textContent = 'SHOW'; vis.setAttribute('aria-pressed', 'false'); }
           if (active) {
@@ -3208,6 +3219,17 @@
         const editClr = e.target.closest('[data-edit-clear-pwd]');
         if (editClr) {
           e.preventDefault();
+          const form = editClr.closest('.cli-form');
+          if (form) {
+            form.dataset.pendingClearPwd = 'true';
+            form.dataset.changePwdActive = 'false';
+            const remSw = form.querySelector('[data-field="remember"]');
+            if (remSw) {
+              remSw.setAttribute('aria-checked', 'false');
+              const chip = remSw.querySelector('[data-switch-chip]');
+              if (chip) { chip.className = 'chip c-neu'; chip.querySelector('.ck').textContent = 'OFF'; }
+            }
+          }
           document.querySelector('[data-edit-pwd-text]').textContent = 'Cleared — prompts on connect';
           const wrap = document.querySelector('[data-edit-pwd-input]');
           const err = document.querySelector('[data-edit-pwd-err]');
@@ -3362,7 +3384,7 @@
           }
           const editPwdWrap = form?.querySelector('[data-edit-pwd-input]');
           const editPwdErr = form?.querySelector('[data-edit-pwd-err]');
-          if (form?.dataset.formMode === 'password' && editPwdWrap && !editPwdWrap.hidden) {
+          if (form?.dataset.formMode === 'password' && form?.dataset.changePwdActive === 'true' && editPwdWrap && !editPwdWrap.hidden) {
             const newPwdInp = editPwdWrap.querySelector('input');
             if (!newPwdInp || newPwdInp.value.trim() === '') {
               e.preventDefault();
@@ -3375,6 +3397,33 @@
             if (newPwdInp) newPwdInp.removeAttribute('aria-describedby');
             editPwdWrap.classList.remove('invalid');
             if (editPwdErr) editPwdErr.hidden = true;
+          }
+          if (testConn.hasAttribute('data-save-host') && document.querySelector('[data-edit-title]') && form && CTX.editHost) {
+            const mode = form.dataset.formMode || 'password';
+            const remSw = form.querySelector('[data-field="remember"]');
+            const remOn = remSw ? remSw.getAttribute('aria-checked') === 'true' : false;
+            const newPwdVal = editPwdWrap?.querySelector('input')?.value.trim() || '';
+            const pendingClr = form.dataset.pendingClearPwd === 'true';
+            let savedPwd = false;
+            let rememberPassword = false;
+            if (mode === 'password') {
+              rememberPassword = remOn;
+              if (newPwdVal !== '') savedPwd = remOn;
+              else if (!pendingClr && CTX.editHost.savedPwd !== false && remOn) savedPwd = true;
+            }
+            parent.postMessage({
+              mockupAction: 'saveEditHost',
+              value: {
+                id: CTX.editHost.id,
+                mode,
+                name: form.querySelector('[data-field="name"]')?.value.trim() || CTX.editHost.name,
+                host: form.querySelector('[data-field="host"]')?.value.trim() || CTX.editHost.host,
+                port: form.querySelector('[data-field="port"]')?.value.trim() || CTX.editHost.port,
+                user: (form.querySelector('[data-mode-block]:not([hidden]) [data-field="user"]') || form.querySelector('[data-field="user"]'))?.value.trim() || CTX.editHost.user,
+                savedPwd,
+                rememberPassword,
+              },
+            }, '*');
           }
           if ((testConn.hasAttribute('data-test-conn') || testConn.hasAttribute('data-retry-test')) && form) {
             parent.postMessage({ mockupAction: 'setTestDraft', value: captureDraft(form) }, '*');
@@ -3470,6 +3519,17 @@
       }
       if (act === 'deleteSelectedKey') ctx.deletedKeys.add(ctx.selectedKeyId);
       if (act === 'deleteSelectedHost') ctx.deletedHosts.add(ctx.editHostId);
+      if (act === 'saveEditHost' && val && HOSTS_CATALOG[val.id]) {
+        Object.assign(HOSTS_CATALOG[val.id], {
+          mode: val.mode,
+          name: val.name,
+          host: val.host,
+          port: val.port,
+          user: val.user,
+          savedPwd: !!val.savedPwd,
+          rememberPassword: !!val.rememberPassword,
+        });
+      }
       if (act === 'unlockHost') ctx.unlockedHosts.add(val);
       if (act === 'setTestDraft') ctx.testDraft = val;
       return;
