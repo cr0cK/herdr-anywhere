@@ -149,8 +149,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 0 10px;
-    height: 32px;
+    padding: 4px 10px;
+    min-height: 56px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -166,11 +166,19 @@
   }
   .telem-bar .hi { color: var(--fg); font-weight: 600; }
   .telem-bar .cli-btn {
-    min-height: 24px;
-    height: 24px;
-    padding: 0 8px;
+    min-width: 48px;
+    min-height: 48px;
+    height: 48px;
+    padding: 0 10px;
     font-size: 10.5px;
   }
+  details summary {
+    list-style: none;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+  details summary::-webkit-details-marker { display: none; }
 
   .cli-scroll {
     flex: 1;
@@ -291,7 +299,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 68px;
+    min-height: 74px;
     padding: 8px 10px;
     background: var(--surface);
     border: 0;
@@ -688,7 +696,7 @@
   }
   :root[data-vp="landscape"] .cli-topbar { height: 32px; }
   :root[data-vp="landscape"] .cli-cell-btn { min-height: 28px; padding: 0 8px; }
-  :root[data-vp="landscape"] .telem-bar { height: 28px; font-size: 10.5px; }
+  :root[data-vp="landscape"] .telem-bar { min-height: 54px; font-size: 10.5px; }
   :root[data-vp="landscape"] .cli-form,
   :root[data-vp="landscape"] .diag-wrap {
     max-width: 640px;
@@ -827,6 +835,11 @@
           <input id="f-ts-sess" class="cli-input" data-field="session" value="default">
         </div>
 
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" data-field="socket" value="~/.config/herdr/herdr.sock">
+        </details>
+
         <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
           <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
           <span class="cli-switch-ind">
@@ -905,6 +918,11 @@
           <input id="f-key-sess" class="cli-input" data-field="session" value="default">
         </div>
 
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" data-field="socket" value="~/.config/herdr/herdr.sock">
+        </details>
+
         <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
           <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
           <span class="cli-switch-ind">
@@ -924,7 +942,7 @@
       <div class="cli-modal" role="dialog" aria-modal="true" aria-label="Select SSH Key">
         <div class="cli-modal-hdr">
           <span class="mono" style="font-weight:700">SELECT SSH KEY</span>
-          <button type="button" class="cli-btn inline" data-close-key-picker>CLOSE</button>
+          <button type="button" class="cli-btn" data-close-key-picker>CLOSE</button>
         </div>
         <button type="button" class="picker-item selected" data-pick-key="prod-ed25519 · SHA256:8nK4pL…mQ9x|SAVED|c-ok|Encrypted Ed25519 key · passphrase stored in Keychain/Keystore.">
           <div>
@@ -1010,6 +1028,16 @@
         </button>
         <span class="cli-hint">When OFF, no password is written to disk — kept in RAM for the active session and prompted via modal when needed.</span>
 
+        <div class="cli-field">
+          <label for="f-pwd-sess">Herdr Session (Optional)</label>
+          <input id="f-pwd-sess" class="cli-input" data-field="session" value="default">
+        </div>
+
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" data-field="socket" value="~/.config/herdr/herdr.sock">
+        </details>
+
         <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
           <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
           <span class="cli-switch-ind">
@@ -1040,9 +1068,9 @@
         <div class="cli-field">
           <span class="cli-field-label">Auth Mode</span>
           <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
-            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
-            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-PASSWORD-EDIT">PASSWORD</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-test-seg-mode="tailscale">TAILSCALE</button>
+            <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-test-seg-mode="password">PASSWORD</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-test-seg-mode="privateKey">KEY</button>
           </div>
         </div>
 
@@ -1056,7 +1084,18 @@
           <input id="f-pe-host" class="cli-input" data-field="host" value="cache.internal">
         </div>
 
-        <div class="grid-1-2">
+        <div class="grid-1-2" data-mode-block="tailscale" hidden>
+          <div class="cli-field">
+            <span class="cli-field-label">Port</span>
+            <div class="ro-badge-row"><span>22</span><span class="chip c-neu"><span class="ck">FIXED 22</span></span></div>
+          </div>
+          <div class="cli-field">
+            <label for="f-pe-ts-user">SSH Username *</label>
+            <input id="f-pe-ts-user" class="cli-input" data-field="user" value="runner">
+          </div>
+        </div>
+
+        <div class="grid-1-2" data-mode-block="password,privateKey">
           <div class="cli-field">
             <label for="f-pe-port">Port *</label>
             <input id="f-pe-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="2222">
@@ -1068,7 +1107,21 @@
         </div>
         <div class="cli-field-err" data-port-err hidden>Port must be between 1 and 65535.</div>
 
-        <div class="cli-field">
+        <div class="cli-field" data-mode-block="privateKey" hidden>
+          <div class="cli-field-hdr">
+            <span class="cli-field-label">SSH Key *</span>
+            <button class="cli-link-btn" data-goto="AUT-KEYS-LIST">MANAGE KEYS →</button>
+          </div>
+          <button type="button" class="cli-select" data-open-key-picker>
+            <span class="cli-select-main">
+              <span class="cli-select-val" data-selected-key-label>prod-ed25519 · SHA256:8nK4pL…mQ9x</span>
+              <span class="chip c-ok" data-selected-key-pill><span class="ck">SAVED</span></span>
+            </span>
+            <span class="mono">▾</span>
+          </button>
+        </div>
+
+        <div class="cli-field" data-mode-block="password">
           <span class="cli-field-label">SSH Password</span>
           <div class="ro-badge-row" data-edit-pwd-badge>
             <span data-edit-pwd-text>Saved in Keychain/Keystore</span>
@@ -1083,8 +1136,26 @@
           </div>
         </div>
 
-        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember">
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember" data-mode-block="password">
           <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <div class="cli-field">
+          <label for="f-pe-sess">Herdr Session (Optional)</label>
+          <input id="f-pe-sess" class="cli-input" data-field="session" value="default">
+        </div>
+
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" data-field="socket" value="~/.config/herdr/herdr.sock">
+        </details>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
+          <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
           <span class="cli-switch-ind">
             <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
             <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
@@ -1099,9 +1170,46 @@
         <div class="section-divider">
           <div class="cli-hint" data-edit-feedback hidden></div>
           <div class="grid-2">
-            <button type="button" class="cli-btn" data-edit-forget-pin>FORGET HOST KEY</button>
-            <button class="cli-btn danger-out" data-edit-delete-host data-goto="AUT-MACHINES-LIST">DELETE MACHINE</button>
+            <button type="button" class="cli-btn" data-open-ssh-confirm="forget">FORGET HOST KEY</button>
+            <button type="button" class="cli-btn danger-out" data-open-ssh-confirm="delete">DELETE MACHINE</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-key-picker-modal hidden>
+      <div class="cli-modal" role="dialog" aria-modal="true" aria-label="Select SSH Key">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700">SELECT SSH KEY</span>
+          <button type="button" class="cli-btn" data-close-key-picker>CLOSE</button>
+        </div>
+        <button type="button" class="picker-item selected" data-pick-key="prod-ed25519 · SHA256:8nK4pL…mQ9x|SAVED|c-ok|Encrypted Ed25519 key · passphrase stored in Keychain/Keystore.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">prod-ed25519</div><div class="cli-row-meta">SHA256:8nK4pL2v…mQ9x</div></div>
+          <span class="chip c-ok"><span class="ck">SAVED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="bastion-rsa · SHA256:4aB8cD…aBc|LOCKED|c-run|Encrypted RSA key · prompts for passphrase on connect.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">bastion-rsa</div><div class="cli-row-meta">SHA256:4aB8cD2e…aBc</div></div>
+          <span class="chip c-run"><span class="ck">LOCKED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="staging-ed25519 · SHA256:7zY9xW…zXy|UNENCRYPTED|c-neu|Unencrypted Ed25519 key · ready to connect.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">staging-ed25519</div><div class="cli-row-meta">SHA256:7zY9xW1v…zXy</div></div>
+          <span class="chip c-neu"><span class="ck">UNENCRYPTED</span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-ssh-confirm-modal hidden>
+      <div class="cli-modal danger" role="alertdialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono term-blk" data-ssh-confirm-title>FORGET HOST KEY?</span>
+          <span class="chip c-blk"><span class="ck" data-ssh-confirm-chip>TOFU PIN</span></span>
+        </div>
+        <div class="term-dim" data-ssh-confirm-body>Forget the pinned host key for <span class="mono">cache.internal:2222</span>? Affected profiles sharing this host:port pin:</div>
+        <div class="fp-box" data-ssh-confirm-list>• Build Cache (runner@cache.internal:2222)
+• Cache Replica (ci@cache.internal:2222)</div>
+        <div class="grid-2">
+          <button type="button" class="cli-btn" data-close-ssh-confirm>CANCEL</button>
+          <button type="button" class="cli-btn danger" data-confirm-ssh-action="forget">FORGET HOST KEY</button>
         </div>
       </div>
     </div>
@@ -1120,17 +1228,17 @@
     <div class="banner ok">
       <b>TEST OK · HERDR 0.9.0 · PROTO 22 · 21ms</b>
       <span class="mono" style="font-size:11px" data-test-ok-detail>auth: Password · host key SHA256:3vR8…kL1p verified (staged until Save)</span>
-      <span class="mono" style="font-size:11px">bridge: python3 → ~/.config/herdr/herdr.sock · ch2: 24 kinds</span>
+      <span class="mono" style="font-size:11px" data-test-ok-bridge>bridge: python3 → ~/.config/herdr/herdr.sock · ch2: 24 kinds</span>
     </div>
 
     <div class="cli-scroll">
-      <div class="cli-form">
+      <div class="cli-form" data-form-mode="password">
         <div class="cli-field">
           <span class="cli-field-label">Auth Mode</span>
           <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
-            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
-            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-PASSWORD">PASSWORD</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-test-seg-mode="tailscale">TAILSCALE</button>
+            <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-test-seg-mode="password">PASSWORD</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-test-seg-mode="privateKey">KEY</button>
           </div>
         </div>
 
@@ -1144,7 +1252,18 @@
           <input id="f-ok-host" class="cli-input" data-field="host" value="10.24.8.15">
         </div>
 
-        <div class="grid-1-2">
+        <div class="grid-1-2" data-mode-block="tailscale" hidden>
+          <div class="cli-field">
+            <span class="cli-field-label">Port</span>
+            <div class="ro-badge-row"><span>22</span><span class="chip c-neu"><span class="ck">FIXED 22</span></span></div>
+          </div>
+          <div class="cli-field">
+            <span class="cli-field-label">Auth Method</span>
+            <div class="ro-badge-row"><span>Tailscale SSH</span><span class="chip c-acc"><span class="ck">KEYLESS</span></span></div>
+          </div>
+        </div>
+
+        <div class="grid-1-2" data-mode-block="password,privateKey">
           <div class="cli-field">
             <label for="f-ok-port">Port *</label>
             <input id="f-ok-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="2222">
@@ -1154,8 +1273,26 @@
             <input id="f-ok-user" class="cli-input" data-field="user" value="deploy">
           </div>
         </div>
+        <div class="cli-field" data-mode-block="tailscale" hidden>
+          <label for="f-ok-ts-user">SSH Username *</label>
+          <input id="f-ok-ts-user" class="cli-input" data-field="user" value="deploy">
+        </div>
 
-        <div class="cli-field" data-test-pwd-row>
+        <div class="cli-field" data-mode-block="privateKey" hidden>
+          <div class="cli-field-hdr">
+            <span class="cli-field-label">SSH Key *</span>
+            <button class="cli-link-btn" data-goto="AUT-KEYS-LIST">MANAGE KEYS →</button>
+          </div>
+          <button type="button" class="cli-select" data-open-key-picker>
+            <span class="cli-select-main">
+              <span class="cli-select-val" data-selected-key-label>prod-ed25519 · SHA256:8nK4pL…mQ9x</span>
+              <span class="chip c-ok" data-selected-key-pill><span class="ck">SAVED</span></span>
+            </span>
+            <span class="mono">▾</span>
+          </button>
+        </div>
+
+        <div class="cli-field" data-mode-block="password">
           <label for="f-ok-pwd">SSH Password</label>
           <div class="cli-input-wrap">
             <input id="f-ok-pwd" type="password" value="demo-pass-placeholder" autocomplete="off">
@@ -1163,13 +1300,23 @@
           </div>
         </div>
 
-        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember">
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember" data-mode-block="password">
           <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
           <span class="cli-switch-ind">
             <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
             <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
           </span>
         </button>
+
+        <div class="cli-field">
+          <label for="f-ok-sess">Herdr Session (Optional)</label>
+          <input id="f-ok-sess" class="cli-input" data-field="session" value="default">
+        </div>
+
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" data-field="socket" value="~/.config/herdr/herdr.sock">
+        </details>
 
         <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
           <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
@@ -1180,6 +1327,27 @@
         </button>
 
         <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE &amp; CONNECT</button>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-key-picker-modal hidden>
+      <div class="cli-modal" role="dialog" aria-modal="true" aria-label="Select SSH Key">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700">SELECT SSH KEY</span>
+          <button type="button" class="cli-btn" data-close-key-picker>CLOSE</button>
+        </div>
+        <button type="button" class="picker-item selected" data-pick-key="prod-ed25519 · SHA256:8nK4pL…mQ9x|SAVED|c-ok|Encrypted Ed25519 key · passphrase stored in Keychain/Keystore.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">prod-ed25519</div><div class="cli-row-meta">SHA256:8nK4pL2v…mQ9x</div></div>
+          <span class="chip c-ok"><span class="ck">SAVED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="bastion-rsa · SHA256:4aB8cD…aBc|LOCKED|c-run|Encrypted RSA key · prompts for passphrase on connect.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">bastion-rsa</div><div class="cli-row-meta">SHA256:4aB8cD2e…aBc</div></div>
+          <span class="chip c-run"><span class="ck">LOCKED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="staging-ed25519 · SHA256:7zY9xW…zXy|UNENCRYPTED|c-neu|Unencrypted Ed25519 key · ready to connect.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">staging-ed25519</div><div class="cli-row-meta">SHA256:7zY9xW1v…zXy</div></div>
+          <span class="chip c-neu"><span class="ck">UNENCRYPTED</span></span>
+        </button>
       </div>
     </div>
   </div>
@@ -1200,13 +1368,13 @@
     </div>
 
     <div class="cli-scroll">
-      <div class="cli-form">
+      <div class="cli-form" data-form-mode="password">
         <div class="cli-field">
           <span class="cli-field-label">Auth Mode</span>
           <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
-            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
-            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-PASSWORD">PASSWORD</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-test-seg-mode="tailscale">TAILSCALE</button>
+            <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-test-seg-mode="password">PASSWORD</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-test-seg-mode="privateKey">KEY</button>
           </div>
         </div>
 
@@ -1220,7 +1388,18 @@
           <input id="f-err-host" class="cli-input" data-field="host" value="10.24.8.15">
         </div>
 
-        <div class="grid-1-2">
+        <div class="grid-1-2" data-mode-block="tailscale" hidden>
+          <div class="cli-field">
+            <span class="cli-field-label">Port</span>
+            <div class="ro-badge-row"><span>22</span><span class="chip c-neu"><span class="ck">FIXED 22</span></span></div>
+          </div>
+          <div class="cli-field">
+            <span class="cli-field-label">Auth Method</span>
+            <div class="ro-badge-row"><span>Tailscale SSH</span><span class="chip c-acc"><span class="ck">KEYLESS</span></span></div>
+          </div>
+        </div>
+
+        <div class="grid-1-2" data-mode-block="password,privateKey">
           <div class="cli-field">
             <label for="f-err-port">Port *</label>
             <input id="f-err-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="2222">
@@ -1230,8 +1409,26 @@
             <input id="f-err-user" class="cli-input" data-field="user" value="deploy">
           </div>
         </div>
+        <div class="cli-field" data-mode-block="tailscale" hidden>
+          <label for="f-err-ts-user">SSH Username *</label>
+          <input id="f-err-ts-user" class="cli-input" data-field="user" value="deploy">
+        </div>
 
-        <div class="cli-field" data-test-pwd-row>
+        <div class="cli-field" data-mode-block="privateKey" hidden>
+          <div class="cli-field-hdr">
+            <span class="cli-field-label">SSH Key *</span>
+            <button class="cli-link-btn" data-goto="AUT-KEYS-LIST">MANAGE KEYS →</button>
+          </div>
+          <button type="button" class="cli-select" data-open-key-picker>
+            <span class="cli-select-main">
+              <span class="cli-select-val" data-selected-key-label>prod-ed25519 · SHA256:8nK4pL…mQ9x</span>
+              <span class="chip c-ok" data-selected-key-pill><span class="ck">SAVED</span></span>
+            </span>
+            <span class="mono">▾</span>
+          </button>
+        </div>
+
+        <div class="cli-field" data-mode-block="password">
           <label for="f-err-pwd">SSH Password</label>
           <div class="cli-input-wrap invalid">
             <input id="f-err-pwd" type="password" value="wrong-pass-placeholder" autocomplete="off">
@@ -1239,13 +1436,23 @@
           </div>
         </div>
 
-        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember">
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember" data-mode-block="password">
           <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
           <span class="cli-switch-ind">
             <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
             <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
           </span>
         </button>
+
+        <div class="cli-field">
+          <label for="f-err-sess">Herdr Session (Optional)</label>
+          <input id="f-err-sess" class="cli-input" data-field="session" value="default">
+        </div>
+
+        <details class="cli-field">
+          <summary class="mono" style="font-size:10.5px;color:var(--muted);cursor:pointer;text-transform:uppercase">▸ Advanced · Custom Socket Path</summary>
+          <input class="cli-input" style="margin-top:4px" data-field="socket" value="~/.config/herdr/herdr.sock">
+        </details>
 
         <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
           <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
@@ -1259,6 +1466,27 @@
           <button class="cli-btn" data-retry-test data-goto="AUT-FORM-TEST-OK">RETRY TEST</button>
           <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE &amp; CONNECT</button>
         </div>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-key-picker-modal hidden>
+      <div class="cli-modal" role="dialog" aria-modal="true" aria-label="Select SSH Key">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700">SELECT SSH KEY</span>
+          <button type="button" class="cli-btn" data-close-key-picker>CLOSE</button>
+        </div>
+        <button type="button" class="picker-item selected" data-pick-key="prod-ed25519 · SHA256:8nK4pL…mQ9x|SAVED|c-ok|Encrypted Ed25519 key · passphrase stored in Keychain/Keystore.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">prod-ed25519</div><div class="cli-row-meta">SHA256:8nK4pL2v…mQ9x</div></div>
+          <span class="chip c-ok"><span class="ck">SAVED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="bastion-rsa · SHA256:4aB8cD…aBc|LOCKED|c-run|Encrypted RSA key · prompts for passphrase on connect.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">bastion-rsa</div><div class="cli-row-meta">SHA256:4aB8cD2e…aBc</div></div>
+          <span class="chip c-run"><span class="ck">LOCKED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="staging-ed25519 · SHA256:7zY9xW…zXy|UNENCRYPTED|c-neu|Unencrypted Ed25519 key · ready to connect.">
+          <div><div class="mono" style="font-weight:700;font-size:12px">staging-ed25519</div><div class="cli-row-meta">SHA256:7zY9xW1v…zXy</div></div>
+          <span class="chip c-neu"><span class="ck">UNENCRYPTED</span></span>
+        </button>
       </div>
     </div>
   </div>
@@ -1522,8 +1750,9 @@
 
         <div class="grid-2">
           <button class="cli-btn" data-goto="AUT-KEYS-LIST">DONE</button>
-          <button class="cli-btn accent" data-goto="AUT-FORM-KEY">USE IN NEW HOST</button>
+          <button class="cli-btn accent" data-use-generated-key data-goto="AUT-FORM-KEY">USE IN NEW HOST</button>
         </div>
+        <span class="cli-hint">Full-mockup flow (<span class="mono">AUT-P4</span> activates Key mode on <span class="mono">MachineFormScreen</span>; <span class="mono">AUT-P3</span> ships <span class="mono">/keys</span> first).</span>
       </div>
     </div>
   </div>
@@ -1904,11 +2133,11 @@
   </div>
 </template>
 
-<template data-state id="AUT-MACHINES-LIST" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Hosts list with KEYS button, auth badges, :port &amp; UNLOCK" data-label="Hosts List — Multi-Auth &amp; Key Vault Entry" data-route="/machines" data-rules="AUT 3.1, 4.2" data-kind="happy">
+<template data-state id="AUT-MACHINES-LIST" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Hosts list with KEYS, [Primary | EDIT], creds recovery &amp; FEED precedence" data-label="Hosts List — Multi-Auth &amp; Key Vault Entry" data-route="/machines" data-rules="AUT 2.3, 3.1, 4.2" data-kind="happy">
   <div class="phone">
     <div class="cli-topbar">
       <div class="cli-topbar-group">
-        <button class="cli-cell-btn" data-feed-nav title="Returns to NAV /feed (outside AUT mockup)">‹ FEED</button>
+        <button type="button" class="cli-cell-btn" data-open-feed-preview title="Preview NAV /feed awaitingCredential precedence">‹ FEED</button>
         <span class="cli-cell-btn active" data-static data-hosts-count>HOSTS (4)</span>
       </div>
       <div class="cli-topbar-group">
@@ -1918,13 +2147,37 @@
       </div>
     </div>
 
+    <div class="banner warn" data-cred-banner="warn" hidden>
+      <b>CREDENTIAL STORE WARNING (herdr_anywhere.v1.credentials)</b>
+      <span>1 invalid password entry was quarantined untouched. Valid profiles loaded; affected host fails closed until password is replaced.</span>
+      <div class="banner-actions">
+        <button type="button" class="cli-btn" data-cred-mode-set="ready">DISMISS</button>
+      </div>
+    </div>
+
+    <div class="banner warn" data-cred-banner="locked" hidden>
+      <b>SAVED PASSWORDS LOCKED (FAIL-CLOSED)</b>
+      <span>OS Keychain/Keystore returned transient lock (<span class="mono">-25308</span>). Password auto-connect paused; Tailscale &amp; Key hosts unaffected.</span>
+      <div class="banner-actions">
+        <button type="button" class="cli-btn accent" data-cred-mode-set="ready">RETRY READ</button>
+      </div>
+    </div>
+
+    <div class="banner danger" data-cred-banner="corrupt" hidden>
+      <b>SAVED PASSWORDS CORRUPTED (FAIL-CLOSED)</b>
+      <span><span class="mono">herdr_anywhere.v1.credentials</span> failed integrity parsing. Password connects blocked until reset; Tailscale &amp; Key hosts unaffected.</span>
+      <div class="banner-actions">
+        <button type="button" class="cli-btn danger" data-open-ssh-confirm="reset-creds">RESET SAVED PASSWORDS</button>
+      </div>
+    </div>
+
     <div class="telem-bar" data-secrets-bar>
       <span data-secrets-label>2 SESSION SECRETS IN RAM</span>
       <button type="button" class="cli-btn" data-clear-secrets>CLEAR SESSION SECRETS</button>
     </div>
 
     <div class="cli-scroll" data-hosts-list>
-      <div class="cli-row st-ok" data-host-id="mbp">
+      <div class="cli-row st-ok" data-host-id="mbp" data-row-feed="mbp" style="cursor:pointer">
         <div class="cli-row-main">
           <div class="cli-row-top">
             <span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">18ms</span></span>
@@ -1932,14 +2185,15 @@
             <span class="chip c-neu"><span class="ck">TS</span></span>
           </div>
           <div class="cli-row-meta">alexis@mbp-m3.ts.net:22 │ herdr 0.9</div>
+          <div class="cli-row-sub">Protocol 22 ready · tap row for /feed</div>
         </div>
         <div class="cli-row-actions">
           <button class="cli-btn inline" data-host-diag="mbp" data-goto="AUT-DIAG-CONNECTED">DIAG</button>
-          <button class="cli-btn inline" data-host-edit="mbp" data-goto="AUT-FORM-TAILSCALE">EDIT</button>
+          <button class="cli-btn inline" data-host-edit="mbp" data-goto="AUT-FORM-PASSWORD-EDIT">EDIT</button>
         </div>
       </div>
 
-      <div class="cli-row st-ok" data-host-id="prod">
+      <div class="cli-row st-ok" data-host-id="prod" data-row-feed="prod" style="cursor:pointer">
         <div class="cli-row-main">
           <div class="cli-row-top">
             <span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">21ms</span></span>
@@ -1947,14 +2201,15 @@
             <span class="chip c-acc"><span class="ck">KEY</span></span>
           </div>
           <div class="cli-row-meta">alice@prod.lan:2222 │ prod-ed25519</div>
+          <div class="cli-row-sub">Protocol 22 ready · tap row for /feed</div>
         </div>
         <div class="cli-row-actions">
           <button class="cli-btn inline" data-host-diag="prod" data-goto="AUT-DIAG-CONNECTED">DIAG</button>
-          <button class="cli-btn inline" data-host-edit="prod" data-goto="AUT-FORM-KEY">EDIT</button>
+          <button class="cli-btn inline" data-host-edit="prod" data-goto="AUT-FORM-PASSWORD-EDIT">EDIT</button>
         </div>
       </div>
 
-      <div class="cli-row st-run" data-host-id="staging">
+      <div class="cli-row st-run" data-host-id="staging" data-row-goto="AUT-CRED-PASSWORD" style="cursor:pointer">
         <div class="cli-row-main">
           <div class="cli-row-top">
             <span class="chip c-run"><span class="ck">ACTION REQ</span></span>
@@ -1966,11 +2221,11 @@
         </div>
         <div class="cli-row-actions">
           <button class="cli-btn inline accent" data-goto="AUT-CRED-PASSWORD">UNLOCK</button>
-          <button class="cli-btn inline" data-host-edit="staging" data-goto="AUT-FORM-PASSWORD">EDIT</button>
+          <button class="cli-btn inline" data-host-edit="staging" data-goto="AUT-FORM-PASSWORD-EDIT">EDIT</button>
         </div>
       </div>
 
-      <div class="cli-row st-blk" data-host-id="bastion">
+      <div class="cli-row st-blk" data-host-id="bastion" data-row-diag="bastion" data-row-goto="AUT-DIAG-ERROR" style="cursor:pointer">
         <div class="cli-row-main">
           <div class="cli-row-top">
             <span class="chip c-blk"><span class="ck">ERR</span></span>
@@ -1978,11 +2233,53 @@
             <span class="chip c-acc"><span class="ck">KEY</span></span>
           </div>
           <div class="cli-row-meta">ci@bastion.lan:2222 │ keyDecrypt</div>
-          <div class="cli-row-sub">Saved passphrase rejected — unlock key</div>
+          <div class="cli-row-sub">Saved passphrase rejected — tap for diag</div>
         </div>
         <div class="cli-row-actions">
-          <button class="cli-btn inline danger-out" data-goto="AUT-CRED-PASSPHRASE">UNLOCK</button>
-          <button class="cli-btn inline" data-host-diag="bastion" data-goto="AUT-DIAG-ERROR">DIAG</button>
+          <button class="cli-btn inline danger-out" data-goto="AUT-CRED-PASSPHRASE">RETRY</button>
+          <button class="cli-btn inline" data-host-edit="bastion" data-goto="AUT-FORM-PASSWORD-EDIT">EDIT</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="telem-bar bottom">
+      <span>CRED:</span>
+      <div style="display:flex;gap:4px">
+        <button type="button" class="cli-btn" style="padding:0 7px" data-cred-mode-set="ready">OK</button>
+        <button type="button" class="cli-btn" style="padding:0 7px" data-cred-mode-set="warn">WARN</button>
+        <button type="button" class="cli-btn" style="padding:0 7px" data-cred-mode-set="locked">LOCKED</button>
+        <button type="button" class="cli-btn" style="padding:0 7px" data-cred-mode-set="corrupt">CORRUPT</button>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-feed-precedence-modal hidden>
+      <div class="cli-modal" role="dialog" aria-modal="true" aria-label="NAV Feed Precedence Preview">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700" data-feed-modal-title>FEED PRECEDENCE (NAV.html)</span>
+          <span class="chip c-run" data-feed-modal-chip><span class="ck">AWAITING CRED</span></span>
+        </div>
+        <div class="term-dim" data-feed-modal-desc>In <span class="mono">/feed</span> (<span class="mono">FEED-STALE</span> / <span class="mono">all/</span>), <span class="mono">awaitingCredential</span> takes strict precedence over generic reconnect banners:</div>
+        <div class="banner warn" data-feed-modal-banner style="border:1px solid var(--border);border-left:3px solid var(--warn)">
+          <b data-feed-banner-title>STAGING BOX · SSH PASSWORD REQUIRED</b>
+          <span class="mono" style="font-size:11px" data-feed-banner-sub>deploy@10.24.8.15:2222 · awaitingCredential</span>
+        </div>
+        <div class="grid-2" data-feed-modal-actions>
+          <button type="button" class="cli-btn" data-close-feed-preview>CLOSE</button>
+          <button class="cli-btn accent" data-feed-primary data-goto="AUT-CRED-PASSWORD">UNLOCK</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-ssh-confirm-modal hidden>
+      <div class="cli-modal danger" role="alertdialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono term-blk">RESET SAVED PASSWORDS?</span>
+          <span class="chip c-blk"><span class="ck">IRREVERSIBLE</span></span>
+        </div>
+        <div class="term-dim">Clear the corrupted <span class="mono">herdr_anywhere.v1.credentials</span> store? Saved passwords for password hosts will need to be re-entered; profiles remain intact.</div>
+        <div class="grid-2">
+          <button type="button" class="cli-btn" data-close-ssh-confirm>CANCEL</button>
+          <button type="button" class="cli-btn danger" data-confirm-ssh-action="reset-creds">CONFIRM RESET</button>
         </div>
       </div>
     </div>
@@ -2018,9 +2315,24 @@
           <div class="grid-2">
             <button type="button" class="cli-btn accent" data-diag-ping>PING NOW</button>
             <button class="cli-btn" data-diag-edit data-goto="AUT-FORM-KEY">EDIT PROFILE</button>
-            <button type="button" class="cli-btn danger-out" data-diag-forget>FORGET HOST KEY</button>
+            <button type="button" class="cli-btn danger-out" data-open-ssh-confirm="forget">FORGET HOST KEY</button>
             <button type="button" class="cli-btn" data-diag-disconnect>DISCONNECT</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-ssh-confirm-modal hidden>
+      <div class="cli-modal danger" role="alertdialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono term-blk">FORGET HOST KEY?</span>
+          <span class="chip c-blk"><span class="ck">TOFU PIN</span></span>
+        </div>
+        <div class="term-dim" data-ssh-confirm-body>Forget pinned host key for <span class="mono">prod.example.com:2222</span>? Next connection will prompt TOFU verification. Profiles sharing this host:port:</div>
+        <div class="fp-box" data-ssh-confirm-list>• Prod API (alice@prod.example.com:2222)</div>
+        <div class="grid-2">
+          <button type="button" class="cli-btn" data-close-ssh-confirm>CANCEL</button>
+          <button type="button" class="cli-btn danger" data-confirm-ssh-action="forget">FORGET HOST KEY</button>
         </div>
       </div>
     </div>
@@ -2047,6 +2359,7 @@
           <div class="k">Endpoint</div><div class="v">ci@bastion.example.com:2222</div>
           <div class="k">Auth Mode</div><div class="v">Public Key (bastion-rsa)</div>
           <div class="k">Key FP</div><div class="v">SHA256:4aB8cD2e…yZ6aBc</div>
+          <div class="k">Host Pin</div><div class="v" data-diag-pin>SHA256:4aB8cD2e…aBc (v1)</div>
           <div class="k">Auto-Retry</div><div class="v">Disabled (fatal)</div>
         </div>
 
@@ -2055,8 +2368,24 @@
             <button class="cli-btn accent" data-goto="AUT-CRED-PASSPHRASE">UNLOCK</button>
             <button class="cli-btn" data-goto="AUT-KEYS-LIST">OPEN KEY VAULT</button>
             <button class="cli-btn" data-diag-retry data-goto="AUT-DIAG-CONNECTED">RETRY</button>
-            <button class="cli-btn" data-diag-err-edit data-goto="AUT-FORM-KEY">EDIT PROFILE</button>
+            <button class="cli-btn" data-diag-err-edit data-goto="AUT-FORM-PASSWORD-EDIT">EDIT PROFILE</button>
           </div>
+          <button type="button" class="cli-btn danger-out" data-open-ssh-confirm="forget">FORGET HOST KEY</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-ssh-confirm-modal hidden>
+      <div class="cli-modal danger" role="alertdialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono term-blk">FORGET HOST KEY?</span>
+          <span class="chip c-blk"><span class="ck">TOFU PIN</span></span>
+        </div>
+        <div class="term-dim">Forget pinned host key for <span class="mono">bastion.example.com:2222</span>? Profiles sharing this host:port:</div>
+        <div class="fp-box">• Bastion EU (ci@bastion.example.com:2222)</div>
+        <div class="grid-2">
+          <button type="button" class="cli-btn" data-close-ssh-confirm>CANCEL</button>
+          <button type="button" class="cli-btn danger" data-confirm-ssh-action="forget">FORGET HOST KEY</button>
         </div>
       </div>
     </div>
@@ -2081,19 +2410,25 @@
     staging: { id: 'staging', name: 'staging-ed25519', type: 'ssh-ed25519', origin: 'Pasted PEM', fp: 'SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy', encrypted: false, saved: false, hosts: [] },
   };
   const HOSTS_CATALOG = {
-    mbp: { id: 'mbp', name: 'MacBook Pro M3', endpoint: 'alexis@mbp-m3.ts.net:22', auth: 'Tailscale SSH (none)', pin: 'SHA256:9xK2pL7v…9uVw (v1)', rtt: '18 ms', editTarget: 'AUT-FORM-TAILSCALE' },
-    prod: { id: 'prod', name: 'Prod API', endpoint: 'alice@prod.example.com:2222', auth: 'Public Key (prod-ed25519)', pin: 'SHA256:3vR8kL1p…9wXz (v1)', rtt: '21 ms', editTarget: 'AUT-FORM-KEY' },
-    bastion: { id: 'bastion', name: 'Bastion EU', endpoint: 'ci@bastion.example.com:2222', auth: 'Public Key (bastion-rsa)', pin: 'SHA256:4aB8cD2e…aBc (v1)', rtt: '34 ms', editTarget: 'AUT-FORM-KEY' },
+    mbp: { id: 'mbp', name: 'MacBook Pro M3', host: 'mbp-m3.ts.net', port: '22', user: 'alexis', mode: 'tailscale', endpoint: 'alexis@mbp-m3.ts.net:22', auth: 'Tailscale SSH (none)', pin: 'SHA256:9xK2pL7v…9uVw (v1)', rtt: '18 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['MacBook Pro M3 (alexis@mbp-m3.ts.net:22)'] },
+    prod: { id: 'prod', name: 'Prod API', host: 'prod.example.com', port: '2222', user: 'alice', mode: 'privateKey', endpoint: 'alice@prod.example.com:2222', auth: 'Public Key (prod-ed25519)', pin: 'SHA256:3vR8kL1p…9wXz (v1)', rtt: '21 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Prod API (alice@prod.example.com:2222)', 'Prod Worker (ci@prod.example.com:2222)'] },
+    staging: { id: 'staging', name: 'Staging Box', host: '10.24.8.15', port: '2222', user: 'deploy', mode: 'password', savedPwd: false, endpoint: 'deploy@10.24.8.15:2222', auth: 'Password', pin: 'SHA256:5cA2mN9p…4zQw (v1)', rtt: '24 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Staging Box (deploy@10.24.8.15:2222)'] },
+    bastion: { id: 'bastion', name: 'Bastion EU', host: 'bastion.example.com', port: '2222', user: 'ci', mode: 'privateKey', endpoint: 'ci@bastion.example.com:2222', auth: 'Public Key (bastion-rsa)', pin: 'SHA256:4aB8cD2e…aBc (v1)', rtt: '34 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Bastion EU (ci@bastion.example.com:2222)'] },
+    cache: { id: 'cache', name: 'Build Cache', host: 'cache.internal', port: '2222', user: 'runner', mode: 'password', savedPwd: true, endpoint: 'runner@cache.internal:2222', auth: 'Password', pin: 'SHA256:2fK8qW3z…7vLm (v1)', rtt: '14 ms', editTarget: 'AUT-FORM-PASSWORD-EDIT', sharedProfiles: ['Build Cache (runner@cache.internal:2222)', 'Cache Replica (ci@cache.internal:2222)'] },
   };
   const ctx = {
     selectedKeyId: 'prod',
     selectedHostId: 'prod',
+    editHostId: 'cache',
     deletedKeys: new Set(),
     deletedHosts: new Set(),
+    forgottenPins: new Set(),
     sessionSecretsCount: 2,
     unlockedHosts: new Set(),
+    credStoreMode: 'ready',
     testDraft: null,
     generatedName: 'edge-ed25519',
+    preselectedNewHostKey: null,
   };
 
   const hashIndex = () => {
@@ -2156,12 +2491,16 @@
     const ctxSnapshot = JSON.stringify({
       selectedKey: KEYS_CATALOG[ctx.selectedKeyId] || KEYS_CATALOG.prod,
       selectedHost: HOSTS_CATALOG[ctx.selectedHostId] || HOSTS_CATALOG.prod,
+      editHost: HOSTS_CATALOG[ctx.editHostId] || HOSTS_CATALOG.cache,
       deletedKeys: [...ctx.deletedKeys],
       deletedHosts: [...ctx.deletedHosts],
+      forgottenPins: [...ctx.forgottenPins],
       sessionSecretsCount: ctx.sessionSecretsCount,
       unlockedHosts: [...ctx.unlockedHosts],
+      credStoreMode: ctx.credStoreMode,
       testDraft: ctx.testDraft,
       generatedName: ctx.generatedName,
+      preselectedNewHostKey: ctx.preselectedNewHostKey,
       stateId: s.id,
     });
 
@@ -2169,7 +2508,39 @@
       ${flow ? '[data-goto]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto]{cursor:pointer}</style></head>
       <body>${s.innerHTML}<script>
       const CTX = ${ctxSnapshot};
+      const setModalInert = (open) => {
+        document.querySelectorAll('.phone > .cli-topbar, .phone > .cli-scroll, .phone > .banner, .phone > .telem-bar').forEach((el) => {
+          el.inert = !!open;
+        });
+      };
+      const setFormMode = (form, mode) => {
+        if (!form) return;
+        form.dataset.formMode = mode;
+        form.querySelectorAll('[data-mode-block]').forEach((blk) => {
+          const modes = (blk.dataset.modeBlock || '').split(',');
+          blk.hidden = !modes.includes(mode);
+        });
+        form.querySelectorAll('[data-test-seg-mode]').forEach((b) => {
+          const active = b.dataset.testSegMode === mode;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+      };
+      const applyCredBanner = (mode) => {
+        document.querySelectorAll('[data-cred-banner]').forEach((b) => {
+          b.hidden = b.dataset.credBanner !== mode;
+        });
+      };
       const hydrate = () => {
+        if (CTX.stateId === 'AUT-FORM-KEY' && CTX.preselectedNewHostKey) {
+          const k = CTX.preselectedNewHostKey;
+          const lbl = document.querySelector('[data-selected-key-label]');
+          const pill = document.querySelector('[data-selected-key-pill]');
+          const hint = document.querySelector('[data-selected-key-hint]');
+          if (lbl) lbl.textContent = k.name + ' · SHA256:9mQ2wR…qW8';
+          if (pill) { pill.className = 'chip c-ok'; pill.querySelector('.ck').textContent = 'SAVED'; }
+          if (hint) hint.textContent = 'Newly generated Ed25519 key · passphrase stored in Keychain/Keystore.';
+        }
         if (CTX.stateId === 'AUT-KEYS-LIST') {
           let remaining = 0;
           document.querySelectorAll('[data-key-id]').forEach((row) => {
@@ -2216,18 +2587,49 @@
         if (CTX.stateId === 'AUT-MACHINES-LIST') {
           let rem = 0;
           document.querySelectorAll('[data-host-id]').forEach((row) => {
-            if (CTX.deletedHosts.includes(row.dataset.hostId)) { row.remove(); return; }
+            const hId = row.dataset.hostId;
+            if (CTX.deletedHosts.includes(hId)) { row.remove(); return; }
             rem++;
-            if (CTX.unlockedHosts.includes(row.dataset.hostId)) {
+            if (CTX.unlockedHosts.includes(hId)) {
               row.className = 'cli-row st-ok';
               const chip = row.querySelector('.cli-row-top .chip');
               if (chip) { chip.className = 'chip c-ok'; chip.innerHTML = '<span class="ck">LIVE</span><span class="cv">19ms</span>'; }
               const sub = row.querySelector('.cli-row-sub');
-              if (sub) sub.textContent = 'Session unlocked & connected';
+              if (sub) sub.textContent = 'Protocol 22 ready · tap row for /feed';
+              row.removeAttribute('data-row-goto');
+              row.removeAttribute('data-row-diag');
+              row.setAttribute('data-row-feed', hId);
+              const primaryBtn = row.querySelector('.cli-row-actions button:first-child');
+              if (primaryBtn) {
+                primaryBtn.className = 'cli-btn inline';
+                primaryBtn.textContent = 'DIAG';
+                primaryBtn.setAttribute('data-host-diag', hId);
+                primaryBtn.setAttribute('data-goto', 'AUT-DIAG-CONNECTED');
+              }
             }
           });
           const hc = document.querySelector('[data-hosts-count]');
           if (hc) hc.textContent = 'HOSTS (' + rem + ')';
+          applyCredBanner(CTX.credStoreMode || 'ready');
+        }
+        if (CTX.stateId === 'AUT-FORM-PASSWORD-EDIT' && CTX.editHost) {
+          const h = CTX.editHost;
+          const form = document.querySelector('.cli-form[data-form-mode]');
+          document.querySelector('[data-edit-title]').textContent = 'EDIT: ' + h.name.toUpperCase();
+          form.querySelector('[data-field="name"]').value = h.name;
+          form.querySelector('[data-field="host"]').value = h.host;
+          form.querySelector('[data-field="port"]').value = h.port;
+          form.querySelectorAll('[data-field="user"]').forEach((u) => { u.value = h.user; });
+          setFormMode(form, h.mode || 'password');
+          const pwdTxt = document.querySelector('[data-edit-pwd-text]');
+          if (pwdTxt) pwdTxt.textContent = h.savedPwd === false ? 'Not saved (ask per session)' : 'Saved in Keychain/Keystore';
+          const remSw = form.querySelector('[data-field="remember"]');
+          if (remSw && h.mode === 'password') {
+            const on = h.savedPwd !== false;
+            remSw.setAttribute('aria-checked', String(on));
+            const chip = remSw.querySelector('[data-switch-chip]');
+            if (chip) { chip.className = 'chip ' + (on ? 'c-ok' : 'c-neu'); chip.querySelector('.ck').textContent = on ? 'ON' : 'OFF'; }
+          }
         }
         if (CTX.stateId === 'AUT-DIAG-CONNECTED' && CTX.selectedHost) {
           const h = CTX.selectedHost;
@@ -2235,26 +2637,57 @@
           document.querySelector('[data-diag-endpoint]').textContent = h.endpoint;
           document.querySelector('[data-diag-auth]').textContent = h.auth;
           document.querySelector('[data-diag-rtt]').textContent = h.rtt;
-          document.querySelector('[data-diag-pin]').textContent = h.pin;
+          const pinKey = h.host + ':' + h.port;
+          document.querySelector('[data-diag-pin]').textContent = CTX.forgottenPins.includes(pinKey) ? 'None (first-use on next Connect)' : h.pin;
           const eb = document.querySelector('[data-diag-edit]');
-          if (eb) eb.setAttribute('data-goto', h.editTarget);
+          if (eb) { eb.setAttribute('data-goto', h.editTarget); eb.dataset.hostEdit = h.id; }
           const vb = document.querySelector('[data-diag-vault]');
           if (vb) vb.hidden = h.id === 'mbp';
         }
+        if (CTX.stateId === 'AUT-DIAG-ERROR') {
+          const pinEl = document.querySelector('[data-diag-pin]');
+          if (pinEl && CTX.forgottenPins.includes('bastion.example.com:2222')) {
+            pinEl.textContent = 'None (first-use on next Connect)';
+          }
+        }
         if ((CTX.stateId === 'AUT-FORM-TEST-OK' || CTX.stateId === 'AUT-FORM-TEST-ERROR') && CTX.testDraft) {
           const d = CTX.testDraft;
+          const form = document.querySelector('.cli-form[data-form-mode]');
           document.querySelectorAll('[data-test-title]').forEach((el) => { el.textContent = d.title || 'NEW HOST'; });
-          const setVal = (f, v) => { const el = document.querySelector('[data-field="' + f + '"]'); if (el && v !== undefined) el.value = v; };
-          setVal('name', d.name); setVal('host', d.host); setVal('port', d.port); setVal('user', d.user);
-          const pwdRow = document.querySelector('[data-test-pwd-row]');
-          if (pwdRow) pwdRow.hidden = d.mode !== 'password';
-          document.querySelectorAll('.seg-btn').forEach((b) => {
-            const active = (b.textContent === 'TAILSCALE' && d.mode === 'tailscale') || (b.textContent === 'PASSWORD' && d.mode === 'password') || (b.textContent === 'KEY' && d.mode === 'privateKey');
-            b.classList.toggle('active', active);
-            b.setAttribute('aria-selected', String(active));
+          form.querySelector('[data-field="name"]').value = d.name;
+          form.querySelector('[data-field="host"]').value = d.host;
+          form.querySelector('[data-field="port"]').value = d.port;
+          form.querySelectorAll('[data-field="user"]').forEach((u) => { u.value = d.user; });
+          form.querySelector('[data-field="session"]').value = d.session ?? '';
+          form.querySelector('[data-field="socket"]').value = d.socket ?? '';
+          const pwdIn = form.querySelector('[data-mode-block="password"] input[type="password"], [data-mode-block="password"] input[type="text"]');
+          if (pwdIn && d.password !== undefined) pwdIn.value = d.password;
+          setFormMode(form, d.mode || 'password');
+          if (d.selectedKey) {
+            const lbl = form.querySelector('[data-selected-key-label]');
+            const pEl = form.querySelector('[data-selected-key-pill]');
+            if (lbl) lbl.textContent = d.selectedKey.label;
+            if (pEl && d.selectedKey.pill) { pEl.className = d.selectedKey.cls; pEl.querySelector('.ck').textContent = d.selectedKey.pill; }
+          }
+          ['remember', 'autoConnect'].forEach((swField) => {
+            if (d[swField] === undefined) return;
+            const sw = form.querySelector('[data-field="' + swField + '"]');
+            if (sw) {
+              sw.setAttribute('aria-checked', String(d[swField]));
+              const chip = sw.querySelector('[data-switch-chip]');
+              if (chip) { chip.className = 'chip ' + (d[swField] ? 'c-ok' : 'c-neu'); chip.querySelector('.ck').textContent = d[swField] ? 'ON' : 'OFF'; }
+            }
           });
           const okDet = document.querySelector('[data-test-ok-detail]');
           if (okDet) okDet.textContent = 'auth: ' + d.mode + ' · ' + d.user + '@' + d.host + ':' + d.port + ' verified (staged until Save)';
+          const okBridge = document.querySelector('[data-test-ok-bridge]');
+          if (okBridge) okBridge.textContent = 'bridge: python3 → ' + (d.socket || 'default herdr.sock') + ' · ch2: 24 kinds';
+          const errDet = document.querySelector('[data-test-err-detail]');
+          if (errDet) {
+            errDet.textContent = d.mode === 'privateKey'
+              ? 'Authentication or key unlock failed for ' + d.user + '@' + d.host + ':' + d.port + ' (keyDecryptFailed / authorized_keys rejected).'
+              : 'Authentication failed for ' + d.user + '@' + d.host + ':' + d.port + ' (' + d.mode + '). Verify credentials and sshd settings.';
+          }
         }
         const sLabel = document.querySelector('[data-secrets-label]');
         if (sLabel && CTX.stateId === 'AUT-MACHINES-LIST') {
@@ -2265,7 +2698,7 @@
         const af = document.querySelector('[data-autofocus]');
         if (af) setTimeout(() => af.focus(), 20);
         else {
-          const modal = document.querySelector('.cli-modal[aria-modal="true"]');
+          const modal = document.querySelector('.overlay-scrim:not([hidden]) .cli-modal[aria-modal="true"]');
           if (modal) {
             const f = modal.querySelector('input, button');
             if (f) setTimeout(() => f.focus(), 20);
@@ -2273,6 +2706,29 @@
         }
       };
       hydrate();
+
+      const captureDraft = (form) => {
+        const visUser = form.querySelector('[data-mode-block]:not([hidden]) [data-field="user"]') || form.querySelector('[data-field="user"]');
+        const remSw = form.querySelector('[data-field="remember"]');
+        const autoSw = form.querySelector('[data-field="autoConnect"]');
+        const pwdIn = form.querySelector('[data-mode-block="password"] input[type="password"], [data-mode-block="password"] input[type="text"]');
+        const lbl = form.querySelector('[data-selected-key-label]');
+        const pill = form.querySelector('[data-selected-key-pill]');
+        return {
+          mode: form.dataset.formMode,
+          title: document.querySelector('.cli-cell-btn.active')?.textContent || 'NEW HOST',
+          name: form.querySelector('[data-field="name"]')?.value ?? '',
+          host: form.querySelector('[data-field="host"]')?.value ?? '',
+          port: form.dataset.formMode === 'tailscale' ? '22' : (form.querySelector('[data-field="port"]')?.value ?? '22'),
+          user: visUser?.value ?? '',
+          password: pwdIn ? pwdIn.value : undefined,
+          session: form.querySelector('[data-field="session"]')?.value ?? '',
+          socket: form.querySelector('[data-field="socket"]')?.value ?? '',
+          remember: remSw ? remSw.getAttribute('aria-checked') === 'true' : true,
+          autoConnect: autoSw ? autoSw.getAttribute('aria-checked') === 'true' : true,
+          selectedKey: lbl ? { label: lbl.textContent, cls: pill?.className || 'chip c-ok', pill: pill?.querySelector('.ck')?.textContent || 'SAVED' } : null,
+        };
+      };
 
       document.addEventListener('click',(e)=>{
         const vis=e.target.closest('[data-vis-toggle]');
@@ -2300,18 +2756,24 @@
           }
           return;
         }
+        const segMode = e.target.closest('[data-test-seg-mode]');
+        if (segMode) {
+          e.preventDefault();
+          setFormMode(segMode.closest('.cli-form'), segMode.dataset.testSegMode);
+          return;
+        }
         const openPicker = e.target.closest('[data-open-key-picker]');
         if (openPicker) {
           e.preventDefault();
           const m = document.querySelector('[data-key-picker-modal]');
-          if (m) m.hidden = false;
+          if (m) { m.hidden = false; setModalInert(true); m.querySelector('button')?.focus(); }
           return;
         }
         const closePicker = e.target.closest('[data-close-key-picker]');
         if (closePicker) {
           e.preventDefault();
           const m = document.querySelector('[data-key-picker-modal]');
-          if (m) m.hidden = true;
+          if (m) { m.hidden = true; setModalInert(false); }
           return;
         }
         const pickKey = e.target.closest('[data-pick-key]');
@@ -2319,18 +2781,141 @@
           e.preventDefault();
           const [label, pill, cls, hint] = pickKey.dataset.pickKey.split('|');
           document.querySelectorAll('.picker-item').forEach((p) => p.classList.toggle('selected', p === pickKey));
-          document.querySelector('[data-selected-key-label]').textContent = label;
+          const lbl = document.querySelector('[data-selected-key-label]');
+          if (lbl) lbl.textContent = label;
           const pEl = document.querySelector('[data-selected-key-pill]');
-          pEl.className = 'chip ' + cls;
-          pEl.querySelector('.ck').textContent = pill;
-          document.querySelector('[data-selected-key-hint]').textContent = hint;
+          if (pEl) { pEl.className = 'chip ' + cls; pEl.querySelector('.ck').textContent = pill; }
+          const hEl = document.querySelector('[data-selected-key-hint]');
+          if (hEl) hEl.textContent = hint;
           document.querySelector('[data-key-picker-modal]').hidden = true;
+          setModalInert(false);
           return;
         }
         const openReset = e.target.closest('[data-open-reset-confirm]');
-        if (openReset) { e.preventDefault(); document.querySelector('[data-reset-confirm-modal]').hidden = false; return; }
+        if (openReset) { e.preventDefault(); const m = document.querySelector('[data-reset-confirm-modal]'); m.hidden = false; setModalInert(true); m.querySelector('button')?.focus(); return; }
         const closeReset = e.target.closest('[data-close-reset-confirm]');
-        if (closeReset) { e.preventDefault(); document.querySelector('[data-reset-confirm-modal]').hidden = true; return; }
+        if (closeReset) { e.preventDefault(); document.querySelector('[data-reset-confirm-modal]').hidden = true; setModalInert(false); return; }
+
+        const openSshConfirm = e.target.closest('[data-open-ssh-confirm]');
+        if (openSshConfirm) {
+          e.preventDefault();
+          const action = openSshConfirm.dataset.openSshConfirm;
+          const m = document.querySelector('[data-ssh-confirm-modal]');
+          if (!m) return;
+          const titleEl = m.querySelector('[data-ssh-confirm-title]');
+          const chipEl = m.querySelector('[data-ssh-confirm-chip]');
+          const bodyEl = m.querySelector('[data-ssh-confirm-body]');
+          const listEl = m.querySelector('[data-ssh-confirm-list]');
+          const okBtn = m.querySelector('[data-confirm-ssh-action]');
+          if (CTX.stateId === 'AUT-FORM-PASSWORD-EDIT') {
+            const h = CTX.editHost;
+            const shared = h.sharedProfiles || [h.name + ' (' + h.endpoint + ')'];
+            if (action === 'forget') {
+              titleEl.textContent = 'FORGET HOST KEY?';
+              chipEl.textContent = 'TOFU PIN';
+              bodyEl.textContent = 'Forget pinned host key for ' + h.host + ':' + h.port + '? Profiles sharing this host:port:';
+              listEl.hidden = false;
+              listEl.textContent = shared.map((x) => '• ' + x).join('\\n');
+              okBtn.textContent = 'FORGET HOST KEY';
+              okBtn.dataset.confirmSshAction = 'forget';
+              okBtn.dataset.pinKey = h.host + ':' + h.port;
+            } else {
+              titleEl.textContent = 'DELETE MACHINE?';
+              chipEl.textContent = 'IRREVERSIBLE';
+              bodyEl.textContent = 'Delete "' + h.name + '" (' + h.host + ':' + h.port + ')? Any saved password and unshared TOFU host pin will be removed:';
+              listEl.hidden = false;
+              listEl.textContent = '• Profile: ' + h.name + '\\n• Password store: cleared if saved';
+              okBtn.textContent = 'DELETE MACHINE';
+              okBtn.dataset.confirmSshAction = 'delete';
+            }
+          } else if (CTX.stateId === 'AUT-DIAG-CONNECTED' && CTX.selectedHost) {
+            const h = CTX.selectedHost;
+            const shared = h.sharedProfiles || [h.name + ' (' + h.endpoint + ')'];
+            bodyEl.textContent = 'Forget pinned host key for ' + h.host + ':' + h.port + '? Profiles sharing this host:port:';
+            listEl.textContent = shared.map((x) => '• ' + x).join('\\n');
+            okBtn.dataset.pinKey = h.host + ':' + h.port;
+          } else if (CTX.stateId === 'AUT-DIAG-ERROR') {
+            okBtn.dataset.pinKey = 'bastion.example.com:2222';
+          }
+          m.hidden = false;
+          setModalInert(true);
+          m.querySelector('button')?.focus();
+          return;
+        }
+        const closeSshConfirm = e.target.closest('[data-close-ssh-confirm]');
+        if (closeSshConfirm) {
+          e.preventDefault();
+          const m = document.querySelector('[data-ssh-confirm-modal]');
+          if (m) { m.hidden = true; setModalInert(false); }
+          return;
+        }
+        const confirmSsh = e.target.closest('[data-confirm-ssh-action]');
+        if (confirmSsh) {
+          e.preventDefault();
+          const act = confirmSsh.dataset.confirmSshAction;
+          const m = document.querySelector('[data-ssh-confirm-modal]');
+          if (m) { m.hidden = true; setModalInert(false); }
+          if (act === 'forget') {
+            const fb = document.querySelector('[data-edit-feedback]');
+            if (fb) { fb.hidden = false; fb.textContent = 'Pinned host key cleared after confirmation — TOFU will prompt on next connect.'; }
+            const pinEl = document.querySelector('[data-diag-pin]');
+            if (pinEl) pinEl.textContent = 'None (first-use on next Connect)';
+            if (confirmSsh.dataset.pinKey) parent.postMessage({ mockupAction: 'forgetPin', value: confirmSsh.dataset.pinKey }, '*');
+          } else if (act === 'delete') {
+            parent.postMessage({ mockupAction: 'deleteSelectedHost' }, '*');
+            parent.postMessage({ mockupGoto: 'AUT-MACHINES-LIST' }, '*');
+          } else if (act === 'reset-creds') {
+            applyCredBanner('ready');
+            parent.postMessage({ mockupAction: 'setCredStoreMode', value: 'ready' }, '*');
+          }
+          return;
+        }
+
+        const credModeBtn = e.target.closest('[data-cred-mode-set]');
+        if (credModeBtn) {
+          e.preventDefault();
+          const mode = credModeBtn.dataset.credModeSet;
+          applyCredBanner(mode);
+          parent.postMessage({ mockupAction: 'setCredStoreMode', value: mode }, '*');
+          return;
+        }
+
+        const openFeedPrev = e.target.closest('[data-open-feed-preview]');
+        if (openFeedPrev) {
+          e.preventDefault();
+          const m = document.querySelector('[data-feed-precedence-modal]');
+          if (m) {
+            const stagingUnlocked = CTX.unlockedHosts.includes('staging');
+            const chip = m.querySelector('[data-feed-modal-chip]');
+            const b = m.querySelector('[data-feed-modal-banner]');
+            const actions = m.querySelector('[data-feed-modal-actions]');
+            m.querySelector('[data-feed-modal-title]').textContent = 'FEED PRECEDENCE (NAV.html)';
+            if (stagingUnlocked) {
+              chip.className = 'chip c-ok'; chip.querySelector('.ck').textContent = 'LIVE';
+              m.querySelector('[data-feed-modal-desc]').innerHTML = 'In <span class="mono">/feed</span>, all credential challenges are resolved and live hosts stream normally:';
+              b.className = 'banner ok'; b.style.borderLeftColor = 'var(--ok)';
+              m.querySelector('[data-feed-banner-title]').textContent = 'ALL HOSTS READY · 0 PENDING CREDENTIALS';
+              m.querySelector('[data-feed-banner-sub]').textContent = 'MacBook Pro M3, Prod API, Staging Box live in /feed';
+              actions.innerHTML = '<button type="button" class="cli-btn" data-close-feed-preview>CLOSE</button><button type="button" class="cli-btn accent" data-close-feed-preview>STAY ON HOSTS</button>';
+            } else {
+              chip.className = 'chip c-run'; chip.querySelector('.ck').textContent = 'AWAITING CRED';
+              m.querySelector('[data-feed-modal-desc]').innerHTML = 'In <span class="mono">/feed</span> (<span class="mono">FEED-STALE</span> / <span class="mono">all/</span>), <span class="mono">awaitingCredential</span> closes any open host-switcher sheet and takes strict precedence over generic reconnect banners:';
+              b.className = 'banner warn'; b.style.borderLeftColor = 'var(--warn)';
+              m.querySelector('[data-feed-banner-title]').textContent = 'STAGING BOX · SSH PASSWORD REQUIRED';
+              m.querySelector('[data-feed-banner-sub]').textContent = 'deploy@10.24.8.15:2222 · awaitingCredential';
+              actions.innerHTML = '<button type="button" class="cli-btn" data-close-feed-preview>CLOSE</button><button class="cli-btn accent" data-goto="AUT-CRED-PASSWORD">UNLOCK</button>';
+            }
+            m.hidden = false; setModalInert(true); m.querySelector('button')?.focus();
+          }
+          return;
+        }
+        const closeFeedPrev = e.target.closest('[data-close-feed-preview]');
+        if (closeFeedPrev) {
+          e.preventDefault();
+          const m = document.querySelector('[data-feed-precedence-modal]');
+          if (m) { m.hidden = true; setModalInert(false); }
+          return;
+        }
 
         const clearSec = e.target.closest('[data-clear-secrets]');
         if (clearSec) {
@@ -2400,24 +2985,10 @@
           document.querySelector('[data-edit-pwd-input]').hidden = true;
           return;
         }
-        const editForget = e.target.closest('[data-edit-forget-pin]');
-        if (editForget) {
-          e.preventDefault();
-          const fb = document.querySelector('[data-edit-feedback]');
-          fb.hidden = false;
-          fb.textContent = 'Pinned host key cleared — TOFU will prompt on next connect.';
-          return;
-        }
         const diagPing = e.target.closest('[data-diag-ping]');
         if (diagPing) {
           e.preventDefault();
           document.querySelector('[data-diag-rtt]').textContent = '16 ms (just now)';
-          return;
-        }
-        const diagForget = e.target.closest('[data-diag-forget]');
-        if (diagForget) {
-          e.preventDefault();
-          document.querySelector('[data-diag-pin]').textContent = 'None (first-use on next Connect)';
           return;
         }
         const diagDisc = e.target.closest('[data-diag-disconnect]');
@@ -2434,11 +3005,41 @@
           setTimeout(() => { reconAll.textContent = 'RECONNECT'; }, 500);
           return;
         }
-        const feedNav = e.target.closest('[data-feed-nav]');
-        if (feedNav) {
-          e.preventDefault();
-          feedNav.textContent = '‹ NAV /feed';
-          return;
+
+        if (!e.target.closest('.cli-row-actions')) {
+          const rowFeed = e.target.closest('[data-row-feed]');
+          if (rowFeed) {
+            e.preventDefault();
+            const hId = rowFeed.dataset.rowFeed;
+            const hostNames = { mbp: 'MacBook Pro M3', prod: 'Prod API', staging: 'Staging Box', bastion: 'Bastion EU' };
+            const name = hostNames[hId] || 'Host';
+            parent.postMessage({ mockupAction: 'selectHost', value: hId }, '*');
+            const m = document.querySelector('[data-feed-precedence-modal]');
+            if (m) {
+              m.querySelector('[data-feed-modal-title]').textContent = 'OPEN CONNECTED FEED (' + name + ')';
+              const chip = m.querySelector('[data-feed-modal-chip]');
+              chip.className = 'chip c-ok'; chip.querySelector('.ck').textContent = 'LIVE';
+              m.querySelector('[data-feed-modal-desc]').innerHTML = 'Opens <span class="mono">NAV.html</span> <span class="mono">/feed</span> scoped to <span class="mono">' + name + '</span> (<span class="mono">FEED-SCOPED-HOST</span>):';
+              const b = m.querySelector('[data-feed-modal-banner]');
+              b.className = 'banner ok'; b.style.borderLeftColor = 'var(--ok)';
+              m.querySelector('[data-feed-banner-title]').textContent = name.toUpperCase() + ' · SCOPED /feed READY';
+              m.querySelector('[data-feed-banner-sub]').textContent = 'Active agents & shells stream inside NAV.html';
+              m.querySelector('[data-feed-modal-actions]').innerHTML = '<button type="button" class="cli-btn" data-close-feed-preview>CLOSE</button><button class="cli-btn accent" data-goto="AUT-DIAG-CONNECTED">DIAGNOSTICS</button>';
+              m.hidden = false; setModalInert(true); m.querySelector('button')?.focus();
+            }
+            return;
+          }
+          const rowGoto = e.target.closest('[data-row-goto]');
+          if (rowGoto) {
+            e.preventDefault();
+            if (rowGoto.dataset.rowGoto === 'AUT-CRED-PASSWORD' && (CTX.credStoreMode === 'corrupt' || CTX.credStoreMode === 'locked')) {
+              applyCredBanner(CTX.credStoreMode);
+              return;
+            }
+            if (rowGoto.dataset.rowDiag) parent.postMessage({ mockupAction: 'selectHost', value: rowGoto.dataset.rowDiag }, '*');
+            parent.postMessage({ mockupGoto: rowGoto.dataset.rowGoto }, '*');
+            return;
+          }
         }
 
         const keyRow = e.target.closest('[data-key-id]');
@@ -2448,13 +3049,22 @@
         if (hostDiag) parent.postMessage({ mockupAction: 'selectHost', value: hostDiag.dataset.hostDiag }, '*');
 
         const hostEdit = e.target.closest('[data-host-edit]');
-        if (hostEdit) parent.postMessage({ mockupAction: 'selectHost', value: hostEdit.dataset.hostEdit }, '*');
+        if (hostEdit) parent.postMessage({ mockupAction: 'editHost', value: hostEdit.dataset.hostEdit }, '*');
+
+        const diagEdit = e.target.closest('[data-diag-edit]');
+        if (diagEdit && CTX.selectedHost) parent.postMessage({ mockupAction: 'editHost', value: CTX.selectedHost.id }, '*');
+
+        const diagErrEdit = e.target.closest('[data-diag-err-edit]');
+        if (diagErrEdit) parent.postMessage({ mockupAction: 'editHost', value: 'bastion' }, '*');
 
         const genBtn = e.target.closest('[data-generate-key]');
         if (genBtn) {
           const gName = document.getElementById('g-name')?.value.trim() || 'edge-ed25519';
           parent.postMessage({ mockupAction: 'setGeneratedName', value: gName }, '*');
         }
+        const useGen = e.target.closest('[data-use-generated-key]');
+        if (useGen) parent.postMessage({ mockupAction: 'useGeneratedKey' }, '*');
+
         const saveImport = e.target.closest('[data-save-import]');
         if (saveImport) {
           const nm = document.querySelector('[data-import-name]')?.value.trim() || 'imported-key';
@@ -2463,11 +3073,15 @@
         const delConfirm = e.target.closest('[data-confirm-delete-key]');
         if (delConfirm) parent.postMessage({ mockupAction: 'deleteSelectedKey' }, '*');
 
-        const delHost = e.target.closest('[data-edit-delete-host]');
-        if (delHost) parent.postMessage({ mockupAction: 'deleteSelectedHost' }, '*');
-
         const submitPwd = e.target.closest('[data-submit-pwd-cred]');
-        if (submitPwd) parent.postMessage({ mockupAction: 'unlockHost', value: 'staging' }, '*');
+        if (submitPwd) {
+          if (CTX.credStoreMode === 'corrupt' || CTX.credStoreMode === 'locked') {
+            e.preventDefault();
+            parent.postMessage({ mockupGoto: 'AUT-MACHINES-LIST' }, '*');
+            return;
+          }
+          parent.postMessage({ mockupAction: 'unlockHost', value: 'staging' }, '*');
+        }
 
         const submitKey = e.target.closest('[data-submit-key-cred]');
         if (submitKey) {
@@ -2481,12 +3095,12 @@
           parent.postMessage({ mockupAction: 'unlockHost', value: 'bastion' }, '*');
         }
 
-        const testConn = e.target.closest('[data-test-conn], [data-save-host]');
+        const testConn = e.target.closest('[data-test-conn], [data-retry-test], [data-save-host]');
         if (testConn) {
           const form = document.querySelector('.cli-form[data-form-mode]');
-          const portInp = form?.querySelector('[data-field="port"]');
+          const portInp = form?.querySelector('[data-mode-block]:not([hidden]) [data-field="port"], [data-field="port"]:not([hidden])');
           const portErr = form?.querySelector('[data-port-err]');
-          if (portInp) {
+          if (portInp && form?.dataset.formMode !== 'tailscale') {
             const p = Number(portInp.value);
             if (!Number.isInteger(p) || p < 1 || p > 65535) {
               e.preventDefault();
@@ -2498,16 +3112,8 @@
             portInp.classList.remove('invalid');
             if (portErr) portErr.hidden = true;
           }
-          if (testConn.hasAttribute('data-test-conn') && form) {
-            const draft = {
-              mode: form.dataset.formMode,
-              title: document.querySelector('.cli-cell-btn.active')?.textContent || 'NEW HOST',
-              name: form.querySelector('[data-field="name"]')?.value || '',
-              host: form.querySelector('[data-field="host"]')?.value || '',
-              port: form.querySelector('[data-field="port"]')?.value || '22',
-              user: form.querySelector('[data-field="user"]')?.value || '',
-            };
-            parent.postMessage({ mockupAction: 'setTestDraft', value: draft }, '*');
+          if ((testConn.hasAttribute('data-test-conn') || testConn.hasAttribute('data-retry-test')) && form) {
+            parent.postMessage({ mockupAction: 'setTestDraft', value: captureDraft(form) }, '*');
           }
         }
 
@@ -2516,6 +3122,18 @@
       });
 
       document.addEventListener('keydown',(e)=>{
+        const inTablist = e.target.closest('[role="tablist"]');
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && inTablist) {
+          e.preventDefault();
+          const tabs = [...inTablist.querySelectorAll('[role="tab"]')];
+          const cur = tabs.indexOf(e.target);
+          if (cur >= 0) {
+            const nxt = tabs[(cur + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+            nxt?.focus();
+            nxt?.click();
+          }
+          return;
+        }
         const inModal = e.target.closest('.cli-modal[aria-modal="true"]');
         if (e.key === 'Tab' && inModal) {
           const focusables = [...inModal.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')].filter((el) => !el.closest('[hidden]'));
@@ -2558,17 +3176,21 @@
       const act = e.data.mockupAction, val = e.data.value;
       if (act === 'selectKey' && KEYS_CATALOG[val]) ctx.selectedKeyId = val;
       if (act === 'selectHost' && HOSTS_CATALOG[val]) ctx.selectedHostId = val;
+      if (act === 'editHost' && HOSTS_CATALOG[val]) ctx.editHostId = val;
       if (act === 'clearSecrets') ctx.sessionSecretsCount = 0;
+      if (act === 'setCredStoreMode') ctx.credStoreMode = val;
+      if (act === 'forgetPin' && val) ctx.forgottenPins.add(val);
       if (act === 'renameKey' && KEYS_CATALOG[ctx.selectedKeyId]) KEYS_CATALOG[ctx.selectedKeyId].name = val;
       if (act === 'setKeySaved' && KEYS_CATALOG[ctx.selectedKeyId]) KEYS_CATALOG[ctx.selectedKeyId].saved = !!val;
       if (act === 'setGeneratedName') ctx.generatedName = val;
+      if (act === 'useGeneratedKey') ctx.preselectedNewHostKey = { name: ctx.generatedName };
       if (act === 'importKey') {
         KEYS_CATALOG.staging.name = val.name;
         KEYS_CATALOG.staging.origin = val.mode === 'file' ? 'Imported file' : 'Pasted PEM';
         ctx.selectedKeyId = 'staging';
       }
       if (act === 'deleteSelectedKey') ctx.deletedKeys.add(ctx.selectedKeyId);
-      if (act === 'deleteSelectedHost') ctx.deletedHosts.add(ctx.selectedHostId);
+      if (act === 'deleteSelectedHost') ctx.deletedHosts.add(ctx.editHostId);
       if (act === 'unlockHost') ctx.unlockedHosts.add(val);
       if (act === 'setTestDraft') ctx.testDraft = val;
       return;

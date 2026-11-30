@@ -10,30 +10,30 @@ owner: cr0cK
 
 # herdr-anywhere — AUT specification
 
-`AUT` builds on [`SSH`](SSH.md) (`v0.1`) and uses [`NAV`](NAV.md) §4.0's `v0.2` `0px` CLI design system to add classic OpenSSH (`sshd`) authentication to `herdr-anywhere`: **Password** (including single-prompt `keyboard-interactive` PAM fallback), **Private Key** (with a reusable Key Vault supporting PEM paste, native file import, in-app Ed25519 generation, and optional passphrase), and **custom SSH ports (`1..65535`)** for machines not reachable via Tailscale SSH. All existing `SSH` §1–§6 transport, TOFU, storage-resilience, and `NAV` session/feed contracts remain preserved for `tailscaleSsh` and extended cleanly to the new authentication modes.
+`AUT` builds on [`SSH`](SSH.md) (`v0.1`) and uses [`NAV`](NAV.md) §4.0's `v0.2` `0px` CLI design system to add classic OpenSSH (`sshd`) authentication to `herdr-anywhere`: **Password** (including single-prompt password-only `keyboard-interactive` PAM fallback), **Private Key** (with a reusable Key Vault supporting PEM paste, native file import, in-app Ed25519 generation, and optional passphrase), and **custom SSH ports (`1..65535`)** for machines not reachable via Tailscale SSH. All existing `SSH` §1–§6 transport, TOFU, storage-resilience, and `NAV` session/feed contracts remain preserved for `tailscaleSsh` and extended cleanly to the new authentication modes.
 
 ## 1. Scope, `builds-on: SSH` Continuity & Explicit Boundaries
 
 - **Continuity with `SSH` and `NAV`**:
   - Preserves `SSH` §1–§6 (`TransportIsolate`, Protocol 22 NDJSON client, bounded 6-slot RPC + Channel 2 + `max 2` pane streams, TOFU `known_hosts` keyed by `hostPortKey`, fail-closed 3-mode storage recovery, and `nav`-reskinned `v0.2` CLI components per `NAV` §4.0).
   - Keeps `tailscaleSsh` unchanged: port remains fixed to `22`, authentication uses RFC 4252 `"none"` with `onUserauthBanner` Tailscale `check` URL handling, and non-Tailscale IPs surface the non-blocking `tailscaleHostWarningHint`.
-  - Extends `SSH` §5, §6, §3.2, and §7.1–§7.4:
+  - Extends `SSH` §3.2, §5, §6, and §7.1–§7.4:
     - Unlocks editable `port` (`1..65535`, default `22`) when `authMode != tailscaleSsh`, so TOFU `known_hosts` pins (`hostPortKey = <host>:<port> | [<ipv6>]:<port>`) naturally isolate different ports on the same hostname/IP.
     - Suppresses `tailscaleHostWarningHint` whenever `authMode != tailscaleSsh` (classic SSH works over LAN, VPN, public IPv4/IPv6, or DNS hostnames outside Tailscale CGNAT/ULA ranges).
-    - Extends `MachineFormScreen`, `MachinesScreen`, `MachineDiagnosticsScreen`, `security_modals.dart`, and `FeedShellScreen` (`NAV-HOST-SWITCHER` / `FEED-STALE` / `all/` inline banners) to support `password`, `privateKey`, `/keys`, and `ConnectionPhase.awaitingCredential`.
+    - Extends `MachineFormScreen`, `MachinesScreen`, `MachineDiagnosticsScreen`, `security_modals.dart`, and `FeedShellScreen` (`NAV-HOST-SWITCHER`, `FEED-STALE`, and mixed `all/` inline non-live host rows) to support `password`, `privateKey`, `/keys`, `herdr_anywhere.v1.credentials` recovery, and `ConnectionPhase.awaitingCredential`.
 - **Dependency Licensing Policy (`CONTRIBUTING.md`)**:
   - `pinenacl` (MIT, already present in `app/pubspec.lock` as a transitive dependency of `dartssh2 ^4.1.0`) is declared directly in `app/pubspec.yaml` for Ed25519 CSPRNG key generation (`SigningKey.generate()`).
   - `file_selector` (`^1.0.4`, BSD-3-Clause, `flutter.dev` endorsed Android/iOS/desktop implementations) is added to `app/pubspec.yaml` for native OS file picking of SSH private key files.
-  - Both dependencies use permissive licenses compliant with `CONTRIBUTING.md` (`AGPL-3.0-only` + App Store / Google Play distribution) and require no copyleft dependencies or `dartssh2` forks.
+  - Both direct packages AND all resolved transitive Dart / iOS / Android dependencies (verified via `flutter pub deps` / `app/pubspec.lock` when `file_selector` is added in `AUT-P3`) must comply with `CONTRIBUTING.md`'s permissive license allowlist (`MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `ISC`).
 - **Explicitly Out of Scope in `AUT`**:
-  - Multi-factor / chained SSH authentication (public key + password, multi-prompt TOTP/2FA `keyboard-interactive`, FIDO2/hardware security keys, GSSAPI/Kerberos, OpenSSH certificates `-cert.pub`).
+  - Multi-factor / chained SSH authentication (public key + password, `partialSuccess: true` multi-step auth, multi-prompt or OTP/TOTP/Duo `keyboard-interactive`, expired-password interactive change, FIDO2/hardware security keys, GSSAPI/Kerberos, OpenSSH certificates `-cert.pub`).
   - SSH agent forwarding (`ssh-agent` channel forwarding), `ProxyJump` / bastion multi-hop tunneling, and native OS key-agent IPC.
   - Native Windows `cmd`/PowerShell remote bridge & host discovery (tracked in `#19`; remote host still uses POSIX `sh -c` + `herdr.sock` per `SSH.md` §4, including Linux, macOS, and WSL2).
   - Terminal ANSI SGR rendering and direct terminal input (`TRM`, planned after `AUT`).
 
 ## 2. Domain Models, Key Crypto & Encrypted Storage
 
-### 2.1 `AuthMode` & `MachineProfile` (`schemaVersion: 1`)
+### 2.1 `AuthMode`, `MachineProfile` & Feed Endpoint Eviction
 - **`AuthMode` enum** (`app/lib/src/models/connection_state.dart`):
   - `tailscaleSsh` (`wireValue: "tailscaleSsh"`)
   - `password` (`wireValue: "password"`)
@@ -42,11 +42,14 @@ owner: cr0cK
   - Preserves all existing `SSH.md` §6 fields (`id`, `name`, `host`, `port`, `username`, `authMode`, `sessionName`, `customSocketPath`, `autoConnect`, `createdAt`, `lastConnectedAt`) so existing stored `tailscaleSsh` profiles load with zero migration.
   - Adds two fields with backward-compatible defaults:
     - `keyId: String?` — optional UUID v4 referencing an `SshKeyEntry.id`. Validation: **required** (non-null valid UUID v4) when `authMode == AuthMode.privateKey`; **must be `null`** when `authMode != AuthMode.privateKey`.
-    - `rememberPassword: bool` — default `true`. Meaningful only when `authMode == AuthMode.password` (persisted in JSON only when `authMode == AuthMode.password`, or read defaulting to `true` if absent). When `true`, the SSH password is stored in `SecureCredentialRepository` so `autoConnect` / background reconnects work transparently; when `false`, no password is written to disk and the user is prompted via a runtime modal on connect.
+    - `rememberPassword: bool` — default `true`. Meaningful only when `authMode == AuthMode.password` (persisted in JSON only when `authMode == AuthMode.password`; defaults to `true` when absent in JSON). When `true`, the SSH password is stored in `SecureCredentialRepository` so `autoConnect` / background reconnects work without prompting; when `false`, no password is written to disk and the user is prompted via a runtime modal when needed.
   - **Port validation (`validatePort`)**:
     - `1 <= port <= 65535` for all auth modes.
     - Enforces `port == 22` **only** when `authMode == AuthMode.tailscaleSsh`.
   - **Profile-level secret sanitization**: `MachineProfile` never holds raw passwords, passphrases, or private key PEM text.
+- **Interaction with `NAV` `EndpointKey` & Cached Feed Snapshots**:
+  - Per `NAV.md` §2.1, `EndpointKey` includes `hostPortKey` (`host` + `port`), `authMode`, `sessionName`, and `customSocketPath`: editing `port` or `authMode` changes `EndpointKey` and automatically evicts the prior cached snapshot / tombstones.
+  - Editing `username` or `keyId` on an existing `MachineProfile` (which can reach a different Unix account or `authorized_keys` environment on the same endpoint) MUST also trigger `SessionStoreController` endpoint eviction + fresh `session.snapshot` resync; rotating only a password (`pendingPassword` / `clearStoredPassword` / `rememberPassword` with the same `username` and `EndpointKey`) preserves the cached stale snapshot across reconnect until live sync replaces it.
 
 ### 2.2 `SshKeyEntry` & Key Crypto Service (`app/lib/src/crypto/` & `app/lib/src/models/`)
 - **`SshKeyOrigin` enum**: `importedPaste`, `importedFile`, `generatedEd25519`.
@@ -64,249 +67,261 @@ owner: cr0cK
   - `entry`: `SshKeyEntry`.
   - `privateKeyPem`: normalized UTF-8 PEM string (stored solely in `SecureKeyRepository`, never passed to UI widgets after save and never logged).
   - `storedPassphrase`: `String?` — non-empty iff `entry.isEncrypted && entry.hasStoredPassphrase`; **must be `null`** when `!entry.isEncrypted` or `!entry.hasStoredPassphrase`.
-- **Supported Key Formats & Strict Validation (`SshKeyCryptoService`)**:
-  - Backed by unmodified `dartssh2 ^4.1.0` (`SSHKeyPair.fromPem`, `SSHKeyPair.isEncryptedPem`, `OpenSSHEd25519KeyPair`) and `pinenacl` (`SigningKey.generate()`).
-  - **Accepted private key PEM types**:
-    - `OPENSSH PRIVATE KEY` (`openssh-key-v1`, unencrypted or `aes256-ctr` + `bcrypt_pbkdf` encrypted): `ssh-ed25519`, `ssh-rsa`, `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`.
-    - `RSA PRIVATE KEY` (PKCS#1).
-    - `EC PRIVATE KEY` (SEC1).
-  - **Size cap & line-ending normalization**: Reject inputs `> 65,536` UTF-8 bytes (`64 KiB`) before PEM decoding (`File exceeds 64 KiB private key limit`). Normalize `\r\n` / `\r` to `\n` and trim outer whitespace.
-  - **Actionable explicit rejections**:
-    - PuTTY `.ppk` (`PuTTY-User-Key-File-*`): reject with hint *"PuTTY .ppk keys are not supported. Convert to OpenSSH PEM with `puttygen -O private-openssh`."*
-    - PKCS#8 PEM (`BEGIN PRIVATE KEY` / `BEGIN ENCRYPTED PRIVATE KEY`): reject with hint *"PKCS#8 keys are not supported directly. Convert with `ssh-keygen -p -m RFC4716` or re-export in OpenSSH format."*
-    - Public key pasted by mistake (`ssh-ed25519 `, `ssh-rsa `, `ecdsa-sha2-`, `BEGIN PUBLIC KEY`, `BEGIN SSH2 PUBLIC KEY`): reject with hint *"That looks like a public key. Paste or import the private key instead."*
-    - Multi-key PEM bundles (`pairs.length != 1`): reject with hint *"Multi-key PEM bundles are not supported; provide a file containing exactly one private key."*
+- **Supported Key Formats, Preflight Validation & DoS Guard (`SshKeyCryptoService`)**:
+  - Backed by unmodified `dartssh2 ^4.1.0` (`SSHPem`, `OpenSSHKeyPairs`, `SSHKeyPair.fromPem`, `SSHKeyPair.isEncryptedPem`, `OpenSSHEd25519KeyPair`) and `pinenacl` (`SigningKey.generate()`).
+  - **Hard input limits & preflight checks (before `SSHKeyPair.fromPem`)**:
+    1. Reject inputs `> 65,536` UTF-8 bytes (`64 KiB`) before PEM decoding (*"Private key exceeds 64 KiB limit."*).
+    2. Normalize `\r\n` / `\r` to `\n` and trim outer whitespace.
+    3. Inspect PEM/header markers before decoding:
+       - **PuTTY `.ppk`** (`PuTTY-User-Key-File-*`): reject with hint *"PuTTY .ppk keys are not supported. Convert to OpenSSH PEM with `puttygen -O private-openssh`."*
+       - **PKCS#8 PEM** (PEM header `PRIVATE KEY` or `ENCRYPTED PRIVATE KEY`): reject with hint *"PKCS#8 keys are not supported. Re-export in OpenSSH PEM format (`ssh-keygen -p -m RFC4716` or OpenSSH `ssh-keygen`)."*
+       - **Public key pasted by mistake** (`ssh-ed25519 `, `ssh-rsa `, `ecdsa-sha2-`, or PEM headers `PUBLIC KEY` / `SSH2 PUBLIC KEY`): reject with hint *"That looks like a public key. Paste or import the private key instead."*
+       - **Multi-block PEMs**: count `-----BEGIN ` markers; reject whenever count `!= 1` (*"Expected exactly one private key PEM block; multi-key bundles are not supported."*).
+    4. Accept only PEM headers `OPENSSH PRIVATE KEY`, `RSA PRIVATE KEY` (PKCS#1), and `EC PRIVATE KEY` (SEC1).
+    5. **Bcrypt KDF work-factor DoS cap (`maxBcryptRounds = 128`)**: for `OPENSSH PRIVATE KEY`, decode the outer container via `OpenSSHKeyPairs.decode(pem.content)` **before** attempting decryption:
+       - Validate `pairs.publicKeys.length == 1`.
+       - When `pairs.isEncrypted`: require `kdfName == 'bcrypt'`, `kdfOptions is OpenSSHBcryptKdfOptions`, `SSHCipherType.fromName(cipherName) != null`, AND `1 <= rounds <= 128`. Keys with `rounds > 128` are rejected immediately with `SshKeyParseErrorKind.excessiveKdfRounds` (*"Key uses too many bcrypt KDF rounds (> 128). Re-encrypt with standard rounds (`ssh-keygen -p -a 24`) to avoid mobile stalls."*), preventing UI/transport stalls across shared isolates.
+  - **Sanitized error mapping (`SshKeyParseException`)**:
+    - Wrap all `SSHPem.decode`, `OpenSSHKeyPairs.decode`, `SSHKeyPair.fromPem`, `FormatException`, `UnsupportedError`, `ArgumentError`, and `SSHKeyDecryptError` throws into typed `SshKeyParseException(kind, message)` — **never propagating raw `SSHPem.decode` exception strings**, which can echo input substrings.
+    - Distinguish `SshKeyParseErrorKind.passphraseRequired` (encrypted key with empty/null passphrase), `SshKeyParseErrorKind.wrongPassphrase` (valid encrypted container where `SSHKeyPair.fromPem` throws `SSHKeyDecryptError('Invalid passphrase')` / decryption check mismatch), `SshKeyParseErrorKind.excessiveKdfRounds`, and `SshKeyParseErrorKind.unsupportedOrCorrupt` (all structural, cipher, multi-key, or corrupted-header failures — never triggering repeated passphrase prompts).
   - **Critical `dartssh2 4.1.0` passphrase contract**:
-    - Inspect `SSHKeyPair.isEncryptedPem(pem)` first.
-    - When `isEncrypted == false`, **always call `SSHKeyPair.fromPem(pem)` (passphrase `null`)** — passing an empty string `""` throws `ArgumentError` inside `dartssh2` `OpenSSHKeyPairs.getPrivateKeys`.
-    - When `isEncrypted == true` and passphrase is empty/null, surface a passphrase-required error without crashing. Wrong passphrase (`SSHKeyDecryptError`) surfaces *"Incorrect passphrase for this private key."*
-  - **Non-blocking bcrypt execution**: Because `bcrypt_pbkdf` is CPU-intensive on mobile devices, all PEM decryption verification (on import/unlock) and encrypted Ed25519 key generation MUST execute off the UI thread (`Isolate.run` for UI import/generate, or inside `TransportIsolate` during SSH handshake).
+    - Always inspect `isEncrypted` first. When `isEncrypted == false`, **always pass `passphrase: null`** to `SSHKeyPair.fromPem(pem)` (passing `""` throws `ArgumentError` in `OpenSSHKeyPairs.getPrivateKeys`).
+  - **Off-UI-thread KDF execution**:
+    - Run `SSHKeyPair.fromPem` and encrypted Ed25519 `.toPem(passphrase: ...)` inside `Isolate.run(...)` when triggered from UI import/generation/detail flows, AND inside `Isolate.run(...)` when invoked from `TransportIsolate` so even valid `bcrypt` decryption (`rounds <= 128`) never stalls heartbeats, timers, or sibling `MachineTransportActor` connections sharing `TransportIsolate`.
 - **In-App Ed25519 Generation (`generateEd25519`)**:
-  - Generates a fresh 32-byte seed via `pinenacl` `SigningKey.generate()` (backed by `Random.secure()`), extracts 32-byte `publicKey` + 64-byte `privateKey` (`seed + publicKey` matching `OpenSSHEd25519KeyPair`), constructs `OpenSSHEd25519KeyPair(pub, priv, comment)` (default comment `"herdr-anywhere"` unless user provides a sanitized comment), and serializes via `.toPem(passphrase: optionalPassphrase)` (using `aes256-ctr` + `bcrypt_pbkdf` with `OpenSSHEd25519KeyPair.defaultBcryptRounds` when `optionalPassphrase` is non-empty, or unencrypted when null/empty).
-  - Returns the `SshKeyRecord`, computing canonical `fingerprintSha256` (`SHA256:<base64>`) and `publicKeyAuthorized` for 1-tap copy (`Copy Public Key`) so the user can append it to `~/.ssh/authorized_keys` on the remote host.
+  - Generates a fresh 32-byte seed via `pinenacl` `SigningKey.generate()` (CSPRNG), extracts 32-byte `publicKey` + 64-byte `privateKey` (`seed + publicKey` matching `OpenSSHEd25519KeyPair`), constructs `OpenSSHEd25519KeyPair(pub, priv, comment)` (default comment `"herdr-anywhere"`, sanitized to disallow `\r`/`\n`/`\x00`), and serializes via `.toPem(passphrase: optionalPassphrase)` (which defaults to `OpenSSHKeyPairs.defaultBcryptRounds` = `24` with `aes256-ctr` + `bcrypt_pbkdf` when `optionalPassphrase` is non-empty, or unencrypted when null/empty).
+  - Computes canonical `fingerprintSha256` (`SHA256:<base64>`) and `publicKeyAuthorized` for 1-tap copy (`Copy Public Key`) so the user can add it to `~/.ssh/authorized_keys` on the remote host.
 - **Native File Import (`file_selector: ^1.0.4`)**:
-  - Invokes `openFile` via an injectable `KeyFilePicker` abstraction (testable without platform channels) with a permissive `XTypeGroup(label: 'SSH private keys', mimeTypes: ['*/*'], uniformTypeIdentifiers: ['public.item', 'public.data', 'public.text'])` so extensionless files like `id_ed25519` or `id_rsa` are selectable in Android SAF and iOS document pickers.
-  - Reads raw bytes up to `65,536` bytes (`length > 65536` rejected immediately before `utf8.decode`), decodes strict UTF-8 (`MalformedException` -> *"Selected file is not a valid UTF-8 text key file."*), and runs the same PEM validator as paste.
+  - Uses an injectable `KeyFilePicker` abstraction (`FileSelectorKeyFilePicker` in production) calling `openFile` with `XTypeGroup(label: 'SSH private keys', mimeTypes: ['*/*'], uniformTypeIdentifiers: ['public.item', 'public.data', 'public.text'])` so extensionless files (`id_ed25519`, `id_rsa`) are selectable on Android and iOS.
+  - Reads bytes via `XFile.readAsBytes()`, checks `bytes.length <= 65536` **before** `utf8.decode(bytes, allowMalformed: false)` (catching `FormatException` -> *"Selected file is not a valid UTF-8 text key file."*), and runs the same PEM validator as paste.
 
 ### 2.3 Encrypted Storage Envelopes & Cross-Store Coordinator (`app/lib/src/storage/`)
-- **Platform storage backend**: Reuses `SecureKeyValueStore` (`flutter_secure_storage ^10.0.0`, iOS `KeychainAccessibility.first_unlock`, Android `AndroidOptions(resetOnError: false)` already excluded from cloud backup and Android 12+ device transfer via `@xml/backup_rules` / `@xml/data_extraction_rules`).
+- **Platform storage backend**: Reuses `SecureKeyValueStore` (`flutter_secure_storage ^10.0.0`, iOS `KeychainAccessibility.first_unlock`, Android `AndroidOptions(resetOnError: false)` excluded from cloud backup and Android 12+ device transfer via `@xml/backup_rules` / `@xml/data_extraction_rules`).
 - **Two new versioned storage keys**:
   1. **SSH Key Vault (`herdr_anywhere.v1.keys`)**:
      - Envelope: `{"schemaVersion": 1, "keys": [<SshKeyRecord JSON>...], "quarantined": [...]}`.
      - Stores each key's metadata + `privateKeyPem` + optional `storedPassphrase` (only when `rememberPassphrase == true`).
-     - Supports `load()`, `save(SshKeyRecord)` (preserving `quarantined`, enforcing case-insensitive unique `name`), `updatePassphrasePolicy(keyId, {required bool remember, String? passphrase})`, `delete(keyId)`, `getSecretRecord(keyId)` (for `TransportIsolate` / `TestConnection` lookup), `resetCorruptedStore()`.
+     - Supports `load()`, `save(SshKeyRecord)` (preserving `quarantined`, enforcing case-insensitive unique `name`), `updatePassphrasePolicy(keyId, {required bool remember, String? passphrase})` (verifying `passphrase` decrypts `privateKeyPem` when `remember == true`), `delete(keyId)`, `getSecretRecord(keyId)`, `resetCorruptedStore()`.
   2. **Machine SSH Passwords (`herdr_anywhere.v1.credentials`)**:
      - Envelope: `{"schemaVersion": 1, "passwords": {"<machineId>": "<password>"}, "quarantined": [...]}`.
-     - Supports `load()`, `setPassword(machineId, password)`, `deletePassword(machineId)`, `getPassword(machineId)`, `resetCorruptedStore()`.
+     - Supports `load()`, `setPassword(machineId, password)`, `deletePassword(machineId)`, `getPassword(machineId)` (returns `CredentialLookupResult` distinguishing `found(password)`, `missing`, `quarantinedForMachine`, `storeCorrupt`, `storeLocked`), `resetCorruptedStore()`.
 - **Fail-Closed 3-Mode Storage Health Policy (matching `SSH.md` §6)**:
   - Both `SecureKeyRepository` and `SecureCredentialRepository` classify loads into:
-    1. *Per-record invalid entries (`error` / `quarantined`)*: valid records load; invalid records are quarantined untouched; UI displays a dismissible warning banner without wiping valid entries. For `credentials`, if a password entry for `<machineId>` is quarantined/corrupt, connecting that machine fails closed with `credentialStoreCorrupt` rather than silently overwriting until cleared or password replaced.
-    2. *Whole-blob JSON corruption / unsupported `schemaVersion` / `N > 0` with `0` valid / permanent crypto `PlatformException` (`corrupt`)*: **fails closed** (blocks writes and credential/key connects, never wipes automatically) and exposes confirmation-gated **Reset Key Vault** / **Reset Saved Passwords** on `/keys` / `/machines`.
-    3. *Transient secure-storage unavailable / locked (`locked`, e.g., `-25308` / Keystore locked)*: **fails closed** (blocks writes and credential/key connects without destructive reset) and exposes **Retry Read**.
-- **`MachineStorageCoordinator` & `SessionCredentialCache` Cross-Store Invariants**:
-  - Extend `coordinatorLock` (`AsyncStoreMutex`) order to cover `machineRepository`, `knownHostRepository`, `keyRepository`, `credentialRepository`, `SessionCredentialCache`, and `transportPool`.
-  - **Save machine (`saveMachine`)**:
-    - Accepts optional `String? pendingPassword` (explicit password typed in form) and `bool clearStoredPassword` (when toggling off `rememberPassword` or clearing saved password in Edit mode).
-    - When `authMode == AuthMode.privateKey`: verifies `keyId` exists in loaded `keyRepository` (unless `keyRepository` is blocked -> throws `KeyStoreCorruptException` / `KeyStoreUnavailableException`; missing `keyId` -> validation/save error).
-    - When `authMode == AuthMode.password`:
-      - If `rememberPassword == true` and `pendingPassword` is non-empty: persists password in `credentialRepository` alongside `machineRepository` (atomic rollback if either write fails) and clears any stale RAM entry in `SessionCredentialCache` for `machineId` (or updates it cleanly).
-      - If `rememberPassword == false`: deletes any previously stored password for `machineId` from `credentialRepository`; if `pendingPassword` is non-empty (e.g., tested or entered for immediate session), stages it only in `SessionCredentialCache` (RAM) when `autoConnect == true` or user connects, never on disk.
-    - When switching `authMode` away from `password`: always deletes any stored password for `machineId` from `credentialRepository` and clears `SessionCredentialCache.clearMachinePassword(machineId)`.
-    - **`connectionFieldsChanged` trigger**: Extends `SSH.md` §7.2 to include `port`, `authMode`, `keyId`, `rememberPassword` disabling persisted secret, or `pendingPassword` changing on an active `password` machine -> disconnects & reconnects active machine (and triggers conditional old `hostPortKey` TOFU pin cleanup whenever `hostPortKey` changed because `host` or `port` changed!).
+    1. *Per-record invalid entries (`quarantined`)*: valid records load; invalid records are quarantined untouched; UI displays a dismissible warning banner (`KEYS-ERROR` / `CREDENTIALS-ERROR`) without wiping valid entries. For `credentials`, if a password entry for `<machineId>` is quarantined, connecting that machine fails closed with `credentialStoreCorrupt` until cleared or replaced.
+    2. *Whole-blob JSON corruption / unsupported `schemaVersion` / `N > 0` with `0` valid / permanent crypto `PlatformException` (`corrupt`)*: **fails closed** (blocks writes and affected connects, never wipes automatically) and exposes confirmation-gated **Reset Key Vault** (`/keys`) / **Reset Saved Passwords** (`/machines`).
+    3. *Transient secure-storage unavailable / locked (`locked`, e.g., `-25308` / Keystore locked)*: **fails closed** (blocks writes and affected connects without destructive reset) and exposes **Retry Read** (`/keys`, `/machines`).
+- **`MachineStorageCoordinator` Ordered Write, Compensation & Cross-Store Invariants**:
+  - Extend `coordinatorLock` (`AsyncStoreMutex`) to serialize `machineRepository`, `knownHostRepository`, `keyRepository`, `credentialRepository`, `SessionCredentialCache`, and `transportPool`.
+  - **Ordered write & compensation contract for `saveMachine` (`SecureKeyValueStore` has per-key writes, not multi-key transactions)**:
+    - Parameters: `MachineProfile profile`, `TestConnectionResult? stagedTestResult`, `String? pendingPassword` (non-empty explicit new/staged password), `bool clearStoredPassword = false`, `bool? stagedRememberKeyPassphrase`, `String? stagedKeyPassphrase`, `bool bufferUntilSyncComplete = true`.
+    - **Preflight checks before any persistent write**:
+      1. Load `machineRepository` (throw if `corrupt`/`locked`).
+      2. When `profile.authMode == privateKey`: load `keyRepository` (throw `KeyStoreCorruptException` / `KeyStoreUnavailableException` if blocked; reject if `keyId` missing or quarantined).
+      3. Load `knownHostRepository` whenever `needsOldPinCleanup`, `needsStagedPinWrite`, `(previous == null && autoConnect)`, or `connectionFieldsChanged`.
+      4. Load `credentialRepository` whenever writing/deleting a stored password (`authMode == password && rememberPassword && pendingPassword != null`, `clearStoredPassword`, `rememberPassword` turned off, or switching away from `password`). If `credentialRepository` is `corrupt` or `locked` and the save requires writing/deleting a stored password, fail before mutating `machineRepository` (editing an unrelated `tailscaleSsh`/`privateKey` profile or switching `rememberPassword: false` ONLY surfaces blocked error when a stored password write/cleanup is needed; if `credentials` is `corrupt` and user explicitly resets it on `/machines`, saves proceed cleanly).
+    - **Write sequence & rollback**:
+      1. Persist `machineRepository.save(validated)`.
+      2. Persist password change (`credentialRepository.setPassword` when `password && rememberPassword && pendingPassword != null`, OR `credentialRepository.deletePassword` when `clearStoredPassword || !rememberPassword || authMode != password`). If this throws, roll back `machineRepository` (`save(previous)` or `delete(id)`) and rethrow.
+      3. Persist `stagedTestResult` TOFU pin / `needsOldPinCleanup` per `SSH` (`MachineStorageCoordinator` compensation). If this throws, roll back `credentialRepository` (restore previous password if one existed, or delete newly written password) AND roll back `machineRepository`, then rethrow.
+      4. Persist `stagedRememberKeyPassphrase == true && stagedKeyPassphrase != null` via `keyRepository.updatePassphrasePolicy(...)` if requested during `TestConnection`.
+      5. **Commit point**: Only **after** persistent writes succeed: update `SessionCredentialCache` (clear stale machine password on `clearStoredPassword` / `!rememberPassword` / mode change / password change; populate RAM password only if `rememberPassword == false && pendingPassword != null && autoConnect`), invoke `onMachinesCommitted`, trigger `SessionStoreController` endpoint eviction if `username` or `keyId` changed on edit, and dispatch `transportPool` connect / `reconnectIfActive` / `invalidateHostKey`.
+  - **`CLEAR` password action in Edit mode**:
+    - Clicking **CLEAR** sets `pendingClearPassword = true` and `rememberPassword = false` in draft form state (immediately discarding any staged `_testResult` and aborting any in-flight probe). Saving deletes the persisted password from `credentialRepository`, clears `SessionCredentialCache.clearMachinePassword(id)`, keeps `rememberPassword = false` so the machine prompts on next connect (`AUT-CRED-PASSWORD`), and reconnects if active.
   - **Delete machine (`deleteMachine`)**:
-    - Deletes the profile, deletes any saved password for `machineId` in `credentialRepository`, clears `SessionCredentialCache.clearMachinePassword(machineId)`, and conditionally forgets `known_hosts` pin if no other saved profile shares `hostPortKey`.
-  - **Delete key (`deleteKey(keyId)`)**:
-    - Checks `machineRepository.load()` under `coordinatorLock`: if any saved `MachineProfile` has `authMode == AuthMode.privateKey && keyId == targetKeyId`, **refuses deletion** with `KeyInUseException(referencingProfiles)` so `/keys` presents `AUT-DELETE-KEY-IN-USE` listing the blocking machine names.
-    - Otherwise deletes from `keyRepository` and calls `SessionCredentialCache.clearKeyPassphrase(keyId)`.
+    - Loads `machineRepository` + checks `knownHostRepository` (when unshared) + loads `credentialRepository` (if `previous.authMode == password` and `credentials` is `corrupt`/`locked`, throw before deleting profile unless store was reset, OR allow delete when `credentials` has no stored password for `machineId`). Deletes profile, deletes any stored password for `machineId` (rolling back profile on error), clears `SessionCredentialCache.clearMachinePassword(machineId)`, and conditionally forgets `known_hosts` pin.
+  - **Delete key (`deleteKey(keyId)`) — Fail-Closed In-Use Guard**:
+    - Under `coordinatorLock`, load `machineRepository`:
+      - If `machineLoad.status == corrupt` or `locked`, **abort deletion** (`StorageCorruptException` / `StorageUnavailableException`).
+      - If any valid machine in `machineLoad.machines` has `authMode == privateKey && keyId == targetKeyId`, OR if any entry in `machineLoad.quarantined` is uninspectable or has `'keyId' == targetKeyId`, **abort deletion** with `KeyInUseException(referencingProfiles)`.
+      - Otherwise delete from `keyRepository` and clear `SessionCredentialCache.clearKeyPassphrase(keyId)`.
   - **Startup & reconnect store-block gating**:
-    - On startup (`MachineShellController.initialize()`), loads `machines`, `known_hosts`, `keys`, and `credentials` in parallel under `coordinatorLock`.
-    - If `keyRepository` is `corrupt` or `locked`, `privateKey` machines do **not** auto-connect (`areKeyConnectionsBlocked = true`); `tailscaleSsh` and `password` machines remain unaffected.
-    - If `credentialRepository` is `corrupt` or `locked`, `password` machines with `rememberPassword == true` do **not** auto-connect (`areCredentialConnectionsBlocked = true`); `tailscaleSsh` and `privateKey` machines remain unaffected.
+    - `MachineShellController.initialize()` loads `machines`, `known_hosts`, `keys`, and `credentials` under `coordinatorLock`.
+    - `areKeyConnectionsBlocked`: `true` when `keyRepository` is `corrupt` or `locked` (blocks `privateKey` auto-connect/connect/reconnect; `tailscaleSsh` and `password` remain unaffected).
+    - `areCredentialConnectionsBlocked`: `true` when `credentialRepository` is `corrupt` or `locked` (blocks `password` machines with `rememberPassword == true` from auto-connecting; `password` machines with `rememberPassword == false`, `tailscaleSsh`, and `privateKey` remain unaffected).
 
 ## 3. Transport Authentication, Runtime Credential Prompt & Secret Hygiene
 
-### 3.1 Lifecycle, Error Kinds & Isolate Messages
+### 3.1 Lifecycle, Error Kinds & Isolate Identity
 - **`ConnectionPhase` addition** (`app/lib/src/models/connection_state.dart`):
   - Add `awaitingCredential` alongside `awaitingHostKey` and `awaitingAuthCheck`.
 - **`HerdrTransportErrorKind` additions** (`app/lib/src/protocol/errors.dart`):
   - `credentialCancelled` (fatal, non-retryable — user cancelled password or passphrase modal; sets `intent = userDisconnected`).
-  - `missingKey` (fatal, non-retryable — referenced `keyId` missing from Key Vault).
-  - `keyDecryptFailed` (fatal, non-retryable — stored encrypted key passphrase rejected or key PEM corrupt/unreadable).
+  - `missingKey` (fatal, non-retryable — referenced `keyId` missing or quarantined in Key Vault).
+  - `keyDecryptFailed` (fatal, non-retryable — stored encrypted key passphrase rejected or key PEM corrupt/unsupported/excessive rounds).
   - `credentialStoreCorrupt` (fatal, non-retryable — key or credential store corrupt/fail-closed).
-  - *(Note: wrong SSH password or rejected SSH public key from the server maps to existing fatal `authDenied` with actionable hint naming the active `authMode`.)*
 - **UI-Isolate `SessionCredentialCache` (RAM-only)**:
   - Lives strictly on the UI Isolate inside `TransportPoolController` (same boundary rule as `KnownHostStore`).
-  - Holds two ephemeral in-memory maps: `_machinePasswords[machineId]` and `_keyPassphrases[keyId]`.
-  - Cleared automatically on:
-    - `authDenied` for a `password` machine (`clearMachinePassword(machineId)`).
-    - `keyDecryptFailed` / invalid passphrase (`clearKeyPassphrase(keyId)`).
-    - Machine edit changing `host`/`port`/`username`/`authMode`, machine delete, or `rememberPassword` toggled off.
-    - Key delete, key passphrase policy change, or `Clear Session Secrets` button in `/machines` or `/keys` (enabled whenever `SessionCredentialCache.isNotEmpty`).
-    - App process exit (RAM only; **preserved** across `AppLifecycleState.paused`/`resumed` while the OS keeps the app alive, unless the OS kills the process).
-- **Isolate Boundary Messages (`transport_messages.dart`)**:
-  - `TransportIsolate` NEVER caches passwords, passphrases, or private key PEMs across reconnects/generations — each handshake resolves credentials cleanly from `TransportPoolController` on demand.
-  - Commands/Events:
-    - `CredentialRequestKind`: `password`, `keyPassphrase`, `keyMaterial` (non-interactive silent fetch of stored key PEM + stored/RAM passphrase before prompting).
-    - `TransportIsolate -> UI`: `CredentialRequested(correlationId, handshakeId, machineId, kind, keyId?, keyName?, keyFingerprint?, errorHint?)`.
-    - `UI -> TransportIsolate`: `CredentialReply(correlationId, handshakeId, cancelled: bool, password?, privateKeyPem?, passphrase?, storeErrorKind?)`.
-    - `UI`: `CredentialChallenge` state exposed on `MachineTransportState` (`handshakeId`, `machineId`, `kind: password | keyPassphrase`, `keyId?`, `keyName?`, `keyFingerprint?`, `errorMessage?`), resolved via `RespondCredential(machineId, handshakeId, secret, {bool remember})` or `CancelCredential(machineId, handshakeId)`.
-  - **Handshake timeout & keepalive rules during `awaitingCredential`**:
-    - Entering `awaitingCredential` **pauses** the `15s` connect timeout timer and disables keepalive probes (identical to `awaitingHostKey` / `awaitingAuthCheck`).
-    - If the underlying pre-auth TCP socket drops while waiting in `awaitingCredential` (e.g., server `LoginGraceTime` or `AppLifecycleState.paused`), stay latched in `awaitingCredential`; once the user submits the credential, automatically open a fresh handshake using the submitted credential (mirroring `SSH.md` §5 latched `awaitingHostKey` behavior).
-    - `AppLifecycleState.paused` does **not** tear down `awaitingCredential` or discard `SessionCredentialCache`.
-    - **Focus rule**: Startup `autoConnect` / `Reconnect All` never steals UI focus — machines needing a runtime credential surface `Action Required` (`UNLOCK | EDIT`) on their card until tapped. Explicit single-machine interactive actions (`Connect`, `Retry`, `Test Connection`) auto-open `AUT-CRED-PASSWORD` / `AUT-CRED-PASSPHRASE`.
+  - Ephemeral in-memory maps: `_machinePasswords[machineId]` and `_keyPassphrases[keyId]`.
+  - Cleared automatically on: `authDenied` for `password` machines, `keyDecryptFailed` / wrong runtime passphrase, profile edit changing `host`/`port`/`username`/`authMode`/`password`/`rememberPassword`, machine delete, key delete / passphrase policy update, **Clear Session Secrets** action in `/machines` or `/keys` (enabled whenever `SessionCredentialCache.isNotEmpty`), or app exit. Preserved across `AppLifecycleState.paused`/`resumed`.
+- **Unambiguous Request Identity (`requestId`) Across Isolate & Probe Registries**:
+  - `TransportPoolController` allocates a globally monotonic `int requestId` (never reused across live actors or `TestConnection` probe actors).
+  - `CredentialRequested`, `CredentialReply`, `CredentialChallenge`, `RespondCredential`, and `CancelCredential` carry **`(correlationId, handshakeId, requestId)`**.
+  - Wrong-passphrase retries within the same `handshakeId` allocate a **new `requestId`**; any late, duplicate, or cross-probe reply whose `(correlationId, handshakeId, requestId)` does not match the active pending request is discarded cleanly.
+- **Handshake Timeout, Keepalive, Socket-Drop & `InvalidateHostKey` During `awaitingCredential`**:
+  - Entering `awaitingCredential` pauses the `15s` connect timeout timer and disables keepalive probes.
+  - **Pre-auth socket drop retirement & recovery**:
+    - Each `dartssh2` `onPasswordRequest` / `onUserInfoRequest` wait attaches to a handshake-attempt-scoped `Completer<String?>` stored on `_activePasswordPromptCompleter`.
+    - Whenever the underlying TCP/SSH socket closes (`_handleTransportClosed`), `CancelCredential` fires, `InvalidateHostKey` fires, or the actor resets/disposes, the actor **immediately retires** `_activePasswordPromptCompleter` by completing it with `null` before closing `_sshClient` so `dartssh2` never receives a credential on a dead/superseded attempt!
+    - If the socket dropped solely due to remote idle/`LoginGraceTime` or `AppLifecycleState.paused` (and NOT user Cancel or `InvalidateHostKey`), the actor **keeps `awaitingCredential` latched** on the UI (`_latchedCredentialSocketClosed = true`). When the user subsequently submits `RespondCredential`, the actor connects a **fresh `SSHClient` handshake** — which re-runs `onVerifyHostKey` TOFU verification **before** supplying the submitted credential!
+  - **`InvalidateHostKey(hostPortKey, replacementPin)` extension (`machine_transport_actor.dart`)**:
+    - Must include `ConnectionPhase.awaitingCredential` alongside `awaitingHostKey` and `awaitingAuthCheck`: immediately retire `_activePasswordPromptCompleter` (`null`), clear `_pendingCredentialRequestId` and `CredentialChallenge`, close any socket, and either start a fresh handshake (`replacementPin != null`, verifying the new host key via TOFU before requesting/sending any credential) or transition to `disconnected` with `intent = userDisconnected` (`replacementPin == null`).
+  - **Focus rule**: Startup `autoConnect` / `Reconnect All` never steals focus (`awaitingCredential` surfaces `Action Required` / `UNLOCK | EDIT` on card until tapped). Single-machine `Connect`, `Retry`, and `Test Connection` auto-open the modal.
 
 ### 3.2 `Dartssh2ClientFactory` & Per-Mode Auth Handshake (`app/lib/src/transport/`)
-- **Method selection per `AuthMode`**:
-  - **`AuthMode.tailscaleSsh`**:
-    - `onPasswordRequest: null`, `onUserInfoRequest: null`, `identities: null`.
-    - `onUserauthBanner`: runs Tailscale SSH `check` URL validation & `AUTH-CHECK` flow per `SSH.md` §3.2.
-  - **`AuthMode.password`**:
-    - Resolve password before/during handshake:
-      1. Check `credentialRepository.getPassword(machineId)` (when `rememberPassword == true`) or `SessionCredentialCache.getPassword(machineId)`.
-      2. If unavailable, transition to `ConnectionPhase.awaitingCredential` (`AUT-CRED-PASSWORD`) and wait for `RespondCredential` / `CancelCredential`. (If user checks *Remember in Keychain/Keystore* in the modal, persist to `credentialRepository` and update `profile.rememberPassword = true` via `coordinator`, else keep in `SessionCredentialCache` RAM.)
-    - Configure `SSHClient`:
-      - `identities: null`.
-      - `onPasswordRequest`: supplies the resolved password **once** per handshake (`bool _passwordAttempted` guard — returns `null` on a second invocation in the same handshake so `dartssh2` never loops infinitely on rejected passwords).
-      - `onUserInfoRequest`: **1-shot single-prompt non-echo PAM `keyboard-interactive` fallback** (`if (prompts.length == 1 && !prompts.first.echo && !_keyboardInteractiveAttempted)` → mark attempted and return `[password]`; otherwise return `null` so multi-prompt/2FA challenges fail cleanly as `authDenied` with a hint that multi-factor keyboard-interactive is unsupported).
-      - **`onUserauthBanner` scoping**: Informational SSH login banners (`"Authorized uses only..."`, `/etc/issue.net`) MUST NOT trigger Tailscale `AUTH-CHECK` or `authDenied` — ignore banners completely (or record non-URL text safely for optional diagnostics without failing auth).
-    - On `SSHAuthFailError`: clear `SessionCredentialCache.clearMachinePassword(machineId)` and transition to fatal `error(authDenied)` with actionable hint (*"SSH password authentication failed. Verify username, password, and server PasswordAuthentication / PAM settings."*).
-  - **`AuthMode.privateKey`**:
-    - Resolve key record from `keyRepository.getSecretRecord(keyId)` on UI Isolate:
-      - Missing key -> fatal `error(missingKey)`.
-      - Store corrupt/locked -> fatal `error(credentialStoreCorrupt)` or retryable `storageUnavailable`.
-    - If `isEncrypted == false`: pass `passphrase = null` to `SSHKeyPair.fromPem(pem)`.
-    - If `isEncrypted == true`:
-      1. Check `record.storedPassphrase` (when `hasStoredPassphrase == true`) or `SessionCredentialCache.getPassphrase(keyId)`.
-      2. If unavailable, enter `ConnectionPhase.awaitingCredential` (`AUT-CRED-PASSPHRASE`), showing key name + SHA-256 fingerprint + optional *Remember passphrase in Keychain/Keystore* toggle.
-      3. Decrypt inside `TransportIsolate` via `SSHKeyPair.fromPem(pem, passphrase)`:
-         - **Runtime prompt wrong passphrase**: If entered interactively during `awaitingCredential`, catch `SSHKeyDecryptError`, clear `SessionCredentialCache.clearKeyPassphrase(keyId)`, stay in `awaitingCredential`, and surface inline error *"Incorrect passphrase — please try again"* (`AUT-CRED-ERROR`) so the user can retry immediately or **Cancel**.
-         - **Stored passphrase wrong**: If a persisted `storedPassphrase` fails `SSHKeyPair.fromPem`, fail immediately with fatal `error(keyDecryptFailed)` (offering **Edit Key / Update Passphrase** in `/keys`).
-    - Configure `SSHClient`:
-      - `identities: pairs` (the single decrypted `SSHKeyPair`).
-      - `onPasswordRequest: null`, `onUserInfoRequest: null`.
-      - **`onUserauthBanner` scoping**: Ignore SSH banners (never run Tailscale `check` URL logic).
-    - On `SSHAuthFailError`: transition to fatal `error(authDenied)` (do **not** wipe stored key passphrase, since the local key decrypted successfully — the remote server rejected the public key, e.g., not in `~/.ssh/authorized_keys` or `PubkeyAuthentication no`).
+- **Strict `onUserauthBanner` Scoping**:
+  - `onUserauthBanner` Tailscale `check` URL parsing & `AUTH-CHECK` flow execute **strictly** when `authMode == AuthMode.tailscaleSsh`.
+  - For `AuthMode.password` and `AuthMode.privateKey`, SSH login banners (`/etc/issue.net`, MOTD pre-auth banners) are completely ignored for auth decisions (never entering `awaitingAuthCheck` and never causing `authDenied`).
+- **`AuthMode.tailscaleSsh`**:
+  - Unchanged per `SSH.md` §3.2 (`onPasswordRequest: null`, `onUserInfoRequest: null`, `onChangePasswordRequest: null`, `identities: null`).
+- **`AuthMode.password`**:
+  - **TOFU-first order**: `SSHClient` connects first so `onVerifyHostKey` (TOFU) always executes during KEX **before** any password is requested or transmitted.
+  - **Password resolution & commit-on-success rule**:
+    1. Check persisted `credentialRepository.getPassword(machineId)` (when `rememberPassword == true`) or RAM `SessionCredentialCache.getPassword(machineId)`.
+    2. If unavailable, enter `awaitingCredential(password)` (`AUT-CRED-PASSWORD`). When submitted with *Remember in Keychain/Keystore* checked, hold `(password, pendingRemember = true)` **in handshake memory only** until `client.authenticated` succeeds! Only after authentication succeeds does `TransportPoolController` commit `credentialRepository.setPassword` + `rememberPassword = true` (so a wrong password is NEVER saved to disk).
+  - **Single-attempt password + safe 1-shot PAM `keyboard-interactive` + expired-password handling**:
+    - Maintain per-handshake flag `bool _credentialTransmitted = false`.
+    - `onPasswordRequest`: if `!_credentialTransmitted`, mark `_credentialTransmitted = true` and supply password; on any subsequent call in the same handshake, return `null`.
+    - `onUserInfoRequest(SSHUserInfoRequest req)`: allow 1-shot PAM password fallback **only if** `!_credentialTransmitted`, `req.prompts.length == 1`, `!req.prompts.first.echo`, AND `_isStandardPasswordPrompt(req.prompts.first.promptText)` (matches `"password"` case-insensitively and rejects OTP/2FA keywords: `"otp"`, `"totp"`, `"verification code"`, `"one-time"`, `"passcode"`, `"token"`, `"duo"`, `"authenticator"`). Mark `_credentialTransmitted = true` and return `[password]`; otherwise record `_rejectedMultiFactorPrompt = true` and return `null`.
+    - `onChangePasswordRequest(prompt)`: **MUST be provided** as `(prompt) async { _passwordChangeRequired = true; return null; }` (avoiding `dartssh2 4.1.0` force-unwrap `TypeError` on `onChangePasswordRequest!()` when `SSH_MSG_USERAUTH_PASSWD_CHANGEREQ` arrives, cleanly exhausting password auth into fatal `error(authDenied)` with *"Remote account password has expired and must be changed on the host."*).
+    - If `SSHAuthFailError` occurs (including `partialSuccess` where server requests a second factor after `_credentialTransmitted == true`), clear `SessionCredentialCache.clearMachinePassword(machineId)` and fail with fatal `error(authDenied)` + actionable hint (specifically surfacing MFA-unsupported hint if `_rejectedMultiFactorPrompt` or `partialSuccess`, or expired-password hint if `_passwordChangeRequired`). Tapping **Retry** clears any stale failure and prompts cleanly if no valid stored password remains.
+- **`AuthMode.privateKey`**:
+  - **Prompt order (explicit rule)**:
+    - Because `dartssh2 4.1.0` `SSHClient` takes `identities` in its constructor before `onVerifyHostKey` runs:
+      - If the key is unencrypted, OR has a stored passphrase in `keyRepository`, OR has a cached passphrase in `SessionCredentialCache`: decrypt off-isolate via `Isolate.run` immediately and pass `identities` to `SSHClient` (`onVerifyHostKey` TOFU still executes during KEX before any public-key signature leaves the device).
+      - If the key is encrypted AND has no stored/cached passphrase: local key unlock (`awaitingCredential(keyPassphrase)`) executes first (local-only, zero network bytes sent), decrypts in `Isolate.run`, and then constructs `SSHClient` where `onVerifyHostKey` (TOFU) runs before public-key auth packets are sent.
+  - **Decryption failure handling**:
+    - If decryption fails on a **runtime-entered** passphrase (`wrongPassphrase`), clear `SessionCredentialCache.clearKeyPassphrase(keyId)`, **stay in `awaitingCredential`** with a new `requestId` and inline error *"Incorrect passphrase — please try again"* (`AUT-CRED-ERROR`) — do NOT persist the failed passphrase.
+    - If decryption fails on a **persisted `storedPassphrase`**, OR if the key is structurally unsupported/corrupt/`rounds > 128`, fail immediately with fatal `error(keyDecryptFailed)` (never looping).
+    - If the key entry is missing or quarantined, fail immediately with fatal `error(missingKey)`.
+    - If `SSH_MSG_USERAUTH_SUCCESS` succeeds and user checked *Remember passphrase in Keychain/Keystore* in the runtime modal, persist via `keyRepository.updatePassphrasePolicy(keyId, remember: true, passphrase: ...)` **after** authentication succeeds!
+  - Configure `SSHClient`: `identities: pairs`, `onPasswordRequest: null`, `onUserInfoRequest: null`, `onChangePasswordRequest: null`.
+  - On `SSHAuthFailError`: fail with fatal `error(authDenied)` (*"SSH public key rejected by server. Verify username and ~/.ssh/authorized_keys."*), **keeping** any valid stored/cached passphrase intact since local decryption succeeded.
 
 ### 3.3 `TestConnection` Probe Support with Unsaved Credentials
-- `TestConnection` (`MachineFormScreen`) accepts a `TestConnectionRequest` carrying the full draft `MachineProfile` **plus** optional unsaved form credentials (`String? overridePassword`, `String? overridePassphrase` if testing an encrypted key).
-- **Zero premature persistence**: Unsaved passwords, newly toggled `rememberPassword`, and staged TOFU pins are NEVER written to `credentialRepository`, `keyRepository`, or `knownHostRepository` during `Test Connection`.
-- If a probe tests a `password` profile with empty password field, or a `privateKey` profile whose encrypted key has no stored/cached passphrase, the probe emits `CredentialRequested` (`AUT-CRED-PASSWORD` / `AUT-CRED-PASSPHRASE`) over `ProbeModalBridge` (matching existing `ProbeModalBridge` TOFU/AUTH-CHECK handling) — and if the probe passes (`FORM-TEST-OK`), keeps the entered secret staged in `MachineFormScreen` memory until **Save** (or discards on Cancel / settings change).
-- Changing `authMode`, `port`, `keyId`, or password field in `MachineFormScreen` immediately invalidates `_testResult` and aborts any in-flight probe (extending `_currentSettingsKey()` in `machine_form_screen.dart` to include `authMode`, `port`, `keyId`, and a change counter/digest of password input without storing plaintext in logs).
+- `TestConnection` receives a `TestConnectionRequest(profile, {String? overridePassword, bool? overrideClearPassword, String? overrideKeyPassphrase})`.
+- **Credential resolution precedence during probe**:
+  - `password` mode: (1) non-empty `overridePassword` typed in form → (2) saved password in `credentialRepository` (ONLY if editing an existing machine AND `!overrideClearPassword` AND user did not toggle `rememberPassword` off or tap `CHANGE PASSWORD`) → (3) RAM `SessionCredentialCache` → (4) emit `CredentialRequested` over `ProbeModalBridge` (`AUT-CRED-PASSWORD`).
+  - `privateKey` mode: (1) non-empty `overrideKeyPassphrase` → (2) `keyRepository` `storedPassphrase` → (3) RAM `SessionCredentialCache` → (4) emit `CredentialRequested` over `ProbeModalBridge` (`AUT-CRED-PASSPHRASE`).
+- **Zero premature writes**: Probes NEVER write to `credentialRepository`, `keyRepository`, or `knownHostRepository`. Any secret or *Remember* choice entered during a probe is returned inside `TestConnectionResult` (`stagedPassword`, `stagedRememberPassword`, `stagedKeyPassphrase`, `stagedRememberKeyPassphrase`) and persisted **only** when the user taps **Save** after `FORM-TEST-OK` (or discarded immediately if the user edits `host`, `port`, `username`, `authMode`, `keyId`, or password inputs, or cancels).
 
 ### 3.4 Secret Hygiene Invariants
-- Never pass plaintext passwords, passphrases, or `privateKeyPem` in `HerdrTransportError.message`, `HerdrTransportError.diagnostics`, `MachineTransportState.diagnosticsNote`, `toString()`, or exception messages.
-- Never pre-fill saved passwords or saved passphrases into `TextEditingController` in cleartext on Edit screens (`FORM-EDIT` / key edit): show a masked status badge (`Saved in Keychain/Keystore`) with an explicit **CHANGE** / **CLEAR** action.
+- Passwords, passphrases, and `privateKeyPem` are NEVER placed in `HerdrTransportError.message`, `HerdrTransportError.diagnostics`, `MachineTransportState`, `SshKeyParseException.message`, logs, or `toString()`.
+- Edit-mode UI (`AUT-FORM-PASSWORD-EDIT`) never echoes saved passwords or saved passphrases into `TextEditingController` in cleartext: displays `Saved in Keychain/Keystore` status badge with **CHANGE PASSWORD** and **CLEAR** actions.
 
 ## 4. UI & Mockup Specification (`docs/specs/mockups/AUT.html`, `v0.2` `0px` CLI Design System)
 
-All screens follow `NAV.md` §4.0 (`0px` radii, `#090d12` / `#f2f4f7` surfaces, `Inter` + `JetBrains Mono`, `HerdrThemeTokens`, strict `design_system/` import boundary, AST anti-drift guard, Dark & Light WCAG AA `>= 4.5:1` contrast, `>= 48x48dp` hit targets on controls/buttons/inputs).
+All screens use `NAV.md` §4.0 `0px` CLI tokens (`#090d12` / `#f2f4f7`, `Inter` + `JetBrains Mono`, `HerdrThemeTokens`, AST anti-drift guard, Dark & Light WCAG AA `>= 4.5:1` contrast) and `NAV.md` §4.0 touch-target rules (`>= 48x48dp` interactive hit boxes on all form fields, segmented controls, select rows, `SHOW`/`HIDE` toggles, switches, key rows, and modal buttons, while preserving `NAV.md` §4.0 compact-chrome exceptions for `38dp`/`32dp` `HerdrTopBar` and `36dp` inline host-row CLI buttons inside `>= 56dp` rows).
 
 ### 4.1 New `design_system/` Primitives (Primitive Parameters Only)
 - **`HerdrSegmentedControl`**: `0px` framed CLI multi-option selector (`List<String> labels`, `int selectedIndex`, `ValueChanged<int>? onChanged`, `minHeight: 48dp`), active segment styled with `tokens.surfaceElevated`, `tokens.accent` text + `2px` bottom rule.
-- **Password / secret visibility support on `HerdrTextField`** (or `HerdrPasswordField` wrapper): adds optional `bool allowVisibilityToggle` (`SHOW` / `HIDE` `>= 48x48dp` suffix hit target, `autocorrect: false`, `enableSuggestions: false`, `obscureText: true` by default).
-- **`HerdrSelectField`**: `0px` tappable selector row (`minHeight: 48dp`) displaying label, selected value summary + optional `HerdrStatusPill` (`UNENCRYPTED` / `ENCRYPTED`), and trailing `▾` chevron opening the key picker sheet/dialog.
+- **Password / secret visibility support on `HerdrTextField`**: optional `bool allowVisibilityToggle` (`SHOW` / `HIDE` `>= 48x48dp` suffix hit target, `autocorrect: false`, `enableSuggestions: false`, `obscureText: true` by default).
+- **`HerdrSelectField`**: `0px` tappable selector row (`minHeight: 48dp`) displaying label, selected value summary + optional `HerdrStatusPill`, and trailing `▾` chevron.
 
 ### 4.2 Exact Screen & State Catalog (`docs/specs/mockups/AUT.html`)
 
 #### Group 1 — Host Profile Form (`FORM-NEW` / `FORM-EDIT`)
 1. **`AUT-FORM-TAILSCALE`** (`/machines/new`, happy): `HerdrSegmentedControl` (`TAILSCALE | PASSWORD | KEY`), `Port: 22` (`HerdrReadOnlyBadge` `FIXED 22`), `Tailscale SSH (Keyless)` notice, `tailscaleHostWarningHint` when non-Tailscale IP entered, `SAVE & CONNECT` / `TEST CONNECTION`.
-2. **`AUT-FORM-KEY`** (`/machines/new`, happy): `KEY` active, `Port` editable numeric field (`1..65535`, default `22`), `SSH Key` `HerdrSelectField` showing selected key (`prod-ed25519 · SHA256:...` + `LOCKED`/`SAVED` pill) + inline `MANAGE KEYS →` link to `/keys`, no `tailscaleHostWarningHint` on standard host/IP.
-3. **`AUT-FORM-PASSWORD`** (`/machines/new`, happy): `PASSWORD` active, `Port` editable (`2222`), `SSH Password` masked field (`SHOW`/`HIDE` toggle), `Remember password in Keychain/Keystore` `HerdrSwitch` (default ON), helper note explaining ask-per-session behavior when OFF.
-4. **`AUT-FORM-PASSWORD-EDIT`** (`/machines/:id/edit`, edge): Saved `password` profile in edit mode; password is **not** echoed in cleartext — shows `HerdrReadOnlyBadge` (`Saved in Keychain/Keystore`) + `CHANGE PASSWORD` & `CLEAR` buttons alongside `Forget Host Key` and `Delete Machine`.
-5. **`AUT-FORM-TEST-OK`** (`/machines/new`, happy): Inline `ok` top banner showing verified host key (`staged until Save`), `Herdr 0.9.0 • Protocol 22 • Password/Public Key auth`, bridge tool & socket path, `TEST CONNECTION` hidden while banner active, `SAVE & CONNECT` ready.
-6. **`AUT-FORM-TEST-ERROR`** (`/machines/new`, error): Inline `danger` top banner with actionable auth failure hint (e.g., `authDenied` on wrong password or rejected public key, or `keyDecryptFailed`) with editable fields remaining intact below.
+2. **`AUT-FORM-KEY`** (`/machines/new`, happy): `KEY` active, `Port` editable numeric field (`1..65535`, default `22`), `SSH Key` `HerdrSelectField` + inline `MANAGE KEYS →` link (`/keys`), no `tailscaleHostWarningHint`.
+3. **`AUT-FORM-PASSWORD`** (`/machines/new`, happy): `PASSWORD` active, `Port` editable (`2222`), `SSH Password` masked field (`SHOW`/`HIDE`), `Remember password in Keychain/Keystore` `HerdrSwitch` (default ON), helper note explaining ask-per-session behavior when OFF.
+4. **`AUT-FORM-PASSWORD-EDIT`** (`/machines/:id/edit`, edge): Saved `password` profile in edit mode; password is never echoed in cleartext — shows `Saved in Keychain/Keystore` badge + `CHANGE PASSWORD` & `CLEAR` buttons, `Forget Host Key` (opening confirmation modal), and `Delete Machine` (opening confirmation modal).
+5. **`AUT-FORM-TEST-OK`** (`/machines/new`, happy): Inline `ok` top banner showing verified host key (`staged until Save`), `Herdr 0.9.0 • Protocol 22`, auth method + bridge/socket, `TEST CONNECTION` hidden while banner active, and full editable field set preserved below (`key`, `password`, or `tailscale` fields, session, custom socket path, auto-connect).
+6. **`AUT-FORM-TEST-ERROR`** (`/machines/new#test-error`, error): Inline `danger` top banner with actionable auth failure hint (`authDenied`, `keyDecryptFailed`, `missingKey`), keeping full editable field set intact below.
 
 #### Group 2 — SSH Key Vault (`/keys`)
-7. **`AUT-KEYS-EMPTY`** (`/keys`, edge): Top bar (`‹ HOSTS`, `SSH KEYS (0)`), empty-state CLI card explaining reusable keys with primary **GENERATE ED25519 KEY** and secondary **IMPORT KEY** (`Paste PEM` / `Import File`) actions.
-8. **`AUT-KEYS-LIST`** (`/keys`, happy): List of saved keys showing `name`, `keyType` chip (`ED25519`, `RSA`, `ECDSA`), `SHA256:...` fingerprint, encryption/storage status (`UNENCRYPTED`, `PASSPHRASE SAVED`, `ASK PASSPHRASE`), usage count (`2 HOSTS` / `UNUSED`), plus `GENERATE` and `IMPORT` actions in top bar / action bar and optional `CLEAR SESSION SECRETS` when `SessionCredentialCache.isNotEmpty`.
-9. **`AUT-KEYS-CORRUPT`** (`/keys`, error): Fail-closed danger banner (`Key Vault Corrupted`) disabling key actions/key-based connects until confirmed **RESET KEY VAULT**.
-10. **`AUT-KEYS-LOCKED`** (`/keys`, error): Fail-closed warning banner (`Keychain / Keystore Locked`) with **RETRY READ** and zero destructive reset option.
-11. **`AUT-KEY-GENERATE`** (`/keys/generate`, happy): Form with `Key Name` (required, unique), optional `Passphrase` + `Confirm Passphrase` (masked with `SHOW`/`HIDE`), `Remember passphrase in Keychain/Keystore` `HerdrSwitch` (enabled when passphrase non-empty), optional `Comment` (default `herdr-anywhere`), and **GENERATE KEY** CTA.
-12. **`AUT-KEY-GENERATED`** (`/keys/:id`, happy): Post-generation confirmation banner (*"Key generated & saved"*), `Public Key (authorized_keys)` `HerdrMonoBox` with **COPY PUBLIC KEY** (`SSH-ed25519 ...`) instruction to add to `~/.ssh/authorized_keys`, plus metadata (`SHA256:...`, `ED25519`, passphrase policy). Private PEM is never shown after save.
-13. **`AUT-KEY-IMPORT-PASTE`** (`/keys/import`, happy): Segmented mode (`PASTE PEM | IMPORT FILE`), `Key Name`, multiline monospace `Private Key PEM` input (`64 KiB` max), dynamic passphrase section when `isEncryptedPem == true`, `Remember passphrase` switch, and **VERIFY & SAVE KEY**.
-14. **`AUT-KEY-IMPORT-FILE`** (`/keys/import?mode=file`, happy): `IMPORT FILE` mode with **CHOOSE KEY FILE** (`file_selector` wildcard picker supporting extensionless `id_ed25519`), selected filename + byte size preview, `Key Name` pre-filled from filename (editable), and conditional passphrase input if encrypted.
-15. **`AUT-KEY-IMPORT-ERROR`** (`/keys/import`, error): Inline `danger` error banner showing actionable rejection (e.g., PuTTY `.ppk` conversion command, PKCS#8 note, `.pub` public key mistake, `> 64 KiB`, or wrong passphrase on encrypted PEM).
-16. **`AUT-KEY-DETAIL`** (`/keys/:id`, happy): Key inspection/edit screen: rename key, copy `authorized_keys` public key, view `keyType` / `SHA256:...` fingerprint / referencing hosts list, manage passphrase policy (`Save Passphrase` / `Forget Saved Passphrase` when encrypted), and **DELETE KEY**.
-17. **`AUT-DELETE-KEY-CONFIRM`** (`/keys/:id#delete`, edge): Non-dismissible `HerdrModalDialog` confirming permanent deletion of an unused key (`Cancel` / `Delete Key`).
-18. **`AUT-DELETE-KEY-IN-USE`** (`/keys/:id#in-use`, error): Non-dismissible `HerdrModalDialog` blocking deletion when 1+ saved `MachineProfile`s reference the key, listing the affected machine names and offering **OK** / **MANAGE HOSTS**.
+7. **`AUT-KEYS-EMPTY`** (`/keys`, edge): Top bar (`‹ HOSTS`, `SSH KEYS (0)`), empty-state CLI card with primary **GENERATE ED25519 KEY** and secondary **IMPORT KEY**.
+8. **`AUT-KEYS-LIST`** (`/keys`, happy): List of saved keys (`name`, `keyType` chip, `SHA256:...` fingerprint, `UNENCRYPTED` / `PASSPHRASE SAVED` / `ASK PASSPHRASE`, host usage count), top-bar `IMPORT` / `GENERATE`, and `CLEAR SESSION SECRETS` when `SessionCredentialCache.isNotEmpty`.
+9. **`AUT-KEYS-CORRUPT`** (`/keys`, error): Fail-closed danger banner (`Key Vault Corrupted`) disabling key actions/key connects until confirmation-gated **RESET KEY VAULT** modal.
+10. **`AUT-KEYS-LOCKED`** (`/keys`, error): Fail-closed warning banner (`Keychain / Keystore Locked`) with **RETRY READ** and zero destructive reset.
+11. **`AUT-KEY-GENERATE`** (`/keys/generate`, happy): `Key Name` (unique), optional `Passphrase` + `Confirm Passphrase` (`SHOW`/`HIDE`), `Remember passphrase in Keychain/Keystore` switch, optional `Comment` (default `herdr-anywhere`), and **GENERATE KEY**.
+12. **`AUT-KEY-GENERATED`** (`/keys/:id`, happy): Confirmation banner, `Public Key (authorized_keys)` `HerdrMonoBox` with **COPY PUBLIC KEY** instruction (`~/.ssh/authorized_keys`), metadata (`SHA256:...`, `ED25519`, passphrase policy), and **USE IN NEW HOST** CTA (wired in `AUT-P4`; hidden/omitted until `AUT-P4` adds Key mode on `MachineFormScreen`). Private PEM is never shown after save.
+13. **`AUT-KEY-IMPORT-PASTE`** (`/keys/import`, happy): Segmented mode (`PASTE PEM | IMPORT FILE`), `Key Name`, multiline monospace `Private Key PEM` (`64 KiB` max), dynamic passphrase section when `isEncryptedPem == true`, `Remember passphrase` switch, and **VERIFY & SAVE KEY**.
+14. **`AUT-KEY-IMPORT-FILE`** (`/keys/import?mode=file`, happy): `IMPORT FILE` mode with **CHOOSE KEY FILE** (`file_selector` wildcard picker supporting extensionless `id_ed25519`), selected filename + byte size preview, editable `Key Name`, and conditional passphrase input.
+15. **`AUT-KEY-IMPORT-ERROR`** (`/keys/import`, error): Inline `danger` error banner showing sanitized actionable rejection (`.ppk`, PKCS#8, `.pub`, `> 64 KiB`, `rounds > 128`, multi-key, invalid UTF-8, or wrong passphrase).
+16. **`AUT-KEY-DETAIL`** (`/keys/:id`, happy): Rename key, copy `authorized_keys` public key, view `keyType` / `SHA256:...` / referencing hosts, update passphrase policy (`Save Passphrase` / `Forget Saved Passphrase`), and **DELETE KEY**.
+17. **`AUT-DELETE-KEY-CONFIRM`** (`/keys/:id#delete`, edge): Non-dismissible `HerdrModalDialog` confirming permanent deletion of an unused key.
+18. **`AUT-DELETE-KEY-IN-USE`** (`/keys/:id#in-use`, error): Non-dismissible `HerdrModalDialog` blocking deletion while referenced by 1+ saved `MachineProfile`s (or quarantined/blocked `machines` store), listing affected machine names.
 
-#### Group 3 — Runtime Credential Prompt, `/machines`, Diagnostics & `/feed` Integration
-19. **`AUT-CRED-PASSWORD`** (`/machines#cred-pwd`, happy/edge): Non-dismissible `HerdrModalDialog` (`SSH PASSWORD REQUIRED`, showing `username@host:port`), masked `Password` input (`SHOW`/`HIDE`), `Remember password in Keychain/Keystore` toggle (updates persisted preference on submit), **Connect** (primary), and **Cancel**.
-20. **`AUT-CRED-PASSPHRASE`** (`/machines#cred-key`, happy/edge): Non-dismissible `HerdrModalDialog` (`KEY PASSPHRASE REQUIRED`, showing key name + `SHA256:...` + `username@host:port`), masked `Passphrase` input (`SHOW`/`HIDE`), `Remember passphrase in Keychain/Keystore` toggle, **Unlock & Connect** (primary), and **Cancel**.
-21. **`AUT-CRED-ERROR`** (`/machines#cred-err`, error): `AUT-CRED-PASSPHRASE` staying open on `SSHKeyDecryptError` with inline `danger` alert (*"Incorrect passphrase — please try again"*), cleared/focused input, and **Unlock & Connect** / **Cancel**.
-22. **`AUT-MACHINES-LIST`** (`/machines`, happy): Updated `MachinesScreen` showing `KEYS` button in top bar (`+ ADD`, `RECONNECT`, `KEYS`, `‹ FEED`), optional `CLEAR SESSION SECRETS` action when RAM secrets exist, host rows showing custom `:port` (`alice@prod.example.com:2222`) + auth badge (`TS` / `KEY` / `PWD`), and `UNLOCK | EDIT` on a host in `awaitingCredential`.
-23. **`AUT-DIAG-CONNECTED`** (`/machines/:id/diagnostics`, happy): Shows `Auth Mode: Public Key (prod-ed25519)` or `Password` (or `Tailscale SSH`), `Endpoint: host:2222` (reflecting custom port), and zero Tailscale `check` hints for classic SSH modes.
-24. **`AUT-DIAG-ERROR`** (`/machines/:id/diagnostics`, error): Shows classic-SSH-specific `authDenied` / `keyDecryptFailed` / `missingKey` hints (e.g., checking `sshd` `PasswordAuthentication` / `authorized_keys`, **Open Key Vault** for `missingKey` / `keyDecryptFailed`), and **Retry** / **Unlock** / **Edit Profile** actions.
+#### Group 3 — Runtime Credential Prompt, `/machines`, Diagnostics & `/feed` Precedence
+19. **`AUT-CRED-PASSWORD`** (`/machines#cred-pwd`, happy/edge): Non-dismissible `HerdrModalDialog` (`SSH PASSWORD REQUIRED`, `username@host:port`), masked `Password` input (`SHOW`/`HIDE`), `Remember password in Keychain/Keystore` toggle, **Connect**, and **Cancel**.
+20. **`AUT-CRED-PASSPHRASE`** (`/machines#cred-key`, happy/edge): Non-dismissible `HerdrModalDialog` (`KEY PASSPHRASE REQUIRED`, key name + `SHA256:...` + `username@host:port`), masked `Passphrase` input (`SHOW`/`HIDE`), `Remember passphrase in Keychain/Keystore` toggle, **Unlock & Connect**, and **Cancel**.
+21. **`AUT-CRED-ERROR`** (`/machines#cred-err`, error): `AUT-CRED-PASSPHRASE` staying open on `wrongPassphrase` with inline `danger` alert (*"Incorrect passphrase — please try again"*), cleared/focused input, and **Unlock & Connect** / **Cancel**.
+22. **`AUT-MACHINES-LIST`** (`/machines`, happy): Updated `MachinesScreen` with `KEYS` button in top bar, optional `CLEAR SESSION SECRETS`, `credentials` store 3-mode recovery banners (`CREDENTIALS-ERROR` warning + **Dismiss**, `CREDENTIALS-LOCKED` + **Retry Read**, `CREDENTIALS-CORRUPT` + confirmation-gated **Reset Saved Passwords**), custom `:port` + `TS`/`KEY`/`PWD` auth badges, whole-row tap (`connected` → `/feed`, `awaitingCredential` → security modal, `error` → Diagnostics), and uniform `[Primary Action | EDIT]` row buttons (`awaitingCredential`: `UNLOCK | EDIT`; `error(keyDecryptFailed)` / `error(missingKey)` / `error(authDenied)`: `RETRY | EDIT`).
+23. **`AUT-DIAG-CONNECTED`** (`/machines/:id/diagnostics`, happy): Shows `Auth Mode` (`Tailscale SSH`, `Password`, `Public Key (<keyName>)`), `Endpoint` (`host:port`), `Forget Host Key` (confirmation-gated), and zero Tailscale `check` hints for classic modes.
+24. **`AUT-DIAG-ERROR`** (`/machines/:id/diagnostics`, error): Shows classic-SSH `authDenied` / `keyDecryptFailed` / `missingKey` / `credentialStoreCorrupt` troubleshooting hints, **Open Key Vault** (for `missingKey` / `keyDecryptFailed`) or **Retry** / **Edit Profile** / confirmation-gated **Forget Host Key**.
+- **`FeedShellScreen` Precedence (`NAV.md` §4.2 extension)**:
+  - Extends `NAV-HOST-SWITCHER`, `FEED-STALE` (previously synced host), and mixed `all/` inline non-live host rows to treat `ConnectionPhase.awaitingCredential` with strict security precedence (alongside `awaitingHostKey`, `awaitingAuthCheck`, and `error(hostKeyMismatch)`): surfaces **`UNLOCK`** (popping any open `HerdrTopSheet` so `/feed` is `ModalRoute.isCurrent` before opening `showMachineSecurityModal`) while keeping unaffected live hosts usable in mixed `all/` scope.
 
 ## Plans
 
 ### AUT-P1: Domain Models, Key Crypto Service & Encrypted Key/Credential Storage
 - **Scope**:
-  - Add `pinenacl` (direct MIT dep, already in `pubspec.lock`) to `app/pubspec.yaml` and register `AuthMode.password` & `AuthMode.privateKey` in `connection_state.dart`.
+  - Add `pinenacl` (direct MIT dep, already in `app/pubspec.lock`) to `app/pubspec.yaml` and register `AuthMode.password` & `AuthMode.privateKey` in `connection_state.dart`.
   - Extend `MachineProfile` (`schemaVersion: 1` backward-compatible `keyId`, `rememberPassword`, unlocked `port` when `authMode != tailscaleSsh`, `tailscaleHostWarningHint` suppressed for classic SSH).
-  - Add `SshKeyEntry`, `SshKeyRecord`, `SshKeyOrigin`, `HerdrTransportErrorKind` (`credentialCancelled`, `missingKey`, `keyDecryptFailed`, `credentialStoreCorrupt`), and `ConnectionPhase.awaitingCredential`.
-  - Implement `SshKeyCryptoService` (`app/lib/src/crypto/`): PEM inspection/validation (`OPENSSH PRIVATE KEY`, PKCS#1 `RSA PRIVATE KEY`, SEC1 `EC PRIVATE KEY`), explicit PuTTY `.ppk`/PKCS#8/`.pub`/multi-key/`> 64 KiB` errors, `isEncryptedPem`-guarded `fromPem` (`null` passphrase when unencrypted), `Isolate.run`-offloaded decrypt/encrypt, `pinenacl` CSPRNG + `OpenSSHEd25519KeyPair` generation, and canonical `SHA256:...` + `authorized_keys` formatting.
-  - Implement `SecureKeyRepository` (`herdr_anywhere.v1.keys`), `SecureCredentialRepository` (`herdr_anywhere.v1.credentials`), `SessionCredentialCache` (RAM-only), and extend `MachineStorageCoordinator` under `coordinatorLock` (atomic machine+password save/rollback, conditional password delete on `rememberPassword: false` or auth-mode switch, `deleteKey` in-use guard, `connectionFieldsChanged` on `port`/`authMode`/`keyId`/password change, startup store-block flags).
+  - Add `SshKeyEntry`, `SshKeyRecord`, `SshKeyOrigin`, `HerdrTransportErrorKind` (`credentialCancelled`, `missingKey`, `keyDecryptFailed`, `credentialStoreCorrupt`), `ConnectionPhase.awaitingCredential`, and update all existing exhaustive switches (`machine_formatting.dart`, etc.) so `flutter analyze --fatal-infos` stays green.
+  - Implement `SshKeyCryptoService` (`app/lib/src/crypto/`): preflight format/PEM-block checks (`.ppk`, PKCS#8, `.pub`, multi-block, `> 64 KiB`), `OpenSSHKeyPairs.decode` bcrypt `rounds <= 128` DoS guard, `isEncryptedPem`-guarded `fromPem` (`null` passphrase when unencrypted), sanitized `SshKeyParseException`, `Isolate.run` offloading, `pinenacl` CSPRNG + `OpenSSHEd25519KeyPair` generation (`OpenSSHKeyPairs.defaultBcryptRounds`), and canonical `SHA256:...` + `authorized_keys` formatting.
+  - Implement `SecureKeyRepository` (`herdr_anywhere.v1.keys`), `SecureCredentialRepository` (`herdr_anywhere.v1.credentials`), `SessionCredentialCache` (RAM-only), and extend `MachineStorageCoordinator` under `coordinatorLock` (ordered write/compensation contract, `CLEAR` / `!rememberPassword` / mode-switch cleanup, fail-closed `deleteKey` in-use + quarantined/blocked guard, `connectionFieldsChanged` on `port`/`authMode`/`keyId`/password change, startup store-block flags).
+  - Extend `app/test/protocol/pure_dart_import_test.dart` to scan `app/lib/src/crypto/` alongside `models/`, `protocol/`, and `session/`.
 - **Temporary restrictions**:
   - No live `dartssh2` password/key transport wiring yet (delivered in `AUT-P2`).
   - No `file_selector` UI or `/keys` / form / modal screens yet (delivered in `AUT-P3` and `AUT-P4`).
 - **Acceptance**:
-  - Pure-Dart unit tests verify backward-compatible `MachineProfile` JSON load/save for existing `tailscaleSsh` records, `keyId`/`port`/`rememberPassword` validation across all 3 `AuthMode`s, `SshKeyCryptoService` parsing & Ed25519 round-trip (encrypted & unencrypted, verifying `passphrase: null` vs `""` safety, `.ppk`/PKCS#8/`.pub`/multi-key/`> 64 KiB` rejections), unique case-insensitive key names, 3-mode (`ready`/`quarantined`/`corrupt`/`locked`) fail-closed storage behavior on both new repositories, `deleteKey` blocking when referenced by a machine, atomic save/rollback, and secret-free `toString()` / diagnostics.
-  - `make check` (`dart format`, `flutter analyze --fatal-infos`, `flutter test`) and `pure_dart_import_test.dart` (models/crypto layers remain free of Flutter UI imports) pass cleanly.
+  - Pure-Dart unit tests verify backward-compatible `MachineProfile` JSON load/save for existing `tailscaleSsh` records, `keyId`/`port`/`rememberPassword` validation across all 3 `AuthMode`s, `SshKeyCryptoService` parsing & Ed25519 round-trip (encrypted & unencrypted, `passphrase: null` safety, `rounds > 128` DoS rejection, `.ppk`/PKCS#8/`.pub`/multi-block/`> 64 KiB` sanitized rejections), unique case-insensitive key names, 3-mode (`ready`/`quarantined`/`corrupt`/`locked`) fail-closed storage behavior on both new repositories, `deleteKey` fail-closed guard when referenced/quarantined/blocked, ordered save compensation/rollback, and secret-free `toString()` / diagnostics.
+  - `make check` (`dart format`, `flutter analyze --fatal-infos`, `flutter test`) and updated `pure_dart_import_test.dart` pass cleanly.
 - **Technical notes**:
-  - Keep `app/lib/src/crypto/` and `app/lib/src/models/` pure Dart (`dart:isolate`, `dartssh2`, `pinenacl`, no Flutter UI imports) so `TransportIsolate` can call them directly.
-  - Never include real-looking private keys in test fixtures that trigger `gitleaks`; generate synthetic Ed25519 keys dynamically in tests via `SshKeyCryptoService.generateEd25519(...)` or `OpenSSHEd25519KeyPair`!
+  - Keep `app/lib/src/crypto/` and `app/lib/src/models/` pure Dart (`dart:isolate`, `dartssh2`, `pinenacl`, no Flutter UI imports).
+  - Never include real-looking private keys in test fixtures that trigger `gitleaks`; generate synthetic Ed25519 keys dynamically in tests via `SshKeyCryptoService.generateEd25519(...)`.
 
 ### AUT-P2: Classic SSH Transport (`password`, `privateKey`), `awaitingCredential` & `TestConnection`
 - **Scope**:
   - Extend `HerdrSshClientFactory` / `Dartssh2ClientFactory` to dispatch per `AuthMode`:
     - `tailscaleSsh`: unchanged (`none` + `onUserauthBanner` Tailscale check).
-    - `password`: single-attempt `onPasswordRequest` + 1-shot non-echo single-prompt PAM `onUserInfoRequest` fallback, `identities: null`.
-    - `privateKey`: decrypted `List<SSHKeyPair>` `identities`, `onPasswordRequest: null`, `onUserInfoRequest: null`.
-    - **Scope `onUserauthBanner` Tailscale URL checks strictly to `AuthMode.tailscaleSsh`**.
-  - Add `CredentialRequested`, `CredentialReply`, `CredentialChallenge`, `RespondCredential`, and `CancelCredential` across the `TransportIsolate` ↔ `TransportPoolController` boundary.
-  - Implement `ConnectionPhase.awaitingCredential` in `MachineTransportActor` (pause `15s` connect timer, disable keepalive, preserve across `AppLifecycleState.paused`, latched socket drop reconnect, `handshakeId`-scoped `Cancel` -> `userDisconnected` + `credentialCancelled`), inline retry on runtime `SSHKeyDecryptError`, fatal `keyDecryptFailed` on wrong stored passphrase, and RAM cache clearing on `authDenied` / `keyDecryptFailed` / profile edit.
-  - Extend `TestConnection` probes (`MachineTransportActor` / `TransportPoolController`) to accept temporary form credentials and interactive runtime prompts without persisting secrets or pins before `Save`.
+    - `password`: single-attempt `onPasswordRequest` + 1-shot non-echo standard-prompt PAM `onUserInfoRequest` fallback (rejecting OTP/2FA/multi-prompt & `partialSuccess` chaining) + non-crashing `onChangePasswordRequest` returning `null` for expired passwords, `identities: null`.
+    - `privateKey`: `Isolate.run`-decrypted `List<SSHKeyPair>` `identities`, `onPasswordRequest: null`, `onUserInfoRequest: null`, `onChangePasswordRequest: null`.
+    - Scope `onUserauthBanner` Tailscale URL checks strictly to `AuthMode.tailscaleSsh`.
+  - Add `requestId`-scoped `CredentialRequested`, `CredentialReply`, `CredentialChallenge`, `RespondCredential`, and `CancelCredential` across the `TransportIsolate` ↔ `TransportPoolController` boundary.
+  - Implement `ConnectionPhase.awaitingCredential` in `MachineTransportActor`: pause `15s` connect timer, disable keepalive, retire `_activePasswordPromptCompleter` on socket close/cancel/invalidate, latch socket drops for fresh TOFU-verified retry on submit, extend `InvalidateHostKey` to abort `awaitingCredential`, commit *Remember* choices ONLY after `authenticated` succeeds, inline retry (`new requestId`) on runtime `wrongPassphrase`, fatal `keyDecryptFailed` on wrong stored passphrase or `rounds > 128`, and RAM cache clearing.
+  - Extend `TestConnection` probes (`TestConnectionRequest` / `TestConnectionResult`) to resolve staged/saved/RAM/prompted credentials via `ProbeModalBridge` with zero premature disk persistence.
 - **Prototype**:
-  - **Before** wiring full `MachineTransportActor` changes, run a focused spike against the in-process mock SSH server (`dartssh2` `SSHServer`) verifying:
-    1. `SSHClient` authenticates with `password` (`onPasswordRequest`) and 1-shot single-prompt `keyboard-interactive` (`onUserInfoRequest`) without infinite retry loops on wrong passwords.
+  - **Before** wiring full `MachineTransportActor` changes, extend the repository's custom raw-SSH test fixture [`app/test/support/mock_ssh_server.dart`](../../app/test/support/mock_ssh_server.dart) (`MockSshServer`) to support RFC 4252 `"password"`, `"keyboard-interactive"` (`SSH_MSG_USERAUTH_INFO_REQUEST`/`RESPONSE`, `partialSuccess`, and `SSH_MSG_USERAUTH_PASSWD_CHANGEREQ`), `"publickey"` (`ssh-ed25519` / `ssh-rsa` signature verification), explicit non-`22` port binding, and `succeededAuthMethod` recording, and run a focused spike verifying:
+    1. `SSHClient` authenticates with `password` and 1-shot single-prompt `keyboard-interactive` without infinite retry loops, rejects OTP/multi-prompt/`partialSuccess` cleanly, and handles `SSH_MSG_USERAUTH_PASSWD_CHANGEREQ` without `TypeError`.
     2. `SSHClient` authenticates with decrypted `OpenSSHEd25519KeyPair` (`identities`) when `onPasswordRequest: null` and `onUserInfoRequest: null`.
     3. `SSHClient` ignores `SSH_MSG_USERAUTH_BANNER` containing arbitrary text or URLs cleanly when `authMode != tailscaleSsh`.
-  - **Pass criteria**: Mock SSH server integration tests pass all 3 scenarios under `cd app && flutter test`. **Fail fallback**: If `dartssh2 4.1.0` fails on 1-shot `keyboard-interactive` or `OpenSSHEd25519KeyPair` auth without patching, park with a `blocked` stamp.
+  - **Pass criteria**: Mock SSH server integration tests pass scenarios 1–3 under `cd app && flutter test`. **Fail fallback**: If `dartssh2 4.1.0` fails on 1-shot `keyboard-interactive`, `onChangePasswordRequest`, or `OpenSSHEd25519KeyPair` auth without patching, park with a `blocked` stamp.
 - **Temporary restrictions**:
-  - UI prompt modal and form fields are wired in `AUT-P4`; `MachineShellController` exposes `respondCredential` / `cancelCredential` and `clearSessionSecrets` ready for UI.
+  - UI prompt modal and form fields are wired in `AUT-P4`; `MachineShellController` exposes `respondCredential`, `cancelCredential`, and `clearSessionSecrets` ready for UI.
 - **Acceptance**:
-  - Unit and mock-SSH integration tests verify: `password` auth success & `authDenied` RAM wipe, 1-shot PAM `keyboard-interactive` success & multi-prompt 2FA rejection, `privateKey` auth (unencrypted, stored passphrase, runtime passphrase, runtime wrong-passphrase retry loop in `awaitingCredential`, wrong stored passphrase -> `keyDecryptFailed`), SSH banner ignored in classic modes, latched `awaitingCredential` across socket drop & `AppLifecycleState.paused`, `Cancel` aborting in-flight handshake, `TestConnection` with staged password/passphrase (zero premature disk writes), and zero secrets in error/diagnostic strings.
+  - Unit and `MockSshServer` integration tests verify: `password` auth success, `authDenied` RAM wipe & zero persistence of rejected password, 1-shot PAM `keyboard-interactive` success, OTP/multi-prompt/`partialSuccess` rejection, expired-password `PASSWD_CHANGEREQ` handling, `privateKey` auth (unencrypted, stored passphrase, runtime passphrase, runtime `wrongPassphrase` retry loop in `awaitingCredential`, wrong stored passphrase / `rounds > 128` -> `keyDecryptFailed`), SSH banner ignored in classic modes, retired completer on socket drop + fresh TOFU recheck on submit, `InvalidateHostKey` aborting `awaitingCredential`, `requestId` stale-submission rejection, `TestConnection` staged password/passphrase (zero premature disk writes), and zero secrets in error/diagnostic strings.
   - `make check` passes cleanly.
 - **Technical notes**:
-  - Keep `SSHKeyPair.fromPem` decryption inside `TransportIsolate` so `SendPort` messages never hold decoded cryptographic objects.
+  - Keep `SSHKeyPair.fromPem` decryption inside `Isolate.run` invoked from `TransportIsolate` so `SendPort` messages never carry cryptographic key instances and sibling actors never stall.
 
 ### AUT-P3: SSH Key Vault UI (`/keys`), `file_selector` Import & CLI Input Primitives
 - **Scope**:
-  - Add `file_selector: ^1.0.4` (BSD-3-Clause) to `app/pubspec.yaml` and implement `KeyFilePicker` abstraction (`FileSelectorKeyFilePicker` in production, injectable mock in tests) with `64 KiB` pre-decode cap and wildcard type groups (`*/*`, `public.item`, `public.data`, `public.text`).
+  - Add `file_selector: ^1.0.4` (BSD-3-Clause) to `app/pubspec.yaml`, verify ALL resolved transitive Dart & native platform implementation licenses (`flutter pub deps` / `app/pubspec.lock`) comply with `CONTRIBUTING.md`, and implement `KeyFilePicker` abstraction (`FileSelectorKeyFilePicker` in production, injectable mock in tests) enforcing `64 KiB` pre-decode cap + strict UTF-8 `FormatException` handling + wildcard type groups (`*/*`, `public.item`, `public.data`, `public.text`).
   - Add `HerdrSegmentedControl`, `HerdrSelectField`, and password `SHOW`/`HIDE` visibility toggle on `HerdrTextField` in `app/lib/src/design_system/` (keeping strict `design_system_boundary_test.dart` primitive-only arguments and `>= 48x48dp` interactive hit targets).
-  - Implement `/keys` screens (`KeysListScreen` covering `AUT-KEYS-EMPTY`, `AUT-KEYS-LIST`, `AUT-KEYS-CORRUPT`, `AUT-KEYS-LOCKED`; `KeyGenerateScreen` covering `AUT-KEY-GENERATE`, `AUT-KEY-GENERATED`; `KeyImportScreen` covering `AUT-KEY-IMPORT-PASTE`, `AUT-KEY-IMPORT-FILE`, `AUT-KEY-IMPORT-ERROR`; `KeyDetailScreen` covering `AUT-KEY-DETAIL`, `AUT-DELETE-KEY-CONFIRM`, `AUT-DELETE-KEY-IN-USE`).
-  - Wire `/keys` route in `app/lib/main.dart` and add `KEYS` navigation entry on `/machines` top bar (`AUT-MACHINES-LIST`).
+  - Implement `/keys` screens (`KeysListScreen`: `AUT-KEYS-EMPTY`, `AUT-KEYS-LIST`, `AUT-KEYS-CORRUPT` + confirmation-gated `Reset Key Vault`, `AUT-KEYS-LOCKED`; `KeyGenerateScreen`: `AUT-KEY-GENERATE`, `AUT-KEY-GENERATED`; `KeyImportScreen`: `AUT-KEY-IMPORT-PASTE`, `AUT-KEY-IMPORT-FILE`, `AUT-KEY-IMPORT-ERROR`; `KeyDetailScreen`: `AUT-KEY-DETAIL`, `AUT-DELETE-KEY-CONFIRM`, `AUT-DELETE-KEY-IN-USE`).
+  - Wire `/keys` route in `app/lib/main.dart` and add `KEYS` navigation entry on `/machines` top bar.
 - **Temporary restrictions**:
+  - `USE IN NEW HOST` CTA on `AUT-KEY-GENERATED` is omitted/deferred until `AUT-P4` delivers Key mode on `MachineFormScreen`.
   - Add/Edit Machine form still uses existing `Tailscale SSH` fields and runtime credential modal lives in `AUT-P4`.
 - **Acceptance**:
-  - Widget tests verify all 12 Group 2 states (`AUT-KEYS-EMPTY`..`AUT-DELETE-KEY-IN-USE`) and new `design_system/` primitives in both Dark & Light themes across `390×780`, `768×1024`, and `844×390`, including `>= 48x48dp` edge-tap tests on `HerdrSegmentedControl`, `HerdrSelectField`, and `SHOW`/`HIDE` toggle, `file_selector` `> 64 KiB` / invalid UTF-8 / `.ppk` / PKCS#8 / `.pub` rejections, Ed25519 generation + public key copy (never exposing private PEM after save), and `AUT-DELETE-KEY-IN-USE` blocking deletion while referenced.
+  - `flutter pub deps` confirms all transitive dependencies of `file_selector` satisfy `CONTRIBUTING.md` permissive license policy.
+  - Widget tests verify all Group 2 states (`AUT-KEYS-EMPTY`..`AUT-DELETE-KEY-IN-USE`) and new `design_system/` primitives in both Dark & Light themes across `390×780`, `768×1024`, and `844×390`, including `>= 48x48dp` edge-tap tests on `HerdrSegmentedControl`, `HerdrSelectField`, and `SHOW`/`HIDE` toggle, `file_selector` `> 64 KiB` / invalid UTF-8 `FormatException` / `.ppk` / PKCS#8 / `.pub` / `rounds > 128` rejections, Ed25519 generation + public key copy (never exposing private PEM after save), and `AUT-DELETE-KEY-IN-USE` blocking deletion while referenced or when `machines` store is blocked.
   - `design_system_boundary_test.dart`, `anti_drift_guard_test.dart`, and `make check` pass cleanly.
 - **Technical notes**:
   - Never display or prefill private key PEM text anywhere after initial save (`AUT-KEY-DETAIL` and `AUT-KEY-GENERATED` display `publicKeyAuthorized` and `fingerprintSha256` only).
 
 ### AUT-P4: Machine Form Auth Selector, Runtime Credential Modals, Diagnostics & `/feed` Precedence
 - **Scope**:
-  - Update `MachineFormScreen` (`AUT-FORM-TAILSCALE`, `AUT-FORM-KEY`, `AUT-FORM-PASSWORD`, `AUT-FORM-PASSWORD-EDIT`, `AUT-FORM-TEST-OK`, `AUT-FORM-TEST-ERROR`): `HerdrSegmentedControl` (`TAILSCALE | PASSWORD | KEY`), editable `Port` (`1..65535`) for classic modes, `SSH Key` selector + inline `MANAGE KEYS →` link, masked `SSH Password` + `Remember password` switch (plus non-echoing `Saved in Keychain/Keystore` `CHANGE PASSWORD` / `CLEAR` UI in Edit mode), and full `TestConnection` integration with staged credentials & `ProbeModalBridge` credential prompting.
-  - Update `security_modals.dart` (`AUT-CRED-PASSWORD`, `AUT-CRED-PASSPHRASE`, `AUT-CRED-ERROR`) for non-dismissible runtime password/passphrase entry (`barrierDismissible: false`, `PopScope(canPop: false)`), optional *Remember in Keychain/Keystore* toggle, inline wrong-passphrase retry, and `ProbeModalBridge` support.
-  - Update `MachinesScreen` (`AUT-MACHINES-LIST`: `KEYS` top-bar button, `CLEAR SESSION SECRETS` action when RAM secrets exist, custom `:port` + `TS`/`KEY`/`PWD` auth badges, `UNLOCK | EDIT` on `awaitingCredential`, `autoConnect` never stealing focus), `MachineDiagnosticsScreen` (`AUT-DIAG-CONNECTED`, `AUT-DIAG-ERROR` with auth-mode-specific troubleshooting + `Open Key Vault` / `Unlock`), and `FeedShellScreen` (`NAV-HOST-SWITCHER` / `FEED-STALE` / `all/` inline banners extending security precedence to `awaitingCredential` -> `UNLOCK`).
+  - Update `MachineFormScreen` (`AUT-FORM-TAILSCALE`, `AUT-FORM-KEY`, `AUT-FORM-PASSWORD`, `AUT-FORM-PASSWORD-EDIT`, `AUT-FORM-TEST-OK`, `AUT-FORM-TEST-ERROR`): `HerdrSegmentedControl` (`TAILSCALE | PASSWORD | KEY`), editable `Port` (`1..65535`) for classic modes, `SSH Key` selector + `MANAGE KEYS →`, masked `SSH Password` + `Remember password` switch (plus non-echoing `Saved in Keychain/Keystore` `CHANGE PASSWORD` / `CLEAR` UI in Edit mode), wire `USE IN NEW HOST` on `AUT-KEY-GENERATED` (`AUT-P3` deferral lifted), and full `TestConnection` staging + `ProbeModalBridge` credential prompting.
+  - Update `security_modals.dart` (`AUT-CRED-PASSWORD`, `AUT-CRED-PASSPHRASE`, `AUT-CRED-ERROR`) for non-dismissible runtime password/passphrase entry (`barrierDismissible: false`, `PopScope(canPop: false)`), optional *Remember in Keychain/Keystore* toggle (committed only after auth succeeds), inline wrong-passphrase retry (`new requestId`), and `ProbeModalBridge` support.
+  - Update `MachinesScreen` (`AUT-MACHINES-LIST`: `KEYS` top-bar button, `CLEAR SESSION SECRETS`, `credentials` store 3-mode recovery banners `CREDENTIALS-ERROR` / `CREDENTIALS-LOCKED` / `CREDENTIALS-CORRUPT` + confirmation-gated `Reset Saved Passwords`, custom `:port` + `TS`/`KEY`/`PWD` auth badges, `UNLOCK | EDIT` on `awaitingCredential`, `RETRY | EDIT` on auth/key errors, `autoConnect` never stealing focus), `MachineDiagnosticsScreen` (`AUT-DIAG-CONNECTED`, `AUT-DIAG-ERROR`), `SessionStoreController` (`username`/`keyId` edit eviction), and `FeedShellScreen` (`NAV-HOST-SWITCHER`, `FEED-STALE`, and mixed `all/` inline non-live host rows extending security precedence to `awaitingCredential` -> `UNLOCK`).
 - **Acceptance**:
   - **Automated PR gate** (required before squash-merge):
-    - Widget & integration tests verify all Group 1 & Group 3 states (`AUT-FORM-TAILSCALE`..`AUT-FORM-TEST-ERROR`, `AUT-CRED-PASSWORD`..`AUT-DIAG-ERROR`, plus `FeedShellScreen` `awaitingCredential` `UNLOCK` precedence) in both Dark & Light themes across `390×780`, `768×1024`, and `844×390`.
-    - End-to-end integration test with in-process mock OpenSSH `sshd` + mock `herdr.sock` verifies full `NAV` `/feed` flow over `password` (custom port `2222`, remember ON & OFF) and `privateKey` (generated Ed25519 key with passphrase).
+    - Widget & integration tests verify all Group 1 & Group 3 states (`AUT-FORM-TAILSCALE`..`AUT-FORM-TEST-ERROR`, `AUT-CRED-PASSWORD`..`AUT-DIAG-ERROR`, `credentials` 3-mode banners + `Reset Saved Passwords`, and `FeedShellScreen` `awaitingCredential` `UNLOCK` precedence across `NAV-HOST-SWITCHER`, `FEED-STALE`, and mixed `all/` inline rows) in both Dark & Light themes across `390×780`, `768×1024`, and `844×390`.
+    - End-to-end integration test with extended `MockSshServer` (binding custom port `!= 22`) + mock `herdr.sock` verifies full `NAV` `/feed` flow over `password` (custom port, remember ON & OFF) and `privateKey` (generated Ed25519 key with passphrase), plus `username`/`keyId` edit cache eviction.
     - `design_system_boundary_test.dart`, `anti_drift_guard_test.dart`, `make check`, and `cd app && flutter build apk --release` pass cleanly.
   - **Owner manual device gate** (required before closing `AUT` as `done`):
-    - Test on real Pixel / mobile device against a real `openssh-server` (`sshd`) host on a custom port (or port `22`): (1) Password login (with `Remember` ON -> cold-start auto-connect, and `Remember` OFF -> runtime prompt), (2) In-app generated Ed25519 key (with passphrase) copied to `~/.ssh/authorized_keys`, and (3) Imported encrypted key file (`id_ed25519`), attaching screenshots/verification notes to the tracking issue before `/sdp:approve AUT`.
+    - Test on real Pixel / mobile device against a real `openssh-server` (`sshd`) host on a custom port (or port `22`): (1) Password login (with `Remember` ON -> cold-start auto-connect, and `Remember` OFF -> runtime prompt), (2) In-app generated Ed25519 key (with passphrase) copied to `~/.ssh/authorized_keys`, and (3) Imported encrypted key file (`id_ed25519`), attaching screenshots/verification notes to `#29` before `/sdp:approve AUT`.
 - **Technical notes**:
   - Verify `gitleaks` stays green across all test fixtures by generating Ed25519 keys dynamically in tests instead of committing static PEM strings.
