@@ -31,3 +31,6 @@ recorded as stamps in its tracking issue.
 - `NAV` (`2026-11-24`): Unified `0px` CLI design system, desktop-ordered Workspace/Agent mega-list
   with inline accordion terminals (`Prop D`), adaptive Portrait/Landscape/Tablet layouts, and
   cross-host `blocked` attention triage ([#17](https://github.com/cr0cK/herdr-anywhere/issues/17)).
+- `AUT` (`2026-11-30`): Classic OpenSSH (`sshd`) authentication — password, reusable private key
+  vault (PEM paste, file import, in-app Ed25519 generation + passphrase), and custom SSH ports
+  (tracking pending).

@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>AUT — mockup</title>
+<style id="product" media="not all">
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  :root[data-theme="dark"] {
+    --bg: #090d12;
+    --surface: #0f151d;
+    --surface-2: #161f2b;
+    --fg: #e6edf3;
+    --muted: #9fb0c3;
+    --border: #243040;
+    --border-strong: #3a4f66;
+    --accent: #14b8a6;
+    --accent-fg: #042f2e;
+    --acc-bg: #14b8a61c;
+    --ok: #22c55e;
+    --ok-bg: #22c55e1c;
+    --warn: #f59e0b;
+    --warn-bg: #f59e0b1c;
+    --danger: #f87171;
+    --danger-fg: #140505;
+    --danger-bg: #f052521f;
+    --neutral-bg: #64748b20;
+    --sel-bg: #14b8a620;
+  }
+  :root[data-theme="light"] {
+    --bg: #f2f4f7;
+    --surface: #ffffff;
+    --surface-2: #f6f8fa;
+    --fg: #111827;
+    --muted: #4b5563;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --accent: #115e59;
+    --accent-fg: #ffffff;
+    --acc-bg: #0f766e16;
+    --ok: #14532d;
+    --ok-bg: #16a34a18;
+    --warn: #92400e;
+    --warn-bg: #d9770618;
+    --danger: #b91c1c;
+    --danger-fg: #ffffff;
+    --danger-bg: #dc262618;
+    --neutral-bg: #64748b18;
+    --sel-bg: #0f766e16;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  [hidden] { display: none !important; }
+
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.35 "Inter", system-ui, -apple-system, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+
+  .phone {
+    width: 390px;
+    max-width: 100vw;
+    height: 780px;
+    max-height: 100vh;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .mono {
+    font-family: "JetBrains Mono", "Geist Mono", ui-monospace, Menlo, monospace;
+    font-variant-ligatures: none;
+  }
+
+  /* HerdrTopBar */
+  .cli-topbar {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    height: 38px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .cli-topbar-group {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .cli-cell-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    color: var(--fg);
+    border: 0;
+    border-right: 1px solid var(--border);
+    padding: 0 9px;
+    min-height: 34px;
+    font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cli-cell-btn:last-child { border-right: 0; }
+  .cli-topbar-group:last-child .cli-cell-btn:first-child { border-left: 1px solid var(--border); }
+  .cli-cell-btn.active {
+    background: var(--surface-2);
+    color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .cli-cell-btn.primary { background: var(--accent); color: var(--accent-fg); }
+  .cli-cell-btn.danger { background: var(--danger-bg); color: var(--danger); }
+  .cli-cell-btn.disabled {
+    background: transparent;
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+  .cli-cell-btn[data-static] { cursor: default; }
+
+  /* Telemetry / Helper Strip */
+  .telem-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    height: 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .telem-bar.bottom {
+    border-bottom: 0;
+    border-top: 1px solid var(--border);
+  }
+  .telem-bar .hi { color: var(--fg); font-weight: 600; }
+  .telem-bar .cli-btn {
+    min-height: 24px;
+    height: 24px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  .cli-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .cli-scroll > * { flex-shrink: 0; }
+
+  /* Banners */
+  .banner {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid;
+    font-size: 12px;
+    line-height: 1.38;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .banner.ok { background: var(--ok-bg); border-left-color: var(--ok); }
+  .banner.warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .banner.danger { background: var(--danger-bg); border-left-color: var(--danger); }
+  .banner b { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; }
+  .banner-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+
+  /* Chips */
+  .chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 0;
+    background: var(--neutral-bg);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 18px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .chip .ck {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 18px;
+  }
+  .chip .cv {
+    color: var(--fg);
+    font-weight: 500;
+    font-size: 11px;
+    line-height: 18px;
+  }
+  .chip.c-blk { background: var(--danger-bg); }
+  .chip.c-blk .ck { color: var(--danger); }
+  .chip.c-run { background: var(--warn-bg); }
+  .chip.c-run .ck { color: var(--warn); }
+  .chip.c-ok  { background: var(--ok-bg); }
+  .chip.c-ok .ck  { color: var(--ok); }
+  .chip.c-acc { background: var(--acc-bg); }
+  .chip.c-acc .ck { color: var(--accent); }
+  .chip.c-neu { background: var(--neutral-bg); }
+  .chip.c-neu .ck { color: var(--muted); }
+
+  /* Buttons */
+  .cli-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--fg);
+    padding: 0 10px;
+    min-height: 48px;
+    font: 600 11px/1.1 "JetBrains Mono", ui-monospace, monospace;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .cli-btn.inline {
+    min-height: 36px;
+    min-width: 48px;
+    padding: 0 9px;
+  }
+  .cli-btn.accent { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .cli-btn.danger { background: var(--danger); color: var(--danger-fg); border-color: var(--danger); }
+  .cli-btn.danger-out { background: transparent; color: var(--danger); border-color: var(--danger); }
+  .cli-btn.disabled {
+    background: transparent;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    cursor: not-allowed;
+  }
+  .cli-link-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    padding: 0 6px;
+    min-height: 48px;
+    margin: -12px -6px -8px 0;
+    font: 700 10.5px/1 "JetBrains Mono", ui-monospace, monospace;
+    cursor: pointer;
+    text-transform: uppercase;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Uniform List Rows (Hosts & Keys) */
+  .cli-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 68px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    text-align: left;
+    width: 100%;
+    color: var(--fg);
+  }
+  button.cli-row { cursor: pointer; }
+  .cli-row.st-blk { border-left-color: var(--danger); }
+  .cli-row.st-run { border-left-color: var(--warn); }
+  .cli-row.st-ok  { border-left-color: var(--ok); }
+  .cli-row.st-idl { border-left-color: var(--border); }
+  .cli-row.st-acc { border-left-color: var(--accent); }
+  .cli-row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+  .cli-row-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 18px;
+    line-height: 18px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .cli-row-name {
+    font: 600 12.5px/18px "Inter", system-ui, sans-serif;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .cli-row-meta {
+    font: 11px/1.25 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cli-row-sub {
+    font: 11.5px/1.25 "Inter", system-ui, sans-serif;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cli-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Forms & AUT §4.1 Primitives */
+  .cli-form {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+  .cli-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .cli-field-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
+  }
+  .cli-field label,
+  .cli-field-label {
+    font: 600 10.5px/1.2 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+  .cli-hint {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .cli-field-err {
+    font: 600 11px/1.3 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--danger);
+  }
+  .cli-input {
+    width: 100%;
+    height: 50px;
+    min-height: 50px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 0 10px;
+    font: 12px/1.3 "JetBrains Mono", ui-monospace, monospace;
+  }
+  .cli-input.invalid { border-color: var(--danger); }
+  .cli-textarea {
+    width: 100%;
+    min-height: 98px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 9px 10px;
+    font: 11.5px/1.4 "JetBrains Mono", ui-monospace, monospace;
+    resize: vertical;
+  }
+  .cli-textarea.invalid { border-color: var(--danger); }
+
+  /* HerdrSegmentedControl (§4.1) — exact 50px outer frame / 48px inner hit targets */
+  .seg-ctrl {
+    display: flex;
+    align-items: stretch;
+    height: 50px;
+    min-height: 50px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    width: 100%;
+  }
+  .seg-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    min-height: 48px;
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    border-right: 1px solid var(--border);
+    padding: 0 8px;
+    font: 700 11px/1 "JetBrains Mono", ui-monospace, monospace;
+    letter-spacing: .04em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .seg-btn:last-child { border-right: 0; }
+  .seg-btn.active {
+    background: var(--surface-2);
+    color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  /* Password / Secret Input with SHOW/HIDE (§4.1) — exact 50px outer frame / 48px hit button */
+  .cli-input-wrap {
+    display: flex;
+    align-items: stretch;
+    height: 50px;
+    min-height: 50px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 100%;
+  }
+  .cli-input-wrap.invalid { border-color: var(--danger); }
+  .cli-input-wrap input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    padding: 0 10px;
+    font: 12px/1.3 "JetBrains Mono", ui-monospace, monospace;
+    outline: none;
+  }
+  .cli-vis-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    border-left: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--fg);
+    min-width: 56px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 10px;
+    font: 700 10.5px/1 "JetBrains Mono", ui-monospace, monospace;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* HerdrSelectField (§4.1) */
+  .cli-select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-height: 50px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--fg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .cli-select-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .cli-select-val {
+    font: 600 12px/1.2 "JetBrains Mono", ui-monospace, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* HerdrReadOnlyBadge & HerdrSwitch */
+  .ro-badge-row {
+    min-height: 48px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font: 500 12px/1.2 "JetBrains Mono", ui-monospace, monospace;
+  }
+  .cli-switch-row {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .cli-switch-lbl {
+    font: 600 11px/1.25 "JetBrains Mono", ui-monospace, monospace;
+    min-width: 0;
+  }
+  .cli-switch-ind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .cli-switch-track {
+    width: 34px;
+    height: 18px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    padding: 2px;
+  }
+  .cli-switch-thumb {
+    width: 12px;
+    height: 12px;
+    background: var(--muted);
+  }
+  .cli-switch-row[aria-checked="true"] .cli-switch-track {
+    border-color: var(--accent);
+    background: var(--acc-bg);
+    justify-content: flex-end;
+  }
+  .cli-switch-row[aria-checked="true"] .cli-switch-thumb {
+    background: var(--accent);
+  }
+
+  /* Grid helpers */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+  .grid-rename { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
+
+  /* KV table & mono box */
+  .kv-table { display: grid; grid-template-columns: 108px 1fr; border-top: 1px solid var(--border); }
+  .kv-table > div { padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 11.5px; line-height: 1.35; }
+  .kv-table .k { background: var(--surface); color: var(--muted); font-family: "JetBrains Mono", ui-monospace, monospace; border-right: 1px solid var(--border); }
+  .kv-table .v { background: var(--surface); font-family: "JetBrains Mono", ui-monospace, monospace; overflow-wrap: anywhere; word-break: normal; }
+  .fp-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 9px 10px;
+    font: 11px/1.45 "JetBrains Mono", ui-monospace, monospace;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    white-space: pre-wrap;
+  }
+
+  /* Empty box & overlays */
+  .empty-box {
+    margin: auto 12px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .overlay-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: #0000008c;
+    display: flex;
+    flex-direction: column;
+  }
+  .overlay-scrim.center {
+    justify-content: center;
+    padding: 12px 14px;
+    overflow-y: auto;
+  }
+  .cli-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .cli-modal.danger { border-top-color: var(--danger); }
+  .cli-modal-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-divider {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .term-dim { color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .term-blk { color: var(--danger); font-weight: 700; }
+
+  /* Key Picker List inside overlay */
+  .picker-item {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .picker-item.selected { border-color: var(--accent); background: var(--acc-bg); }
+
+  /* Landscape Phone: 844 x 390 */
+  :root[data-vp="landscape"] .phone {
+    width: 844px;
+    max-width: 100vw;
+    height: 390px;
+    max-height: 100vh;
+  }
+  :root[data-vp="landscape"] .cli-topbar { height: 32px; }
+  :root[data-vp="landscape"] .cli-cell-btn { min-height: 28px; padding: 0 8px; }
+  :root[data-vp="landscape"] .telem-bar { height: 28px; font-size: 10.5px; }
+  :root[data-vp="landscape"] .cli-form,
+  :root[data-vp="landscape"] .diag-wrap {
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  :root[data-vp="landscape"] .overlay-scrim.center { padding: 6px 14px; }
+  :root[data-vp="landscape"] .cli-modal {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  :root[data-vp="landscape"] .cli-modal .kv-table > div { padding: 4px 8px; }
+  :root[data-vp="landscape"] .cli-modal .banner { padding: 5px 8px; }
+  :root[data-vp="landscape"] .empty-box { max-width: 520px; margin: auto; }
+
+  /* Tablet Portrait: 768 x 1024 */
+  :root[data-vp="tablet"] .phone {
+    width: 768px;
+    max-width: 100vw;
+    height: 1024px;
+    max-height: 100vh;
+  }
+  :root[data-vp="tablet"] .cli-form,
+  :root[data-vp="tablet"] .diag-wrap {
+    max-width: 620px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  :root[data-vp="tablet"] .cli-modal { max-width: 540px; margin: 0 auto; }
+  :root[data-vp="tablet"] .empty-box { max-width: 520px; margin: auto; }
+</style>
+<style id="chrome">
+  * { box-sizing: border-box; }
+  :root { --c-bg:#0b1118; --c-panel:#111a24; --c-fg:#dbe4ec; --c-muted:#7d8d9c; --c-border:#223040; --c-accent:#14b8a6; --c-accent-fg:#042f2e; }
+  html, body { height: 100%; margin: 0; }
+  body.viewer { display: flex; background: var(--c-bg); color: var(--c-fg); font: 13px/1.4 system-ui, sans-serif; }
+  body.viewer.collapsed aside { display: none; }
+  aside { width: 310px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--c-border); background: var(--c-panel); }
+  @media (max-width: 1120px) { aside { width: 240px; } }
+  aside .head { padding: 14px 16px; border-bottom: 1px solid var(--c-border); }
+  aside .head h1 { font-size: 14px; margin: 0 0 4px; }
+  aside .head p { margin: 0; color: var(--c-muted); font-size: 11px; }
+  nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+  nav h2 { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); margin: 12px 16px 4px; font-weight: 600; }
+  nav .item { display: flex; align-items: center; }
+  nav .state { flex: 1; min-width: 0; text-align: left; background: none; border: 1px solid transparent; color: var(--c-fg); padding: 6px 14px; cursor: pointer; }
+  nav .state:hover { background: #ffffff0d; }
+  nav .state[aria-current="true"] { border-color: var(--c-accent); background: #14b8a614; }
+  nav .state[aria-current="true"] .id { color: var(--c-accent); }
+  nav .id { display: block; font: 11px/1.4 ui-monospace, monospace; }
+  nav .sum { display: block; color: var(--c-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav .copy { opacity: 0; background: none; border: 0; color: var(--c-muted); cursor: pointer; padding: 4px 8px; }
+  nav .item:hover .copy, nav .copy:focus-visible { opacity: 1; }
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; border-bottom: 1px solid var(--c-border); background: var(--c-panel); }
+  header button { background: none; color: var(--c-fg); border: 1px solid var(--c-border); border-radius: 4px; padding: 4px 9px; cursor: pointer; font: inherit; }
+  header button:disabled { opacity: .4; cursor: default; }
+  header button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-accent-fg); font-weight: 600; }
+  header .count { color: var(--c-muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+  header .title { flex: 1; min-width: 0; }
+  header .title b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .title span { display: block; color: var(--c-muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .kind { font-size: 10px; text-transform: uppercase; border: 1px solid var(--c-border); border-radius: 10px; padding: 2px 8px; color: var(--c-muted); }
+  header .kind.error { color: #f05252; border-color: #f0525266; }
+  header .kind.edge { color: #e3a008; border-color: #e3a00866; }
+  header .sep { width: 1px; height: 18px; background: var(--c-border); flex-shrink: 0; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ====================================================================== -->
+<!-- GROUP 1: HOST PROFILE FORM (AUT-FORM-*)                                -->
+<!-- ====================================================================== -->
+
+<template data-state id="AUT-FORM-TAILSCALE" data-screen="1 · Host Profile Form" data-summary="Tailscale SSH fixed port 22 + LAN IP hint" data-label="Host Form — Tailscale SSH (with non-Tailscale hint)" data-route="/machines/new" data-rules="AUT 1, 2.1, 4.1–4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static>NEW HOST</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-form" data-form-mode="tailscale" data-form-route="/machines/new">
+        <div class="cli-field">
+          <span class="cli-field-label">Auth Mode</span>
+          <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
+            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-PASSWORD">PASSWORD</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-ts-name">Display Name *</label>
+          <input id="f-ts-name" class="cli-input" data-field="name" value="Homelab LAN">
+        </div>
+
+        <div class="cli-field">
+          <label for="f-ts-host">Tailscale Host *</label>
+          <input id="f-ts-host" class="cli-input" data-field="host" value="192.168.1.42">
+        </div>
+
+        <div class="banner warn">
+          <b>NON-TAILSCALE IP DETECTED</b>
+          <span>Tailscale SSH expects a <span class="mono">*.ts.net</span> name or <span class="mono">100.64.0.0/10</span> CGNAT IP. For LAN or public SSH, switch Auth Mode to <span class="mono">PASSWORD</span> or <span class="mono">KEY</span>.</span>
+        </div>
+
+        <div class="grid-1-2">
+          <div class="cli-field">
+            <span class="cli-field-label">Port</span>
+            <div class="ro-badge-row">
+              <span>22</span>
+              <span class="chip c-neu"><span class="ck">FIXED 22</span></span>
+            </div>
+          </div>
+          <div class="cli-field">
+            <span class="cli-field-label">Auth Method</span>
+            <div class="ro-badge-row">
+              <span>Tailscale SSH</span>
+              <span class="chip c-acc"><span class="ck">KEYLESS</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-ts-user">SSH Username *</label>
+          <input id="f-ts-user" class="cli-input" data-field="user" value="alexis">
+        </div>
+
+        <div class="cli-field">
+          <label for="f-ts-sess">Herdr Session (Optional)</label>
+          <input id="f-ts-sess" class="cli-input" data-field="session" value="default">
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
+          <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <div class="grid-2">
+          <button class="cli-btn" data-test-conn data-goto="AUT-FORM-TEST-OK">TEST CONNECTION</button>
+          <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-FORM-KEY" data-screen="1 · Host Profile Form" data-summary="Private Key mode, editable port + key picker" data-label="Host Form — Private Key Auth" data-route="/machines/new?auth=privateKey" data-rules="AUT 2.1, 4.1–4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static>NEW HOST</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-form" data-form-mode="privateKey" data-form-route="/machines/new?auth=privateKey">
+        <div class="cli-field">
+          <span class="cli-field-label">Auth Mode</span>
+          <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-PASSWORD">PASSWORD</button>
+            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-KEY">KEY</button>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-key-name">Display Name *</label>
+          <input id="f-key-name" class="cli-input" data-field="name" value="Prod API">
+        </div>
+
+        <div class="cli-field">
+          <label for="f-key-host">Host / IP *</label>
+          <input id="f-key-host" class="cli-input" data-field="host" value="prod.example.com">
+        </div>
+
+        <div class="grid-1-2">
+          <div class="cli-field">
+            <label for="f-key-port">Port *</label>
+            <input id="f-key-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="22">
+          </div>
+          <div class="cli-field">
+            <label for="f-key-user">SSH Username *</label>
+            <input id="f-key-user" class="cli-input" data-field="user" value="alice">
+          </div>
+        </div>
+        <div class="cli-field-err" data-port-err hidden>Port must be between 1 and 65535.</div>
+
+        <div class="cli-field">
+          <div class="cli-field-hdr">
+            <span class="cli-field-label">SSH Key *</span>
+            <button class="cli-link-btn" data-goto="AUT-KEYS-LIST">MANAGE KEYS →</button>
+          </div>
+          <button type="button" class="cli-select" data-open-key-picker>
+            <span class="cli-select-main">
+              <span class="cli-select-val" data-selected-key-label>prod-ed25519 · SHA256:8nK4pL…mQ9x</span>
+              <span class="chip c-ok" data-selected-key-pill><span class="ck">SAVED</span></span>
+            </span>
+            <span class="mono">▾</span>
+          </button>
+          <span class="cli-hint" data-selected-key-hint>Encrypted Ed25519 key · passphrase stored in Keychain/Keystore.</span>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-key-sess">Herdr Session (Optional)</label>
+          <input id="f-key-sess" class="cli-input" data-field="session" value="default">
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
+          <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <div class="grid-2">
+          <button class="cli-btn" data-test-conn data-goto="AUT-FORM-TEST-OK">TEST CONNECTION</button>
+          <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center" data-key-picker-modal hidden>
+      <div class="cli-modal" role="dialog" aria-modal="true" aria-label="Select SSH Key">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700">SELECT SSH KEY</span>
+          <button type="button" class="cli-btn inline" data-close-key-picker>CLOSE</button>
+        </div>
+        <button type="button" class="picker-item selected" data-pick-key="prod-ed25519 · SHA256:8nK4pL…mQ9x|SAVED|c-ok|Encrypted Ed25519 key · passphrase stored in Keychain/Keystore.">
+          <div>
+            <div class="mono" style="font-weight:700;font-size:12px">prod-ed25519</div>
+            <div class="cli-row-meta">SHA256:8nK4pL2v…mQ9x</div>
+          </div>
+          <span class="chip c-ok"><span class="ck">SAVED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="bastion-rsa · SHA256:4aB8cD…aBc|LOCKED|c-run|Encrypted RSA key · prompts for passphrase on connect.">
+          <div>
+            <div class="mono" style="font-weight:700;font-size:12px">bastion-rsa</div>
+            <div class="cli-row-meta">SHA256:4aB8cD2e…aBc</div>
+          </div>
+          <span class="chip c-run"><span class="ck">LOCKED</span></span>
+        </button>
+        <button type="button" class="picker-item" data-pick-key="staging-ed25519 · SHA256:7zY9xW…zXy|UNENCRYPTED|c-neu|Unencrypted Ed25519 key · ready to connect.">
+          <div>
+            <div class="mono" style="font-weight:700;font-size:12px">staging-ed25519</div>
+            <div class="cli-row-meta">SHA256:7zY9xW1v…zXy</div>
+          </div>
+          <span class="chip c-neu"><span class="ck">UNENCRYPTED</span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-FORM-PASSWORD" data-screen="1 · Host Profile Form" data-summary="Password mode, port 2222, masked input + Remember" data-label="Host Form — Password Auth" data-route="/machines/new?auth=password" data-rules="AUT 2.1, 3.2, 4.1–4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static>NEW HOST</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-form" data-form-mode="password" data-form-route="/machines/new?auth=password">
+        <div class="cli-field">
+          <span class="cli-field-label">Auth Mode</span>
+          <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
+            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-PASSWORD">PASSWORD</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-pwd-name">Display Name *</label>
+          <input id="f-pwd-name" class="cli-input" data-field="name" value="Staging Box">
+        </div>
+
+        <div class="cli-field">
+          <label for="f-pwd-host">Host / IP *</label>
+          <input id="f-pwd-host" class="cli-input" data-field="host" value="10.24.8.15">
+        </div>
+
+        <div class="grid-1-2">
+          <div class="cli-field">
+            <label for="f-pwd-port">Port *</label>
+            <input id="f-pwd-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="2222">
+          </div>
+          <div class="cli-field">
+            <label for="f-pwd-user">SSH Username *</label>
+            <input id="f-pwd-user" class="cli-input" data-field="user" value="deploy">
+          </div>
+        </div>
+        <div class="cli-field-err" data-port-err hidden>Port must be between 1 and 65535.</div>
+
+        <div class="cli-field">
+          <label for="f-pwd-secret">SSH Password</label>
+          <div class="cli-input-wrap">
+            <input id="f-pwd-secret" type="password" value="demo-pass-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember">
+          <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+        <span class="cli-hint">When OFF, no password is written to disk — kept in RAM for the active session and prompted via modal when needed.</span>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
+          <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <div class="grid-2">
+          <button class="cli-btn" data-test-conn data-goto="AUT-FORM-TEST-OK">TEST CONNECTION</button>
+          <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-FORM-PASSWORD-EDIT" data-screen="1 · Host Profile Form" data-summary="Edit mode — saved password never echoed in cleartext" data-label="Host Form — Password Edit (Non-Echoing)" data-route="/machines/:id/edit" data-rules="AUT 3.4, 4.2" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static data-edit-title>EDIT: BUILD CACHE</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-form" data-form-mode="password" data-form-route="/machines/:id/edit">
+        <div class="cli-field">
+          <span class="cli-field-label">Auth Mode</span>
+          <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
+            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-PASSWORD-EDIT">PASSWORD</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-pe-name">Display Name *</label>
+          <input id="f-pe-name" class="cli-input" data-field="name" value="Build Cache">
+        </div>
+
+        <div class="cli-field">
+          <label for="f-pe-host">Host / IP *</label>
+          <input id="f-pe-host" class="cli-input" data-field="host" value="cache.internal">
+        </div>
+
+        <div class="grid-1-2">
+          <div class="cli-field">
+            <label for="f-pe-port">Port *</label>
+            <input id="f-pe-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="2222">
+          </div>
+          <div class="cli-field">
+            <label for="f-pe-user">SSH Username *</label>
+            <input id="f-pe-user" class="cli-input" data-field="user" value="runner">
+          </div>
+        </div>
+        <div class="cli-field-err" data-port-err hidden>Port must be between 1 and 65535.</div>
+
+        <div class="cli-field">
+          <span class="cli-field-label">SSH Password</span>
+          <div class="ro-badge-row" data-edit-pwd-badge>
+            <span data-edit-pwd-text>Saved in Keychain/Keystore</span>
+          </div>
+          <div class="cli-input-wrap" data-edit-pwd-input hidden style="margin-top:4px">
+            <input id="f-pe-newpwd" type="password" value="" placeholder="Enter new SSH password…" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+          <div class="grid-2" style="margin-top:4px">
+            <button type="button" class="cli-btn" data-edit-change-pwd>CHANGE PASSWORD</button>
+            <button type="button" class="cli-btn danger-out" data-edit-clear-pwd>CLEAR</button>
+          </div>
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember">
+          <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <div class="grid-2">
+          <button class="cli-btn" data-test-conn data-goto="AUT-FORM-TEST-ERROR">TEST CONNECTION</button>
+          <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE</button>
+        </div>
+
+        <div class="section-divider">
+          <div class="cli-hint" data-edit-feedback hidden></div>
+          <div class="grid-2">
+            <button type="button" class="cli-btn" data-edit-forget-pin>FORGET HOST KEY</button>
+            <button class="cli-btn danger-out" data-edit-delete-host data-goto="AUT-MACHINES-LIST">DELETE MACHINE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-FORM-TEST-OK" data-screen="1 · Host Profile Form" data-summary="Probe passed — TEST CONNECTION hidden, SAVE ready" data-label="Host Form — Test Connection Passed" data-route="/machines/new#test-ok" data-rules="AUT 3.3, 4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static data-test-title>NEW HOST</span>
+      </div>
+    </div>
+
+    <div class="banner ok">
+      <b>TEST OK · HERDR 0.9.0 · PROTO 22 · 21ms</b>
+      <span class="mono" style="font-size:11px" data-test-ok-detail>auth: Password · host key SHA256:3vR8…kL1p verified (staged until Save)</span>
+      <span class="mono" style="font-size:11px">bridge: python3 → ~/.config/herdr/herdr.sock · ch2: 24 kinds</span>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="cli-field">
+          <span class="cli-field-label">Auth Mode</span>
+          <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
+            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-PASSWORD">PASSWORD</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-ok-name">Display Name *</label>
+          <input id="f-ok-name" class="cli-input" data-field="name" value="Staging Box">
+        </div>
+
+        <div class="cli-field">
+          <label for="f-ok-host">Host / IP *</label>
+          <input id="f-ok-host" class="cli-input" data-field="host" value="10.24.8.15">
+        </div>
+
+        <div class="grid-1-2">
+          <div class="cli-field">
+            <label for="f-ok-port">Port *</label>
+            <input id="f-ok-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="2222">
+          </div>
+          <div class="cli-field">
+            <label for="f-ok-user">SSH Username *</label>
+            <input id="f-ok-user" class="cli-input" data-field="user" value="deploy">
+          </div>
+        </div>
+
+        <div class="cli-field" data-test-pwd-row>
+          <label for="f-ok-pwd">SSH Password</label>
+          <div class="cli-input-wrap">
+            <input id="f-ok-pwd" type="password" value="demo-pass-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember">
+          <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
+          <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE &amp; CONNECT</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-FORM-TEST-ERROR" data-screen="1 · Host Profile Form" data-summary="Probe failed — authDenied banner + editable form" data-label="Host Form — Test Connection Failed" data-route="/machines/new#test-error" data-rules="AUT 3.2–3.3, 4.2" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static data-test-title>NEW HOST</span>
+      </div>
+    </div>
+
+    <div class="banner danger">
+      <b>TEST FAILED · authDenied</b>
+      <span data-test-err-detail>SSH password authentication failed for <span class="mono">deploy@10.24.8.15:2222</span>. Verify username, password, and server <span class="mono">PasswordAuthentication</span> / PAM settings.</span>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="cli-field">
+          <span class="cli-field-label">Auth Mode</span>
+          <div class="seg-ctrl" role="tablist" aria-label="Authentication Mode">
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-TAILSCALE">TAILSCALE</button>
+            <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-FORM-PASSWORD">PASSWORD</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-FORM-KEY">KEY</button>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="f-err-name">Display Name *</label>
+          <input id="f-err-name" class="cli-input" data-field="name" value="Staging Box">
+        </div>
+
+        <div class="cli-field">
+          <label for="f-err-host">Host / IP *</label>
+          <input id="f-err-host" class="cli-input" data-field="host" value="10.24.8.15">
+        </div>
+
+        <div class="grid-1-2">
+          <div class="cli-field">
+            <label for="f-err-port">Port *</label>
+            <input id="f-err-port" class="cli-input" data-field="port" type="number" min="1" max="65535" value="2222">
+          </div>
+          <div class="cli-field">
+            <label for="f-err-user">SSH Username *</label>
+            <input id="f-err-user" class="cli-input" data-field="user" value="deploy">
+          </div>
+        </div>
+
+        <div class="cli-field" data-test-pwd-row>
+          <label for="f-err-pwd">SSH Password</label>
+          <div class="cli-input-wrap invalid">
+            <input id="f-err-pwd" type="password" value="wrong-pass-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="remember">
+          <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch data-field="autoConnect">
+          <span class="cli-switch-lbl">AUTO-CONNECT ON LAUNCH</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <div class="grid-2">
+          <button class="cli-btn" data-retry-test data-goto="AUT-FORM-TEST-OK">RETRY TEST</button>
+          <button class="cli-btn accent" data-save-host data-goto="AUT-MACHINES-LIST">SAVE &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ====================================================================== -->
+<!-- GROUP 2: SSH KEY VAULT (AUT-KEYS-* / AUT-KEY-* / AUT-DELETE-KEY-*)     -->
+<!-- ====================================================================== -->
+
+<template data-state id="AUT-KEYS-EMPTY" data-screen="2 · SSH Key Vault" data-summary="Zero keys — Generate Ed25519 or Import Key" data-label="Key Vault — Empty State" data-route="/keys" data-rules="AUT 4.2" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static>SSH KEYS (0)</span>
+      </div>
+    </div>
+
+    <div class="empty-box">
+      <span class="chip c-neu"><span class="ck">NO KEYS</span></span>
+      <div class="mono" style="font-weight:700;font-size:14px">Add an SSH private key</div>
+      <div class="term-dim">Keys are stored encrypted in your device Keychain/Keystore and can be reused across any host profile.</div>
+      <button class="cli-btn accent" data-goto="AUT-KEY-GENERATE">GENERATE ED25519 KEY</button>
+      <div class="grid-2">
+        <button class="cli-btn" data-goto="AUT-KEY-IMPORT-PASTE">IMPORT KEY (PASTE)</button>
+        <button class="cli-btn" data-goto="AUT-KEY-IMPORT-FILE">IMPORT KEY (FILE)</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEYS-LIST" data-screen="2 · SSH Key Vault" data-summary="Saved keys with type, SHA256, policy & host usage" data-label="Key Vault — Saved Keys List" data-route="/keys" data-rules="AUT 2.2, 3.1, 4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static data-keys-count>SSH KEYS (3)</span>
+      </div>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEY-IMPORT-PASTE">IMPORT</button>
+        <button class="cli-cell-btn primary" data-goto="AUT-KEY-GENERATE">GENERATE</button>
+      </div>
+    </div>
+
+    <div class="telem-bar" data-secrets-bar>
+      <span data-secrets-label>1 PASSPHRASE IN RAM</span>
+      <button type="button" class="cli-btn" data-clear-secrets>CLEAR SESSION SECRETS</button>
+    </div>
+
+    <div class="cli-scroll" data-keys-list>
+      <button class="cli-row st-ok" data-key-id="prod" data-goto="AUT-KEY-DETAIL">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-acc"><span class="ck">ED25519</span></span>
+            <span class="cli-row-name">prod-ed25519</span>
+            <span class="chip c-ok"><span class="ck">PASSPHRASE SAVED</span></span>
+            <span class="chip c-neu"><span class="ck">2 HOSTS</span></span>
+          </div>
+          <div class="cli-row-meta">SHA256:8nK4pL2v…mQ9x · generated</div>
+        </div>
+        <span class="mono" style="color:var(--muted)">›</span>
+      </button>
+
+      <button class="cli-row st-run" data-key-id="bastion" data-goto="AUT-KEY-DETAIL">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-neu"><span class="ck">RSA</span></span>
+            <span class="cli-row-name">bastion-rsa</span>
+            <span class="chip c-run"><span class="ck">ASK PASSPHRASE</span></span>
+            <span class="chip c-neu"><span class="ck">1 HOST</span></span>
+          </div>
+          <div class="cli-row-meta">SHA256:4aB8cD2e…aBc · imported file</div>
+        </div>
+        <span class="mono" style="color:var(--muted)">›</span>
+      </button>
+
+      <button class="cli-row st-idl" data-key-id="staging" data-goto="AUT-KEY-DETAIL">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-acc"><span class="ck">ED25519</span></span>
+            <span class="cli-row-name">staging-ed25519</span>
+            <span class="chip c-neu"><span class="ck">UNENCRYPTED</span></span>
+            <span class="chip c-neu"><span class="ck">UNUSED</span></span>
+          </div>
+          <div class="cli-row-meta">SHA256:7zY9xW1v…zXy · pasted PEM</div>
+        </div>
+        <span class="mono" style="color:var(--muted)">›</span>
+      </button>
+    </div>
+
+    <div class="telem-bar bottom">
+      <span>VAULT STATES:</span>
+      <div style="display:flex;gap:6px">
+        <button class="cli-btn" data-goto="AUT-KEYS-EMPTY">EMPTY</button>
+        <button class="cli-btn" data-goto="AUT-KEYS-CORRUPT">CORRUPT</button>
+        <button class="cli-btn" data-goto="AUT-KEYS-LOCKED">LOCKED</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEYS-CORRUPT" data-screen="2 · SSH Key Vault" data-summary="Fail-closed corrupt vault with confirmation reset" data-label="Key Vault — Corrupted (Fail-Closed)" data-route="/keys#corrupt" data-rules="AUT 2.3, 4.2" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static>SSH KEYS</span>
+      </div>
+      <div class="cli-topbar-group">
+        <span class="cli-cell-btn disabled" data-static>IMPORT</span>
+        <span class="cli-cell-btn disabled" data-static>GENERATE</span>
+      </div>
+    </div>
+
+    <div class="banner danger">
+      <b>KEY VAULT CORRUPTED (FAIL-CLOSED)</b>
+      <span>Vault envelope (<span class="mono">herdr_anywhere.v1.keys</span>) failed integrity parsing. Key-based connections and vault writes are blocked until reset.</span>
+      <div class="banner-actions">
+        <button type="button" class="cli-btn danger" data-open-reset-confirm>RESET KEY VAULT</button>
+      </div>
+    </div>
+
+    <div class="empty-box">
+      <span class="chip c-blk"><span class="ck">BLOCKED</span></span>
+      <div class="mono" style="font-weight:700">Private-key hosts paused</div>
+      <div class="term-dim">No data was wiped automatically. Tailscale SSH and Password hosts remain unaffected while the Key Vault is blocked.</div>
+    </div>
+
+    <div class="overlay-scrim center" data-reset-confirm-modal hidden>
+      <div class="cli-modal danger" role="alertdialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono term-blk">CONFIRM VAULT RESET?</span>
+          <span class="chip c-blk"><span class="ck">IRREVERSIBLE</span></span>
+        </div>
+        <div class="term-dim">This clears the corrupted <span class="mono">herdr_anywhere.v1.keys</span> vault so you can generate or import keys again.</div>
+        <div class="grid-2">
+          <button type="button" class="cli-btn" data-close-reset-confirm>CANCEL</button>
+          <button class="cli-btn danger" data-goto="AUT-KEYS-EMPTY">CONFIRM RESET</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEYS-LOCKED" data-screen="2 · SSH Key Vault" data-summary="Transient secure-storage lock — Retry Read only" data-label="Key Vault — Keychain/Keystore Locked" data-route="/keys#locked" data-rules="AUT 2.3, 4.2" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static>SSH KEYS</span>
+      </div>
+      <div class="cli-topbar-group">
+        <span class="cli-cell-btn disabled" data-static>IMPORT</span>
+        <span class="cli-cell-btn disabled" data-static>GENERATE</span>
+      </div>
+    </div>
+
+    <div class="banner warn">
+      <b>KEYCHAIN / KEYSTORE LOCKED</b>
+      <span>Secure storage returned a transient lock error (<span class="mono">-25308</span>). Unlock your device or wait for Keychain access, then retry.</span>
+      <div class="banner-actions">
+        <button class="cli-btn accent" data-goto="AUT-KEYS-LIST">RETRY READ</button>
+      </div>
+    </div>
+
+    <div class="empty-box">
+      <div class="mono" style="font-weight:700">Non-destructive hold</div>
+      <div class="term-dim">Your stored keys remain intact. Key-based connections are temporarily gated until secure storage can be read.</div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEY-GENERATE" data-screen="2 · SSH Key Vault" data-summary="In-app Ed25519 CSPRNG generation form" data-label="Key Vault — Generate Ed25519 Key" data-route="/keys/generate" data-rules="AUT 2.2, 4.1–4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static>GENERATE ED25519</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="cli-field">
+          <label for="g-name">Key Name *</label>
+          <input id="g-name" class="cli-input" value="edge-ed25519">
+          <span class="cli-hint">1–64 chars, case-insensitive unique across saved keys.</span>
+        </div>
+
+        <div class="cli-field">
+          <span class="cli-field-label">Algorithm</span>
+          <div class="ro-badge-row">
+            <span>ssh-ed25519</span>
+            <span class="chip c-acc"><span class="ck">CSPRNG</span></span>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="g-pass">Passphrase (Optional)</label>
+          <div class="cli-input-wrap">
+            <input id="g-pass" type="password" value="demo-passphrase-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="g-conf">Confirm Passphrase</label>
+          <div class="cli-input-wrap">
+            <input id="g-conf" type="password" value="demo-passphrase-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch>
+          <span class="cli-switch-lbl">REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <div class="cli-field">
+          <label for="g-comment">Comment (Optional)</label>
+          <input id="g-comment" class="cli-input" value="herdr-anywhere">
+        </div>
+
+        <button class="cli-btn accent" data-generate-key data-goto="AUT-KEY-GENERATED">GENERATE KEY</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEY-GENERATED" data-screen="2 · SSH Key Vault" data-summary="Post-generation public key copy — private PEM hidden" data-label="Key Vault — Key Generated &amp; Saved" data-route="/keys/:id#generated" data-rules="AUT 2.2, 3.4, 4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static data-gen-title>KEY: edge-ed25519</span>
+      </div>
+    </div>
+
+    <div class="banner ok">
+      <b>KEY GENERATED &amp; SAVED</b>
+      <span>Private key stored in Keychain/Keystore and never shown again. Append the public key below to <span class="mono">~/.ssh/authorized_keys</span> on your host.</span>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="cli-field">
+          <span class="cli-field-label">Public Key (authorized_keys)</span>
+          <div class="fp-box" data-pubkey-text>ssh-ed25519 AAAA...example-public-key... herdr-anywhere</div>
+        </div>
+
+        <button type="button" class="cli-btn accent" data-copy-pubkey>COPY PUBLIC KEY</button>
+
+        <div class="kv-table" style="border:1px solid var(--border)">
+          <div class="k">Name</div><div class="v" data-gen-name>edge-ed25519</div>
+          <div class="k">Key Type</div><div class="v">ssh-ed25519</div>
+          <div class="k">Fingerprint</div><div class="v">SHA256:9mQ2wR4tY6uI8oP0aS2dF4gH6jK8lZ0xC2vB4nM6qW8</div>
+          <div class="k">Passphrase</div><div class="v">Encrypted · Saved in Keychain/Keystore</div>
+        </div>
+
+        <div class="grid-2">
+          <button class="cli-btn" data-goto="AUT-KEYS-LIST">DONE</button>
+          <button class="cli-btn accent" data-goto="AUT-FORM-KEY">USE IN NEW HOST</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEY-IMPORT-PASTE" data-screen="2 · SSH Key Vault" data-summary="Paste PEM mode + conditional passphrase section" data-label="Key Vault — Import Key (Paste PEM)" data-route="/keys/import" data-rules="AUT 2.2, 4.1–4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static>IMPORT KEY</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="seg-ctrl" role="tablist" aria-label="Import Mode">
+          <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-KEY-IMPORT-PASTE">PASTE PEM</button>
+          <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-KEY-IMPORT-FILE">IMPORT FILE</button>
+        </div>
+
+        <div class="cli-field">
+          <label for="ip-name">Key Name *</label>
+          <input id="ip-name" class="cli-input" data-import-name value="staging-ed25519">
+        </div>
+
+        <div class="cli-field">
+          <label for="ip-pem">Private Key PEM * (max 64 KiB)</label>
+          <textarea id="ip-pem" class="cli-textarea">&lt;OPENSSH PRIVATE KEY PEM — redaction placeholder for mockup&gt;</textarea>
+          <span class="cli-hint">Supports OpenSSH PEM (unencrypted or aes256-ctr + bcrypt encrypted), PKCS#1 RSA, and SEC1 EC.</span>
+        </div>
+
+        <div class="cli-field">
+          <label for="ip-pass">Passphrase (Detected encrypted PEM)</label>
+          <div class="cli-input-wrap">
+            <input id="ip-pass" type="password" value="demo-passphrase-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="true" data-toggle-switch>
+          <span class="cli-switch-lbl">REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-ok" data-switch-chip><span class="ck">ON</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <button class="cli-btn accent" data-save-import="paste" data-goto="AUT-KEY-DETAIL">VERIFY &amp; SAVE KEY</button>
+      </div>
+    </div>
+    <div class="telem-bar bottom">
+      <span>VALIDATION PREVIEW:</span>
+      <button class="cli-btn" data-goto="AUT-KEY-IMPORT-ERROR">SIMULATE .PPK ERROR</button>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEY-IMPORT-FILE" data-screen="2 · SSH Key Vault" data-summary="Native file_selector picker for extensionless keys" data-label="Key Vault — Import Key (File Picker)" data-route="/keys/import?mode=file" data-rules="AUT 2.2, 4.1–4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static>IMPORT KEY</span>
+      </div>
+    </div>
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="seg-ctrl" role="tablist" aria-label="Import Mode">
+          <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-KEY-IMPORT-PASTE">PASTE PEM</button>
+          <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-KEY-IMPORT-FILE">IMPORT FILE</button>
+        </div>
+
+        <div class="cli-field">
+          <span class="cli-field-label">Private Key File</span>
+          <button type="button" class="cli-btn" data-choose-key-file>CHOOSE KEY FILE</button>
+          <div class="ro-badge-row" style="margin-top:4px">
+            <span data-chosen-file-meta>id_ed25519 · 411 B · UTF-8</span>
+            <span class="chip c-run" data-chosen-file-badge><span class="ck">ENCRYPTED</span></span>
+          </div>
+        </div>
+
+        <div class="cli-field">
+          <label for="if-name">Key Name *</label>
+          <input id="if-name" class="cli-input" data-import-name value="id_ed25519">
+        </div>
+
+        <div class="cli-field">
+          <label for="if-pass">Passphrase (Required to verify key)</label>
+          <div class="cli-input-wrap">
+            <input id="if-pass" type="password" value="demo-passphrase-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="false" data-toggle-switch>
+          <span class="cli-switch-lbl">REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-neu" data-switch-chip><span class="ck">OFF</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+
+        <button class="cli-btn accent" data-save-import="file" data-goto="AUT-KEY-DETAIL">VERIFY &amp; SAVE KEY</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEY-IMPORT-ERROR" data-screen="2 · SSH Key Vault" data-summary="Actionable rejection for .ppk / PKCS#8 / .pub / >64 KiB" data-label="Key Vault — Import Validation Error" data-route="/keys/import#error" data-rules="AUT 2.2, 4.2" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static>IMPORT KEY</span>
+      </div>
+    </div>
+
+    <div class="banner danger">
+      <b>UNSUPPORTED FORMAT · PUTTY .PPK</b>
+      <span>PuTTY .ppk keys are not supported. Convert to OpenSSH PEM with <span class="mono">puttygen -O private-openssh</span>.</span>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="cli-form">
+        <div class="seg-ctrl" role="tablist" aria-label="Import Mode">
+          <button class="seg-btn active" role="tab" aria-selected="true" data-goto="AUT-KEY-IMPORT-PASTE">PASTE PEM</button>
+          <button class="seg-btn" role="tab" aria-selected="false" data-goto="AUT-KEY-IMPORT-FILE">IMPORT FILE</button>
+        </div>
+
+        <div class="cli-field">
+          <label for="ie-name">Key Name *</label>
+          <input id="ie-name" class="cli-input" value="legacy-putty">
+        </div>
+
+        <div class="cli-field">
+          <label for="ie-pem">Private Key PEM * (max 64 KiB)</label>
+          <textarea id="ie-pem" class="cli-textarea invalid">&lt;PuTTY-User-Key-File-2 — unsupported format placeholder&gt;</textarea>
+        </div>
+
+        <button class="cli-btn accent" data-goto="AUT-KEY-IMPORT-PASTE">VERIFY &amp; SAVE KEY</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-KEY-DETAIL" data-screen="2 · SSH Key Vault" data-summary="Inspect/rename key, copy public key, passphrase & delete" data-label="Key Vault — Key Detail" data-route="/keys/:id" data-rules="AUT 2.2–2.3, 3.4, 4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static data-kd-title>KEY: prod-ed25519</span>
+      </div>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="diag-wrap">
+        <div class="kv-table">
+          <div class="k">Key Type</div><div class="v" data-kd-type>ssh-ed25519</div>
+          <div class="k">Origin</div><div class="v" data-kd-origin>Generated in-app</div>
+          <div class="k">Created</div><div class="v">2026-11-30 14:05 UTC</div>
+          <div class="k">Fingerprint</div><div class="v" data-kd-fp>SHA256:8nK4pL2vR7wT9zX1cB3dF5gH6jM8nP0qS2uV4yW6mQ9x</div>
+          <div class="k">Passphrase</div><div class="v" data-kd-policy>Encrypted · Saved in Keychain/Keystore</div>
+          <div class="k">Used By</div><div class="v" data-kd-hosts>Prod API, Build Worker (2 hosts)</div>
+        </div>
+
+        <div class="cli-form">
+          <div class="cli-field">
+            <label for="kd-name">Key Name *</label>
+            <div class="grid-rename">
+              <input id="kd-name" class="cli-input" data-kd-name-input value="prod-ed25519">
+              <button type="button" class="cli-btn" data-kd-rename>RENAME</button>
+            </div>
+          </div>
+
+          <div class="cli-field">
+            <span class="cli-field-label">Public Key (authorized_keys)</span>
+            <div class="fp-box" data-pubkey-text>ssh-ed25519 AAAA...example-public-key... herdr-anywhere</div>
+            <button type="button" class="cli-btn accent" data-copy-pubkey>COPY PUBLIC KEY</button>
+          </div>
+
+          <div class="cli-field" data-kd-pass-section>
+            <span class="cli-field-label">Passphrase Policy</span>
+            <div class="grid-2">
+              <button type="button" class="cli-btn" data-kd-save-pass>SAVE PASSPHRASE</button>
+              <button type="button" class="cli-btn" data-kd-forget-pass>FORGET SAVED PASSPHRASE</button>
+            </div>
+          </div>
+
+          <div class="section-divider">
+            <button class="cli-btn danger-out" data-kd-delete data-goto="AUT-DELETE-KEY-IN-USE">DELETE KEY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-DELETE-KEY-CONFIRM" data-screen="2 · SSH Key Vault" data-summary="Non-dismissible modal confirming unused key deletion" data-label="Key Vault — Confirm Delete Key" data-route="/keys/:id#delete" data-rules="AUT 4.2" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar" inert>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static data-del-title>KEY: staging-ed25519</span>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center">
+      <div class="cli-modal danger" role="alertdialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono term-blk">DELETE SSH KEY?</span>
+          <span class="chip c-blk"><span class="ck">IRREVERSIBLE</span></span>
+        </div>
+        <div class="term-dim">Permanently remove <span class="mono" data-del-name>staging-ed25519</span> from the Key Vault? No saved host profiles reference this key.</div>
+        <div class="fp-box" data-del-fp>SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy</div>
+        <div class="grid-2">
+          <button class="cli-btn" data-goto="AUT-KEY-DETAIL">CANCEL</button>
+          <button class="cli-btn danger" data-confirm-delete-key data-goto="AUT-KEYS-LIST">DELETE KEY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-DELETE-KEY-IN-USE" data-screen="2 · SSH Key Vault" data-summary="Non-dismissible modal blocking delete of referenced key" data-label="Key Vault — Delete Blocked (Key In Use)" data-route="/keys/:id#in-use" data-rules="AUT 2.3, 4.2" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar" inert>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">‹ KEYS</button>
+        <span class="cli-cell-btn active" data-static data-inuse-title>KEY: prod-ed25519</span>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center">
+      <div class="cli-modal danger" role="alertdialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono term-blk">KEY IN USE — CANNOT DELETE</span>
+          <span class="chip c-blk"><span class="ck">BLOCKED</span></span>
+        </div>
+        <div class="term-dim"><span class="mono" data-inuse-name>prod-ed25519</span> is currently referenced by saved host profiles. Reassign or remove those hosts first:</div>
+        <div class="fp-box" data-inuse-hosts>• Prod API (alice@prod.example.com:2222)
+• Build Worker (ci@build.internal:22)</div>
+        <div class="grid-2">
+          <button class="cli-btn" data-goto="AUT-KEY-DETAIL">OK</button>
+          <button class="cli-btn accent" data-goto="AUT-MACHINES-LIST">MANAGE HOSTS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ====================================================================== -->
+<!-- GROUP 3: CREDENTIAL MODALS, /machines & DIAGNOSTICS (AUT-CRED/MACH/DIAG) -->
+<!-- ====================================================================== -->
+
+<template data-state id="AUT-CRED-PASSWORD" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Non-dismissible runtime SSH password modal" data-label="Modal — SSH Password Required" data-route="/machines#cred-pwd" data-rules="AUT 3.1–3.2, 4.1–4.2" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar" inert>
+      <div class="cli-topbar-group">
+        <span class="cli-cell-btn active" data-static>HOSTS (4)</span>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center">
+      <div class="cli-modal" role="dialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700">SSH PASSWORD REQUIRED</span>
+          <span class="chip c-run"><span class="ck">ACTION REQ</span></span>
+        </div>
+        <div class="kv-table" style="border:1px solid var(--border)">
+          <div class="k">Host</div><div class="v">Staging Box</div>
+          <div class="k">Target</div><div class="v">deploy@10.24.8.15:2222</div>
+        </div>
+        <div class="cli-field">
+          <label for="m-pwd-in">SSH Password</label>
+          <div class="cli-input-wrap">
+            <input id="m-pwd-in" type="password" value="demo-pass-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="false" data-toggle-switch>
+          <span class="cli-switch-lbl">REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-neu" data-switch-chip><span class="ck">OFF</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+        <div class="grid-2">
+          <button class="cli-btn" data-goto="AUT-MACHINES-LIST">CANCEL</button>
+          <button class="cli-btn accent" data-submit-pwd-cred data-goto="AUT-MACHINES-LIST">CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-CRED-PASSPHRASE" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Non-dismissible runtime key passphrase modal" data-label="Modal — Key Passphrase Required" data-route="/machines#cred-key" data-rules="AUT 3.1–3.2, 4.1–4.2" data-kind="edge">
+  <div class="phone">
+    <div class="cli-topbar" inert>
+      <div class="cli-topbar-group">
+        <span class="cli-cell-btn active" data-static>HOSTS (4)</span>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center">
+      <div class="cli-modal" role="dialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700">KEY PASSPHRASE REQUIRED</span>
+          <span class="chip c-run"><span class="ck">ACTION REQ</span></span>
+        </div>
+        <div class="kv-table" style="border:1px solid var(--border)">
+          <div class="k">Target</div><div class="v">ci@bastion.example.com:2222</div>
+          <div class="k">SSH Key</div><div class="v">bastion-rsa · SHA256:4aB8…aBc</div>
+        </div>
+        <div class="cli-field">
+          <label for="m-key-in">Key Passphrase (clear or enter "wrong" to test error)</label>
+          <div class="cli-input-wrap">
+            <input id="m-key-in" type="password" value="demo-passphrase-placeholder" autocomplete="off">
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="false" data-toggle-switch>
+          <span class="cli-switch-lbl">REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-neu" data-switch-chip><span class="ck">OFF</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+        <div class="grid-2">
+          <button class="cli-btn" data-goto="AUT-MACHINES-LIST">CANCEL</button>
+          <button class="cli-btn accent" data-submit-key-cred data-goto="AUT-MACHINES-LIST">UNLOCK &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-CRED-ERROR" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Wrong passphrase inline error staying open for retry" data-label="Modal — Key Passphrase Error (Retry)" data-route="/machines#cred-err" data-rules="AUT 3.2, 4.2" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar" inert>
+      <div class="cli-topbar-group">
+        <span class="cli-cell-btn active" data-static>HOSTS (4)</span>
+      </div>
+    </div>
+
+    <div class="overlay-scrim center">
+      <div class="cli-modal danger" role="dialog" aria-modal="true">
+        <div class="cli-modal-hdr">
+          <span class="mono" style="font-weight:700">KEY PASSPHRASE REQUIRED</span>
+          <span class="chip c-blk"><span class="ck">RETRY</span></span>
+        </div>
+        <div class="banner danger" style="border:1px solid var(--border);border-left:3px solid var(--danger)">
+          <b>Incorrect passphrase — please try again</b>
+        </div>
+        <div class="kv-table" style="border:1px solid var(--border)">
+          <div class="k">Target</div><div class="v">ci@bastion.example.com:2222</div>
+          <div class="k">SSH Key</div><div class="v">bastion-rsa · SHA256:4aB8…aBc</div>
+        </div>
+        <div class="cli-field">
+          <label for="m-err-in">Key Passphrase</label>
+          <div class="cli-input-wrap invalid">
+            <input id="m-err-in" type="password" value="" placeholder="Enter passphrase…" autocomplete="off" data-autofocus>
+            <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+        <button type="button" class="cli-switch-row" role="switch" aria-checked="false" data-toggle-switch>
+          <span class="cli-switch-lbl">REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE</span>
+          <span class="cli-switch-ind">
+            <span class="chip c-neu" data-switch-chip><span class="ck">OFF</span></span>
+            <span class="cli-switch-track"><span class="cli-switch-thumb"></span></span>
+          </span>
+        </button>
+        <div class="grid-2">
+          <button class="cli-btn" data-goto="AUT-MACHINES-LIST">CANCEL</button>
+          <button class="cli-btn accent" data-submit-key-cred data-goto="AUT-MACHINES-LIST">UNLOCK &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-MACHINES-LIST" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Hosts list with KEYS button, auth badges, :port &amp; UNLOCK" data-label="Hosts List — Multi-Auth &amp; Key Vault Entry" data-route="/machines" data-rules="AUT 3.1, 4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-feed-nav title="Returns to NAV /feed (outside AUT mockup)">‹ FEED</button>
+        <span class="cli-cell-btn active" data-static data-hosts-count>HOSTS (4)</span>
+      </div>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-KEYS-LIST">KEYS</button>
+        <button type="button" class="cli-cell-btn" data-reconnect-all>RECONNECT</button>
+        <button class="cli-cell-btn primary" data-goto="AUT-FORM-TAILSCALE">+ ADD</button>
+      </div>
+    </div>
+
+    <div class="telem-bar" data-secrets-bar>
+      <span data-secrets-label>2 SESSION SECRETS IN RAM</span>
+      <button type="button" class="cli-btn" data-clear-secrets>CLEAR SESSION SECRETS</button>
+    </div>
+
+    <div class="cli-scroll" data-hosts-list>
+      <div class="cli-row st-ok" data-host-id="mbp">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">18ms</span></span>
+            <span class="cli-row-name">MacBook Pro M3</span>
+            <span class="chip c-neu"><span class="ck">TS</span></span>
+          </div>
+          <div class="cli-row-meta">alexis@mbp-m3.ts.net:22 │ herdr 0.9</div>
+        </div>
+        <div class="cli-row-actions">
+          <button class="cli-btn inline" data-host-diag="mbp" data-goto="AUT-DIAG-CONNECTED">DIAG</button>
+          <button class="cli-btn inline" data-host-edit="mbp" data-goto="AUT-FORM-TAILSCALE">EDIT</button>
+        </div>
+      </div>
+
+      <div class="cli-row st-ok" data-host-id="prod">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">21ms</span></span>
+            <span class="cli-row-name">Prod API</span>
+            <span class="chip c-acc"><span class="ck">KEY</span></span>
+          </div>
+          <div class="cli-row-meta">alice@prod.lan:2222 │ prod-ed25519</div>
+        </div>
+        <div class="cli-row-actions">
+          <button class="cli-btn inline" data-host-diag="prod" data-goto="AUT-DIAG-CONNECTED">DIAG</button>
+          <button class="cli-btn inline" data-host-edit="prod" data-goto="AUT-FORM-KEY">EDIT</button>
+        </div>
+      </div>
+
+      <div class="cli-row st-run" data-host-id="staging">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-run"><span class="ck">ACTION REQ</span></span>
+            <span class="cli-row-name">Staging Box</span>
+            <span class="chip c-neu"><span class="ck">PWD</span></span>
+          </div>
+          <div class="cli-row-meta">deploy@10.24.8.15:2222 │ not saved</div>
+          <div class="cli-row-sub">Tap UNLOCK to enter SSH password</div>
+        </div>
+        <div class="cli-row-actions">
+          <button class="cli-btn inline accent" data-goto="AUT-CRED-PASSWORD">UNLOCK</button>
+          <button class="cli-btn inline" data-host-edit="staging" data-goto="AUT-FORM-PASSWORD">EDIT</button>
+        </div>
+      </div>
+
+      <div class="cli-row st-blk" data-host-id="bastion">
+        <div class="cli-row-main">
+          <div class="cli-row-top">
+            <span class="chip c-blk"><span class="ck">ERR</span></span>
+            <span class="cli-row-name">Bastion EU</span>
+            <span class="chip c-acc"><span class="ck">KEY</span></span>
+          </div>
+          <div class="cli-row-meta">ci@bastion.lan:2222 │ keyDecrypt</div>
+          <div class="cli-row-sub">Saved passphrase rejected — unlock key</div>
+        </div>
+        <div class="cli-row-actions">
+          <button class="cli-btn inline danger-out" data-goto="AUT-CRED-PASSPHRASE">UNLOCK</button>
+          <button class="cli-btn inline" data-host-diag="bastion" data-goto="AUT-DIAG-ERROR">DIAG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-DIAG-CONNECTED" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Classic SSH connected diagnostics (custom :2222, no TS hints)" data-label="Diagnostics — Connected (Public Key)" data-route="/machines/:id/diagnostics" data-rules="AUT 1, 4.2" data-kind="happy">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static data-diag-title>DIAG: Prod API</span>
+      </div>
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-diag-vault data-goto="AUT-KEY-DETAIL">KEY VAULT</button>
+      </div>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="diag-wrap">
+        <div class="kv-table">
+          <div class="k">Status</div><div class="v" data-diag-status><span class="chip c-ok"><span class="ck">CONNECTED</span></span></div>
+          <div class="k">Endpoint</div><div class="v" data-diag-endpoint>alice@prod.example.com:2222</div>
+          <div class="k">Auth Mode</div><div class="v" data-diag-auth>Public Key (prod-ed25519)</div>
+          <div class="k">Server</div><div class="v">herdr 0.9.0 (proto 22)</div>
+          <div class="k">Ping RTT</div><div class="v" data-diag-rtt>21 ms</div>
+          <div class="k">Channels</div><div class="v">1 SSH │ RPC 1/6 │ CH2 24 kinds │ Pane 0/2</div>
+          <div class="k">Bridge</div><div class="v">python3 → ~/.config/herdr/herdr.sock</div>
+          <div class="k">Host Pin</div><div class="v" data-diag-pin>SHA256:3vR8kL1p…9wXz (v1)</div>
+        </div>
+
+        <div class="cli-form">
+          <div class="grid-2">
+            <button type="button" class="cli-btn accent" data-diag-ping>PING NOW</button>
+            <button class="cli-btn" data-diag-edit data-goto="AUT-FORM-KEY">EDIT PROFILE</button>
+            <button type="button" class="cli-btn danger-out" data-diag-forget>FORGET HOST KEY</button>
+            <button type="button" class="cli-btn" data-diag-disconnect>DISCONNECT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-state id="AUT-DIAG-ERROR" data-screen="3 · Credential Modals &amp; Hosts" data-summary="Classic SSH keyDecryptFailed / authDenied diagnostics" data-label="Diagnostics — Classic SSH Error" data-route="/machines/:id/diagnostics#error" data-rules="AUT 3.1–3.2, 4.2" data-kind="error">
+  <div class="phone">
+    <div class="cli-topbar">
+      <div class="cli-topbar-group">
+        <button class="cli-cell-btn" data-goto="AUT-MACHINES-LIST">‹ HOSTS</button>
+        <span class="cli-cell-btn active" data-static>DIAG: Bastion EU</span>
+      </div>
+    </div>
+
+    <div class="banner danger">
+      <b>FATAL: keyDecryptFailed</b>
+      <span>Stored passphrase for <span class="mono">bastion-rsa</span> could not decrypt the key. Enter a fresh passphrase via Unlock, update the key in Key Vault, or edit the host profile.</span>
+    </div>
+
+    <div class="cli-scroll">
+      <div class="diag-wrap">
+        <div class="kv-table">
+          <div class="k">Endpoint</div><div class="v">ci@bastion.example.com:2222</div>
+          <div class="k">Auth Mode</div><div class="v">Public Key (bastion-rsa)</div>
+          <div class="k">Key FP</div><div class="v">SHA256:4aB8cD2e…yZ6aBc</div>
+          <div class="k">Auto-Retry</div><div class="v">Disabled (fatal)</div>
+        </div>
+
+        <div class="cli-form">
+          <div class="grid-2">
+            <button class="cli-btn accent" data-goto="AUT-CRED-PASSPHRASE">UNLOCK</button>
+            <button class="cli-btn" data-goto="AUT-KEYS-LIST">OPEN KEY VAULT</button>
+            <button class="cli-btn" data-diag-retry data-goto="AUT-DIAG-CONNECTED">RETRY</button>
+            <button class="cli-btn" data-diag-err-edit data-goto="AUT-FORM-KEY">EDIT PROFILE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+(() => {
+  const states = [...document.querySelectorAll('template[data-state]')];
+  const screens = [...new Set(states.map((s) => s.dataset.screen))];
+  const ordered = screens.flatMap((sc) => states.filter((s) => s.dataset.screen === sc));
+  const productCss = document.getElementById('product').textContent;
+  const code = document.title.split(' — ')[0];
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  let theme = 'dark', flow = false, vp = 'phone', collapsed = window.innerWidth < 1100;
+
+  // Interactive prototype state across flows (keeps static templates crisp while wiring stateful actions)
+  const KEYS_CATALOG = {
+    prod: { id: 'prod', name: 'prod-ed25519', type: 'ssh-ed25519', origin: 'Generated in-app', fp: 'SHA256:8nK4pL2vR7wT9zX1cB3dF5gH6jM8nP0qS2uV4yW6mQ9x', encrypted: true, saved: true, hosts: ['Prod API (alice@prod.example.com:2222)', 'Build Worker (ci@build.internal:22)'] },
+    bastion: { id: 'bastion', name: 'bastion-rsa', type: 'ssh-rsa', origin: 'Imported file', fp: 'SHA256:4aB8cD2eF6gH0iJ4kL8mN2oP6qR0sT4uV8wX2yZ6aBc', encrypted: true, saved: false, hosts: ['Bastion EU (ci@bastion.example.com:2222)'] },
+    staging: { id: 'staging', name: 'staging-ed25519', type: 'ssh-ed25519', origin: 'Pasted PEM', fp: 'SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy', encrypted: false, saved: false, hosts: [] },
+  };
+  const HOSTS_CATALOG = {
+    mbp: { id: 'mbp', name: 'MacBook Pro M3', endpoint: 'alexis@mbp-m3.ts.net:22', auth: 'Tailscale SSH (none)', pin: 'SHA256:9xK2pL7v…9uVw (v1)', rtt: '18 ms', editTarget: 'AUT-FORM-TAILSCALE' },
+    prod: { id: 'prod', name: 'Prod API', endpoint: 'alice@prod.example.com:2222', auth: 'Public Key (prod-ed25519)', pin: 'SHA256:3vR8kL1p…9wXz (v1)', rtt: '21 ms', editTarget: 'AUT-FORM-KEY' },
+    bastion: { id: 'bastion', name: 'Bastion EU', endpoint: 'ci@bastion.example.com:2222', auth: 'Public Key (bastion-rsa)', pin: 'SHA256:4aB8cD2e…aBc (v1)', rtt: '34 ms', editTarget: 'AUT-FORM-KEY' },
+  };
+  const ctx = {
+    selectedKeyId: 'prod',
+    selectedHostId: 'prod',
+    deletedKeys: new Set(),
+    deletedHosts: new Set(),
+    sessionSecretsCount: 2,
+    unlockedHosts: new Set(),
+    testDraft: null,
+    generatedName: 'edge-ed25519',
+  };
+
+  const hashIndex = () => {
+    let id = location.hash.slice(3);
+    try { id = decodeURIComponent(id); } catch {}
+    return ordered.findIndex((s) => location.hash.startsWith('#/@') && s.id === id);
+  };
+  let index = Math.max(0, hashIndex());
+
+  document.body.className = 'viewer';
+  document.body.insertAdjacentHTML('beforeend', `
+    <aside><div class="head"><h1>${esc(code)} mockup</h1>
+      <p>${ordered.length} states · 390×780 / 844×390 / 768×1024 · toggle Flow to see links</p></div>
+      <nav></nav></aside>
+    <main><header>
+      <button data-act="sidebar" aria-pressed="${!collapsed}" title="Toggle sidebar">Panel</button>
+      <span class="sep"></span>
+      <button data-act="prev">‹ Previous</button><button data-act="next">Next ›</button>
+      <span class="count"></span>
+      <div class="title"><b></b><span></span></div>
+      <span class="kind"></span>
+      <button data-act="vp-phone" aria-pressed="true">Phone</button>
+      <button data-act="vp-landscape" aria-pressed="false">Landscape</button>
+      <button data-act="vp-tablet" aria-pressed="false">Tablet</button>
+      <span class="sep"></span>
+      <button data-act="flow" aria-pressed="false">Flow</button>
+      <button data-act="dark" aria-pressed="true">Dark</button><button data-act="light" aria-pressed="false">Light</button>
+    </header><iframe title="state"></iframe></main>`);
+  const nav = document.querySelector('nav'), frame = document.querySelector('iframe');
+
+  for (const sc of screens) {
+    nav.insertAdjacentHTML('beforeend', `<h2>${esc(sc)}</h2>`);
+    for (const s of ordered.filter((x) => x.dataset.screen === sc)) {
+      const i = ordered.indexOf(s);
+      nav.insertAdjacentHTML('beforeend', `<div class="item">
+        <button class="state" data-i="${i}"><span class="id">${esc(s.id)}</span><span class="sum">${esc(s.dataset.summary)}</span></button>
+        <button class="copy" title="Copy state id" data-copy="${esc(s.id)}">⧉</button></div>`);
+    }
+  }
+
+  function render() {
+    const s = ordered[index];
+    history.replaceState(null, '', '#/@' + encodeURIComponent(s.id));
+    document.body.classList.toggle('collapsed', collapsed);
+    nav.querySelectorAll('.state').forEach((b) => b.setAttribute('aria-current', String(+b.dataset.i === index)));
+    nav.querySelector(`[data-i="${index}"]`).scrollIntoView({ block: 'nearest' });
+    document.querySelector('.count').textContent = `${index + 1} / ${ordered.length}`;
+    document.querySelector('.title b').textContent = s.dataset.label || s.id;
+    document.querySelector('.title span').textContent =
+      [s.dataset.screen, s.dataset.route, s.dataset.rules && 'rules: ' + s.dataset.rules].filter(Boolean).join(' · ');
+    const kind = document.querySelector('.kind');
+    kind.textContent = s.dataset.kind || ''; kind.className = 'kind ' + (s.dataset.kind || '');
+    document.querySelector('[data-act=prev]').disabled = index === 0;
+    document.querySelector('[data-act=next]').disabled = index === ordered.length - 1;
+    document.querySelector('[data-act=sidebar]').setAttribute('aria-pressed', String(!collapsed));
+    for (const v of ['phone', 'landscape', 'tablet']) document.querySelector(`[data-act=vp-${v}]`).setAttribute('aria-pressed', String(vp === v));
+    for (const t of ['dark', 'light']) document.querySelector(`[data-act=${t}]`).setAttribute('aria-pressed', String(theme === t));
+    document.querySelector('[data-act=flow]').setAttribute('aria-pressed', String(flow));
+
+    const ctxSnapshot = JSON.stringify({
+      selectedKey: KEYS_CATALOG[ctx.selectedKeyId] || KEYS_CATALOG.prod,
+      selectedHost: HOSTS_CATALOG[ctx.selectedHostId] || HOSTS_CATALOG.prod,
+      deletedKeys: [...ctx.deletedKeys],
+      deletedHosts: [...ctx.deletedHosts],
+      sessionSecretsCount: ctx.sessionSecretsCount,
+      unlockedHosts: [...ctx.unlockedHosts],
+      testDraft: ctx.testDraft,
+      generatedName: ctx.generatedName,
+      stateId: s.id,
+    });
+
+    frame.srcdoc = `<!DOCTYPE html><html data-theme="${theme}" data-vp="${vp}"><head><meta charset="utf-8"><style>${productCss}
+      ${flow ? '[data-goto]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto]{cursor:pointer}</style></head>
+      <body>${s.innerHTML}<script>
+      const CTX = ${ctxSnapshot};
+      const hydrate = () => {
+        if (CTX.stateId === 'AUT-KEYS-LIST') {
+          let remaining = 0;
+          document.querySelectorAll('[data-key-id]').forEach((row) => {
+            if (CTX.deletedKeys.includes(row.dataset.keyId)) row.remove();
+            else remaining++;
+          });
+          const cnt = document.querySelector('[data-keys-count]');
+          if (cnt) cnt.textContent = 'SSH KEYS (' + remaining + ')';
+        }
+        if (CTX.stateId === 'AUT-KEY-GENERATED') {
+          const t = document.querySelector('[data-gen-title]');
+          const n = document.querySelector('[data-gen-name]');
+          if (t) t.textContent = 'KEY: ' + CTX.generatedName;
+          if (n) n.textContent = CTX.generatedName;
+        }
+        if (CTX.stateId === 'AUT-KEY-DETAIL' && CTX.selectedKey) {
+          const k = CTX.selectedKey;
+          const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
+          set('[data-kd-title]', 'KEY: ' + k.name);
+          set('[data-kd-type]', k.type);
+          set('[data-kd-origin]', k.origin);
+          set('[data-kd-fp]', k.fp);
+          set('[data-kd-policy]', k.encrypted ? (k.saved ? 'Encrypted · Saved in Keychain/Keystore' : 'Encrypted · Ask passphrase') : 'Unencrypted');
+          set('[data-kd-hosts]', k.hosts.length ? k.hosts.length + ' host(s)' : 'Unused (0 hosts)');
+          const inp = document.querySelector('[data-kd-name-input]');
+          if (inp) inp.value = k.name;
+          const passSec = document.querySelector('[data-kd-pass-section]');
+          if (passSec) passSec.hidden = !k.encrypted;
+          const delBtn = document.querySelector('[data-kd-delete]');
+          if (delBtn) delBtn.setAttribute('data-goto', k.hosts.length ? 'AUT-DELETE-KEY-IN-USE' : 'AUT-DELETE-KEY-CONFIRM');
+        }
+        if (CTX.stateId === 'AUT-DELETE-KEY-CONFIRM' && CTX.selectedKey) {
+          const k = CTX.selectedKey;
+          document.querySelector('[data-del-title]').textContent = 'KEY: ' + k.name;
+          document.querySelector('[data-del-name]').textContent = k.name;
+          document.querySelector('[data-del-fp]').textContent = k.fp;
+        }
+        if (CTX.stateId === 'AUT-DELETE-KEY-IN-USE' && CTX.selectedKey) {
+          const k = CTX.selectedKey;
+          document.querySelector('[data-inuse-title]').textContent = 'KEY: ' + k.name;
+          document.querySelector('[data-inuse-name]').textContent = k.name;
+          if (k.hosts.length) document.querySelector('[data-inuse-hosts]').textContent = k.hosts.map((h) => '• ' + h).join('\\n');
+        }
+        if (CTX.stateId === 'AUT-MACHINES-LIST') {
+          let rem = 0;
+          document.querySelectorAll('[data-host-id]').forEach((row) => {
+            if (CTX.deletedHosts.includes(row.dataset.hostId)) { row.remove(); return; }
+            rem++;
+            if (CTX.unlockedHosts.includes(row.dataset.hostId)) {
+              row.className = 'cli-row st-ok';
+              const chip = row.querySelector('.cli-row-top .chip');
+              if (chip) { chip.className = 'chip c-ok'; chip.innerHTML = '<span class="ck">LIVE</span><span class="cv">19ms</span>'; }
+              const sub = row.querySelector('.cli-row-sub');
+              if (sub) sub.textContent = 'Session unlocked & connected';
+            }
+          });
+          const hc = document.querySelector('[data-hosts-count]');
+          if (hc) hc.textContent = 'HOSTS (' + rem + ')';
+        }
+        if (CTX.stateId === 'AUT-DIAG-CONNECTED' && CTX.selectedHost) {
+          const h = CTX.selectedHost;
+          document.querySelector('[data-diag-title]').textContent = 'DIAG: ' + h.name;
+          document.querySelector('[data-diag-endpoint]').textContent = h.endpoint;
+          document.querySelector('[data-diag-auth]').textContent = h.auth;
+          document.querySelector('[data-diag-rtt]').textContent = h.rtt;
+          document.querySelector('[data-diag-pin]').textContent = h.pin;
+          const eb = document.querySelector('[data-diag-edit]');
+          if (eb) eb.setAttribute('data-goto', h.editTarget);
+          const vb = document.querySelector('[data-diag-vault]');
+          if (vb) vb.hidden = h.id === 'mbp';
+        }
+        if ((CTX.stateId === 'AUT-FORM-TEST-OK' || CTX.stateId === 'AUT-FORM-TEST-ERROR') && CTX.testDraft) {
+          const d = CTX.testDraft;
+          document.querySelectorAll('[data-test-title]').forEach((el) => { el.textContent = d.title || 'NEW HOST'; });
+          const setVal = (f, v) => { const el = document.querySelector('[data-field="' + f + '"]'); if (el && v !== undefined) el.value = v; };
+          setVal('name', d.name); setVal('host', d.host); setVal('port', d.port); setVal('user', d.user);
+          const pwdRow = document.querySelector('[data-test-pwd-row]');
+          if (pwdRow) pwdRow.hidden = d.mode !== 'password';
+          document.querySelectorAll('.seg-btn').forEach((b) => {
+            const active = (b.textContent === 'TAILSCALE' && d.mode === 'tailscale') || (b.textContent === 'PASSWORD' && d.mode === 'password') || (b.textContent === 'KEY' && d.mode === 'privateKey');
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
+          const okDet = document.querySelector('[data-test-ok-detail]');
+          if (okDet) okDet.textContent = 'auth: ' + d.mode + ' · ' + d.user + '@' + d.host + ':' + d.port + ' verified (staged until Save)';
+        }
+        const sLabel = document.querySelector('[data-secrets-label]');
+        if (sLabel && CTX.stateId === 'AUT-MACHINES-LIST') {
+          sLabel.textContent = CTX.sessionSecretsCount + ' SESSION SECRETS IN RAM';
+          const clr = document.querySelector('[data-clear-secrets]');
+          if (clr && CTX.sessionSecretsCount === 0) { clr.textContent = 'CLEARED'; clr.disabled = true; clr.classList.add('disabled'); }
+        }
+        const af = document.querySelector('[data-autofocus]');
+        if (af) setTimeout(() => af.focus(), 20);
+        else {
+          const modal = document.querySelector('.cli-modal[aria-modal="true"]');
+          if (modal) {
+            const f = modal.querySelector('input, button');
+            if (f) setTimeout(() => f.focus(), 20);
+          }
+        }
+      };
+      hydrate();
+
+      document.addEventListener('click',(e)=>{
+        const vis=e.target.closest('[data-vis-toggle]');
+        if(vis){
+          e.preventDefault();
+          const inp=vis.parentElement?.querySelector('input');
+          if(inp){
+            const show=inp.type==='password';
+            inp.type=show?'text':'password';
+            vis.textContent=show?'HIDE':'SHOW';
+            vis.setAttribute('aria-pressed',String(show));
+          }
+          return;
+        }
+        const sw=e.target.closest('[data-toggle-switch]');
+        if(sw){
+          e.preventDefault();
+          const on=sw.getAttribute('aria-checked')!=='true';
+          sw.setAttribute('aria-checked',String(on));
+          const chip=sw.querySelector('[data-switch-chip]');
+          if(chip){
+            chip.className='chip '+(on?'c-ok':'c-neu');
+            const ck=chip.querySelector('.ck');
+            if(ck)ck.textContent=on?'ON':'OFF';
+          }
+          return;
+        }
+        const openPicker = e.target.closest('[data-open-key-picker]');
+        if (openPicker) {
+          e.preventDefault();
+          const m = document.querySelector('[data-key-picker-modal]');
+          if (m) m.hidden = false;
+          return;
+        }
+        const closePicker = e.target.closest('[data-close-key-picker]');
+        if (closePicker) {
+          e.preventDefault();
+          const m = document.querySelector('[data-key-picker-modal]');
+          if (m) m.hidden = true;
+          return;
+        }
+        const pickKey = e.target.closest('[data-pick-key]');
+        if (pickKey) {
+          e.preventDefault();
+          const [label, pill, cls, hint] = pickKey.dataset.pickKey.split('|');
+          document.querySelectorAll('.picker-item').forEach((p) => p.classList.toggle('selected', p === pickKey));
+          document.querySelector('[data-selected-key-label]').textContent = label;
+          const pEl = document.querySelector('[data-selected-key-pill]');
+          pEl.className = 'chip ' + cls;
+          pEl.querySelector('.ck').textContent = pill;
+          document.querySelector('[data-selected-key-hint]').textContent = hint;
+          document.querySelector('[data-key-picker-modal]').hidden = true;
+          return;
+        }
+        const openReset = e.target.closest('[data-open-reset-confirm]');
+        if (openReset) { e.preventDefault(); document.querySelector('[data-reset-confirm-modal]').hidden = false; return; }
+        const closeReset = e.target.closest('[data-close-reset-confirm]');
+        if (closeReset) { e.preventDefault(); document.querySelector('[data-reset-confirm-modal]').hidden = true; return; }
+
+        const clearSec = e.target.closest('[data-clear-secrets]');
+        if (clearSec) {
+          e.preventDefault();
+          document.querySelector('[data-secrets-label]').textContent = '0 SESSION SECRETS IN RAM';
+          clearSec.textContent = 'CLEARED';
+          clearSec.classList.add('disabled');
+          clearSec.disabled = true;
+          parent.postMessage({ mockupAction: 'clearSecrets' }, '*');
+          return;
+        }
+        const copyBtn = e.target.closest('[data-copy-pubkey]');
+        if (copyBtn) {
+          e.preventDefault();
+          const txt = document.querySelector('[data-pubkey-text]')?.textContent || '';
+          navigator.clipboard?.writeText(txt).catch(() => {});
+          copyBtn.textContent = 'COPIED TO CLIPBOARD ✓';
+          return;
+        }
+        const renBtn = e.target.closest('[data-kd-rename]');
+        if (renBtn) {
+          e.preventDefault();
+          const v = document.querySelector('[data-kd-name-input]').value.trim();
+          if (v) {
+            document.querySelector('[data-kd-title]').textContent = 'KEY: ' + v;
+            renBtn.textContent = 'SAVED ✓';
+            parent.postMessage({ mockupAction: 'renameKey', value: v }, '*');
+          }
+          return;
+        }
+        const savePass = e.target.closest('[data-kd-save-pass]');
+        if (savePass) {
+          e.preventDefault();
+          document.querySelector('[data-kd-policy]').textContent = 'Encrypted · Saved in Keychain/Keystore';
+          parent.postMessage({ mockupAction: 'setKeySaved', value: true }, '*');
+          return;
+        }
+        const forgetPass = e.target.closest('[data-kd-forget-pass]');
+        if (forgetPass) {
+          e.preventDefault();
+          document.querySelector('[data-kd-policy]').textContent = 'Encrypted · Ask passphrase';
+          parent.postMessage({ mockupAction: 'setKeySaved', value: false }, '*');
+          return;
+        }
+        const chooseFile = e.target.closest('[data-choose-key-file]');
+        if (chooseFile) {
+          e.preventDefault();
+          document.querySelector('[data-chosen-file-meta]').textContent = 'id_rsa_prod · 1679 B · UTF-8';
+          document.querySelector('[data-chosen-file-badge]').className = 'chip c-ok';
+          document.querySelector('[data-chosen-file-badge] .ck').textContent = 'READY';
+          const inp = document.querySelector('[data-import-name]');
+          if (inp && inp.value === 'id_ed25519') inp.value = 'id_rsa_prod';
+          return;
+        }
+        const editChg = e.target.closest('[data-edit-change-pwd]');
+        if (editChg) {
+          e.preventDefault();
+          const wrap = document.querySelector('[data-edit-pwd-input]');
+          wrap.hidden = false;
+          wrap.querySelector('input').focus();
+          return;
+        }
+        const editClr = e.target.closest('[data-edit-clear-pwd]');
+        if (editClr) {
+          e.preventDefault();
+          document.querySelector('[data-edit-pwd-text]').textContent = 'Cleared — prompts on connect';
+          document.querySelector('[data-edit-pwd-input]').hidden = true;
+          return;
+        }
+        const editForget = e.target.closest('[data-edit-forget-pin]');
+        if (editForget) {
+          e.preventDefault();
+          const fb = document.querySelector('[data-edit-feedback]');
+          fb.hidden = false;
+          fb.textContent = 'Pinned host key cleared — TOFU will prompt on next connect.';
+          return;
+        }
+        const diagPing = e.target.closest('[data-diag-ping]');
+        if (diagPing) {
+          e.preventDefault();
+          document.querySelector('[data-diag-rtt]').textContent = '16 ms (just now)';
+          return;
+        }
+        const diagForget = e.target.closest('[data-diag-forget]');
+        if (diagForget) {
+          e.preventDefault();
+          document.querySelector('[data-diag-pin]').textContent = 'None (first-use on next Connect)';
+          return;
+        }
+        const diagDisc = e.target.closest('[data-diag-disconnect]');
+        if (diagDisc) {
+          e.preventDefault();
+          document.querySelector('[data-diag-status]').innerHTML = '<span class="chip c-neu"><span class="ck">DISCONNECTED</span></span>';
+          document.querySelector('[data-diag-rtt]').textContent = '—';
+          return;
+        }
+        const reconAll = e.target.closest('[data-reconnect-all]');
+        if (reconAll) {
+          e.preventDefault();
+          reconAll.textContent = 'SYNCING…';
+          setTimeout(() => { reconAll.textContent = 'RECONNECT'; }, 500);
+          return;
+        }
+        const feedNav = e.target.closest('[data-feed-nav]');
+        if (feedNav) {
+          e.preventDefault();
+          feedNav.textContent = '‹ NAV /feed';
+          return;
+        }
+
+        const keyRow = e.target.closest('[data-key-id]');
+        if (keyRow) parent.postMessage({ mockupAction: 'selectKey', value: keyRow.dataset.keyId }, '*');
+
+        const hostDiag = e.target.closest('[data-host-diag]');
+        if (hostDiag) parent.postMessage({ mockupAction: 'selectHost', value: hostDiag.dataset.hostDiag }, '*');
+
+        const hostEdit = e.target.closest('[data-host-edit]');
+        if (hostEdit) parent.postMessage({ mockupAction: 'selectHost', value: hostEdit.dataset.hostEdit }, '*');
+
+        const genBtn = e.target.closest('[data-generate-key]');
+        if (genBtn) {
+          const gName = document.getElementById('g-name')?.value.trim() || 'edge-ed25519';
+          parent.postMessage({ mockupAction: 'setGeneratedName', value: gName }, '*');
+        }
+        const saveImport = e.target.closest('[data-save-import]');
+        if (saveImport) {
+          const nm = document.querySelector('[data-import-name]')?.value.trim() || 'imported-key';
+          parent.postMessage({ mockupAction: 'importKey', value: { mode: saveImport.dataset.saveImport, name: nm } }, '*');
+        }
+        const delConfirm = e.target.closest('[data-confirm-delete-key]');
+        if (delConfirm) parent.postMessage({ mockupAction: 'deleteSelectedKey' }, '*');
+
+        const delHost = e.target.closest('[data-edit-delete-host]');
+        if (delHost) parent.postMessage({ mockupAction: 'deleteSelectedHost' }, '*');
+
+        const submitPwd = e.target.closest('[data-submit-pwd-cred]');
+        if (submitPwd) parent.postMessage({ mockupAction: 'unlockHost', value: 'staging' }, '*');
+
+        const submitKey = e.target.closest('[data-submit-key-cred]');
+        if (submitKey) {
+          const inp = document.getElementById('m-key-in') || document.getElementById('m-err-in');
+          const val = inp ? inp.value.trim() : '';
+          if (!val || val === 'wrong') {
+            e.preventDefault();
+            parent.postMessage({ mockupGoto: 'AUT-CRED-ERROR' }, '*');
+            return;
+          }
+          parent.postMessage({ mockupAction: 'unlockHost', value: 'bastion' }, '*');
+        }
+
+        const testConn = e.target.closest('[data-test-conn], [data-save-host]');
+        if (testConn) {
+          const form = document.querySelector('.cli-form[data-form-mode]');
+          const portInp = form?.querySelector('[data-field="port"]');
+          const portErr = form?.querySelector('[data-port-err]');
+          if (portInp) {
+            const p = Number(portInp.value);
+            if (!Number.isInteger(p) || p < 1 || p > 65535) {
+              e.preventDefault();
+              portInp.classList.add('invalid');
+              if (portErr) portErr.hidden = false;
+              portInp.focus();
+              return;
+            }
+            portInp.classList.remove('invalid');
+            if (portErr) portErr.hidden = true;
+          }
+          if (testConn.hasAttribute('data-test-conn') && form) {
+            const draft = {
+              mode: form.dataset.formMode,
+              title: document.querySelector('.cli-cell-btn.active')?.textContent || 'NEW HOST',
+              name: form.querySelector('[data-field="name"]')?.value || '',
+              host: form.querySelector('[data-field="host"]')?.value || '',
+              port: form.querySelector('[data-field="port"]')?.value || '22',
+              user: form.querySelector('[data-field="user"]')?.value || '',
+            };
+            parent.postMessage({ mockupAction: 'setTestDraft', value: draft }, '*');
+          }
+        }
+
+        const t=e.target.closest('[data-goto]');
+        if(t){e.preventDefault();parent.postMessage({mockupGoto:t.dataset.goto},'*');}
+      });
+
+      document.addEventListener('keydown',(e)=>{
+        const inModal = e.target.closest('.cli-modal[aria-modal="true"]');
+        if (e.key === 'Tab' && inModal) {
+          const focusables = [...inModal.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')].filter((el) => !el.closest('[hidden]'));
+          if (focusables.length) {
+            const first = focusables[0], last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
+          return;
+        }
+        if(/^Arrow/.test(e.key)&&!inModal&&!e.target.closest('input,textarea,select,[contenteditable]')){
+          e.preventDefault();parent.postMessage({mockupKey:e.key},'*');
+        }
+      });<\/script></body></html>`;
+  }
+  const go = (i) => { index = Math.min(ordered.length - 1, Math.max(0, i)); render(); };
+
+  nav.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) return navigator.clipboard?.writeText(c.dataset.copy);
+    const b = e.target.closest('.state'); if (b) go(+b.dataset.i);
+  });
+  document.querySelector('header').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]')?.dataset.act;
+    if (a === 'prev') go(index - 1); else if (a === 'next') go(index + 1);
+    else if (a === 'sidebar') { collapsed = !collapsed; render(); }
+    else if (a && a.startsWith('vp-')) { vp = a.slice(3); render(); }
+    else if (a === 'flow') { flow = !flow; render(); }
+    else if (a === 'dark' || a === 'light') { theme = a; render(); }
+  });
+  const step = (key) => {
+    if (key === 'ArrowRight' || key === 'ArrowDown') go(index + 1);
+    if (key === 'ArrowLeft' || key === 'ArrowUp') go(index - 1);
+  };
+  addEventListener('keydown', (e) => { if (/^Arrow/.test(e.key)) { e.preventDefault(); step(e.key); } });
+  addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.mockupKey) return step(e.data.mockupKey);
+    if (e.data.mockupAction) {
+      const act = e.data.mockupAction, val = e.data.value;
+      if (act === 'selectKey' && KEYS_CATALOG[val]) ctx.selectedKeyId = val;
+      if (act === 'selectHost' && HOSTS_CATALOG[val]) ctx.selectedHostId = val;
+      if (act === 'clearSecrets') ctx.sessionSecretsCount = 0;
+      if (act === 'renameKey' && KEYS_CATALOG[ctx.selectedKeyId]) KEYS_CATALOG[ctx.selectedKeyId].name = val;
+      if (act === 'setKeySaved' && KEYS_CATALOG[ctx.selectedKeyId]) KEYS_CATALOG[ctx.selectedKeyId].saved = !!val;
+      if (act === 'setGeneratedName') ctx.generatedName = val;
+      if (act === 'importKey') {
+        KEYS_CATALOG.staging.name = val.name;
+        KEYS_CATALOG.staging.origin = val.mode === 'file' ? 'Imported file' : 'Pasted PEM';
+        ctx.selectedKeyId = 'staging';
+      }
+      if (act === 'deleteSelectedKey') ctx.deletedKeys.add(ctx.selectedKeyId);
+      if (act === 'deleteSelectedHost') ctx.deletedHosts.add(ctx.selectedHostId);
+      if (act === 'unlockHost') ctx.unlockedHosts.add(val);
+      if (act === 'setTestDraft') ctx.testDraft = val;
+      return;
+    }
+    const id = e.data.mockupGoto; if (!id) return;
+    const i = ordered.findIndex((s) => s.id === id);
+    if (i < 0) console.warn('mockup: no state', id); else go(i);
+  });
+  addEventListener('hashchange', () => {
+    const i = hashIndex(); if (i >= 0 && i !== index) go(i);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
