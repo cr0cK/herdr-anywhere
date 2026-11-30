@@ -239,7 +239,7 @@ All screens follow `NAV.md` §4.0 (`0px` radii, `#090d12` / `#f2f4f7` surfaces, 
 23. **`AUT-DIAG-CONNECTED`** (`/machines/:id/diagnostics`, happy): Shows `Auth Mode: Public Key (prod-ed25519)` or `Password` (or `Tailscale SSH`), `Endpoint: host:2222` (reflecting custom port), and zero Tailscale `check` hints for classic SSH modes.
 24. **`AUT-DIAG-ERROR`** (`/machines/:id/diagnostics`, error): Shows classic-SSH-specific `authDenied` / `keyDecryptFailed` / `missingKey` hints (e.g., checking `sshd` `PasswordAuthentication` / `authorized_keys`, **Open Key Vault** for `missingKey` / `keyDecryptFailed`), and **Retry** / **Unlock** / **Edit Profile** actions.
 
-## 5. Plans
+## Plans
 
 ### AUT-P1: Domain Models, Key Crypto Service & Encrypted Key/Credential Storage
 - **Scope**:
