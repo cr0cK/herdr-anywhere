@@ -90,7 +90,20 @@ final class SecureKeyRepository {
         'An SSH key already uses this name.',
       );
     }
-    _validateRecord(record, _crypto);
+    if (entry.isEncrypted && !entry.hasStoredPassphrase) {
+      _validateRecord(record, _crypto);
+    } else {
+      final parsed = await _crypto.parse(
+        record.privateKeyPem,
+        passphrase: record.storedPassphrase,
+      );
+      if (parsed.keyType != entry.keyType ||
+          parsed.fingerprintSha256 != entry.fingerprintSha256 ||
+          parsed.publicKeyAuthorized != entry.publicKeyAuthorized ||
+          parsed.isEncrypted != entry.isEncrypted) {
+        throw const FormatException('SSH key metadata does not match the key.');
+      }
+    }
     data.records[entry.id] = record;
     data.quarantined.removeWhere((row) => _quarantinedId(row) == entry.id);
     await _envelope.write(data.toJson());

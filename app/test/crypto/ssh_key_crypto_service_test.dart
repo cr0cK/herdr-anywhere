@@ -224,6 +224,35 @@ void main() {
     },
   );
 
+  test('detects PEM format hints after leading Bag Attributes', () async {
+    const leading = 'Bag Attributes\r\n    friendlyName: test key\r\n';
+    for (final (type, hint) in [
+      ('PRIVATE KEY', 'PKCS#8'),
+      ('ENCRYPTED PRIVATE KEY', 'PKCS#8'),
+      ('PUBLIC KEY', 'public key'),
+      ('SSH2 PUBLIC KEY', 'public key'),
+    ]) {
+      await expectLater(
+        _crypto.parse('$leading${_invalidPem(type)}'),
+        _fails(SshKeyParseErrorKind.unsupportedOrCorrupt, message: hint),
+      );
+    }
+
+    final generated = await _crypto.generateEd25519();
+    final pem = generated.privateKeyPem;
+    await expectLater(
+      _crypto.parse('$leading$pem'),
+      _fails(
+        SshKeyParseErrorKind.unsupportedOrCorrupt,
+        message: 'Private key is unsupported or corrupt.',
+      ),
+    );
+    await expectLater(
+      _crypto.parse('$leading$pem\n$pem'),
+      _fails(SshKeyParseErrorKind.unsupportedOrCorrupt, message: 'exactly one'),
+    );
+  });
+
   test('parses PKCS#1 RSA with and without encryption', () async {
     final directory = await Directory.systemTemp.createTemp('aut-rsa-');
     addTearDown(() => directory.delete(recursive: true));

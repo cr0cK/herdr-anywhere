@@ -520,6 +520,41 @@ void main() {
   });
 
   test(
+    'ask-per-session password survives edits unrelated to credentials',
+    () async {
+      final h = _Harness();
+      final profile = _profile(remember: false, autoConnect: true);
+      await h.coordinator.saveMachine(profile, pendingPassword: _password);
+
+      final renamed = await h.coordinator.saveMachine(
+        profile.copyWith(name: 'Renamed host'),
+      );
+      expect(h.cache.machinePassword(profile.id), _password);
+      final toggled = await h.coordinator.saveMachine(
+        renamed.saved.copyWith(autoConnect: false),
+      );
+      expect(h.cache.machinePassword(profile.id), _password);
+
+      final saved = toggled.saved;
+      await h.coordinator.saveMachine(saved, pendingPassword: 'replacement');
+      expect(h.cache.machinePassword(saved.id), isNull);
+
+      for (final (field, edited, clear) in [
+        ('host', saved.copyWith(host: 'another.example'), false),
+        ('port', saved.copyWith(port: 2222), false),
+        ('username', saved.copyWith(username: 'another-account'), false),
+        ('authMode', saved.copyWith(authMode: AuthMode.tailscaleSsh), false),
+        ('clearStoredPassword', saved, true),
+      ]) {
+        await h.machines.save(saved);
+        h.cache.setMachinePassword(saved.id, _password);
+        await h.coordinator.saveMachine(edited, clearStoredPassword: clear);
+        expect(h.cache.machinePassword(saved.id), isNull, reason: field);
+      }
+    },
+  );
+
+  test(
     'blocked required password mutations fail before the profile write',
     () async {
       final h = _Harness();

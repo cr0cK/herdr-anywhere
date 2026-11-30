@@ -80,8 +80,12 @@ final class SshKeyCryptoService {
       _reject('Private key exceeds 64 KiB limit.');
     }
     final normalized = normalizeSshPrivateKeyPem(input);
-    final header = normalized.split('\n').first;
     const begin = '-----BEGIN ';
+    final lines = normalized.split('\n');
+    final header = lines.firstWhere(
+      (line) => line.startsWith(begin),
+      orElse: () => lines.first,
+    );
     if (header.startsWith('PuTTY-User-Key-File-')) {
       _reject(
         'PuTTY .ppk keys are not supported. Convert to OpenSSH PEM with '

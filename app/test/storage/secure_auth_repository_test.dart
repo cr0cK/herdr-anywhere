@@ -132,6 +132,74 @@ void main() {
   );
 
   test(
+    'saving a key rejects metadata that does not match its private key',
+    () async {
+      final store = InMemorySecureKeyValueStore();
+      final repository = SecureKeyRepository(store: store);
+      final parsed = await _crypto.generateEd25519();
+      final other = await _crypto.generateEd25519();
+      final record = _record(parsed);
+      await repository.save(record);
+      final before = store.rawValue(keysStorageKey);
+
+      // The serialized algorithm must match the declared type even when the
+      // metadata describes a different type from the private key.
+      final rsaBlob = base64.encode([
+        0,
+        0,
+        0,
+        7,
+        ...ascii.encode('ssh-rsa'),
+        0,
+      ]);
+      for (final updates in <Map<String, Object?>>[
+        {'fingerprintSha256': other.fingerprintSha256},
+        {'publicKeyAuthorized': other.publicKeyAuthorized},
+        {'keyType': 'ssh-rsa', 'publicKeyAuthorized': 'ssh-rsa $rsaBlob'},
+      ]) {
+        final mismatched = SshKeyRecord(
+          entry: SshKeyEntry.fromJson({...record.entry.toJson(), ...updates}),
+          privateKeyPem: record.privateKeyPem,
+        );
+        await expectLater(repository.save(mismatched), throwsFormatException);
+        expect(store.rawValue(keysStorageKey), before);
+      }
+    },
+  );
+
+  test('saving a key verifies the stored passphrase before writing', () async {
+    final store = InMemorySecureKeyValueStore();
+    final repository = SecureKeyRepository(store: store);
+    final parsed = await _crypto.generateEd25519(passphrase: _passphrase);
+    final entry = _record(parsed).entry.copyWith(hasStoredPassphrase: true);
+    await repository.save(
+      SshKeyRecord(
+        entry: entry,
+        privateKeyPem: parsed.privateKeyPem,
+        storedPassphrase: _passphrase,
+      ),
+    );
+    final before = store.rawValue(keysStorageKey);
+    await expectLater(
+      repository.save(
+        SshKeyRecord(
+          entry: entry,
+          privateKeyPem: parsed.privateKeyPem,
+          storedPassphrase: 'wrong passphrase',
+        ),
+      ),
+      throwsA(
+        isA<SshKeyParseException>().having(
+          (e) => e.kind,
+          'kind',
+          SshKeyParseErrorKind.wrongPassphrase,
+        ),
+      ),
+    );
+    expect(store.rawValue(keysStorageKey), before);
+  });
+
+  test(
     'remembering a passphrase verifies it before writing; clearing removes it',
     () async {
       final store = InMemorySecureKeyValueStore();

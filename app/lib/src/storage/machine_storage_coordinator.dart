@@ -434,7 +434,8 @@ final class MachineStorageCoordinator {
       pool?.bumpMachineCredentialRevision(savedProfile.id);
       if (keyPolicyChanged) _keyPolicyCommitted(keyId!);
       final cache = sessionCredentialCache;
-      if (!savedProfile.rememberPassword ||
+      if ((!savedProfile.rememberPassword &&
+              previous?.rememberPassword != false) ||
           connectionEndpointChanged ||
           passwordPolicyChanged) {
         cache.clearMachinePassword(savedProfile.id);
