@@ -1,17 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:herdr_anywhere/src/transport/credential_store.dart';
 
 import 'secure_key_value_store.dart';
 
-enum AuthStoreStatus {
-  ready,
-  quarantined,
-  corrupt,
-  locked;
-
-  bool get isBlocked => this == corrupt || this == locked;
-}
+export 'package:herdr_anywhere/src/transport/credential_store.dart'
+    show AuthStoreStatus;
 
 final class SecureAuthEnvelope<T> {
   const SecureAuthEnvelope({

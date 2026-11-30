@@ -7,7 +7,8 @@ import 'dart:async';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
-import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart'
+    hide ProbeModalBridge;
 import 'package:material_ui/material_ui.dart';
 
 import 'machine_formatting.dart';

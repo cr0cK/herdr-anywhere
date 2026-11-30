@@ -3,19 +3,16 @@ library;
 
 import 'package:herdr_anywhere/src/crypto/ssh_key_crypto_service.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/transport/credential_store.dart';
 import 'package:herdr_anywhere/src/transport/known_host_store.dart';
 
 import 'secure_auth_envelope.dart';
 import 'secure_key_value_store.dart';
 
+export 'package:herdr_anywhere/src/transport/credential_store.dart'
+    show KeyStoreCorruptException;
+
 const keysStorageKey = 'herdr_anywhere.v1.keys';
-
-final class KeyStoreCorruptException implements Exception {
-  const KeyStoreCorruptException();
-
-  @override
-  String toString() => 'SSH key storage is corrupted.';
-}
 
 final class KeyStoreUnavailableException implements Exception {
   const KeyStoreUnavailableException();
@@ -38,7 +35,7 @@ final class KeyLoadResult {
   final int quarantinedCount;
 }
 
-final class SecureKeyRepository {
+final class SecureKeyRepository implements TransportKeyRepository {
   SecureKeyRepository({
     required SecureKeyValueStore store,
     AsyncStoreMutex? mutex,
@@ -122,6 +119,7 @@ final class SecureKeyRepository {
         await _envelope.write(data.toJson());
       });
 
+  @override
   Future<SshKeyRecord?> getSecretRecord(String keyId) => _mutex.run(() async {
     final data = await _envelope.requireReadable();
     return data.records[keyId];
@@ -138,6 +136,7 @@ final class SecureKeyRepository {
     await _crypto.parse(record.privateKeyPem, passphrase: passphrase);
   }
 
+  @override
   Future<void> updatePassphrasePolicy(
     String keyId, {
     required bool remember,

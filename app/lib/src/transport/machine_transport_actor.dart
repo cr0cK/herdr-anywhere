@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:dartssh2/dartssh2.dart' show SSHKeyPair;
+import 'package:herdr_anywhere/src/crypto/ssh_key_crypto_service.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 
@@ -14,6 +16,8 @@ import 'socket_bridge.dart';
 import 'ssh_session_client.dart';
 import 'tailscale_auth.dart';
 import 'transport_messages.dart';
+
+part 'credential_handshake.dart';
 
 /// Timing, pool, and backoff configuration for [MachineTransportActor].
 final class TransportConfig {
@@ -109,7 +113,7 @@ final class MachineTransportActor {
   Timer? _channel2PreAckTimer;
   HerdrRequestIdGenerator _reqIds = HerdrRequestIdGenerator();
 
-  // Connect timeout budget (paused during awaitingHostKey & awaitingAuthCheck).
+  // Connect timeout budget excludes time spent waiting for user decisions.
   Timer? _connectTimer;
   Duration _remainingConnectBudget = Duration.zero;
   DateTime? _connectTimerStartedAt;
@@ -128,6 +132,14 @@ final class MachineTransportActor {
   bool _latchedHostKeySocketClosed = false;
   String? _verifiedKeyType;
   String? _verifiedFingerprintSha256;
+
+  late final _credentials = _CredentialExchange(emit);
+  Completer<String?>? _activePasswordPromptCompleter;
+  CredentialReply? _latchedPasswordReply;
+  _SubmittedCredential? _deferredCredential;
+  bool _latchedCredentialSocketClosed = false;
+  bool _bypassStoredPassphrase = false;
+  Completer<void>? _pendingUnlockResume;
 
   DateTime? _authCheckStartedAt;
   bool _authCheckCompletedInBackground = false;
@@ -185,6 +197,7 @@ final class MachineTransportActor {
     if (_state.phase == ConnectionPhase.connected ||
         _state.phase == ConnectionPhase.connecting ||
         _state.phase == ConnectionPhase.awaitingHostKey ||
+        _state.phase == ConnectionPhase.awaitingCredential ||
         _state.phase == ConnectionPhase.awaitingAuthCheck) {
       if (_state.intent != nextIntent) {
         _setState(_state.copyWith(intent: nextIntent));
@@ -219,8 +232,13 @@ final class MachineTransportActor {
   }
 
   /// Retries immediately, resetting `attempt = 0`.
-  void retry({MachineProfile? profile, bool? bufferUntilSyncComplete}) {
+  void retry({
+    MachineProfile? profile,
+    bool? bufferUntilSyncComplete,
+    bool bypassStoredPassphrase = false,
+  }) {
     if (_disposed) return;
+    _bypassStoredPassphrase = bypassStoredPassphrase;
     if (profile != null) {
       _profile = profile;
     }
@@ -343,6 +361,84 @@ final class MachineTransportActor {
     _startConnectionAttempt();
   }
 
+  void handleCredentialReply(CredentialReply reply) =>
+      _credentials.acceptReply(reply);
+
+  void handleCredentialDecision(CredentialDecision decision) {
+    if (!_credentials.matches(decision)) return;
+    if (decision is CancelCredential) {
+      disconnect(diagnosticsNote: 'credentialCancelled');
+      return;
+    }
+
+    final response = decision as RespondCredential;
+    if (_latchedPasswordReply != null && _sshClient?.isClosed == true) {
+      _latchCredentialSocketClosed();
+    }
+    _credentials.respond(response);
+    if (!_latchedCredentialSocketClosed) return;
+
+    final reply = _latchedPasswordReply;
+    if (reply == null) return;
+    final submitted = (reply: reply, decision: response);
+    if (_appPaused) {
+      _deferredCredential = submitted;
+      return;
+    }
+    _restartWithCredential(submitted);
+  }
+
+  void _restartWithCredential(_SubmittedCredential submitted) {
+    _teardownSession(
+      nextPhase: ConnectionPhase.connecting,
+      nextIntent: _state.intent,
+      subStage: ConnectionSubStage.sshHandshake,
+      attempt: _state.attempt,
+      clearMismatchDetails: true,
+      clearError: true,
+    );
+    _startConnectionAttempt(submittedPassword: submitted);
+  }
+
+  void _retirePasswordPrompt() {
+    final prompt = _activePasswordPromptCompleter;
+    _activePasswordPromptCompleter = null;
+    if (prompt != null && !prompt.isCompleted) prompt.complete(null);
+  }
+
+  void _latchCredentialSocketClosed() {
+    if (_latchedCredentialSocketClosed) return;
+    _latchedCredentialSocketClosed = true;
+    _retirePasswordPrompt();
+    _credentials.retire(keepChallenge: true);
+    unawaited(_sshClient?.close());
+  }
+
+  void _showCredentialChallenge(CredentialChallenge challenge) {
+    _pauseConnectTimer();
+    _stopKeepalive();
+    _setState(
+      _state.copyWith(
+        phase: ConnectionPhase.awaitingCredential,
+        subStage: () => null,
+        credentialChallenge: () => challenge,
+      ),
+    );
+  }
+
+  void _resumeAfterCredential(int gen, int hsId) {
+    if (_state.phase == ConnectionPhase.awaitingCredential) {
+      _setState(
+        _state.copyWith(
+          phase: ConnectionPhase.connecting,
+          subStage: () => ConnectionSubStage.sshHandshake,
+          credentialChallenge: () => null,
+        ),
+      );
+      _resumeConnectTimer(gen, hsId);
+    }
+  }
+
   void handleVerifyHostKeyReply(VerifyHostKeyReply reply) {
     if (reply.handshakeId != _handshakeId) return;
     final completer = _pendingVerifyReply;
@@ -433,6 +529,7 @@ final class MachineTransportActor {
     if (_state.phase == ConnectionPhase.connected ||
         _state.phase == ConnectionPhase.connecting ||
         _state.phase == ConnectionPhase.awaitingAuthCheck ||
+        _state.phase == ConnectionPhase.awaitingCredential ||
         _state.phase == ConnectionPhase.reconnecting) {
       final matchesReplacement =
           _verifiedKeyType == replacementPin.keyType &&
@@ -587,6 +684,12 @@ final class MachineTransportActor {
         _backoffTimer?.cancel();
         _backoffTimer = null;
 
+        if (_state.phase == ConnectionPhase.awaitingCredential &&
+            _profile.authMode == AuthMode.password) {
+          _latchCredentialSocketClosed();
+          return;
+        }
+
         // Per §3.2: do NOT proactively tear down a pending awaitingAuthCheck handshake.
         if (_state.phase == ConnectionPhase.awaitingAuthCheck) {
           return;
@@ -624,6 +727,11 @@ final class MachineTransportActor {
         }
       case TransportAppLifecycle.resumed:
         _appPaused = false;
+        _resumeLocalUnlock();
+        if (_deferredCredential case final submitted?) {
+          _restartWithCredential(submitted);
+          return;
+        }
         if (_state.phase == ConnectionPhase.awaitingAuthCheck) {
           final startedAt = _authCheckStartedAt;
           final expired =
@@ -999,7 +1107,7 @@ final class MachineTransportActor {
   // Internal connection & handshake lifecycle
   // ---------------------------------------------------------------------------
 
-  void _startConnectionAttempt() {
+  void _startConnectionAttempt({_SubmittedCredential? submittedPassword}) {
     if (_disposed || _appPaused) return;
     final gen = ++_connectionGeneration;
     final hsId = ++_handshakeId;
@@ -1021,16 +1129,22 @@ final class MachineTransportActor {
         error: () => null,
         hostKeyChallenge: () => null,
         authCheck: () => null,
+        credentialChallenge: () => null,
+        keyDecryptIsWrongStoredPassphrase: false,
         nextRetryAt: () => null,
         activeRpcCount: 0,
         queuedRpcCount: 0,
       ),
     );
 
-    unawaited(_executeConnectionAttempt(gen, hsId));
+    unawaited(_executeConnectionAttempt(gen, hsId, submittedPassword));
   }
 
-  Future<void> _executeConnectionAttempt(int gen, int hsId) async {
+  Future<void> _executeConnectionAttempt(
+    int gen,
+    int hsId,
+    _SubmittedCredential? submittedPassword,
+  ) async {
     bool isStale() =>
         _disposed || gen != _connectionGeneration || hsId != _handshakeId;
 
@@ -1040,8 +1154,112 @@ final class MachineTransportActor {
     _startConnectTimer(gen, hsId);
 
     HerdrSshClient? client;
+    CredentialReply? passwordReply = submittedPassword?.reply;
+    _SubmittedCredential? submitted = submittedPassword;
+
+    Future<CredentialReply?> lookUp(String? retryError) async {
+      final reply = await _credentials.lookUp(
+        correlationId: attemptProfile.id,
+        handshakeId: hsId,
+        profile: attemptProfile,
+        retryErrorMessage: retryError,
+        bypassStoredPassphrase: _bypassStoredPassphrase,
+      );
+      if (isStale()) return null;
+      if (reply != null) _bypassStoredPassphrase = false;
+      return reply;
+    }
+
+    void reject(CredentialReply reply) {
+      emit(
+        CredentialRejected(
+          profile: attemptProfile,
+          machineCredentialRevision: reply.machineCredentialRevision,
+          keyCredentialRevision: reply.keyCredentialRevision,
+        ),
+      );
+    }
+
+    Future<String?>? passwordForAttempt;
+    Future<String?> resolvePassword() async {
+      try {
+        final response = await lookUp(null);
+        if (isStale() || response == null) return null;
+        passwordReply = response;
+        if (!response.needsPrompt) return response.password;
+
+        _latchedPasswordReply = response;
+        final decision = await _credentials.prompt(
+          response,
+          attemptProfile,
+          _showCredentialChallenge,
+        );
+        if (isStale() || decision == null || _latchedCredentialSocketClosed) {
+          return null;
+        }
+        submitted = (reply: response, decision: decision);
+        _latchedPasswordReply = null;
+        _resumeAfterCredential(gen, hsId);
+        return decision.secret;
+      } on HerdrTransportError catch (error) {
+        if (!isStale()) _failConnection(gen, error);
+        return null;
+      }
+    }
+
+    Future<String?> requestPassword() {
+      if (!hostKeyVerifyDone || isStale() || _latchedCredentialSocketClosed) {
+        return Future.value(null);
+      }
+      final existing = passwordForAttempt;
+      if (existing != null) return existing;
+      if (submitted case final entry?) {
+        return passwordForAttempt = Future.value(entry.decision.secret);
+      }
+      final prompt = Completer<String?>();
+      _activePasswordPromptCompleter = prompt;
+      passwordForAttempt = prompt.future;
+      unawaited(
+        resolvePassword().then((secret) {
+          if (_activePasswordPromptCompleter == prompt) {
+            _activePasswordPromptCompleter = null;
+          }
+          if (!prompt.isCompleted) prompt.complete(secret);
+        }),
+      );
+      return prompt.future;
+    }
+
     try {
+      List<SSHKeyPair>? identities;
+      if (attemptProfile.authMode == AuthMode.privateKey) {
+        final unlocked = await _unlockKey(
+          lookUp: lookUp,
+          prompt: (reply) => _credentials.prompt(
+            reply,
+            attemptProfile,
+            _showCredentialChallenge,
+          ),
+          reject: reject,
+          isStale: isStale,
+        );
+        if (isStale() || unlocked == null) return;
+        if (_appPaused) {
+          // Local unlock can finish while backgrounded. Wait for resume before
+          // opening a socket and let teardown release this wait on cancellation.
+          final resumed = _pendingUnlockResume = Completer<void>();
+          await resumed.future;
+          if (isStale()) return;
+        }
+        submitted = unlocked.submitted;
+        identities = unlocked.identities;
+        _resumeAfterCredential(gen, hsId);
+      }
+      if (isStale()) return;
       client = await clientFactory.connect(
+        authMode: attemptProfile.authMode,
+        requestPassword: requestPassword,
+        identities: identities,
         host: attemptProfile.host,
         port: attemptProfile.port,
         username: attemptProfile.username,
@@ -1206,7 +1424,9 @@ final class MachineTransportActor {
           }
         },
         onUserauthBanner: (banner) {
-          if (isStale()) return;
+          if (isStale() || attemptProfile.authMode != AuthMode.tailscaleSsh) {
+            return;
+          }
           final result = inspectUserauthBanner(banner);
           switch (result) {
             case AuthCheckBannerIgnored():
@@ -1267,6 +1487,29 @@ final class MachineTransportActor {
         unawaited(client.close());
         return;
       }
+      if (submitted case final credential?) {
+        emit(
+          CredentialsAuthenticated(
+            correlationId: attemptProfile.id,
+            handshakeId: hsId,
+            connectionGeneration: gen,
+            expectedHostPortKey: attemptProfile.hostPortKey,
+            expectedUsername: attemptProfile.username,
+            expectedAuthMode: attemptProfile.authMode,
+            expectedKeyId: attemptProfile.keyId,
+            expectedMachineCredentialRevision:
+                credential.reply.machineCredentialRevision,
+            expectedKeyCredentialRevision:
+                credential.reply.keyCredentialRevision,
+            secret: credential.decision.secret,
+            rememberRequested:
+                credential.reply.allowRemember && credential.decision.remember,
+          ),
+        );
+      }
+      submitted = null;
+      passwordForAttempt = null;
+      passwordReply = null;
       _pendingRejectedBannerError = null;
       _authCheckVerifyTimer?.cancel();
       _authCheckVerifyTimer = null;
@@ -1292,6 +1535,31 @@ final class MachineTransportActor {
     } catch (error) {
       if (isStale()) {
         if (client != null) unawaited(client.close());
+        return;
+      }
+      if (error is _KeyUnlockFailure) {
+        _state = _state.copyWith(
+          keyDecryptIsWrongStoredPassphrase: error.isWrongStoredPassphrase,
+        );
+        _failConnection(gen, error.error);
+        return;
+      }
+      final classicFailure = classifyClassicAuthFailure(
+        attemptProfile.authMode,
+        client,
+        error,
+      );
+      if (classicFailure != null) {
+        if (attemptProfile.authMode == AuthMode.password &&
+            passwordReply != null) {
+          reject(passwordReply!);
+        }
+        _failConnection(gen, classicFailure);
+        return;
+      }
+      if (_state.phase == ConnectionPhase.awaitingCredential &&
+          attemptProfile.authMode == AuthMode.password) {
+        _latchCredentialSocketClosed();
         return;
       }
       _authCheckVerifyTimer?.cancel();
@@ -1337,8 +1605,18 @@ final class MachineTransportActor {
 
       _failConnection(
         gen,
-        _classifyConnectException(error, hostKeyVerifyDone: hostKeyVerifyDone),
+        error is HerdrTransportError
+            ? error
+            : _classicHandshakeError(attemptProfile.authMode, error) ??
+                  _classifyConnectException(
+                    error,
+                    hostKeyVerifyDone: hostKeyVerifyDone,
+                  ),
       );
+    } finally {
+      submitted = null;
+      passwordForAttempt = null;
+      passwordReply = null;
     }
   }
 
@@ -1730,6 +2008,11 @@ final class MachineTransportActor {
 
   void _handleSshClientDone(int gen, int hsId, Object? error) {
     if (_disposed || gen != _connectionGeneration || hsId != _handshakeId) {
+      return;
+    }
+    if (_state.phase == ConnectionPhase.awaitingCredential &&
+        _profile.authMode == AuthMode.password) {
+      _latchCredentialSocketClosed();
       return;
     }
     if (_state.phase == ConnectionPhase.awaitingHostKey) {
@@ -2560,6 +2843,12 @@ final class MachineTransportActor {
     bool suppressStateEmit = false,
     bool emitPendingSettlements = false,
   }) {
+    _retirePasswordPrompt();
+    _credentials.retire();
+    _resumeLocalUnlock();
+    _latchedPasswordReply = null;
+    _deferredCredential = null;
+    _latchedCredentialSocketClosed = false;
     _connectionGeneration++;
     _handshakeId++;
     _reservedRpcSlots = 0;
@@ -2670,6 +2959,10 @@ final class MachineTransportActor {
           mismatchDetails: clearMismatchDetails ? () => null : null,
           hostKeyChallenge: () => null,
           authCheck: () => null,
+          credentialChallenge: () => null,
+          keyDecryptIsWrongStoredPassphrase: clearError
+              ? false
+              : _state.keyDecryptIsWrongStoredPassphrase,
           attempt: attempt,
           nextRetryAt: () => nextRetryAt,
           activeRpcCount: 0,
@@ -2680,6 +2973,12 @@ final class MachineTransportActor {
         ),
       );
     }
+  }
+
+  void _resumeLocalUnlock() {
+    final resume = _pendingUnlockResume;
+    _pendingUnlockResume = null;
+    resume?.complete();
   }
 
   HerdrTransportError _classifyConnectException(
@@ -3075,7 +3374,7 @@ final class TestConnectionActor {
   TestConnectionActor({
     required this.probeId,
     required this.handshakeId,
-    required this.profile,
+    required this.request,
     required this.clientFactory,
     required this.emit,
     this.config = const TransportConfig(),
@@ -3084,11 +3383,18 @@ final class TestConnectionActor {
 
   final String probeId;
   final int handshakeId;
-  final MachineProfile profile;
+  final TestConnectionRequest request;
+  MachineProfile get profile => request.profile;
   final HerdrSshClientFactory clientFactory;
   final TransportEmitEvent emit;
   final TransportConfig config;
   final TransportClock _now;
+
+  late final _credentials = _CredentialExchange(emit);
+  String? _stagedPassword;
+  bool? _stagedRememberPassword;
+  String? _stagedKeyPassphrase;
+  bool? _stagedRememberKeyPassphrase;
 
   bool _cancelled = false;
   bool _finished = false;
@@ -3142,6 +3448,24 @@ final class TestConnectionActor {
     }
     _remainingConnectBudget = config.connectTimeout;
     unawaited(_run(attemptSeq));
+  }
+
+  void handleCredentialReply(CredentialReply reply) =>
+      _credentials.acceptReply(reply);
+
+  void handleCredentialDecision(CredentialDecision decision) {
+    if (!_credentials.matches(decision)) return;
+    if (decision is RespondCredential) {
+      _credentials.respond(decision);
+      return;
+    }
+    _finishError(
+      const HerdrTransportError(
+        kind: HerdrTransportErrorKind.credentialCancelled,
+        message: 'SSH credential entry cancelled.',
+        isRetryable: false,
+      ),
+    );
   }
 
   void handleVerifyHostKeyReply(VerifyHostKeyReply reply) {
@@ -3276,8 +3600,86 @@ final class TestConnectionActor {
     _startTimer();
     var hostKeyVerifyDone = false;
     _pendingRejectedBannerError = null;
+    HerdrSshClient? client;
+    CredentialReply? passwordReply;
+
+    Future<CredentialReply?> lookUp(String? retryError) => _credentials.lookUp(
+      correlationId: probeId,
+      handshakeId: handshakeId,
+      profile: profile,
+      retryErrorMessage: retryError,
+    );
+
+    Future<RespondCredential?> prompt(CredentialReply reply) async {
+      _pauseTimer();
+      final response = await _credentials.prompt(reply, profile, (_) {});
+      if (!isStale() && response != null) _resumeTimer();
+      return response;
+    }
+
+    void reject(CredentialReply reply) {
+      emit(
+        CredentialRejected(
+          profile: profile,
+          machineCredentialRevision: reply.machineCredentialRevision,
+          keyCredentialRevision: reply.keyCredentialRevision,
+        ),
+      );
+    }
+
+    Future<String?>? passwordForAttempt;
+    Future<String?> resolvePassword() async {
+      final override = request.overridePassword;
+      if (override != null && override.isNotEmpty) {
+        _stagedPassword = override;
+        _stagedRememberPassword = profile.rememberPassword;
+        return override;
+      }
+      try {
+        final reply = await lookUp(null);
+        if (isStale() || reply == null) return null;
+        passwordReply = reply;
+        if (!reply.needsPrompt) return reply.password;
+        final answer = await prompt(reply);
+        if (isStale() || answer == null) return null;
+        _stagedPassword = answer.secret;
+        _stagedRememberPassword = reply.allowRemember && answer.remember;
+        return answer.secret;
+      } on HerdrTransportError catch (error) {
+        if (!isStale()) _finishError(error);
+        return null;
+      }
+    }
+
     try {
-      final client = await clientFactory.connect(
+      List<SSHKeyPair>? identities;
+      if (profile.authMode == AuthMode.privateKey) {
+        final unlocked = await _unlockKey(
+          lookUp: lookUp,
+          prompt: prompt,
+          reject: reject,
+          isStale: isStale,
+          overridePassphrase: request.overrideKeyPassphrase,
+          retryCachedPassphrase: false,
+        );
+        if (isStale() || unlocked == null) return;
+        identities = unlocked.identities;
+        if (unlocked.submitted case final credential?) {
+          _stagedKeyPassphrase = credential.decision.secret;
+          _stagedRememberKeyPassphrase =
+              credential.reply.allowRemember && credential.decision.remember;
+        } else if (request.overrideKeyPassphrase case final override?
+            when override.isNotEmpty) {
+          _stagedKeyPassphrase = override;
+        }
+      }
+      client = await clientFactory.connect(
+        authMode: profile.authMode,
+        identities: identities,
+        requestPassword: () {
+          if (!hostKeyVerifyDone || isStale()) return null;
+          return passwordForAttempt ??= resolvePassword();
+        },
         host: profile.host,
         port: profile.port,
         username: profile.username,
@@ -3427,7 +3829,7 @@ final class TestConnectionActor {
           }
         },
         onUserauthBanner: (banner) {
-          if (isStale()) return;
+          if (isStale() || profile.authMode != AuthMode.tailscaleSsh) return;
           final res = inspectUserauthBanner(banner);
           switch (res) {
             case AuthCheckBannerIgnored():
@@ -3504,6 +3906,24 @@ final class TestConnectionActor {
       await _verifyAfterAuth(client);
     } catch (e) {
       if (isStale()) return;
+      if (e is _KeyUnlockFailure) {
+        _finishError(e.error);
+        return;
+      }
+      final classicFailure = classifyClassicAuthFailure(
+        profile.authMode,
+        client,
+        e,
+      );
+      if (classicFailure != null) {
+        if (profile.authMode == AuthMode.password &&
+            passwordReply != null &&
+            !passwordReply!.needsPrompt) {
+          reject(passwordReply!);
+        }
+        _finishError(classicFailure);
+        return;
+      }
       _authCheckVerifyTimer?.cancel();
       _authCheckVerifyTimer = null;
       if (_pendingRejectedBannerError != null) {
@@ -3523,20 +3943,22 @@ final class TestConnectionActor {
       _finishError(
         e is HerdrTransportError
             ? e
-            : isDartssh2AuthFailError(e) ||
-                  (isDartssh2AuthAbortError(e) && hostKeyVerifyDone)
-            ? const HerdrTransportError(
-                kind: HerdrTransportErrorKind.authDenied,
-                message: 'Tailscale SSH authentication failed. Run `tailscale up --ssh` on host and verify tailnet ACLs.',
-                isRetryable: false,
-              )
-            : HerdrTransportError(
-                kind: isNetworkSocketError(e)
-                    ? HerdrTransportErrorKind.networkError
-                    : HerdrTransportErrorKind.sshError,
-                message: 'Connection test failed: ${redactAuthCheckUrls('$e')}',
-                isRetryable: true,
-              ),
+            : _classicHandshakeError(profile.authMode, e) ??
+                  (isDartssh2AuthFailError(e) ||
+                          (isDartssh2AuthAbortError(e) && hostKeyVerifyDone)
+                      ? const HerdrTransportError(
+                          kind: HerdrTransportErrorKind.authDenied,
+                          message: 'Tailscale SSH authentication failed. Run `tailscale up --ssh` on host and verify tailnet ACLs.',
+                          isRetryable: false,
+                        )
+                      : HerdrTransportError(
+                          kind: isNetworkSocketError(e)
+                              ? HerdrTransportErrorKind.networkError
+                              : HerdrTransportErrorKind.sshError,
+                          message:
+                              'Connection test failed: ${redactAuthCheckUrls('$e')}',
+                          isRetryable: true,
+                        )),
       );
     }
   }
@@ -3749,6 +4171,10 @@ final class TestConnectionActor {
           pinStatus: _pinStatus,
           stagedExpectedPinVersion: _stagedExpectedPinVersion,
           stagedExpectedFingerprintSha256: _stagedExpectedFingerprintSha256,
+          stagedPassword: _stagedPassword,
+          stagedRememberPassword: _stagedRememberPassword,
+          stagedKeyPassphrase: _stagedKeyPassphrase,
+          stagedRememberKeyPassphrase: _stagedRememberKeyPassphrase,
         ),
       );
     } on HerdrTransportError catch (e) {
@@ -3851,6 +4277,11 @@ final class TestConnectionActor {
   }
 
   void _cleanup() {
+    _credentials.retire();
+    _stagedPassword = null;
+    _stagedRememberPassword = null;
+    _stagedKeyPassphrase = null;
+    _stagedRememberKeyPassphrase = null;
     _connectTimer?.cancel();
     _connectTimer = null;
     _authCheckVerifyTimer?.cancel();

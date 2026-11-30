@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
@@ -212,7 +213,7 @@ void main() {
       final challenge = await controller.hostKeyChallenges.first;
       expect(challenge.isMismatch, isFalse);
       expect(challenge.keyType, 'ssh-ed25519');
-      expect(challenge.fingerprintSha256, testEd25519Key1Fingerprint);
+      expect(challenge.fingerprintSha256, sshServer.hostKeyFingerprint);
 
       // Trust & Connect persists pin and completes handshake
       await controller.respondToHostKeyChallenge(
@@ -228,7 +229,7 @@ void main() {
       expect(sshServer.authMethodsReceived, ['none']);
 
       final savedPin = await knownHostStore.getPin('127.0.0.1:22');
-      expect(savedPin?.fingerprintSha256, testEd25519Key1Fingerprint);
+      expect(savedPin?.fingerprintSha256, sshServer.hostKeyFingerprint);
 
       // SessionSyncBoundary emitted, buffered event not yet flushed until CompleteSessionSync
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -301,7 +302,7 @@ void main() {
         await knownHostStore.trustFirstUse(
           hostPortKey: '127.0.0.1:22',
           keyType: 'ssh-ed25519',
-          fingerprintSha256: testEd25519Key1Fingerprint,
+          fingerprintSha256: sshServer.hostKeyFingerprint,
         );
 
         final profile = MachineProfile(
@@ -350,7 +351,7 @@ void main() {
       controller.connectMachine(profile, bufferUntilSyncComplete: false);
       final mismatchChallenge = await challengeFuture;
       expect(mismatchChallenge.isMismatch, isTrue);
-      expect(mismatchChallenge.fingerprintSha256, testEd25519Key1Fingerprint);
+      expect(mismatchChallenge.fingerprintSha256, sshServer.hostKeyFingerprint);
       expect(
         mismatchChallenge.previousPin?.fingerprintSha256,
         testEd25519Key2Fingerprint,
@@ -368,7 +369,7 @@ void main() {
       expect(errState.error?.kind, HerdrTransportErrorKind.hostKeyMismatch);
       expect(
         errState.mismatchDetails?.fingerprintSha256,
-        testEd25519Key1Fingerprint,
+        sshServer.hostKeyFingerprint,
       );
 
       // Reopen and tap Replace & Trust New Key
@@ -384,7 +385,7 @@ void main() {
       final connected = await connectedFuture;
       expect(connected.phase, ConnectionPhase.connected);
       final updatedPin = await knownHostStore.getPin('127.0.0.1:22');
-      expect(updatedPin?.fingerprintSha256, testEd25519Key1Fingerprint);
+      expect(updatedPin?.fingerprintSha256, sshServer.hostKeyFingerprint);
       expect(updatedPin?.version, 2);
     });
   });
@@ -431,7 +432,7 @@ void main() {
       await store.trustFirstUse(
         hostPortKey: '127.0.0.1:22',
         keyType: 'ssh-ed25519',
-        fingerprintSha256: testEd25519Key1Fingerprint,
+        fingerprintSha256: sshServer.hostKeyFingerprint,
       );
       final ctrl = TransportPoolController(
         knownHostStore: store,
@@ -485,6 +486,9 @@ final class _LoopbackPortOverrideSshFactory implements HerdrSshClientFactory {
     required FutureOr<bool> Function(String type, Uint8List fingerprint)
     onVerifyHostKey,
     required void Function(String banner) onUserauthBanner,
+    AuthMode authMode = AuthMode.tailscaleSsh,
+    FutureOr<String?> Function()? requestPassword,
+    List<SSHKeyPair>? identities,
   }) {
     return const Dartssh2ClientFactory().connect(
       host: host,
@@ -493,6 +497,9 @@ final class _LoopbackPortOverrideSshFactory implements HerdrSshClientFactory {
       tcpTimeout: tcpTimeout,
       onVerifyHostKey: onVerifyHostKey,
       onUserauthBanner: onUserauthBanner,
+      authMode: authMode,
+      requestPassword: requestPassword,
+      identities: identities,
     );
   }
 }

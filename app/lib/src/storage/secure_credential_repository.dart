@@ -2,10 +2,18 @@
 library;
 
 import 'package:herdr_anywhere/src/models/host_validation.dart';
+import 'package:herdr_anywhere/src/transport/credential_store.dart';
 import 'package:herdr_anywhere/src/transport/known_host_store.dart';
 
 import 'secure_auth_envelope.dart';
 import 'secure_key_value_store.dart';
+
+export 'package:herdr_anywhere/src/transport/credential_store.dart'
+    show
+        CredentialEntrySnapshot,
+        CredentialLoadResult,
+        CredentialLookupKind,
+        CredentialLookupResult;
 
 const credentialsStorageKey = 'herdr_anywhere.v1.credentials';
 
@@ -23,41 +31,16 @@ final class CredentialStoreUnavailableException implements Exception {
   String toString() => 'Saved password storage is temporarily unavailable.';
 }
 
-final class CredentialLoadResult {
-  const CredentialLoadResult({
-    required this.status,
-    this.quarantinedMachineIds = const {},
-  });
-
-  final AuthStoreStatus status;
-  final Set<String> quarantinedMachineIds;
-}
-
-enum CredentialLookupKind {
-  found,
-  missing,
-  quarantinedForMachine,
-  storeCorrupt,
-  storeLocked,
-}
-
-final class CredentialLookupResult {
-  const CredentialLookupResult._(this.kind, [this.password]);
-
-  final CredentialLookupKind kind;
-  final String? password;
-}
-
-/// Opaque compensation data, including raw quarantined values.
-final class CredentialEntrySnapshot {
-  const CredentialEntrySnapshot._(this._machineId, this._password, this._rows);
+final class _CredentialEntrySnapshot implements CredentialEntrySnapshot {
+  const _CredentialEntrySnapshot(this._machineId, this._password, this._rows);
 
   final String _machineId;
   final String? _password;
   final List<Map<String, Object?>> _rows;
 }
 
-final class SecureCredentialRepository {
+final class SecureCredentialRepository
+    implements TransportCredentialRepository {
   SecureCredentialRepository({
     required SecureKeyValueStore store,
     AsyncStoreMutex? mutex,
@@ -73,6 +56,7 @@ final class SecureCredentialRepository {
   final AsyncStoreMutex _mutex;
   final SecureAuthEnvelope<_Credentials> _envelope;
 
+  @override
   Future<CredentialLoadResult> load() => _mutex.run(() async {
     final result = await _envelope.read();
     if (result.blocked case final blocked?) {
@@ -87,12 +71,13 @@ final class SecureCredentialRepository {
     );
   });
 
+  @override
   Future<CredentialLookupResult> getPassword(String machineId) =>
       _mutex.run(() async {
         _validateMachineId(machineId);
         final result = await _envelope.read();
         if (result.blocked case final blocked?) {
-          return CredentialLookupResult._(
+          return CredentialLookupResult(
             blocked == AuthStoreStatus.corrupt
                 ? CredentialLookupKind.storeCorrupt
                 : CredentialLookupKind.storeLocked,
@@ -100,16 +85,17 @@ final class SecureCredentialRepository {
         }
         final data = result.value!;
         if (data.quarantined.any((row) => row['machineId'] == machineId)) {
-          return const CredentialLookupResult._(
+          return const CredentialLookupResult(
             CredentialLookupKind.quarantinedForMachine,
           );
         }
         final password = data.passwords[machineId];
         return password == null
-            ? const CredentialLookupResult._(CredentialLookupKind.missing)
-            : CredentialLookupResult._(CredentialLookupKind.found, password);
+            ? const CredentialLookupResult(CredentialLookupKind.missing)
+            : CredentialLookupResult(CredentialLookupKind.found, password);
       });
 
+  @override
   Future<void> setPassword(String machineId, String password) =>
       _mutex.run(() async {
         _validateMachineId(machineId);
@@ -132,6 +118,7 @@ final class SecureCredentialRepository {
     return true;
   });
 
+  @override
   Future<CredentialEntrySnapshot?> snapshotRawEntry(String machineId) =>
       _mutex.run(() async {
         _validateMachineId(machineId);
@@ -142,15 +129,18 @@ final class SecureCredentialRepository {
             .toList();
         return password == null && rows.isEmpty
             ? null
-            : CredentialEntrySnapshot._(machineId, password, rows);
+            : _CredentialEntrySnapshot(machineId, password, rows);
       });
 
+  @override
   Future<void> restoreRawEntry(
     String machineId,
     CredentialEntrySnapshot? snapshot,
   ) => _mutex.run(() async {
     _validateMachineId(machineId);
-    if (snapshot != null && snapshot._machineId != machineId) {
+    if (snapshot != null &&
+        (snapshot is! _CredentialEntrySnapshot ||
+            snapshot._machineId != machineId)) {
       throw const FormatException(
         'Saved password snapshot belongs to another machine.',
       );
@@ -158,7 +148,7 @@ final class SecureCredentialRepository {
     final data = await _envelope.requireReadable();
     data.passwords.remove(machineId);
     data.removeQuarantined(machineId);
-    if (snapshot != null) {
+    if (snapshot is _CredentialEntrySnapshot) {
       if (snapshot._password case final password?) {
         data.passwords[machineId] = password;
       }
