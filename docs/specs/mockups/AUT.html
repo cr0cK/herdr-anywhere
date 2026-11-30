@@ -2872,6 +2872,8 @@
           remember: remSw ? remSw.getAttribute('aria-checked') === 'true' : true,
           autoConnect: autoSw ? autoSw.getAttribute('aria-checked') === 'true' : true,
           selectedKey: lbl ? { label: lbl.textContent, cls: pill?.className || 'chip c-ok', pill: pill?.querySelector('.ck')?.textContent || 'SAVED' } : null,
+          editHostId: document.querySelector('[data-edit-title]') ? CTX.editHost?.id : (CTX.testDraft?.editHostId || null),
+          pendingClearPwd: document.querySelector('[data-edit-title]') ? form.dataset.pendingClearPwd === 'true' : !!CTX.testDraft?.pendingClearPwd,
         };
       };
 
@@ -3398,30 +3400,27 @@
             editPwdWrap.classList.remove('invalid');
             if (editPwdErr) editPwdErr.hidden = true;
           }
-          if (testConn.hasAttribute('data-save-host') && document.querySelector('[data-edit-title]') && form && CTX.editHost) {
+          if (testConn.hasAttribute('data-save-host') && form && (document.querySelector('[data-edit-title]') ? CTX.editHost : CTX.testDraft?.editHostId)) {
+            const editId = document.querySelector('[data-edit-title]') ? CTX.editHost.id : CTX.testDraft.editHostId;
             const mode = form.dataset.formMode || 'password';
             const remSw = form.querySelector('[data-field="remember"]');
             const remOn = remSw ? remSw.getAttribute('aria-checked') === 'true' : false;
-            const newPwdVal = editPwdWrap?.querySelector('input')?.value.trim() || '';
-            const pendingClr = form.dataset.pendingClearPwd === 'true';
-            let savedPwd = false;
-            let rememberPassword = false;
-            if (mode === 'password') {
-              rememberPassword = remOn;
-              if (newPwdVal !== '') savedPwd = remOn;
-              else if (!pendingClr && CTX.editHost.savedPwd !== false && remOn) savedPwd = true;
-            }
+            const pwdField = editPwdWrap?.querySelector('input') || form.querySelector('[data-mode-block="password"] input[type="password"], [data-mode-block="password"] input[type="text"]');
+            const newPwdVal = pwdField?.value.trim() || '';
+            const pendingClr = document.querySelector('[data-edit-title]') ? (form.dataset.pendingClearPwd === 'true') : !!CTX.testDraft?.pendingClearPwd;
+            const visUser = form.querySelector('[data-mode-block]:not([hidden]) [data-field="user"]') || form.querySelector('[data-field="user"]');
             parent.postMessage({
               mockupAction: 'saveEditHost',
               value: {
-                id: CTX.editHost.id,
+                id: editId,
                 mode,
-                name: form.querySelector('[data-field="name"]')?.value.trim() || CTX.editHost.name,
-                host: form.querySelector('[data-field="host"]')?.value.trim() || CTX.editHost.host,
-                port: form.querySelector('[data-field="port"]')?.value.trim() || CTX.editHost.port,
-                user: (form.querySelector('[data-mode-block]:not([hidden]) [data-field="user"]') || form.querySelector('[data-field="user"]'))?.value.trim() || CTX.editHost.user,
-                savedPwd,
-                rememberPassword,
+                name: form.querySelector('[data-field="name"]')?.value.trim() || CTX.editHost?.name || '',
+                host: form.querySelector('[data-field="host"]')?.value.trim() || CTX.editHost?.host || '',
+                port: form.dataset.formMode === 'tailscale' ? '22' : (form.querySelector('[data-field="port"]')?.value.trim() || CTX.editHost?.port || '22'),
+                user: visUser?.value.trim() || CTX.editHost?.user || '',
+                hasNewPwd: newPwdVal !== '',
+                pendingClearPwd: pendingClr,
+                rememberPassword: mode === 'password' ? remOn : false,
               },
             }, '*');
           }
@@ -3520,14 +3519,23 @@
       if (act === 'deleteSelectedKey') ctx.deletedKeys.add(ctx.selectedKeyId);
       if (act === 'deleteSelectedHost') ctx.deletedHosts.add(ctx.editHostId);
       if (act === 'saveEditHost' && val && HOSTS_CATALOG[val.id]) {
-        Object.assign(HOSTS_CATALOG[val.id], {
+        const prev = HOSTS_CATALOG[val.id];
+        const endpointChanged = val.host !== prev.host || val.port !== prev.port || val.user !== prev.user || val.mode !== prev.mode;
+        let savedPwd = false;
+        let rememberPassword = false;
+        if (val.mode === 'password') {
+          rememberPassword = !!val.rememberPassword;
+          if (val.hasNewPwd) savedPwd = rememberPassword;
+          else if (!val.pendingClearPwd && !endpointChanged && prev.savedPwd !== false && rememberPassword) savedPwd = true;
+        }
+        Object.assign(prev, {
           mode: val.mode,
           name: val.name,
           host: val.host,
           port: val.port,
           user: val.user,
-          savedPwd: !!val.savedPwd,
-          rememberPassword: !!val.rememberPassword,
+          savedPwd,
+          rememberPassword,
         });
       }
       if (act === 'unlockHost') ctx.unlockedHosts.add(val);
