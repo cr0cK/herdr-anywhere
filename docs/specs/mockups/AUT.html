@@ -2284,7 +2284,7 @@
           <div class="cli-row-sub">Saved passphrase rejected — tap for diag</div>
         </div>
         <div class="cli-row-actions">
-          <button class="cli-btn inline danger-out" data-goto="AUT-CRED-PASSPHRASE">RETRY</button>
+          <button class="cli-btn inline danger-out" data-passphrase-bypass="true" data-passphrase-target="AUT-MACHINES-LIST" data-host-diag="bastion" data-goto="AUT-CRED-PASSPHRASE">RETRY</button>
           <button class="cli-btn inline" data-host-edit="bastion" data-goto="AUT-FORM-PASSWORD-EDIT">EDIT</button>
         </div>
       </div>
@@ -2413,9 +2413,9 @@
 
         <div class="cli-form">
           <div class="grid-2">
-            <button class="cli-btn accent" data-goto="AUT-CRED-PASSPHRASE">UNLOCK</button>
+            <button class="cli-btn accent" data-passphrase-bypass="true" data-passphrase-target="AUT-DIAG-CONNECTED" data-host-diag="bastion" data-goto="AUT-CRED-PASSPHRASE">UNLOCK</button>
             <button class="cli-btn" data-goto="AUT-KEYS-LIST">OPEN KEY VAULT</button>
-            <button class="cli-btn" data-host-diag="bastion" data-diag-retry data-goto="AUT-CRED-PASSPHRASE">RETRY</button>
+            <button class="cli-btn" data-passphrase-bypass="true" data-passphrase-target="AUT-DIAG-CONNECTED" data-host-diag="bastion" data-diag-retry data-goto="AUT-CRED-PASSPHRASE">RETRY</button>
             <button class="cli-btn" data-diag-err-edit data-goto="AUT-FORM-PASSWORD-EDIT">EDIT PROFILE</button>
           </div>
           <button type="button" class="cli-btn danger-out" data-open-ssh-confirm="forget">FORGET HOST KEY</button>
@@ -2480,6 +2480,7 @@
     generatedPolicy: 'Encrypted · Saved in Keychain/Keystore',
     preselectedNewHostKey: null,
     credPassphraseTarget: 'AUT-MACHINES-LIST',
+    credPassphraseBypass: false,
   };
 
   const hashIndex = () => {
@@ -2556,6 +2557,7 @@
       generatedPolicy: ctx.generatedPolicy,
       preselectedNewHostKey: ctx.preselectedNewHostKey,
       credPassphraseTarget: ctx.credPassphraseTarget,
+      credPassphraseBypass: ctx.credPassphraseBypass,
       stateId: s.id,
     });
 
@@ -2606,11 +2608,10 @@
           }
         }
         if (CTX.stateId === 'AUT-CRED-PASSPHRASE' || CTX.stateId === 'AUT-CRED-ERROR') {
-          const isDiagRetry = CTX.credPassphraseTarget === 'AUT-DIAG-CONNECTED';
           const bh = document.querySelector('[data-bypass-hint]');
-          if (bh) bh.hidden = !isDiagRetry;
+          if (bh) bh.hidden = !CTX.credPassphraseBypass;
           const subBtn = document.querySelector('[data-submit-key-cred]');
-          if (subBtn) subBtn.setAttribute('data-goto', isDiagRetry ? 'AUT-DIAG-CONNECTED' : 'AUT-MACHINES-LIST');
+          if (subBtn) subBtn.setAttribute('data-goto', CTX.credPassphraseTarget || 'AUT-MACHINES-LIST');
         }
         if (CTX.stateId === 'AUT-KEYS-LIST') {
           let remaining = 0;
@@ -3282,9 +3283,16 @@
         const hostDiag = e.target.closest('[data-host-diag]');
         if (hostDiag) parent.postMessage({ mockupAction: 'selectHost', value: hostDiag.dataset.hostDiag }, '*');
 
-        const diagRetry = e.target.closest('[data-diag-retry]');
-        if (diagRetry) parent.postMessage({ mockupAction: 'setCredPassphraseTarget', value: 'AUT-DIAG-CONNECTED' }, '*');
-        else if (e.target.closest('[data-goto="AUT-CRED-PASSPHRASE"]')) parent.postMessage({ mockupAction: 'setCredPassphraseTarget', value: 'AUT-MACHINES-LIST' }, '*');
+        const passTrigger = e.target.closest('[data-goto="AUT-CRED-PASSPHRASE"]');
+        if (passTrigger) {
+          parent.postMessage({
+            mockupAction: 'setCredPassphraseState',
+            value: {
+              target: passTrigger.dataset.passphraseTarget || 'AUT-MACHINES-LIST',
+              bypass: passTrigger.dataset.passphraseBypass === 'true',
+            },
+          }, '*');
+        }
 
         const hostEdit = e.target.closest('[data-host-edit]');
         if (hostEdit) parent.postMessage({ mockupAction: 'editHost', value: hostEdit.dataset.hostEdit }, '*');
@@ -3410,7 +3418,12 @@
   nav.addEventListener('click', (e) => {
     const c = e.target.closest('[data-copy]');
     if (c) return navigator.clipboard?.writeText(c.dataset.copy);
-    const b = e.target.closest('.state'); if (b) go(+b.dataset.i);
+    const b = e.target.closest('.state');
+    if (b) {
+      ctx.credPassphraseBypass = false;
+      ctx.credPassphraseTarget = 'AUT-MACHINES-LIST';
+      go(+b.dataset.i);
+    }
   });
   document.querySelector('header').addEventListener('click', (e) => {
     const a = e.target.closest('[data-act]')?.dataset.act;
@@ -3444,7 +3457,10 @@
         if (val && val.policy) ctx.generatedPolicy = val.policy;
       }
       if (act === 'useGeneratedKey') ctx.preselectedNewHostKey = { name: ctx.generatedName, policy: ctx.generatedPolicy };
-      if (act === 'setCredPassphraseTarget') ctx.credPassphraseTarget = val || 'AUT-MACHINES-LIST';
+      if (act === 'setCredPassphraseState' && val) {
+        ctx.credPassphraseTarget = val.target || 'AUT-MACHINES-LIST';
+        ctx.credPassphraseBypass = !!val.bypass;
+      }
       if (act === 'importKey') {
         KEYS_CATALOG.staging.name = val.name;
         KEYS_CATALOG.staging.origin = val.mode === 'file' ? 'Imported file' : 'Pasted PEM';
