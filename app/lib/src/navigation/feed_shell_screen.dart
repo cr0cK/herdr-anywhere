@@ -64,10 +64,17 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     with WidgetsBindingObserver {
   bool _landscapeFullTerm = false;
   bool _tabletDualMode = false;
+  bool _openedFromFullscreen = false;
+  FeedLayoutMode? _lastLayoutMode;
+  bool _rotationSyncScheduled = false;
+  bool _hostSwitcherOpen = false;
   bool _initialPaneSyncScheduled = false;
   bool _modalCheckScheduled = false;
   bool _dualExitScheduled = false;
   bool _visibleSyncScheduled = false;
+  int _fullscreenSlideDir = 1;
+  PaneKey? _lastFullscreenKey;
+  bool _preferFullscreenOverDetailOnWide = false;
 
   bool _modalOpen = false;
   String? _lastPromptedMachineId;
@@ -75,8 +82,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   ModalRoute<dynamic>? _observedRoute;
 
   late PanePreviewController _previewController;
-  final GlobalKey _multiFeedScrollKey = GlobalKey();
-  final Map<PaneKey, GlobalKey> _multiAccordionKeys = <PaneKey, GlobalKey>{};
+  _PortraitFeedViewportOwnerState? _activePortraitViewport;
   final Object _routeActivationToken = Object();
   Set<PaneKey> _lastReportedVisiblePanes = const <PaneKey>{};
   List<PaneKey> _lastSyncedExpandedKeys = const <PaneKey>[];
@@ -95,15 +101,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       if (widget.sessionStore.activeHostScope != initialScope) {
         widget.sessionStore.setHostScope(initialScope);
       }
-      final snapped = widget.sessionStore.snappedPaneKey;
-      if (snapped != null && snapped.machineId != initialScope) {
-        widget.sessionStore.setSnappedPane(null);
+      final fsKey = widget.sessionStore.fullscreenPaneKey;
+      if (fsKey != null && fsKey.machineId != initialScope) {
+        widget.sessionStore.setFullscreenPane(null);
       }
+    }
+    if (widget.sessionStore.dualRightPaneKey != null) {
+      widget.sessionStore.setDualRightPane(null);
     }
     _previewController = _createPreviewController();
     widget.sessionStore.addListener(_onStoreChanged);
     widget.machineController.addListener(_onMachineChanged);
     widget.paneStreamCoordinator?.addListener(_onStreamCoordinatorChanged);
+    widget.paneStreamCoordinator?.setRequireViewportMeasurement(true);
     _syncInitialLifecycle();
     _scheduleFocusedModalCheck();
   }
@@ -143,6 +153,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_lastReportedSingleColumn == null) {
+      final isSingle =
+          resolveFeedLayoutMode(MediaQuery.sizeOf(context)) ==
+          FeedLayoutMode.singleColumn;
+      _lastReportedSingleColumn = isSingle;
+      widget.paneStreamCoordinator?.updateSingleColumnGuard(isSingle);
+      _previewController.updateSingleColumnGuard(isSingle);
+    }
+
     final routeActive = TickerMode.valuesOf(context).enabled;
     _previewController.setRouteActive(routeActive);
     widget.paneStreamCoordinator?.setRouteActive(
@@ -196,6 +215,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         _onStreamCoordinatorChanged,
       );
       widget.paneStreamCoordinator?.addListener(_onStreamCoordinatorChanged);
+      widget.paneStreamCoordinator?.setRequireViewportMeasurement(true);
     }
     if (oldWidget.sessionStore != widget.sessionStore ||
         oldWidget.machineController != widget.machineController ||
@@ -343,12 +363,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   Future<void> _openHostSwitcher() async {
     final initialStore = widget.sessionStore;
     final initialMachineController = widget.machineController;
-    final result = await showHostSwitcherSheet(
-      context: context,
-      sessionStore: initialStore,
-      machineController: initialMachineController,
-      pluginRegistry: widget.pluginRegistry,
-    );
+    if (!_hostSwitcherOpen && mounted) {
+      setState(() => _hostSwitcherOpen = true);
+    }
+    final HostSwitcherResult? result;
+    try {
+      result = await showHostSwitcherSheet(
+        context: context,
+        sessionStore: initialStore,
+        machineController: initialMachineController,
+        pluginRegistry: widget.pluginRegistry,
+      );
+    } finally {
+      if (mounted && _hostSwitcherOpen) {
+        setState(() => _hostSwitcherOpen = false);
+      }
+    }
     if (!mounted ||
         !identical(widget.sessionStore, initialStore) ||
         !identical(widget.machineController, initialMachineController)) {
@@ -416,6 +446,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       case HostSwitcherResyncMachine(:final machineId):
         if (widget.machineController.machineById(machineId) == null) return;
         unawaited(widget.sessionStore.resyncMachine(machineId));
+      case HostSwitcherResyncScope(:final machineIds):
+        for (final id in machineIds) {
+          if (widget.machineController.machineById(id) != null) {
+            unawaited(widget.sessionStore.resyncMachine(id));
+          }
+        }
       case HostSwitcherDisconnectMachine(:final machineId):
         if (widget.machineController.machineById(machineId) == null) return;
         widget.machineController.disconnectMachine(machineId);
@@ -489,24 +525,32 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           if (widget.onOpenAgent != null) {
             widget.onOpenAgent!.call(item.key);
           } else {
-            widget.sessionStore.expandPane(item.key, snap: true);
+            widget.sessionStore.openFullscreenPane(
+              item.key,
+              clearConflictingScopes: true,
+            );
           }
         } else if (currentMode == FeedLayoutMode.tablet &&
             _tabletDualMode &&
             widget.sessionStore.dualRightPaneKey != null) {
+          widget.sessionStore.setEntityView(FeedEntityView.agents);
           final currentLeftKey = widget.sessionStore.focusedDetailPaneKey;
           if (item.key != currentLeftKey) {
             widget.sessionStore.setDualRightPane(item.key);
           }
         } else {
           _exitTabletDualMode();
+          _openedFromFullscreen = false;
+          widget.sessionStore.setEntityView(FeedEntityView.agents);
           widget.sessionStore.setFocusedDetailPane(item.key);
         }
       case BlockedTriageViewStale(:final machineId):
         if (widget.machineController.machineById(machineId) == null) return;
         _exitTabletDualMode();
+        _openedFromFullscreen = false;
         widget.sessionStore.foldAllPanes();
         widget.sessionStore.setScopedWorkspace(null);
+        widget.sessionStore.setEntityView(FeedEntityView.agents);
         widget.sessionStore.setHostScope(machineId);
       case null:
         _maybeOpenFocusedModal();
@@ -542,10 +586,20 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           if (widget.onOpenAgent != null) {
             widget.onOpenAgent!.call(paneKey);
           } else {
-            widget.sessionStore.expandPane(paneKey, snap: true);
+            widget.sessionStore.openFullscreenPane(paneKey);
           }
         } else {
           _exitTabletDualMode();
+          _openedFromFullscreen = false;
+          final isAgent =
+              widget.sessionStore
+                  .stateFor(paneKey.machineId)
+                  ?.snapshot
+                  ?.agentForPane(paneKey.paneId) !=
+              null;
+          widget.sessionStore.setEntityView(
+            isAgent ? FeedEntityView.agents : FeedEntityView.shells,
+          );
           widget.sessionStore.setFocusedDetailPane(paneKey);
         }
       case null:
@@ -553,72 +607,164 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
   }
 
-  List<ResolvedFeedAgent> _flattenAgents(
+  List<ResolvedFeedAgent> _flattenEntities(
     List<HostAgentGroup> groups, {
+    required FeedEntityView entityView,
     AgentStatusFilter? filter,
   }) {
-    final agents = <ResolvedFeedAgent>[];
+    final result = <ResolvedFeedAgent>[];
     for (final g in groups) {
       for (final ws in g.workspaces) {
-        for (final entry in ws.agents) {
-          if (filter != null && !_matchesStatusFilter(entry, filter)) {
+        final entries = entityView == FeedEntityView.agents
+            ? ws.agents
+            : ws.shells;
+        for (final entry in entries) {
+          if (widget.sessionStore.closedPaneTombstones.containsKey(
+            PaneKey(g.machine.id, entry.pane.paneId),
+          )) {
             continue;
           }
-          agents.add(
+          if (entityView == FeedEntityView.agents &&
+              filter != null &&
+              !_matchesStatusFilter(entry, filter)) {
+            continue;
+          }
+          result.add(
             ResolvedFeedAgent(
               machine: g.machine,
               sessionState: g.sessionState,
               workspace: ws.workspace,
               pane: entry.pane,
               agent: entry.agent,
+              tab: entry.tab,
               cachedBranch: ws.cachedBranch,
             ),
           );
         }
       }
     }
-    return agents;
+    return result;
+  }
+
+  List<ResolvedFeedAgent> _flattenCrossEntity(
+    List<HostAgentGroup> groups, {
+    FeedEntityView? activeEntityView,
+    AgentStatusFilter? activeFilter,
+  }) {
+    final result = <ResolvedFeedAgent>[];
+    for (final g in groups) {
+      final graph = g.sessionState.snapshot;
+      if (graph == null) continue;
+      for (final wsGroup in g.workspaces) {
+        final ws = wsGroup.workspace;
+        for (final pane in graph.panesForWorkspace(ws.workspaceId)) {
+          if (widget.sessionStore.closedPaneTombstones.containsKey(
+            PaneKey(g.machine.id, pane.paneId),
+          )) {
+            continue;
+          }
+          final agent = graph.agentForPane(pane.paneId);
+          final tab = graph.tabById(pane.tabId);
+          final isAgent = agent != null;
+          if (activeEntityView == FeedEntityView.agents &&
+              isAgent &&
+              activeFilter != null &&
+              !_matchesStatusFilter(
+                AgentEntry(pane: pane, agent: agent, tab: tab),
+                activeFilter,
+              )) {
+            continue;
+          }
+          result.add(
+            ResolvedFeedAgent(
+              machine: g.machine,
+              sessionState: g.sessionState,
+              workspace: ws,
+              pane: pane,
+              agent: agent,
+              tab: tab,
+              cachedBranch: wsGroup.cachedBranch,
+            ),
+          );
+        }
+      }
+    }
+    return result;
+  }
+
+  ResolvedFeedAgent? _findPendingWideFullscreenAgent(
+    List<ResolvedFeedAgent> allCrossEntity,
+    String? activeHostScope,
+  ) {
+    final pendingFsKey = widget.sessionStore.fullscreenPaneKey;
+    if (pendingFsKey == null ||
+        (activeHostScope != null &&
+            pendingFsKey.machineId != activeHostScope)) {
+      return null;
+    }
+    for (final a in allCrossEntity) {
+      if (a.key == pendingFsKey) return a;
+    }
+    return null;
   }
 
   ResolvedFeedAgent? _resolveFocusedAgent(
     FeedLayoutMode mode,
-    List<HostAgentGroup> hostScopeGroups,
-    List<ResolvedFeedAgent> visibleScopedAgents,
-    List<ResolvedFeedAgent> allScopedAgents,
-    List<ResolvedFeedAgent> allAgents,
-  ) {
+    List<HostAgentGroup> hostScopeEntityGroups,
+    List<ResolvedFeedAgent> activeCandidates,
+    List<ResolvedFeedAgent> allScopedUnfiltered,
+    List<ResolvedFeedAgent> allCrossEntity, {
+    required FeedEntityView activeEntityView,
+    required bool hasStatusFilter,
+  }) {
     final activeHostScope = widget.sessionStore.activeHostScope;
+    if (mode != FeedLayoutMode.singleColumn &&
+        _preferFullscreenOverDetailOnWide) {
+      final fsAgent = _findPendingWideFullscreenAgent(
+        allCrossEntity,
+        activeHostScope,
+      );
+      if (fsAgent != null) return fsAgent;
+    }
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
-    final hasScopedWorkspace = widget.sessionStore.scopedWorkspaceKey != null;
     if (focusedKey != null &&
         (activeHostScope == null || focusedKey.machineId == activeHostScope)) {
       if (widget.sessionStore.closedPaneTombstones.containsKey(focusedKey)) {
         return null;
       }
-      for (final a in visibleScopedAgents) {
+      for (final a in activeCandidates) {
         if (a.key == focusedKey) return a;
       }
-      for (final a in allScopedAgents) {
-        if (a.key == focusedKey) return a;
-      }
-      if (!hasScopedWorkspace) {
-        for (final a in _flattenAgents(hostScopeGroups)) {
+      if (_tabletDualMode) {
+        for (final a in allCrossEntity) {
           if (a.key == focusedKey) return a;
         }
-      } else if (mode == FeedLayoutMode.tablet &&
-          _tabletDualMode &&
-          widget.sessionStore.dualRightPaneKey != null) {
-        // Keep left slot pinned to focusedKey if dual-right retargeted scope.
-        for (final a in allAgents) {
-          if (a.key == focusedKey) return a;
+      } else {
+        // Keep stage live across in-scope `pane_agent_detected` promotion/demotion
+        // (`NAV.md` §2.5), AND preserve fullscreen-transferred panes across rotation
+        // (`NAV.md` §4.3) even while a status filter excludes them.
+        for (final a in allScopedUnfiltered) {
+          if (a.key == focusedKey &&
+              (_openedFromFullscreen ||
+                  !hasStatusFilter ||
+                  a.isAgent != (activeEntityView == FeedEntityView.agents))) {
+            return a;
+          }
         }
       }
     }
+    if (mode != FeedLayoutMode.singleColumn) {
+      final fsAgent = _findPendingWideFullscreenAgent(
+        allCrossEntity,
+        activeHostScope,
+      );
+      if (fsAgent != null) return fsAgent;
+    }
 
-    for (final g in hostScopeGroups) {
+    for (final g in hostScopeEntityGroups) {
       final desktopFocusedId = g.sessionState.snapshot?.focusedPaneId;
       if (desktopFocusedId != null) {
-        for (final a in visibleScopedAgents) {
+        for (final a in activeCandidates) {
           if (a.machine.id == g.machine.id &&
               a.pane.paneId == desktopFocusedId) {
             return a;
@@ -627,8 +773,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       }
     }
 
-    if (visibleScopedAgents.isNotEmpty) return visibleScopedAgents.first;
-    return allScopedAgents.isEmpty ? null : allScopedAgents.first;
+    return activeCandidates.isEmpty ? null : activeCandidates.first;
   }
 
   void _syncFocusedDetailPane(
@@ -638,6 +783,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   ) {
     if (mode == FeedLayoutMode.singleColumn) return;
     if (focusedTombstone != null) return;
+    if (_rotationSyncScheduled ||
+        widget.sessionStore.fullscreenPaneKey != null) {
+      return;
+    }
     final targetKey = resolved?.key;
     if (widget.sessionStore.focusedDetailPaneKey == targetKey) return;
     if (_initialPaneSyncScheduled) return;
@@ -645,6 +794,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initialPaneSyncScheduled = false;
       if (!mounted) return;
+      if (_rotationSyncScheduled ||
+          widget.sessionStore.fullscreenPaneKey != null) {
+        return;
+      }
       final activeHostScope = widget.sessionStore.activeHostScope;
       final currentFocused = widget.sessionStore.focusedDetailPaneKey;
       if (currentFocused != null &&
@@ -662,33 +815,51 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 
   ResolvedFeedAgent? _resolveDualRightAgent(
-    List<ResolvedFeedAgent> visibleScopedAgents,
-    List<ResolvedFeedAgent> allAgents,
+    List<ResolvedFeedAgent> allCrossEntity,
     PaneKey? leftKey,
   ) {
     final rightKey = widget.sessionStore.dualRightPaneKey;
     if (rightKey != null && rightKey != leftKey) {
-      for (final a in visibleScopedAgents) {
-        if (a.key == rightKey) return a;
-      }
-      // Preserve an already-open right pane (filter status shift, triage jump,
-      // or cross-host pane) until explicitly swapped or closed.
-      for (final a in allAgents) {
+      for (final a in allCrossEntity) {
         if (a.key == rightKey) return a;
       }
     }
     return null;
   }
 
+  ResolvedFeedAgent? _pickDualRightCandidate({
+    required ResolvedFeedAgent? leftAgent,
+    required List<ResolvedFeedAgent> activeCandidates,
+    required List<ResolvedFeedAgent> otherCandidates,
+  }) {
+    if (leftAgent == null) return null;
+    if (activeCandidates.length + otherCandidates.length < 2) return null;
+
+    final leftIdx = activeCandidates.indexWhere((a) => a.key == leftAgent.key);
+    if (leftIdx >= 0) {
+      for (var offset = 1; offset < activeCandidates.length; offset++) {
+        final candidate =
+            activeCandidates[(leftIdx + offset) % activeCandidates.length];
+        if (candidate.key != leftAgent.key) return candidate;
+      }
+    } else {
+      for (final candidate in activeCandidates) {
+        if (candidate.key != leftAgent.key) return candidate;
+      }
+    }
+
+    for (final candidate in otherCandidates) {
+      if (candidate.key != leftAgent.key) return candidate;
+    }
+    return null;
+  }
+
   void _enterTabletDualMode(
-    List<ResolvedFeedAgent> scopedAgents,
     ResolvedFeedAgent leftAgent,
+    ResolvedFeedAgent rightAgent,
   ) {
-    if (scopedAgents.length < 2) return;
-    final leftIdx = scopedAgents.indexWhere((a) => a.key == leftAgent.key);
-    final nextIdx = leftIdx >= 0 ? (leftIdx + 1) % scopedAgents.length : 1;
-    final rightAgent = scopedAgents[nextIdx];
     if (rightAgent.key == leftAgent.key) return;
+    _openedFromFullscreen = false;
     widget.sessionStore.setFocusedDetailPane(leftAgent.key);
     widget.sessionStore.setDualRightPane(rightAgent.key);
     setState(() {
@@ -696,39 +867,171 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     });
   }
 
+  void _handleLayoutModeTransition(FeedLayoutMode mode) {
+    final previousMode = _lastLayoutMode;
+    _lastLayoutMode = mode;
+    if (previousMode == null) {
+      if (mode != FeedLayoutMode.singleColumn &&
+          widget.sessionStore.fullscreenPaneKey != null &&
+          !_rotationSyncScheduled) {
+        final fsKey = widget.sessionStore.fullscreenPaneKey!;
+        _rotationSyncScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _rotationSyncScheduled = false;
+          if (!mounted) return;
+          final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
+          if (currentMode == FeedLayoutMode.singleColumn) return;
+          _lastReportedSingleColumn = false;
+          widget.paneStreamCoordinator?.setSingleColumnMode(false);
+          _previewController.setSingleColumnMode(false);
+          if (widget.sessionStore.focusedDetailPaneKey == null) {
+            widget.sessionStore.setFocusedDetailPane(fsKey);
+          }
+          widget.sessionStore.setFullscreenPane(null);
+        });
+      }
+      return;
+    }
+    if (previousMode == mode) return;
+
+    if (previousMode == FeedLayoutMode.singleColumn &&
+        mode != FeedLayoutMode.singleColumn) {
+      final fsKey = widget.sessionStore.fullscreenPaneKey;
+      if (fsKey != null && !_rotationSyncScheduled) {
+        _preferFullscreenOverDetailOnWide = true;
+        _rotationSyncScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _rotationSyncScheduled = false;
+          _preferFullscreenOverDetailOnWide = false;
+          if (!mounted) return;
+          final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
+          if (currentMode == FeedLayoutMode.singleColumn) return;
+          final latestFsKey = widget.sessionStore.fullscreenPaneKey ?? fsKey;
+          _openedFromFullscreen = true;
+          _lastReportedSingleColumn = false;
+          widget.sessionStore.setFocusedDetailPane(latestFsKey);
+          widget.paneStreamCoordinator?.setSingleColumnMode(false);
+          _previewController.setSingleColumnMode(false);
+          widget.sessionStore.setFullscreenPane(null);
+          if (currentMode == FeedLayoutMode.landscapeSplit) {
+            setState(() => _landscapeFullTerm = true);
+          }
+        });
+      }
+      return;
+    }
+
+    if (previousMode != FeedLayoutMode.singleColumn &&
+        mode == FeedLayoutMode.singleColumn) {
+      _preferFullscreenOverDetailOnWide = false;
+      final shouldRestoreFullscreen = _openedFromFullscreen;
+      final focusedKey = widget.sessionStore.focusedDetailPaneKey;
+      if (!_rotationSyncScheduled) {
+        _rotationSyncScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _rotationSyncScheduled = false;
+          if (!mounted) return;
+          final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
+          if (currentMode != FeedLayoutMode.singleColumn) return;
+          if (_tabletDualMode) {
+            _exitTabletDualMode();
+          }
+          if (_landscapeFullTerm) {
+            setState(() => _landscapeFullTerm = false);
+          }
+          if (shouldRestoreFullscreen && focusedKey != null) {
+            if (widget.sessionStore.closedPaneTombstones.containsKey(
+              focusedKey,
+            )) {
+              widget.sessionStore.setFullscreenPane(focusedKey);
+            } else {
+              widget.sessionStore.openFullscreenPane(
+                focusedKey,
+                preserveStatusFilter: true,
+              );
+            }
+          } else {
+            _openedFromFullscreen = false;
+          }
+          _lastReportedSingleColumn = true;
+          widget.paneStreamCoordinator?.setSingleColumnMode(true);
+          _previewController.setSingleColumnMode(true);
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final mode = resolveFeedLayoutMode(size);
+    _handleLayoutModeTransition(mode);
+
     final showHostsInTopBar = size.width >= 600;
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+    final activeEntityView = widget.sessionStore.activeEntityView;
+    final otherEntityView = activeEntityView == FeedEntityView.agents
+        ? FeedEntityView.shells
+        : FeedEntityView.agents;
 
-    final allGroups = widget.sessionStore.buildHostGroups(respectScopes: false);
+    final allGroupsUnfiltered = widget.sessionStore.buildHostGroups(
+      respectScopes: false,
+    );
     final activeHostScope = widget.sessionStore.activeHostScope;
-    final hostScopeGroups = activeHostScope == null
-        ? allGroups
-        : allGroups
+    final hostScopeUnfiltered = activeHostScope == null
+        ? allGroupsUnfiltered
+        : allGroupsUnfiltered
               .where((g) => g.machine.id == activeHostScope)
               .toList(growable: false);
-    final scopedGroups = widget.sessionStore.buildHostGroups(
+    final hostScopeEntityGroups = <HostAgentGroup>[
+      for (final g in hostScopeUnfiltered)
+        HostAgentGroup(
+          machine: g.machine,
+          sessionState: g.sessionState,
+          workspaces: g.workspaces
+              .where(
+                (ws) => activeEntityView == FeedEntityView.agents
+                    ? ws.agents.isNotEmpty
+                    : ws.shells.isNotEmpty,
+              )
+              .toList(growable: false),
+        ),
+    ];
+
+    final scopedEntityGroups = widget.sessionStore.buildHostGroups(
+      respectScopes: true,
+      entityView: activeEntityView,
+    );
+    final scopedUnfilteredGroups = widget.sessionStore.buildHostGroups(
       respectScopes: true,
     );
-    final allAgents = _flattenAgents(allGroups);
-    final allScopedAgents = _flattenAgents(scopedGroups);
-    final activeFilter = widget.sessionStore.scopedWorkspaceKey != null
+
+    final allCrossEntity = _flattenCrossEntity(allGroupsUnfiltered);
+    final allScopedUnfiltered = _flattenCrossEntity(scopedUnfilteredGroups);
+    final activeFilter =
+        (widget.sessionStore.scopedWorkspaceKey != null &&
+            activeEntityView == FeedEntityView.agents)
         ? widget.sessionStore.agentStatusFilter
         : null;
-    final visibleScopedAgents = _flattenAgents(
-      scopedGroups,
+    final activeCandidates = _flattenEntities(
+      scopedEntityGroups,
+      entityView: activeEntityView,
       filter: activeFilter,
+    );
+    final otherCandidates = _flattenEntities(
+      scopedUnfilteredGroups,
+      entityView: otherEntityView,
     );
 
     final focusedAgent = _resolveFocusedAgent(
       mode,
-      hostScopeGroups,
-      visibleScopedAgents,
-      allScopedAgents,
-      allAgents,
+      hostScopeEntityGroups,
+      activeCandidates,
+      allScopedUnfiltered,
+      allCrossEntity,
+      activeEntityView: activeEntityView,
+      hasStatusFilter:
+          activeFilter != null && activeFilter != AgentStatusFilter.all,
     );
     final focusedKeyForTombstone = widget.sessionStore.focusedDetailPaneKey;
     final focusedTombstone =
@@ -740,8 +1043,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     _syncFocusedDetailPane(mode, focusedAgent, focusedTombstone);
     final rightAgent = _tabletDualMode
         ? _resolveDualRightAgent(
-            visibleScopedAgents,
-            allAgents,
+            allCrossEntity,
             focusedAgent?.key ?? focusedTombstone?.key,
           )
         : null;
@@ -773,130 +1075,172 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       });
     }
 
-    // Resolve single-column Proposal D snapped / multi-open state.
-    final resolvedHostScope = widget.sessionStore.activeHostScope;
-    final rawSnappedKey = mode == FeedLayoutMode.singleColumn
-        ? widget.sessionStore.snappedPaneKey
+    // Resolve Portrait Vue 2 Fullscreen vs Vue 1 List state.
+    final rawFullscreenKey = mode == FeedLayoutMode.singleColumn
+        ? widget.sessionStore.fullscreenPaneKey
         : null;
-    final snappedKey =
-        (rawSnappedKey != null &&
-            (resolvedHostScope == null ||
-                rawSnappedKey.machineId == resolvedHostScope))
-        ? rawSnappedKey
+    final fullscreenKey =
+        (rawFullscreenKey != null &&
+            (activeHostScope == null ||
+                rawFullscreenKey.machineId == activeHostScope))
+        ? rawFullscreenKey
         : null;
-    ResolvedFeedAgent? snappedAgent;
-    ClosedPaneTombstone? snappedTombstone;
-    if (snappedKey != null) {
-      snappedTombstone = widget.sessionStore.closedPaneTombstones[snappedKey];
-      if (snappedTombstone == null) {
-        for (final a in allAgents) {
-          if (a.key == snappedKey) {
-            snappedAgent = a;
+    if (mode == FeedLayoutMode.singleColumn && !_rotationSyncScheduled) {
+      if (fullscreenKey != null) {
+        _openedFromFullscreen = true;
+      } else {
+        _openedFromFullscreen = false;
+      }
+    }
+    if (fullscreenKey != _lastFullscreenKey) {
+      _lastFullscreenKey = fullscreenKey;
+    }
+
+    ResolvedFeedAgent? fullscreenAgent;
+    ClosedPaneTombstone? fullscreenTombstone;
+    if (fullscreenKey != null) {
+      fullscreenTombstone =
+          widget.sessionStore.closedPaneTombstones[fullscreenKey];
+      if (fullscreenTombstone == null) {
+        for (final a in allCrossEntity) {
+          if (a.key == fullscreenKey) {
+            fullscreenAgent = a;
             break;
           }
         }
       }
     }
+    final hasActiveFullscreen =
+        mode == FeedLayoutMode.singleColumn &&
+        (fullscreenAgent != null || fullscreenTombstone != null);
 
-    final scopedExpandedCount = resolvedHostScope == null
-        ? widget.sessionStore.expandedPaneKeys.length
-        : widget.sessionStore.expandedPaneKeys
-              .where((k) => k.machineId == resolvedHostScope)
-              .length;
+    final scopedExpandedKeys = widget.sessionStore.expandedPaneKeys
+        .where((k) => activeHostScope == null || k.machineId == activeHostScope)
+        .toList(growable: false);
     final isSingleColumnMultiOpen =
         mode == FeedLayoutMode.singleColumn &&
-        snappedKey == null &&
-        scopedExpandedCount > 0;
+        !hasActiveFullscreen &&
+        scopedExpandedKeys.isNotEmpty;
 
     _syncActiveCoordinatorAndPreview(
       mode: mode,
-      snappedAgent: snappedAgent,
+      fullscreenAgent: fullscreenAgent,
       isSingleColumnMultiOpen: isSingleColumnMultiOpen,
       effectiveTabletDual: effectiveTabletDual,
       focusedAgent: focusedAgent,
       rightAgent: rightAgent,
     );
 
-    return HerdrScaffold(
-      appBar: _buildTopBar(
-        context,
-        mode: mode,
-        viewportWidth: size.width,
-        showHostsInTopBar: showHostsInTopBar,
-        hostScopeGroups: hostScopeGroups,
-        effectiveLandscapeFull: effectiveLandscapeFull,
-        effectiveTabletDual: effectiveTabletDual,
-        focusedAgent: focusedAgent,
-        focusedTombstone: focusedTombstone,
-        rightAgent: rightAgent,
-        rightTombstone: rightTombstone,
-        snappedAgent: snappedAgent,
-        snappedTombstone: snappedTombstone,
-        isSingleColumnMultiOpen: isSingleColumnMultiOpen,
-      ),
-      body: _buildBody(
-        context,
-        mode: mode,
-        hostScopeGroups: hostScopeGroups,
-        scopedGroups: scopedGroups,
-        allAgents: allAgents,
-        visibleScopedAgents: visibleScopedAgents,
-        effectiveLandscapeFull: effectiveLandscapeFull,
-        effectiveTabletDual: effectiveTabletDual,
-        focusedAgent: focusedAgent,
-        focusedTombstone: focusedTombstone,
-        rightAgent: rightAgent,
-        rightTombstone: rightTombstone,
-        snappedAgent: snappedAgent,
-        snappedTombstone: snappedTombstone,
+    return PopScope(
+      canPop: !hasActiveFullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && hasActiveFullscreen) {
+          _openedFromFullscreen = false;
+          widget.sessionStore.setFullscreenPane(null);
+        }
+      },
+      child: HerdrScaffold(
+        appBar: _buildTopBar(
+          context,
+          mode: mode,
+          viewportWidth: size.width,
+          showHostsInTopBar: showHostsInTopBar,
+          hostScopeEntityGroups: hostScopeEntityGroups,
+          effectiveLandscapeFull: effectiveLandscapeFull,
+          effectiveTabletDual: effectiveTabletDual,
+          focusedAgent: focusedAgent,
+          focusedTombstone: focusedTombstone,
+          rightAgent: rightAgent,
+          rightTombstone: rightTombstone,
+          fullscreenAgent: fullscreenAgent,
+          fullscreenTombstone: fullscreenTombstone,
+        ),
+        body: _buildBody(
+          context,
+          mode: mode,
+          hostScopeUnfiltered: hostScopeUnfiltered,
+          hostScopeEntityGroups: hostScopeEntityGroups,
+          scopedEntityGroups: scopedEntityGroups,
+          scopedUnfilteredGroups: scopedUnfilteredGroups,
+          activeCandidates: activeCandidates,
+          otherCandidates: otherCandidates,
+          effectiveLandscapeFull: effectiveLandscapeFull,
+          effectiveTabletDual: effectiveTabletDual,
+          focusedAgent: focusedAgent,
+          focusedTombstone: focusedTombstone,
+          rightAgent: rightAgent,
+          rightTombstone: rightTombstone,
+          fullscreenAgent: fullscreenAgent,
+          fullscreenTombstone: fullscreenTombstone,
+        ),
       ),
     );
   }
 
   void _syncActiveCoordinatorAndPreview({
     required FeedLayoutMode mode,
-    required ResolvedFeedAgent? snappedAgent,
+    required ResolvedFeedAgent? fullscreenAgent,
     required bool isSingleColumnMultiOpen,
     required bool effectiveTabletDual,
     required ResolvedFeedAgent? focusedAgent,
     required ResolvedFeedAgent? rightAgent,
   }) {
     final isSingle = mode == FeedLayoutMode.singleColumn;
+    _previewController.updateSingleColumnGuard(isSingle);
     if (_lastReportedSingleColumn != isSingle) {
       _lastReportedSingleColumn = isSingle;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         widget.paneStreamCoordinator?.setSingleColumnMode(isSingle);
+        _previewController.setSingleColumnMode(isSingle);
       });
     }
 
     final Set<PaneKey> nextVisible;
     if (isSingle) {
-      if (snappedAgent != null) {
+      if (fullscreenAgent != null) {
         _multiOpenScrollActive = false;
         _lastSyncedExpandedKeys = const <PaneKey>[];
-        nextVisible = <PaneKey>{snappedAgent.key};
+        nextVisible = <PaneKey>{fullscreenAgent.key};
+      } else if (_rotationSyncScheduled &&
+          _openedFromFullscreen &&
+          focusedAgent != null) {
+        // Keep preview ownership intact on the 1 transition frame before
+        // post-frame rotation handoff restores fullscreenPaneKey.
+        _multiOpenScrollActive = false;
+        _lastSyncedExpandedKeys = const <PaneKey>[];
+        nextVisible = <PaneKey>{focusedAgent.key};
       } else if (isSingleColumnMultiOpen) {
         final hostScope = widget.sessionStore.activeHostScope;
-        final expandedKeys = hostScope == null
-            ? widget.sessionStore.expandedPaneKeys
-            : widget.sessionStore.expandedPaneKeys
-                  .where((k) => k.machineId == hostScope)
-                  .toList(growable: false);
+        final activeView = widget.sessionStore.activeEntityView;
+        final expandedKeys = widget.sessionStore.expandedPaneKeys
+            .where((k) {
+              if (hostScope != null && k.machineId != hostScope) return false;
+              final graph = widget.sessionStore.stateFor(k.machineId)?.snapshot;
+              if (graph == null) return false;
+              final isAgent = graph.agentForPane(k.paneId) != null;
+              return activeView == FeedEntityView.agents ? isAgent : !isAgent;
+            })
+            .toList(growable: false);
         final expandedChanged = !_listEquals(
           _lastSyncedExpandedKeys,
           expandedKeys,
         );
         _lastSyncedExpandedKeys = List<PaneKey>.of(expandedKeys);
-        if ((expandedChanged || !_multiOpenScrollActive) &&
-            !_visibleSyncScheduled) {
-          _visibleSyncScheduled = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _visibleSyncScheduled = false;
-            if (mounted) _measureMultiOpenVisibleAccordions(immediate: true);
-          });
+        if (expandedKeys.isEmpty) {
+          _multiOpenScrollActive = false;
+          nextVisible = const <PaneKey>{};
+        } else {
+          if ((expandedChanged || !_multiOpenScrollActive) &&
+              !_visibleSyncScheduled) {
+            _visibleSyncScheduled = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _visibleSyncScheduled = false;
+              if (mounted) _measureMultiOpenVisibleAccordions(immediate: true);
+            });
+          }
+          return;
         }
-        return;
       } else {
         _multiOpenScrollActive = false;
         _lastSyncedExpandedKeys = const <PaneKey>[];
@@ -913,34 +1257,45 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       nextVisible = <PaneKey>{if (focusedAgent != null) focusedAgent.key};
     }
 
-    if (!_setEquals(_lastReportedVisiblePanes, nextVisible)) {
+    if (!_setEquals(_lastReportedVisiblePanes, nextVisible) ||
+        _previewController.hasDirtyOwnedGuard) {
       _lastReportedVisiblePanes = nextVisible;
+      _previewController.updateOwnedPaneGuard(nextVisible);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _previewController.setVisiblePanes(nextVisible);
+        _previewController.setVisiblePanes(_lastReportedVisiblePanes);
       });
+    } else {
+      _previewController.updateOwnedPaneGuard(nextVisible);
     }
   }
 
   void _measureMultiOpenVisibleAccordions({required bool immediate}) {
     if (!mounted) return;
     final activeHostScope = widget.sessionStore.activeHostScope;
-    final expandedKeys = activeHostScope == null
-        ? widget.sessionStore.expandedPaneKeys
-        : widget.sessionStore.expandedPaneKeys
-              .where((k) => k.machineId == activeHostScope)
-              .toList(growable: false);
-    final rawSnapped = widget.sessionStore.snappedPaneKey;
-    final hasEffectiveSnap =
-        rawSnapped != null &&
-        (activeHostScope == null || rawSnapped.machineId == activeHostScope);
-    if (expandedKeys.isEmpty || hasEffectiveSnap) {
+    final activeView = widget.sessionStore.activeEntityView;
+    final expandedKeys = widget.sessionStore.expandedPaneKeys
+        .where((k) {
+          if (activeHostScope != null && k.machineId != activeHostScope) {
+            return false;
+          }
+          final graph = widget.sessionStore.stateFor(k.machineId)?.snapshot;
+          if (graph == null) return false;
+          final isAgent = graph.agentForPane(k.paneId) != null;
+          return activeView == FeedEntityView.agents ? isAgent : !isAgent;
+        })
+        .toList(growable: false);
+    final rawFs = widget.sessionStore.fullscreenPaneKey;
+    final hasEffectiveFs =
+        rawFs != null &&
+        (activeHostScope == null || rawFs.machineId == activeHostScope);
+    if (expandedKeys.isEmpty || hasEffectiveFs) {
       return;
     }
-    final scrollContext = _multiFeedScrollKey.currentContext;
+    final viewportOwner = _activePortraitViewport;
+    final scrollContext = viewportOwner?.scrollKey.currentContext;
     final scrollBox = scrollContext?.findRenderObject() as RenderBox?;
     if (scrollBox == null || !scrollBox.hasSize) {
-      // Fallback before first layout metrics settle: preserve expanded order.
       final fallback = expandedKeys.where((k) => !k.isTombstone).toList();
       _previewController.setVisiblePanes(fallback.toSet());
       widget.paneStreamCoordinator?.setMultiOpenVisibleTargets(
@@ -955,7 +1310,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     final measured = <({PaneKey key, double visibleHeight, double top})>[];
     for (final key in expandedKeys) {
-      final itemCtx = _multiAccordionKeys[key]?.currentContext;
+      final itemCtx = viewportOwner?.accordionKeys[key]?.currentContext;
       final itemBox = itemCtx?.findRenderObject() as RenderBox?;
       if (itemBox == null || !itemBox.hasSize) continue;
       final itemRect = itemBox.localToGlobal(Offset.zero) & itemBox.size;
@@ -969,7 +1324,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       }
     }
 
-    // Rank by visible viewport height descending, then topmost order (`NAV.md` §4.4).
     measured.sort((a, b) {
       final heightDiff = b.visibleHeight - a.visibleHeight;
       if (heightDiff.abs() > 0.5) {
@@ -1009,30 +1363,28 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required FeedLayoutMode mode,
     required double viewportWidth,
     required bool showHostsInTopBar,
-    required List<HostAgentGroup> hostScopeGroups,
+    required List<HostAgentGroup> hostScopeEntityGroups,
     required bool effectiveLandscapeFull,
     required bool effectiveTabletDual,
     required ResolvedFeedAgent? focusedAgent,
     required ClosedPaneTombstone? focusedTombstone,
     required ResolvedFeedAgent? rightAgent,
     required ClosedPaneTombstone? rightTombstone,
-    required ResolvedFeedAgent? snappedAgent,
-    required ClosedPaneTombstone? snappedTombstone,
-    required bool isSingleColumnMultiOpen,
+    required ResolvedFeedAgent? fullscreenAgent,
+    required ClosedPaneTombstone? fullscreenTombstone,
   }) {
+    final tokens = context.herdrTheme;
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final liveBlockedCount = widget.sessionStore.liveBlockedCount;
 
     if (mode == FeedLayoutMode.singleColumn &&
-        (snappedAgent != null ||
-            snappedTombstone != null ||
-            isSingleColumnMultiOpen)) {
-      return _buildPortraitProposalDTopBar(
+        (fullscreenAgent != null || fullscreenTombstone != null)) {
+      return _buildPortraitFullscreenTopBar(
         context,
         liveBlockedCount: liveBlockedCount,
         showHostsInTopBar: showHostsInTopBar,
-        snappedAgent: snappedAgent,
-        isSingleColumnMultiOpen: isSingleColumnMultiOpen,
+        fullscreenAgent: fullscreenAgent,
+        fullscreenTombstone: fullscreenTombstone,
       );
     }
 
@@ -1050,7 +1402,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (effectiveTabletDual) {
       return _buildTabletDualTopBar(
         context,
-        hostScopeGroups: hostScopeGroups,
+        hostScopeEntityGroups: hostScopeEntityGroups,
         liveBlockedCount: liveBlockedCount,
         showHostsInTopBar: showHostsInTopBar,
         currentLeftAgent: focusedAgent,
@@ -1063,43 +1415,34 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final activeMachine = activeHostScope != null
         ? widget.machineController.machineById(activeHostScope)
         : null;
-    final hostLabel = activeHostScope == null
-        ? 'ALL HOSTS ▾'
-        : '${activeMachine?.name ?? activeHostScope} ▾';
-    final HerdrTone? hostDot;
-    if (hostScopeGroups.isEmpty) {
-      hostDot = HerdrTone.neutral;
-    } else if (activeHostScope != null && hostScopeGroups.length == 1) {
-      final g = hostScopeGroups.single;
-      hostDot = hostDotTone(
-        widget.machineController.stateFor(g.machine.id),
-        g.sessionState,
-      );
-    } else {
-      hostDot = allHostsDotTone(hostScopeGroups, widget.machineController);
-    }
+    final hostName = activeHostScope == null
+        ? 'all'
+        : (activeMachine?.name ?? activeHostScope);
 
     final triageLabel = mode == FeedLayoutMode.tablet
         ? '!$liveBlockedCount TRIAGE'
         : '!$liveBlockedCount';
-    final maxHostWidth = viewportWidth < 600 ? 156.0 : 220.0;
 
     return HerdrTopBar(
       compact: isLandscape,
       leading: [
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxHostWidth),
-          child: HerdrTopBarCellButton(
-            label: hostLabel,
-            dotTone: hostDot,
-            compact: isLandscape,
-            semanticLabel: 'Switch host, current $hostLabel',
-            onPressed: _openHostSwitcher,
+        Container(
+          decoration: BoxDecoration(
+            border: Border(right: BorderSide(color: tokens.border)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space6),
+          child: Center(
+            child: HerdrHostPathButton(
+              hostName: hostName,
+              active: _hostSwitcherOpen,
+              compact: isLandscape,
+              onPressed: _openHostSwitcher,
+            ),
           ),
         ),
       ],
       middle: _buildWorkspaceRibbon(
-        hostScopeGroups: hostScopeGroups,
+        hostScopeEntityGroups: hostScopeEntityGroups,
         compact: isLandscape,
         includeAllTab: true,
         exitDualOnSelect: false,
@@ -1124,62 +1467,50 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     );
   }
 
-  PreferredSizeWidget _buildPortraitProposalDTopBar(
+  PreferredSizeWidget _buildPortraitFullscreenTopBar(
     BuildContext context, {
     required int liveBlockedCount,
     required bool showHostsInTopBar,
-    required ResolvedFeedAgent? snappedAgent,
-    required bool isSingleColumnMultiOpen,
+    required ResolvedFeedAgent? fullscreenAgent,
+    required ClosedPaneTombstone? fullscreenTombstone,
   }) {
-    final activeHostScope = widget.sessionStore.activeHostScope;
-    final expandedCount = activeHostScope == null
-        ? widget.sessionStore.expandedPaneKeys.length
-        : widget.sessionStore.expandedPaneKeys
-              .where((k) => k.machineId == activeHostScope)
-              .length;
+    final activeView = widget.sessionStore.activeEntityView;
+    final backLabel = activeView == FeedEntityView.shells
+        ? '‹ SHELLS'
+        : '‹ AGENTS';
+    final backSemantic = activeView == FeedEntityView.shells
+        ? 'Return to shells list'
+        : 'Return to agents list';
+
     final List<Widget> middleWidgets;
-    if (isSingleColumnMultiOpen) {
-      middleWidgets = [
-        HerdrTopBarCellButton(
-          label: 'FOLD ALL ($expandedCount)',
-          active: true,
-          showRightBorder: true,
-          onPressed: () =>
-              widget.sessionStore.foldAllPanes(hostId: activeHostScope),
-        ),
-      ];
-    } else if (expandedCount >= 2) {
-      middleWidgets = [
-        HerdrTopBarCellButton(
-          label: 'FOLD ALL ($expandedCount)',
-          active: true,
-          showRightBorder: true,
-          onPressed: () =>
-              widget.sessionStore.foldAllPanes(hostId: activeHostScope),
-        ),
-        HerdrTopBarCellButton(
-          label: 'MULTI',
-          showRightBorder: true,
-          onPressed: () => widget.sessionStore.setSnappedPane(null),
-        ),
-      ];
-    } else if (snappedAgent != null) {
-      final t = widget.machineController.stateFor(snappedAgent.machine.id);
-      final live = isHostLive(t, snappedAgent.sessionState);
-      final wsAgg = live
-          ? snappedAgent.workspace.agentStatus
+    if (fullscreenAgent != null) {
+      final t = widget.machineController.stateFor(fullscreenAgent.machine.id);
+      final live = isHostLive(t, fullscreenAgent.sessionState);
+      final wsAgg = live && fullscreenAgent.isAgent
+          ? fullscreenAgent.workspace.agentStatus
           : AgentStatus.idle;
       middleWidgets = [
         HerdrTopBarCellButton(
-          label: compactWorkspaceTabLabel(snappedAgent.workspace),
-          dotTone: live ? toneForAgentStatus(wsAgg) : HerdrTone.neutral,
+          label: compactWorkspaceTabLabel(fullscreenAgent.workspace),
+          dotTone: live && fullscreenAgent.isAgent
+              ? toneForAgentStatus(wsAgg)
+              : HerdrTone.neutral,
           showRightBorder: true,
           onPressed: () => _openWorkspaceDetail(
             workspaceKey: WorkspaceKey(
-              snappedAgent.machine.id,
-              snappedAgent.workspace.workspaceId,
+              fullscreenAgent.machine.id,
+              fullscreenAgent.workspace.workspaceId,
             ),
           ),
+        ),
+      ];
+    } else if (fullscreenTombstone != null &&
+        fullscreenTombstone.workspaceLabel != null) {
+      middleWidgets = [
+        HerdrTopBarCellButton(
+          label: fullscreenTombstone.workspaceLabel!,
+          dotTone: HerdrTone.neutral,
+          showRightBorder: true,
         ),
       ];
     } else {
@@ -1189,10 +1520,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     return HerdrTopBar(
       leading: [
         HerdrTopBarCellButton(
-          label: '‹ LIST',
-          semanticLabel: 'Return to feed list',
-          onPressed: () =>
-              widget.sessionStore.foldAllPanes(hostId: activeHostScope),
+          label: backLabel,
+          showRightBorder: true,
+          semanticLabel: backSemantic,
+          onPressed: () {
+            _openedFromFullscreen = false;
+            widget.sessionStore.setFullscreenPane(null);
+          },
         ),
       ],
       middle: SingleChildScrollView(
@@ -1233,10 +1567,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       final streamState =
           widget.paneStreamCoordinator?.slotStateFor(focusedAgent.key) ??
           const PaneStreamSlotState();
-      final isLive = isHostLive(
-        widget.machineController.stateFor(focusedAgent.machine.id),
-        focusedAgent.sessionState,
-      );
       final extraActions = _resolveHeaderActions(
         context,
         agent: focusedAgent,
@@ -1245,12 +1575,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         isFullScreen: true,
         isDualPane: false,
         isMultiOpen: false,
-        onFold: () => setState(() => _landscapeFullTerm = false),
+        onFold: () => setState(() {
+          _landscapeFullTerm = false;
+          _openedFromFullscreen = false;
+        }),
       );
       final metadataChips = buildStageMetadataChips(
         focusedAgent,
         showHostChip: true,
-        showWorkspaceChip: true,
+        showWorkspaceChip: false,
+      );
+      final wsKey = WorkspaceKey(
+        focusedAgent.machine.id,
+        focusedAgent.workspace.workspaceId,
       );
 
       middleSummary = SingleChildScrollView(
@@ -1260,6 +1597,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (focusedAgent.agentGlyph != null) ...[
+                HerdrAgentIcon(
+                  glyph: focusedAgent.agentGlyph!,
+                  size: 13,
+                  color: tokens.fg,
+                ),
+                const SizedBox(width: HerdrSpacing.space6),
+              ],
               Text(
                 focusedAgent.displayName,
                 style: TextStyle(
@@ -1273,6 +1618,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 const SizedBox(width: HerdrSpacing.space6),
                 chip,
               ],
+              const SizedBox(width: HerdrSpacing.space6),
+              Tooltip(
+                message: 'Inspect workspace',
+                child: InkWell(
+                  onTap: () => _openWorkspaceDetail(workspaceKey: wsKey),
+                  child: HerdrChip(
+                    label: compactWorkspaceTabLabel(focusedAgent.workspace),
+                  ),
+                ),
+              ),
               if (streamState.isDegraded) ...[
                 const SizedBox(width: HerdrSpacing.space6),
                 FeedStreamDegradedChip(
@@ -1281,24 +1636,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   ),
                 ),
               ],
-              if (!_hasCustomBodyBuilder) ...[
-                const SizedBox(width: HerdrSpacing.space6),
-                HerdrInlineCliButton(
-                  label: 'REFRESH',
-                  variant: HerdrInlineCliButtonVariant.accent,
-                  semanticLabel: 'Refresh ${focusedAgent.displayName} preview',
-                  minHeight: 22,
-                  minWidth: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  onPressed: isLive
-                      ? () => _previewController.refresh(focusedAgent.key)
-                      : null,
-                ),
-              ],
               for (final action in extraActions) ...[
                 const SizedBox(width: HerdrSpacing.space6),
                 action,
               ],
+              const SizedBox(width: HerdrSpacing.space6),
+              HerdrInlineCliButton(
+                label: '⤡',
+                semanticLabel: 'Exit full-screen terminal',
+                minHeight: 22,
+                minWidth: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                onPressed: () => setState(() {
+                  _landscapeFullTerm = false;
+                  _openedFromFullscreen = false;
+                }),
+              ),
             ],
           ),
         ),
@@ -1327,10 +1680,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       compact: true,
       leading: [
         HerdrTopBarCellButton(
-          label: '☰ RAIL',
+          label: '‹ RAIL',
           compact: true,
-          semanticLabel: 'Show agent rail',
-          onPressed: () => setState(() => _landscapeFullTerm = false),
+          showRightBorder: true,
+          semanticLabel: 'Show feed rail',
+          onPressed: () => setState(() {
+            _landscapeFullTerm = false;
+            _openedFromFullscreen = false;
+          }),
         ),
       ],
       middle: middleSummary,
@@ -1356,32 +1713,21 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   PreferredSizeWidget _buildTabletDualTopBar(
     BuildContext context, {
-    required List<HostAgentGroup> hostScopeGroups,
+    required List<HostAgentGroup> hostScopeEntityGroups,
     required int liveBlockedCount,
     required bool showHostsInTopBar,
     required ResolvedFeedAgent? currentLeftAgent,
     required ResolvedFeedAgent? rightAgent,
     required ClosedPaneTombstone? rightTombstone,
   }) {
+    final tokens = context.herdrTheme;
     final activeHostScope = widget.sessionStore.activeHostScope;
     final activeMachine = activeHostScope != null
         ? widget.machineController.machineById(activeHostScope)
         : null;
-    final hostLabel = activeHostScope == null
-        ? 'ALL HOSTS ▾'
-        : '${activeMachine?.name ?? activeHostScope} ▾';
-    final HerdrTone hostDot;
-    if (hostScopeGroups.isEmpty) {
-      hostDot = HerdrTone.neutral;
-    } else if (activeHostScope != null && hostScopeGroups.length == 1) {
-      final g = hostScopeGroups.single;
-      hostDot = hostDotTone(
-        widget.machineController.stateFor(g.machine.id),
-        g.sessionState,
-      );
-    } else {
-      hostDot = allHostsDotTone(hostScopeGroups, widget.machineController);
-    }
+    final hostName = activeHostScope == null
+        ? 'all'
+        : (activeMachine?.name ?? activeHostScope);
 
     final String? streamsLabel;
     final HerdrTone streamsTone;
@@ -1403,26 +1749,30 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     return HerdrTopBar(
       leading: [
         HerdrTopBarCellButton(
-          label: '☰ LIST',
+          label: '‹ RAIL',
           showRightBorder: true,
-          semanticLabel: 'Return to master-detail list',
+          semanticLabel: 'Return to master-detail rail',
           onPressed: () {
             _restoreLeftScopeBeforeExitingDual(currentLeftAgent);
             _exitTabletDualMode();
           },
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 220),
-          child: HerdrTopBarCellButton(
-            label: hostLabel,
-            dotTone: hostDot,
-            semanticLabel: 'Switch host, current $hostLabel',
-            onPressed: _openHostSwitcher,
+        Container(
+          decoration: BoxDecoration(
+            border: Border(right: BorderSide(color: tokens.border)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space6),
+          child: Center(
+            child: HerdrHostPathButton(
+              hostName: hostName,
+              active: _hostSwitcherOpen,
+              onPressed: _openHostSwitcher,
+            ),
           ),
         ),
       ],
       middle: _buildWorkspaceRibbon(
-        hostScopeGroups: hostScopeGroups,
+        hostScopeEntityGroups: hostScopeEntityGroups,
         compact: false,
         includeAllTab: false,
         exitDualOnSelect: true,
@@ -1459,12 +1809,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 
   Widget _buildWorkspaceRibbon({
-    required List<HostAgentGroup> hostScopeGroups,
+    required List<HostAgentGroup> hostScopeEntityGroups,
     required bool compact,
     required bool includeAllTab,
     required bool exitDualOnSelect,
   }) {
     final scopedWs = widget.sessionStore.scopedWorkspaceKey;
+    final activeView = widget.sessionStore.activeEntityView;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -1478,7 +1829,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               showRightBorder: true,
               onPressed: () => widget.sessionStore.setScopedWorkspace(null),
             ),
-          for (final hostGroup in hostScopeGroups)
+          for (final hostGroup in hostScopeEntityGroups)
             for (final wsGroup in hostGroup.workspaces)
               Builder(
                 builder: (context) {
@@ -1490,9 +1841,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     hostGroup.machine.id,
                   );
                   final live = isHostLive(t, hostGroup.sessionState);
+                  final entries = activeView == FeedEntityView.agents
+                      ? wsGroup.agents
+                      : wsGroup.shells;
                   final aggregate = live
                       ? PanePresentation.aggregateStatus(
-                          wsGroup.agents.map((a) => a.pane.agentStatus),
+                          entries.map((e) => e.pane.agentStatus),
                         )
                       : AgentStatus.idle;
                   final dotTone = live
@@ -1518,35 +1872,94 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     );
   }
 
+  Widget _frozenLayoutBuilder(
+    Widget? currentChild,
+    List<Widget> previousChildren,
+  ) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final child in previousChildren)
+          IgnorePointer(
+            key: child.key != null ? ValueKey<Key?>(child.key) : null,
+            child: ExcludeSemantics(child: child),
+          ),
+        if (currentChild != null)
+          IgnorePointer(
+            key: currentChild.key != null
+                ? ValueKey<Key?>(currentChild.key)
+                : null,
+            ignoring: false,
+            child: ExcludeSemantics(excluding: false, child: currentChild),
+          ),
+      ],
+    );
+  }
+
   Widget _buildBody(
     BuildContext context, {
     required FeedLayoutMode mode,
-    required List<HostAgentGroup> hostScopeGroups,
-    required List<HostAgentGroup> scopedGroups,
-    required List<ResolvedFeedAgent> allAgents,
-    required List<ResolvedFeedAgent> visibleScopedAgents,
+    required List<HostAgentGroup> hostScopeUnfiltered,
+    required List<HostAgentGroup> hostScopeEntityGroups,
+    required List<HostAgentGroup> scopedEntityGroups,
+    required List<HostAgentGroup> scopedUnfilteredGroups,
+    required List<ResolvedFeedAgent> activeCandidates,
+    required List<ResolvedFeedAgent> otherCandidates,
     required bool effectiveLandscapeFull,
     required bool effectiveTabletDual,
     required ResolvedFeedAgent? focusedAgent,
     required ClosedPaneTombstone? focusedTombstone,
     required ResolvedFeedAgent? rightAgent,
     required ClosedPaneTombstone? rightTombstone,
-    required ResolvedFeedAgent? snappedAgent,
-    required ClosedPaneTombstone? snappedTombstone,
+    required ResolvedFeedAgent? fullscreenAgent,
+    required ClosedPaneTombstone? fullscreenTombstone,
   }) {
     final connectionsBlocked =
         widget.machineController.areAllConnectionsBlockedByKnownHosts ||
         widget.machineController.machineLoad.isBlocked;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     final Widget content;
-    if (mode == FeedLayoutMode.singleColumn &&
-        (snappedAgent != null || snappedTombstone != null)) {
-      content = _buildPortraitSnappedView(
-        context,
-        allAgents: allAgents,
-        visibleScopedAgents: visibleScopedAgents,
-        snappedAgent: snappedAgent,
-        snappedTombstone: snappedTombstone,
+    if (mode == FeedLayoutMode.singleColumn) {
+      final hasFullscreen =
+          fullscreenAgent != null || fullscreenTombstone != null;
+      final viewWidget = hasFullscreen
+          ? KeyedSubtree(
+              key: const ValueKey<String>('portrait_vue2'),
+              child: _buildPortraitFullscreenView(
+                context,
+                activeCandidates: activeCandidates,
+                fullscreenAgent: fullscreenAgent,
+                fullscreenTombstone: fullscreenTombstone,
+              ),
+            )
+          : KeyedSubtree(
+              key: const ValueKey<String>('portrait_vue1'),
+              child: _buildFeedColumn(
+                context,
+                mode: mode,
+                hostScopeUnfiltered: hostScopeUnfiltered,
+                hostScopeEntityGroups: hostScopeEntityGroups,
+                scopedEntityGroups: scopedEntityGroups,
+                selectedKey: null,
+                stagedLeftTombstoneKey: null,
+              ),
+            );
+      content = AnimatedSwitcher(
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeOutCubic,
+        layoutBuilder: _frozenLayoutBuilder,
+        transitionBuilder: (child, animation) => SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(animation),
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+        child: viewWidget,
       );
     } else if (effectiveLandscapeFull) {
       content = _buildSingleStage(
@@ -1561,12 +1974,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         showWorkspaceChip: false,
         showHeader: false,
         layoutControl: null,
-        onFold: () => setState(() => _landscapeFullTerm = false),
+        onFold: () => setState(() {
+          _landscapeFullTerm = false;
+          _openedFromFullscreen = false;
+        }),
       );
     } else if (effectiveTabletDual) {
+      final swapCandidates = _flattenCrossEntity(
+        scopedUnfilteredGroups,
+        activeEntityView: widget.sessionStore.activeEntityView,
+        activeFilter: widget.sessionStore.scopedWorkspaceKey != null
+            ? widget.sessionStore.agentStatusFilter
+            : null,
+      );
       content = _buildTabletDualBody(
         context,
-        visibleScopedAgents: visibleScopedAgents,
+        allDualCandidates: swapCandidates,
         leftAgent: focusedAgent,
         leftTombstone: focusedTombstone,
         rightAgent: rightAgent,
@@ -1576,162 +1999,174 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       final feedColumn = _buildFeedColumn(
         context,
         mode: mode,
-        hostScopeGroups: hostScopeGroups,
-        scopedGroups: scopedGroups,
-        selectedKey: mode == FeedLayoutMode.singleColumn
-            ? null
-            : focusedAgent?.key,
-        stagedLeftTombstoneKey: mode == FeedLayoutMode.singleColumn
-            ? null
-            : focusedTombstone?.key,
+        hostScopeUnfiltered: hostScopeUnfiltered,
+        hostScopeEntityGroups: hostScopeEntityGroups,
+        scopedEntityGroups: scopedEntityGroups,
+        selectedKey: focusedAgent?.key,
+        stagedLeftTombstoneKey: focusedTombstone?.key,
       );
 
-      if (mode == FeedLayoutMode.singleColumn) {
-        content = feedColumn;
+      final tokens = context.herdrTheme;
+      final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+      final railWidth = isLandscape ? 250.0 : 340.0;
+      final showHostChip = widget.machineController.machines.length > 1;
+
+      final Widget? layoutControl;
+      if (isLandscape) {
+        layoutControl = focusedAgent == null
+            ? null
+            : HerdrInlineCliButton(
+                label: '⤢',
+                semanticLabel: 'Expand terminal full width',
+                minHeight: 22,
+                minWidth: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                onPressed: () {
+                  if (widget.sessionStore.focusedDetailPaneKey !=
+                      focusedAgent.key) {
+                    widget.sessionStore.setFocusedDetailPane(focusedAgent.key);
+                  }
+                  setState(() => _landscapeFullTerm = true);
+                },
+              );
       } else {
-        final tokens = context.herdrTheme;
-        final isLandscape = mode == FeedLayoutMode.landscapeSplit;
-        final railWidth = isLandscape ? 250.0 : 340.0;
-        final showHostChip = widget.machineController.machines.length > 1;
-
-        final Widget? layoutControl;
-        if (isLandscape) {
-          layoutControl = focusedAgent == null
-              ? null
-              : HerdrInlineCliButton(
-                  label: '⤢',
-                  semanticLabel: 'Expand terminal full width',
-                  minHeight: 22,
-                  minWidth: 28,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  onPressed: () {
-                    if (widget.sessionStore.focusedDetailPaneKey !=
-                        focusedAgent.key) {
-                      widget.sessionStore.setFocusedDetailPane(
-                        focusedAgent.key,
-                      );
-                    }
-                    setState(() => _landscapeFullTerm = true);
-                  },
-                );
-        } else {
-          layoutControl =
-              visibleScopedAgents.length >= 2 && focusedAgent != null
-              ? HerdrInlineCliButton(
-                  label: 'SPLIT 2',
-                  semanticLabel: 'Open dual pane terminal split',
-                  minHeight: 22,
-                  minWidth: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 7),
-                  onPressed: () =>
-                      _enterTabletDualMode(visibleScopedAgents, focusedAgent),
-                )
-              : const HerdrDisabledButton(
-                  label: 'SPLIT 2',
-                  compact: true,
-                  minHeight: 22,
-                  minWidth: 44,
-                );
-        }
-
-        final stage = _buildSingleStage(
-          context,
-          agent: focusedAgent,
-          tombstone: focusedTombstone,
-          headerVariant: isLandscape
-              ? FeedStageHeaderVariant.landscapeSplit
-              : FeedStageHeaderVariant.tabletMasterDetail,
-          isLandscape: isLandscape,
-          isFullScreen: false,
-          isDualPane: false,
-          showHostChip: showHostChip,
-          showWorkspaceChip: !isLandscape,
-          showHeader: true,
-          layoutControl: layoutControl,
+        final dualRightCandidate = _pickDualRightCandidate(
+          leftAgent: focusedAgent,
+          activeCandidates: activeCandidates,
+          otherCandidates: otherCandidates,
         );
+        final isLeftLive =
+            focusedAgent != null &&
+            isHostLive(
+              widget.machineController.stateFor(focusedAgent.machine.id),
+              focusedAgent.sessionState,
+            );
+        layoutControl = isLeftLive && dualRightCandidate != null
+            ? HerdrInlineCliButton(
+                label: 'SPLIT 2',
+                semanticLabel: 'Open dual pane terminal split',
+                minHeight: 22,
+                minWidth: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                onPressed: () =>
+                    _enterTabletDualMode(focusedAgent, dualRightCandidate),
+              )
+            : const HerdrDisabledButton(
+                label: 'SPLIT 2',
+                compact: true,
+                minHeight: 22,
+                minWidth: 44,
+              );
+      }
 
-        final nextBlocked = mode == FeedLayoutMode.tablet
-            ? _nextOtherBlockedAgent(focusedAgent?.key)
-            : null;
+      final stage = _buildSingleStage(
+        context,
+        agent: focusedAgent,
+        tombstone: focusedTombstone,
+        headerVariant: isLandscape
+            ? FeedStageHeaderVariant.landscapeSplit
+            : FeedStageHeaderVariant.tabletMasterDetail,
+        isLandscape: isLandscape,
+        isFullScreen: false,
+        isDualPane: false,
+        showHostChip: isLandscape ? true : showHostChip,
+        showWorkspaceChip: true,
+        showHeader: true,
+        layoutControl: layoutControl,
+      );
 
-        content = Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              key: const ValueKey<String>('feed_rail'),
-              width: railWidth,
-              decoration: BoxDecoration(
-                border: Border(right: BorderSide(color: tokens.border)),
-              ),
-              child: feedColumn,
+      final nextBlocked = mode == FeedLayoutMode.tablet
+          ? _nextOtherBlockedAgent(focusedAgent?.key)
+          : null;
+
+      content = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            key: const ValueKey<String>('feed_rail'),
+            width: railWidth,
+            decoration: BoxDecoration(
+              border: Border(right: BorderSide(color: tokens.border)),
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: stage),
-                  if (nextBlocked != null)
-                    HerdrPeekBar(
-                      onTap: () {
-                        final targetWsKey = WorkspaceKey(
-                          nextBlocked.machine.id,
-                          nextBlocked.workspace.workspaceId,
+            child: feedColumn,
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: stage),
+                if (nextBlocked != null)
+                  HerdrPeekBar(
+                    onTap: () {
+                      final targetWsKey = WorkspaceKey(
+                        nextBlocked.machine.id,
+                        nextBlocked.workspace.workspaceId,
+                      );
+                      if (widget.sessionStore.activeEntityView !=
+                          FeedEntityView.agents) {
+                        widget.sessionStore.setEntityView(
+                          FeedEntityView.agents,
                         );
-                        if (widget.sessionStore.scopedWorkspaceKey != null &&
-                            widget.sessionStore.scopedWorkspaceKey !=
-                                targetWsKey) {
-                          widget.sessionStore.setScopedWorkspace(null);
-                        }
-                        if (widget.sessionStore.activeHostScope != null &&
-                            widget.sessionStore.activeHostScope !=
-                                nextBlocked.machine.id) {
-                          widget.sessionStore.setHostScope(null);
-                        }
-                        widget.sessionStore.setFocusedDetailPane(
-                          nextBlocked.key,
+                      }
+                      if (widget.sessionStore.agentStatusFilter !=
+                          AgentStatusFilter.all) {
+                        widget.sessionStore.setAgentStatusFilter(
+                          AgentStatusFilter.all,
                         );
-                      },
-                      leading: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '!${widget.sessionStore.liveBlockedCount}',
-                              style: TextStyle(color: tokens.danger),
+                      }
+                      if (widget.sessionStore.scopedWorkspaceKey != null &&
+                          widget.sessionStore.scopedWorkspaceKey !=
+                              targetWsKey) {
+                        widget.sessionStore.setScopedWorkspace(null);
+                      }
+                      if (widget.sessionStore.activeHostScope != null &&
+                          widget.sessionStore.activeHostScope !=
+                              nextBlocked.machine.id) {
+                        widget.sessionStore.setHostScope(null);
+                      }
+                      widget.sessionStore.setFocusedDetailPane(nextBlocked.key);
+                    },
+                    leading: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '!${widget.sessionStore.liveBlockedCount}',
+                            style: TextStyle(color: tokens.danger),
+                          ),
+                          const TextSpan(text: ' · next blocked: '),
+                          TextSpan(
+                            text: PanePresentation.displayName(
+                              nextBlocked.pane,
+                              nextBlocked.agent,
+                              nextBlocked.tab,
                             ),
-                            const TextSpan(text: ' · next blocked: '),
-                            TextSpan(
-                              text: PanePresentation.displayName(
-                                nextBlocked.pane,
-                                nextBlocked.agent,
-                              ),
-                              style: TextStyle(color: tokens.fg),
-                            ),
-                            TextSpan(
-                              text:
-                                  ' (${nextBlocked.machine.name} · ${compactWorkspaceTabLabel(nextBlocked.workspace)})',
-                              style: TextStyle(color: tokens.muted),
-                            ),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: tokens.fg),
+                          ),
+                          TextSpan(
+                            text:
+                                ' (${nextBlocked.machine.name} · ${compactWorkspaceTabLabel(nextBlocked.workspace)})',
+                            style: TextStyle(color: tokens.muted),
+                          ),
+                        ],
                       ),
-                      trailing: Text(
-                        'JUMP →',
-                        style: tokens.monoBody.copyWith(
-                          color: tokens.accent,
-                          fontSize: 11,
-                          height: 1.0,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Text(
+                      'JUMP →',
+                      style: tokens.monoBody.copyWith(
+                        color: tokens.accent,
+                        fontSize: 11,
+                        height: 1.0,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          ],
-        );
-      }
+          ),
+        ],
+      );
     }
 
     if (!connectionsBlocked) {
@@ -1744,7 +2179,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       message: 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.',
       actions: [
         HerdrDangerButton(
-          label: 'OPEN HOSTS (/machines)',
+          label: 'OPEN HOSTS',
           compact: true,
           onPressed: widget.onOpenHosts,
         ),
@@ -1789,7 +2224,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   Widget _buildTabletDualBody(
     BuildContext context, {
-    required List<ResolvedFeedAgent> visibleScopedAgents,
+    required List<ResolvedFeedAgent> allDualCandidates,
     required ResolvedFeedAgent? leftAgent,
     required ClosedPaneTombstone? leftTombstone,
     required ResolvedFeedAgent? rightAgent,
@@ -1798,7 +2233,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final tokens = context.herdrTheme;
     final leftKey = leftAgent?.key ?? leftTombstone?.key;
     final rightKey = rightAgent?.key ?? rightTombstone?.key;
-    final swapCandidates = visibleScopedAgents
+    final swapCandidates = allDualCandidates
         .where((a) => a.key != leftKey && a.key != rightKey)
         .toList(growable: false);
 
@@ -1998,41 +2433,72 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     );
   }
 
-  Widget _buildPortraitSnappedView(
+  Widget _buildPortraitFullscreenView(
     BuildContext context, {
-    required List<ResolvedFeedAgent> allAgents,
-    required List<ResolvedFeedAgent> visibleScopedAgents,
-    required ResolvedFeedAgent? snappedAgent,
-    required ClosedPaneTombstone? snappedTombstone,
+    required List<ResolvedFeedAgent> activeCandidates,
+    required ResolvedFeedAgent? fullscreenAgent,
+    required ClosedPaneTombstone? fullscreenTombstone,
   }) {
-    final tokens = context.herdrTheme;
-    if (snappedTombstone != null && snappedAgent == null) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (fullscreenTombstone != null && fullscreenAgent == null) {
       return SingleChildScrollView(
         child: FeedTombstoneAccordion(
-          tombstone: snappedTombstone,
-          onFold: () =>
-              widget.sessionStore.dismissTombstone(snappedTombstone.key),
+          tombstone: fullscreenTombstone,
+          isFullscreen: true,
+          onExitFullscreen: () {
+            _openedFromFullscreen = false;
+            widget.sessionStore.setFullscreenPane(null);
+          },
+          onReturn: () {
+            _openedFromFullscreen = false;
+            widget.sessionStore.dismissTombstone(fullscreenTombstone.key);
+          },
         ),
       );
     }
 
-    final agent = snappedAgent!;
-    final stepList = visibleScopedAgents.any((a) => a.key == agent.key)
-        ? visibleScopedAgents
-        : allAgents;
-    final idx = stepList.indexWhere((a) => a.key == agent.key);
-    final prevAgent = idx > 0 ? stepList[idx - 1] : null;
-    final nextAgent = (idx >= 0 && idx + 1 < stepList.length)
-        ? stepList[idx + 1]
-        : null;
+    final agent = fullscreenAgent!;
+    final idx = activeCandidates.indexWhere((a) => a.key == agent.key);
+    final totalCount = activeCandidates.length;
+    final ResolvedFeedAgent? prevAgent;
+    final ResolvedFeedAgent? nextAgent;
+    if (idx >= 0) {
+      prevAgent = totalCount > 1
+          ? activeCandidates[(idx - 1 + totalCount) % totalCount]
+          : null;
+      nextAgent = totalCount > 1
+          ? activeCandidates[(idx + 1) % totalCount]
+          : null;
+    } else {
+      prevAgent = activeCandidates.isNotEmpty ? activeCandidates.last : null;
+      nextAgent = activeCandidates.isNotEmpty ? activeCandidates.first : null;
+    }
+    final safeIdx = idx;
+
+    void goPrev() {
+      if (prevAgent == null) return;
+      setState(() {
+        _fullscreenSlideDir = -1;
+      });
+      widget.sessionStore.openFullscreenPane(prevAgent.key);
+    }
+
+    void goNext() {
+      if (nextAgent == null) return;
+      setState(() {
+        _fullscreenSlideDir = 1;
+      });
+      widget.sessionStore.openFullscreenPane(nextAgent.key);
+    }
+
+    void exitFullscreen() {
+      _openedFromFullscreen = false;
+      widget.sessionStore.setFullscreenPane(null);
+    }
 
     final streamState =
         widget.paneStreamCoordinator?.slotStateFor(agent.key) ??
         const PaneStreamSlotState();
-    final isLive = isHostLive(
-      widget.machineController.stateFor(agent.machine.id),
-      agent.sessionState,
-    );
     final headerActions = _resolveHeaderActions(
       context,
       agent: agent,
@@ -2041,71 +2507,32 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       isFullScreen: true,
       isDualPane: false,
       isMultiOpen: false,
-      onFold: () => widget.sessionStore.foldPane(agent.key),
+      onFold: exitFullscreen,
     );
 
-    final showPrevPeek =
-        prevAgent != null &&
-        widget.sessionStore.expandedPaneKeys.contains(prevAgent.key);
-
-    return Column(
+    final innerContent = Column(
+      key: ValueKey<(PaneKey, int)>((agent.key, _fullscreenSlideDir)),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showPrevPeek)
-          HerdrPeekBar(
-            onTap: () =>
-                widget.sessionStore.expandPane(prevAgent.key, snap: true),
-            leading: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '↑ ',
-                    style: TextStyle(color: tokens.accent),
-                  ),
-                  TextSpan(
-                    text: prevAgent.displayName,
-                    style: TextStyle(
-                      color: tokens.fg,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  TextSpan(
-                    text:
-                        ' · ${compactWorkspaceTabLabel(prevAgent.workspace)} · open',
-                    style: TextStyle(color: tokens.muted),
-                  ),
-                ],
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: Text(
-              '▾ return',
-              style: tokens.monoBody.copyWith(
-                color: tokens.muted,
-                fontSize: 11,
-                height: 1.0,
-              ),
-            ),
-          ),
         FeedAccordionHeader(
           agent: agent,
-          enableVerticalDragFold: true,
+          isFullscreen: true,
           streamState: streamState,
           onRetryStream: () =>
               widget.paneStreamCoordinator?.retryStream(agent.key),
-          showRefresh: !_hasCustomBodyBuilder,
-          onRefresh: isLive
-              ? () => _previewController.refresh(agent.key)
-              : null,
           headerActions: headerActions,
-          onFold: () => widget.sessionStore.foldPane(agent.key),
-          onPrevious: prevAgent != null
-              ? () => widget.sessionStore.expandPane(prevAgent.key, snap: true)
-              : null,
-          onNext: nextAgent != null
-              ? () => widget.sessionStore.expandPane(nextAgent.key, snap: true)
-              : null,
+          onExitFullscreen: exitFullscreen,
+          onPrevious: prevAgent != null ? goPrev : null,
+          onNext: nextAgent != null ? goNext : null,
+        ),
+        FeedFullscreenSwipeBar(
+          hostShortName: agent.machine.name,
+          workspaceNumber: agent.workspace.number,
+          workspaceLabel: agent.workspace.label,
+          currentIndex: safeIdx,
+          totalCount: totalCount,
+          onPrevious: prevAgent != null ? goPrev : null,
+          onNext: nextAgent != null ? goNext : null,
         ),
         Expanded(
           child: _buildPaneBody(
@@ -2116,49 +2543,31 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             isFullScreen: true,
             isDualPane: false,
             isMultiOpen: false,
-            onFold: () => widget.sessionStore.foldPane(agent.key),
+            onFold: exitFullscreen,
           ),
         ),
-        if (nextAgent != null)
-          HerdrPeekBar(
-            onTap: () {
-              widget.sessionStore.expandPane(nextAgent.key, snap: false);
-              widget.sessionStore.setSnappedPane(null);
-            },
-            leading: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '↓ ',
-                    style: TextStyle(color: tokens.accent),
-                  ),
-                  TextSpan(
-                    text: nextAgent.displayName,
-                    style: TextStyle(
-                      color: tokens.fg,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  TextSpan(
-                    text:
-                        ' · ${compactWorkspaceTabLabel(nextAgent.workspace)} · multi-open',
-                    style: TextStyle(color: tokens.muted),
-                  ),
-                ],
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: Text(
-              'multi ▸',
-              style: tokens.monoBody.copyWith(
-                color: tokens.muted,
-                fontSize: 11,
-                height: 1.0,
-              ),
-            ),
-          ),
       ],
+    );
+
+    return _TwoFingerSwipeHost(
+      onSwipePrevious: prevAgent != null ? goPrev : null,
+      onSwipeNext: nextAgent != null ? goNext : null,
+      child: AnimatedSwitcher(
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeOutCubic,
+        layoutBuilder: _frozenLayoutBuilder,
+        transitionBuilder: (child, animation) => SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(_fullscreenSlideDir * 0.18, 0),
+            end: Offset.zero,
+          ).animate(animation),
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+        child: innerContent,
+      ),
     );
   }
 
@@ -2180,7 +2589,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (tombstone != null && agent == null) {
       final headerHeight = switch (headerVariant) {
         FeedStageHeaderVariant.landscapeSplit => 32.0,
-        FeedStageHeaderVariant.tabletMasterDetail => 44.0,
+        FeedStageHeaderVariant.tabletMasterDetail => 36.0,
         FeedStageHeaderVariant.tabletDual => 36.0,
       };
       return FeedTombstoneStage(
@@ -2199,10 +2608,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final streamState =
         widget.paneStreamCoordinator?.slotStateFor(agent.key) ??
         const PaneStreamSlotState();
-    final isLive = isHostLive(
-      widget.machineController.stateFor(agent.machine.id),
-      agent.sessionState,
-    );
     final effectiveOnFold = onFold ?? () {};
 
     final body = _buildPaneBody(
@@ -2242,10 +2647,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           streamState: streamState,
           onRetryStream: () =>
               widget.paneStreamCoordinator?.retryStream(agent.key),
-          showRefresh: !_hasCustomBodyBuilder,
-          onRefresh: isLive
-              ? () => _previewController.refresh(agent.key)
-              : null,
           headerActions: headerActions,
           layoutControl: layoutControl,
         ),
@@ -2257,25 +2658,69 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   Widget _buildFeedColumn(
     BuildContext context, {
     required FeedLayoutMode mode,
-    required List<HostAgentGroup> hostScopeGroups,
-    required List<HostAgentGroup> scopedGroups,
+    required List<HostAgentGroup> hostScopeUnfiltered,
+    required List<HostAgentGroup> hostScopeEntityGroups,
+    required List<HostAgentGroup> scopedEntityGroups,
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
-    final tokens = context.herdrTheme;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final connectionsBlocked =
         widget.machineController.areAllConnectionsBlockedByKnownHosts ||
         widget.machineController.machineLoad.isBlocked;
 
     final activeHostScope = widget.sessionStore.activeHostScope;
     final scopedWorkspaceKey = widget.sessionStore.scopedWorkspaceKey;
+    final activeView = widget.sessionStore.activeEntityView;
+    final entityCounts = widget.sessionStore.entityCounts(
+      hostScope: activeHostScope,
+      workspaceScope: scopedWorkspaceKey,
+    );
+
+    void onSelectEntityView(FeedEntityView nextView) {
+      if (widget.sessionStore.activeEntityView == nextView) return;
+      widget.sessionStore.setEntityView(nextView);
+      if (mode != FeedLayoutMode.singleColumn) {
+        final currentFocused = widget.sessionStore.focusedDetailPaneKey;
+        final isFocusedTombstone =
+            currentFocused != null &&
+            (activeHostScope == null ||
+                currentFocused.machineId == activeHostScope) &&
+            widget.sessionStore.closedPaneTombstones.containsKey(
+              currentFocused,
+            );
+        if (isFocusedTombstone) {
+          return;
+        }
+        final nextGroups = widget.sessionStore.buildHostGroups(
+          entityView: nextView,
+        );
+        final nextEntries = _flattenEntities(
+          nextGroups,
+          entityView: nextView,
+          filter:
+              (widget.sessionStore.scopedWorkspaceKey != null &&
+                  nextView == FeedEntityView.agents)
+              ? widget.sessionStore.agentStatusFilter
+              : AgentStatusFilter.all,
+        );
+        final keepsCurrent =
+            currentFocused != null &&
+            nextEntries.any((e) => e.key == currentFocused);
+        if (!keepsCurrent) {
+          widget.sessionStore.setFocusedDetailPane(
+            nextEntries.isNotEmpty ? nextEntries.first.key : null,
+          );
+        }
+      }
+    }
 
     // Resolve scoped workspace info when in FEED-SCOPED-WS.
     HostAgentGroup? scopedWsHostGroup;
     WorkspaceAgentGroup? scopedWsGroup;
     if (scopedWorkspaceKey != null) {
-      for (final g in scopedGroups) {
+      for (final g in scopedEntityGroups) {
         if (g.machine.id == scopedWorkspaceKey.machineId &&
             g.workspaces.isNotEmpty) {
           scopedWsHostGroup = g;
@@ -2283,19 +2728,24 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           break;
         }
       }
+      if (scopedWsGroup == null) {
+        for (final g in hostScopeUnfiltered) {
+          if (g.machine.id != scopedWorkspaceKey.machineId) continue;
+          for (final w in g.workspaces) {
+            if (w.workspace.workspaceId == scopedWorkspaceKey.workspaceId) {
+              scopedWsHostGroup = g;
+              scopedWsGroup = w;
+              break;
+            }
+          }
+        }
+      }
     }
-
-    final showScopedHostBar =
-        activeHostScope != null &&
-        widget.machineController.machines.length > 1 &&
-        scopedWorkspaceKey == null;
 
     // Determine banner vs mixed inline host recovery rows (`NAV.md` §4.2).
     final nonLiveHosts = <HostAgentGroup>[];
-    var totalHostScopeWorkspaces = 0;
     var hasAnyLiveHost = false;
-    for (final g in hostScopeGroups) {
-      totalHostScopeWorkspaces += g.workspaces.length;
+    for (final g in hostScopeUnfiltered) {
       final t = widget.machineController.stateFor(g.machine.id);
       if (isHostLive(t, g.sessionState)) {
         hasAnyLiveHost = true;
@@ -2304,14 +2754,32 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       }
     }
 
+    var totalHostScopeEntityWorkspaces = 0;
+    for (final g in hostScopeEntityGroups) {
+      totalHostScopeEntityWorkspaces += g.workspaces.length;
+    }
+
+    final otherView = activeView == FeedEntityView.agents
+        ? FeedEntityView.shells
+        : FeedEntityView.agents;
+    final otherEntityCount = activeView == FeedEntityView.agents
+        ? entityCounts.shells
+        : entityCounts.agents;
+    final otherEntityGroups = widget.sessionStore.buildHostGroups(
+      entityView: otherView,
+    );
+    final hasOtherEntityWorkspaces = otherEntityGroups.any(
+      (g) => g.workspaces.isNotEmpty,
+    );
+
     final isSingleHostScoped =
-        activeHostScope != null || hostScopeGroups.length == 1;
+        activeHostScope != null || hostScopeUnfiltered.length == 1;
     final allNonLiveShared =
         !isSingleHostScoped &&
         !hasAnyLiveHost &&
-        totalHostScopeWorkspaces == 0 &&
+        totalHostScopeEntityWorkspaces == 0 &&
         nonLiveHosts.isNotEmpty &&
-        nonLiveHosts.length == hostScopeGroups.length &&
+        nonLiveHosts.length == hostScopeUnfiltered.length &&
         (_allSyncing(nonLiveHosts) ||
             _allSyncError(nonLiveHosts) ||
             _allStale(nonLiveHosts));
@@ -2319,48 +2787,41 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final bool showTopHostBanner =
         (isSingleHostScoped && nonLiveHosts.isNotEmpty) || allNonLiveShared;
 
-    final hasScopedTombstones = widget.sessionStore.closedPaneTombstones.keys
-        .any((k) => activeHostScope == null || k.machineId == activeHostScope);
+    final hasScopedTombstones = widget.sessionStore.closedPaneTombstones.values
+        .any(
+          (t) =>
+              t.key != stagedLeftTombstoneKey &&
+              (activeHostScope == null || t.key.machineId == activeHostScope),
+        );
+    final bool showEmptyEntityCta =
+        hasAnyLiveHost &&
+        totalHostScopeEntityWorkspaces == 0 &&
+        !hasScopedTombstones &&
+        hasOtherEntityWorkspaces &&
+        otherEntityCount > 0;
     final bool showEmptyLive =
         hasAnyLiveHost &&
-        totalHostScopeWorkspaces == 0 &&
+        totalHostScopeEntityWorkspaces == 0 &&
         nonLiveHosts.isEmpty &&
-        !hasScopedTombstones;
+        !hasScopedTombstones &&
+        !hasOtherEntityWorkspaces;
 
     final showHostChipOnWorkspace =
         activeHostScope == null && widget.machineController.machines.length > 1;
+    final showEntitySwitch = hostScopeUnfiltered.isNotEmpty;
+    final entitySwitchHeight = mode == FeedLayoutMode.tablet ? 36.0 : 32.0;
 
     final pinnedChrome = <Widget>[
-      if (showScopedHostBar)
-        HerdrTelemetryBar(
-          compact: isLandscape,
-          leading: Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(text: 'HOST SCOPE: '),
-                TextSpan(
-                  text:
-                      widget.machineController
-                          .machineById(activeHostScope)
-                          ?.name ??
-                      activeHostScope,
-                  style: TextStyle(
-                    color: tokens.fg,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: HerdrInlineCliButton(
-            label: 'ALL HOSTS',
-            minHeight: 20,
-            minWidth: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            onPressed: () => widget.sessionStore.setHostScope(null),
-          ),
+      if (showEntitySwitch)
+        HerdrEntitySwitchBar(
+          leftLabel: 'AGENTS (${entityCounts.agents})',
+          rightLabel: 'SHELLS (${entityCounts.shells})',
+          leftActive: activeView == FeedEntityView.agents,
+          height: entitySwitchHeight,
+          leftSemanticLabel: 'Agents (${entityCounts.agents})',
+          rightSemanticLabel: 'Shells (${entityCounts.shells})',
+          onSelectLeft: () => onSelectEntityView(FeedEntityView.agents),
+          onSelectRight: () => onSelectEntityView(FeedEntityView.shells),
         ),
       if (scopedWsHostGroup != null && scopedWsGroup != null)
         ..._buildScopedWorkspaceHeaderAndStrip(
@@ -2368,39 +2829,124 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           mode: mode,
           hostGroup: scopedWsHostGroup,
           wsGroup: scopedWsGroup,
+          activeView: activeView,
         ),
     ];
 
     final bannerWidgets = showTopHostBanner
         ? _buildTopNonLiveBanner(
             context,
-            hostScopeGroups: hostScopeGroups,
+            hostScopeGroups: hostScopeUnfiltered,
             nonLiveHosts: nonLiveHosts,
             connectionsBlocked: connectionsBlocked,
           )
         : const <Widget>[];
 
-    final bodySlivers = _buildFeedSlivers(
+    List<Widget> buildSliversForOwner(
+      Map<PaneKey, GlobalKey>? portraitAccordionKeys,
+    ) => _buildFeedSlivers(
       context,
       mode: mode,
-      hostScopeGroups: hostScopeGroups,
-      scopedGroups: scopedGroups,
+      activeView: activeView,
+      hostScopeUnfiltered: hostScopeUnfiltered,
+      scopedGroups: scopedEntityGroups,
       nonLiveHosts: nonLiveHosts,
       showTopHostBanner: showTopHostBanner,
+      showEmptyEntityCta: showEmptyEntityCta,
+      otherView: otherView,
+      otherEntityCount: otherEntityCount,
+      onSwitchToOtherEntity: () => onSelectEntityView(otherView),
       showEmptyLive: showEmptyLive,
       showHostChipOnWorkspace: showHostChipOnWorkspace,
       scopedWsGroup: scopedWsGroup,
       selectedKey: selectedKey,
       stagedLeftTombstoneKey: stagedLeftTombstoneKey,
       connectionsBlocked: connectionsBlocked,
+      portraitAccordionKeys: portraitAccordionKeys,
+    );
+
+    Widget wrapWithViewportOwner({
+      required Key ownerKey,
+      required Widget Function(
+        BuildContext context,
+        GlobalKey? scrollKey,
+        Map<PaneKey, GlobalKey>? accordionKeys,
+      )
+      builder,
+    }) {
+      if (mode != FeedLayoutMode.singleColumn) {
+        return builder(context, null, null);
+      }
+      return _PortraitFeedViewportOwner(
+        key: ownerKey,
+        onRegister: (owner) => _activePortraitViewport = owner,
+        onUnregister: (owner) {
+          if (identical(_activePortraitViewport, owner)) {
+            _activePortraitViewport = null;
+          }
+        },
+        builder: (ctx, scrollKey, accordionKeys) =>
+            builder(ctx, scrollKey, accordionKeys),
+      );
+    }
+
+    Widget wrapScrollList(
+      Widget Function(Key? scrollKey, Map<PaneKey, GlobalKey>? accordionKeys)
+      buildChild,
+    ) {
+      if (mode != FeedLayoutMode.singleColumn || !showEntitySwitch) {
+        return buildChild(null, null);
+      }
+      final viewKey = ValueKey<String>(
+        activeView == FeedEntityView.agents
+            ? 'feed_list_agents_view'
+            : 'feed_list_shells_view',
+      );
+      return AnimatedSwitcher(
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeOut,
+        layoutBuilder: _frozenLayoutBuilder,
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
+        child: KeyedSubtree(
+          key: viewKey,
+          child: wrapWithViewportOwner(
+            ownerKey: ValueKey<String>(
+              activeView == FeedEntityView.agents
+                  ? 'vp_list_agents'
+                  : 'vp_list_shells',
+            ),
+            builder: (_, scrollKey, accordionKeys) =>
+                buildChild(scrollKey, accordionKeys),
+          ),
+        ),
+      );
+    }
+
+    final listStorageKey = PageStorageKey<String>(
+      mode == FeedLayoutMode.singleColumn
+          ? (activeView == FeedEntityView.agents
+                ? 'feed_list_agents'
+                : 'feed_list_shells')
+          : 'feed_rail_pinned_scroll',
     );
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final showFilterStrip =
+            scopedWsGroup != null && activeView == FeedEntityView.agents;
         final reservedChromeHeight =
-            (showScopedHostBar ? (isLandscape ? 22.0 : 28.0) : 0.0) +
-            (scopedWsHostGroup != null ? (isLandscape ? 54.0 : 64.0) : 0.0);
-        final minListHeight = (hostScopeGroups.isEmpty || showEmptyLive)
+            (showEntitySwitch ? entitySwitchHeight : 0.0) +
+            (scopedWsGroup != null
+                ? (showFilterStrip
+                      ? (isLandscape ? 54.0 : 64.0)
+                      : (isLandscape ? 22.0 : 28.0))
+                : 0.0);
+        final minListHeight =
+            (hostScopeUnfiltered.isEmpty || showEmptyLive || showEmptyEntityCta)
             ? 80.0
             : 48.0;
         final maxBannerHeight =
@@ -2412,46 +2958,75 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         final foldIntoScroll =
             (pinnedChrome.isNotEmpty && constraints.maxHeight < 110) ||
             (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
+        final foldStorageKey = PageStorageKey<String>(
+          '${listStorageKey.value}_folded',
+        );
         if (foldIntoScroll) {
-          return NotificationListener<ScrollNotification>(
-            key: _multiFeedScrollKey,
-            onNotification: (notification) {
-              if (notification.depth == 0 &&
-                  notification.metrics.axis == Axis.vertical &&
-                  mode == FeedLayoutMode.singleColumn) {
-                if (notification is ScrollStartNotification) {
-                  _multiOpenScrollActive = true;
-                } else if (notification is ScrollEndNotification) {
-                  _multiOpenScrollActive = false;
-                }
-                final activeHostScope = widget.sessionStore.activeHostScope;
-                final rawSnapped = widget.sessionStore.snappedPaneKey;
-                final hasEffectiveSnap =
-                    rawSnapped != null &&
-                    (activeHostScope == null ||
-                        rawSnapped.machineId == activeHostScope);
-                if (!hasEffectiveSnap &&
-                    widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                  _measureMultiOpenVisibleAccordions(
-                    immediate: notification is ScrollEndNotification,
-                  );
-                }
-              }
-              return false;
-            },
-            child: CustomScrollView(
-              primary: mode == FeedLayoutMode.singleColumn,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [...pinnedChrome, ...bannerWidgets],
+          return wrapWithViewportOwner(
+            ownerKey: ValueKey<String>(
+              activeView == FeedEntityView.agents
+                  ? 'vp_fold_agents'
+                  : 'vp_fold_shells',
+            ),
+            builder: (_, scrollKey, accordionKeys) =>
+                NotificationListener<ScrollNotification>(
+                  key: scrollKey,
+                  onNotification: (notification) {
+                    final scrollContext = notification.context;
+                    if (notification.depth == 0 &&
+                        notification.metrics.axis == Axis.vertical &&
+                        scrollContext != null) {
+                      PageStorage.maybeOf(
+                        scrollContext,
+                      )?.writeState(scrollContext, notification.metrics.pixels);
+                      if (mode == FeedLayoutMode.singleColumn) {
+                        if (notification is ScrollStartNotification) {
+                          _multiOpenScrollActive = true;
+                        } else if (notification is ScrollEndNotification) {
+                          _multiOpenScrollActive = false;
+                        }
+                        final rawFs = widget.sessionStore.fullscreenPaneKey;
+                        final hasEffectiveFs =
+                            rawFs != null &&
+                            (activeHostScope == null ||
+                                rawFs.machineId == activeHostScope);
+                        if (!hasEffectiveFs &&
+                            widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                          _measureMultiOpenVisibleAccordions(
+                            immediate: notification is ScrollEndNotification,
+                          );
+                        }
+                      }
+                    }
+                    return false;
+                  },
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (notification) {
+                      if (notification.depth == 0 &&
+                          notification.metrics.axis == Axis.vertical) {
+                        PageStorage.maybeOf(notification.context)?.writeState(
+                          notification.context,
+                          notification.metrics.pixels,
+                        );
+                      }
+                      return false;
+                    },
+                    child: CustomScrollView(
+                      key: foldStorageKey,
+                      primary: mode == FeedLayoutMode.singleColumn,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [...pinnedChrome, ...bannerWidgets],
+                          ),
+                        ),
+                        ...buildSliversForOwner(accordionKeys),
+                      ],
+                    ),
                   ),
                 ),
-                ...bodySlivers,
-              ],
-            ),
           );
         }
 
@@ -2474,19 +3049,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 ),
               ),
             Expanded(
-              child: NotificationListener<ScrollMetricsNotification>(
-                onNotification: (notification) {
-                  if (notification.depth == 0 &&
-                      notification.metrics.axis == Axis.vertical) {
-                    PageStorage.maybeOf(notification.context)?.writeState(
-                      notification.context,
-                      notification.metrics.pixels,
-                    );
-                  }
-                  return false;
-                },
-                child: NotificationListener<ScrollNotification>(
-                  key: _multiFeedScrollKey,
+              child: wrapScrollList(
+                (
+                  scrollKey,
+                  accordionKeys,
+                ) => NotificationListener<ScrollNotification>(
+                  key: scrollKey,
                   onNotification: (notification) {
                     final scrollContext = notification.context;
                     if (notification.depth == 0 &&
@@ -2501,14 +3069,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                         } else if (notification is ScrollEndNotification) {
                           _multiOpenScrollActive = false;
                         }
-                        final activeHostScope =
-                            widget.sessionStore.activeHostScope;
-                        final rawSnapped = widget.sessionStore.snappedPaneKey;
-                        final hasEffectiveSnap =
-                            rawSnapped != null &&
+                        final rawFs = widget.sessionStore.fullscreenPaneKey;
+                        final hasEffectiveFs =
+                            rawFs != null &&
                             (activeHostScope == null ||
-                                rawSnapped.machineId == activeHostScope);
-                        if (!hasEffectiveSnap &&
+                                rawFs.machineId == activeHostScope);
+                        if (!hasEffectiveFs &&
                             widget.sessionStore.expandedPaneKeys.isNotEmpty) {
                           _measureMultiOpenVisibleAccordions(
                             immediate: notification is ScrollEndNotification,
@@ -2518,12 +3084,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     }
                     return false;
                   },
-                  child: CustomScrollView(
-                    key: const PageStorageKey<String>(
-                      'feed_rail_pinned_scroll',
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (notification) {
+                      if (notification.depth == 0 &&
+                          notification.metrics.axis == Axis.vertical) {
+                        PageStorage.maybeOf(notification.context)?.writeState(
+                          notification.context,
+                          notification.metrics.pixels,
+                        );
+                      }
+                      return false;
+                    },
+                    child: CustomScrollView(
+                      key: listStorageKey,
+                      primary: mode == FeedLayoutMode.singleColumn,
+                      slivers: buildSliversForOwner(accordionKeys),
                     ),
-                    primary: mode == FeedLayoutMode.singleColumn,
-                    slivers: bodySlivers,
                   ),
                 ),
               ),
@@ -2539,6 +3115,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required FeedLayoutMode mode,
     required HostAgentGroup hostGroup,
     required WorkspaceAgentGroup wsGroup,
+    required FeedEntityView activeView,
   }) {
     final tokens = context.herdrTheme;
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
@@ -2589,59 +3166,88 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           ),
         ),
       ),
-      Container(
-        height: isLandscape ? 32 : 36,
-        decoration: BoxDecoration(
-          color: tokens.surfaceElevated,
-          border: Border(bottom: BorderSide(color: tokens.border)),
-        ),
-        child: SingleChildScrollView(
-          key: const PageStorageKey<String>('feed_ws_filter_strip'),
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              HerdrTopBarCellButton(
-                label: 'AGENTS (${wsGroup.agents.length})',
-                active: activeFilter == AgentStatusFilter.all,
-                compact: isLandscape,
-                showRightBorder: true,
-                onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                  AgentStatusFilter.all,
+      if (activeView == FeedEntityView.agents)
+        Container(
+          height: isLandscape ? 32 : 36,
+          decoration: BoxDecoration(
+            color: tokens.surfaceElevated,
+            border: Border(bottom: BorderSide(color: tokens.border)),
+          ),
+          child: SingleChildScrollView(
+            key: const PageStorageKey<String>('feed_ws_filter_strip'),
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                HerdrTopBarCellButton(
+                  label: 'ALL (${wsGroup.agents.length})',
+                  active: activeFilter == AgentStatusFilter.all,
+                  compact: isLandscape,
+                  showRightBorder: true,
+                  onPressed: () => _selectStatusFilter(AgentStatusFilter.all),
                 ),
-              ),
-              HerdrTopBarCellButton(
-                label: 'BLK ($blk)',
-                active: activeFilter == AgentStatusFilter.blocked,
-                compact: isLandscape,
-                showRightBorder: true,
-                onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                  AgentStatusFilter.blocked,
+                HerdrTopBarCellButton(
+                  label: 'BLK ($blk)',
+                  active: activeFilter == AgentStatusFilter.blocked,
+                  compact: isLandscape,
+                  showRightBorder: true,
+                  onPressed: () =>
+                      _selectStatusFilter(AgentStatusFilter.blocked),
                 ),
-              ),
-              HerdrTopBarCellButton(
-                label: 'RUN ($run)',
-                active: activeFilter == AgentStatusFilter.working,
-                compact: isLandscape,
-                showRightBorder: true,
-                onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                  AgentStatusFilter.working,
+                HerdrTopBarCellButton(
+                  label: 'RUN ($run)',
+                  active: activeFilter == AgentStatusFilter.working,
+                  compact: isLandscape,
+                  showRightBorder: true,
+                  onPressed: () =>
+                      _selectStatusFilter(AgentStatusFilter.working),
                 ),
-              ),
-              HerdrTopBarCellButton(
-                label: 'OK ($ok)',
-                active: activeFilter == AgentStatusFilter.done,
-                compact: isLandscape,
-                showRightBorder: true,
-                onPressed: () => widget.sessionStore.setAgentStatusFilter(
-                  AgentStatusFilter.done,
+                HerdrTopBarCellButton(
+                  label: 'OK ($ok)',
+                  active: activeFilter == AgentStatusFilter.done,
+                  compact: isLandscape,
+                  showRightBorder: true,
+                  onPressed: () => _selectStatusFilter(AgentStatusFilter.done),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
     ];
+  }
+
+  void _selectStatusFilter(AgentStatusFilter filter) {
+    if (widget.sessionStore.agentStatusFilter == filter) return;
+    final focusedKey = widget.sessionStore.focusedDetailPaneKey;
+    final hasTombstone =
+        focusedKey != null &&
+        widget.sessionStore.closedPaneTombstones.containsKey(focusedKey);
+    final graph = focusedKey != null
+        ? widget.sessionStore.stateFor(focusedKey.machineId)?.snapshot
+        : null;
+    final pane = (focusedKey != null && graph != null)
+        ? graph.paneById(focusedKey.paneId)
+        : null;
+    final isAgent =
+        focusedKey != null &&
+        graph != null &&
+        graph.agentForPane(focusedKey.paneId) != null;
+    final staysVisibleUnderFilter =
+        hasTombstone ||
+        (pane != null &&
+            (!isAgent ||
+                SessionStoreController.matchesStatusFilter(
+                  pane.agentStatus,
+                  filter,
+                )));
+    if (!staysVisibleUnderFilter && !_tabletDualMode) {
+      _openedFromFullscreen = false;
+      if (focusedKey != null) {
+        _previewController.dropOwnedPaneGuard(focusedKey);
+        widget.sessionStore.setFocusedDetailPane(null);
+      }
+    }
+    widget.sessionStore.setAgentStatusFilter(filter);
   }
 
   bool _allSyncing(List<HostAgentGroup> hosts) {
@@ -2682,7 +3288,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       return [
         HerdrBanner(
           tone: HerdrTone.warn,
-          title: 'SYNCING LIVE SESSION…',
+          title: nonLiveHosts.length == 1
+              ? 'SYNCING LIVE SESSION · ${first.machine.name}…'
+              : 'SYNCING LIVE SESSION…',
           message: hasPrior
               ? 'Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…'
               : 'Channel 2 ready (256-event ring buffer armed). Fetching initial session snapshot…',
@@ -2730,14 +3338,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       return [_buildSingleHostBanner(first, connectionsBlocked)];
     }
 
-    // Multiple non-live hosts sharing 0 workspaces in ALL HOSTS mode.
+    // Multiple non-live hosts sharing 0 workspaces in all/ mode.
     final anyStale = nonLiveHosts.any((g) => g.sessionState.snapshot != null);
     return [
       HerdrBanner(
         tone: HerdrTone.warn,
         title: anyStale ? 'OFFLINE — STALE SNAPSHOT' : 'HOSTS DISCONNECTED',
         message: anyStale
-            ? 'Reconnecting offline hosts. Terminal input & Refresh disabled.'
+            ? 'Reconnecting offline hosts. Terminal input disabled.'
             : 'Connect or inspect a host below to resume live agent feeds.',
       ),
     ];
@@ -2788,16 +3396,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           : '';
       final detail = switch (t.phase) {
         ConnectionPhase.reconnecting =>
-          'Reconnecting (attempt ${t.attempt}${formatRetryCountdown(t.nextRetryAt, widget.machineController.now())}). Terminal input & Refresh disabled.',
+          'Reconnecting (attempt ${t.attempt}${formatRetryCountdown(t.nextRetryAt, widget.machineController.now())}). Terminal input disabled.',
         ConnectionPhase.connecting =>
-          '${formatSubStage(t.subStage)} Terminal input & Refresh disabled.',
+          '${formatSubStage(t.subStage)} Terminal input disabled.',
         ConnectionPhase.error =>
-          '${redactAuthCheckUrls(t.error?.message ?? 'Connection error')}. Terminal input & Refresh disabled.',
-        _ => 'Disconnected. Terminal input & Refresh disabled.',
+          '${redactAuthCheckUrls(t.error?.message ?? 'Connection error')}. Terminal input disabled.',
+        _ => 'Disconnected. Terminal input disabled.',
       };
       return HerdrBanner(
         tone: HerdrTone.warn,
-        title: 'OFFLINE — STALE SNAPSHOT$timeSuffix',
+        title: 'OFFLINE — STALE SNAPSHOT · ${machine.name}$timeSuffix',
         message: detail,
         actions: [
           if (t.phase == ConnectionPhase.connecting)
@@ -2901,21 +3509,28 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   List<Widget> _buildFeedSlivers(
     BuildContext context, {
     required FeedLayoutMode mode,
-    required List<HostAgentGroup> hostScopeGroups,
+    required FeedEntityView activeView,
+    required List<HostAgentGroup> hostScopeUnfiltered,
     required List<HostAgentGroup> scopedGroups,
     required List<HostAgentGroup> nonLiveHosts,
     required bool showTopHostBanner,
+    required bool showEmptyEntityCta,
+    required FeedEntityView otherView,
+    required int otherEntityCount,
+    required VoidCallback onSwitchToOtherEntity,
     required bool showEmptyLive,
     required bool showHostChipOnWorkspace,
     required WorkspaceAgentGroup? scopedWsGroup,
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
     required bool connectionsBlocked,
+    Map<PaneKey, GlobalKey>? portraitAccordionKeys,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final tokens = context.herdrTheme;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
-    if (hostScopeGroups.isEmpty) {
+    if (hostScopeUnfiltered.isEmpty) {
       return [
         SliverFillRemaining(
           hasScrollBody: false,
@@ -2948,6 +3563,60 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           ),
         ),
       ];
+    }
+
+    Widget? emptyEntityCard;
+    if (showEmptyEntityCta) {
+      final isShellCta = otherView == FeedEntityView.shells;
+      final buttonLabel = isShellCta
+          ? 'VIEW SHELLS ($otherEntityCount)'
+          : 'VIEW AGENTS ($otherEntityCount)';
+      final emptyTitle = activeView == FeedEntityView.agents
+          ? 'No active agents in scope'
+          : 'No open shells in scope';
+      emptyEntityCard = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(HerdrSpacing.space12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: HerdrCard(
+              padding: const EdgeInsets.all(HerdrSpacing.space14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  HerdrChip(
+                    tone: HerdrTone.neutral,
+                    label: activeView == FeedEntityView.agents
+                        ? 'AGENTS (0)'
+                        : 'SHELLS (0)',
+                  ),
+                  const SizedBox(height: HerdrSpacing.space8),
+                  Text(
+                    emptyTitle,
+                    style: tokens.monoBody.copyWith(
+                      color: tokens.fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: HerdrSpacing.space10),
+                  HerdrPrimaryButton(
+                    label: buttonLabel,
+                    compact: true,
+                    onPressed: onSwitchToOtherEntity,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (nonLiveHosts.isEmpty && !showTopHostBanner) {
+        return [
+          SliverFillRemaining(hasScrollBody: false, child: emptyEntityCard),
+        ];
+      }
     }
 
     if (showEmptyLive) {
@@ -2998,7 +3667,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                             label: 'RESYNC',
                             compact: true,
                             onPressed: () {
-                              for (final g in hostScopeGroups) {
+                              for (final g in hostScopeUnfiltered) {
                                 final t = widget.machineController.stateFor(
                                   g.machine.id,
                                 );
@@ -3039,7 +3708,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         .toList(growable: false);
 
     final expandedPaneKeys = widget.sessionStore.expandedPaneKeys;
-    _multiAccordionKeys.removeWhere((k, _) => !expandedPaneKeys.contains(k));
+    portraitAccordionKeys?.removeWhere((k, _) => !expandedPaneKeys.contains(k));
 
     final items = <Widget>[];
 
@@ -3050,7 +3719,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           items.add(
             FeedTombstoneAccordion(
               tombstone: tomb,
-              onFold: () => widget.sessionStore.dismissTombstone(tomb.key),
+              isFullscreen: false,
+              onReturn: () => widget.sessionStore.dismissTombstone(tomb.key),
             ),
           );
         } else {
@@ -3064,7 +3734,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     '${tomb.displayName} (${tomb.hostShortName}${tomb.workspaceLabel != null ? ' · ${tomb.workspaceLabel}' : ''}) exited or closed. Input disabled.',
                 actions: [
                   HerdrSecondaryButton(
-                    label: 'FOLD & RETURN TO LIST',
+                    label: tomb.isAgent
+                        ? 'RETURN TO AGENTS'
+                        : 'RETURN TO SHELLS',
                     compact: true,
                     onPressed: () =>
                         widget.sessionStore.dismissTombstone(tomb.key),
@@ -3079,8 +3751,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     final activeFilter = widget.sessionStore.agentStatusFilter;
     final isScopedWs = scopedWsGroup != null;
+    final renderedInlineHostRows = <String>{};
 
-    for (final hostGroup in scopedGroups) {
+    void maybeAddInlineNonLiveRow(HostAgentGroup hostGroup) {
+      if (!renderedInlineHostRows.add(hostGroup.machine.id)) return;
       final t = widget.machineController.stateFor(hostGroup.machine.id);
       final s = hostGroup.sessionState;
       final live = isHostLive(t, s);
@@ -3088,9 +3762,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           t.phase == ConnectionPhase.connected &&
           s.syncPhase == SessionSyncPhase.syncError &&
           s.snapshot != null;
-
-      // Mixed ALL HOSTS (or un-synced error host in top-banner sync-err state):
-      // render compact inline host recovery row for non-live hosts.
       final shouldRenderInlineHostRow =
           !live &&
           (!showTopHostBanner || nonLiveHosts.length > 1) &&
@@ -3128,14 +3799,34 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           ),
         );
       }
+    }
 
+    if (!isScopedWs) {
+      for (final g in nonLiveHosts) {
+        final hasVisibleWorkspaces = scopedGroups.any(
+          (sg) => sg.machine.id == g.machine.id && sg.workspaces.isNotEmpty,
+        );
+        if (!hasVisibleWorkspaces) {
+          maybeAddInlineNonLiveRow(g);
+        }
+      }
+    }
+
+    for (final hostGroup in scopedGroups) {
+      maybeAddInlineNonLiveRow(hostGroup);
+      final t = widget.machineController.stateFor(hostGroup.machine.id);
+      final s = hostGroup.sessionState;
+      final live = isHostLive(t, s);
       final isHostStale = s.freshness == SessionFreshness.stale;
 
       for (final wsGroup in hostGroup.workspaces) {
         final ws = wsGroup.workspace;
+        final rawEntries = activeView == FeedEntityView.agents
+            ? wsGroup.agents
+            : wsGroup.shells;
         final wsAggregate = live
             ? PanePresentation.aggregateStatus(
-                wsGroup.agents.map((a) => a.pane.agentStatus),
+                rawEntries.map((e) => e.pane.agentStatus),
               )
             : AgentStatus.idle;
         final wsTone = live
@@ -3173,13 +3864,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           );
         }
 
-        final filteredAgents = isScopedWs
-            ? wsGroup.agents
+        final visibleEntries =
+            (isScopedWs && activeView == FeedEntityView.agents)
+            ? rawEntries
                   .where((entry) => _matchesStatusFilter(entry, activeFilter))
                   .toList(growable: false)
-            : wsGroup.agents;
+            : rawEntries;
 
-        for (final entry in filteredAgents) {
+        for (final entry in visibleEntries) {
           final paneKey = PaneKey(hostGroup.machine.id, entry.pane.paneId);
           if (widget.sessionStore.closedPaneTombstones.containsKey(paneKey)) {
             continue;
@@ -3195,6 +3887,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               workspace: ws,
               pane: entry.pane,
               agent: entry.agent,
+              tab: entry.tab,
               cachedBranch: wsGroup.cachedBranch,
             );
             final streamState =
@@ -3210,52 +3903,62 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               isMultiOpen: true,
               onFold: () => widget.sessionStore.foldPane(paneKey),
             );
-            final accKey = _multiAccordionKeys.putIfAbsent(
+            final accKey = portraitAccordionKeys?.putIfAbsent(
               paneKey,
               GlobalKey.new,
             );
             items.add(
               KeyedSubtree(
                 key: accKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FeedAccordionHeader(
-                      agent: resolvedAgent,
-                      streamState: streamState,
-                      onRetryStream: () =>
-                          widget.paneStreamCoordinator?.retryStream(paneKey),
-                      showRefresh: !_hasCustomBodyBuilder,
-                      onRefresh: live
-                          ? () => _previewController.refresh(paneKey)
-                          : null,
-                      headerActions: headerActions,
-                      onFold: () => widget.sessionStore.foldPane(paneKey),
-                      onSnap: () => widget.sessionStore.setSnappedPane(paneKey),
-                    ),
-                    _buildPaneBody(
-                      context,
-                      agent: resolvedAgent,
-                      streamState: streamState,
-                      isLandscape: false,
-                      isFullScreen: false,
-                      isDualPane: false,
-                      isMultiOpen: true,
-                      onFold: () => widget.sessionStore.foldPane(paneKey),
-                    ),
-                    const FeedMultiOpenScrollHint(),
-                  ],
+                child: AnimatedSize(
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FeedAccordionHeader(
+                        agent: resolvedAgent,
+                        isFullscreen: false,
+                        streamState: streamState,
+                        onRetryStream: () =>
+                            widget.paneStreamCoordinator?.retryStream(paneKey),
+                        headerActions: headerActions,
+                        onFold: () => widget.sessionStore.foldPane(paneKey),
+                        onOpenFullscreen: () =>
+                            widget.sessionStore.openFullscreenPane(paneKey),
+                      ),
+                      _buildPaneBody(
+                        context,
+                        agent: resolvedAgent,
+                        streamState: streamState,
+                        isLandscape: false,
+                        isFullScreen: false,
+                        isDualPane: false,
+                        isMultiOpen: true,
+                        onFold: () => widget.sessionStore.foldPane(paneKey),
+                      ),
+                      const FeedMultiOpenScrollHint(),
+                    ],
+                  ),
                 ),
               ),
             );
             continue;
           }
 
-          final name = PanePresentation.displayName(entry.pane, entry.agent);
+          final name = PanePresentation.displayName(
+            entry.pane,
+            entry.agent,
+            entry.tab,
+          );
           final baseSub = PanePresentation.agentSubtitle(
             entry.pane,
             entry.agent,
+            entry.tab,
           );
           final subtitle = isScopedWs
               ? (baseSub != null
@@ -3264,11 +3967,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               : baseSub;
           final status = entry.pane.agentStatus;
           final isSelected = selectedKey == paneKey;
+          final glyph = agentGlyphFor(entry.pane, entry.agent);
+          final kindLabel = glyph != null ? ', ${glyph.name} agent' : ', shell';
 
           items.add(
             HerdrAgentRow(
               tone: toneForAgentStatus(status),
               name: name,
+              leadingGlyph: glyph,
               chips: buildAgentRowChips(entry.pane, entry.agent, isHostStale),
               subtitle: subtitle,
               monospaceSubtitle: isScopedWs,
@@ -3276,30 +3982,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               showChevron: mode == FeedLayoutMode.singleColumn,
               compact: isLandscape,
               semanticLabel:
-                  '$name, ${semanticStatusWord(status, isStale: isHostStale)}${subtitle != null ? ', $subtitle' : ''}',
+                  '$name$kindLabel, ${semanticStatusWord(status, isStale: isHostStale)}${subtitle != null ? ', $subtitle' : ''}',
               onTap: () {
                 if (mode == FeedLayoutMode.singleColumn) {
                   if (widget.onOpenAgent != null) {
                     widget.onOpenAgent!.call(paneKey);
                   } else {
-                    final activeHostScope = widget.sessionStore.activeHostScope;
-                    final rawSnapped = widget.sessionStore.snappedPaneKey;
-                    final hasEffectiveSnap =
-                        rawSnapped != null &&
-                        (activeHostScope == null ||
-                            rawSnapped.machineId == activeHostScope);
-                    final hasScopedExpanded = activeHostScope == null
-                        ? widget.sessionStore.expandedPaneKeys.isNotEmpty
-                        : widget.sessionStore.expandedPaneKeys.any(
-                            (k) => k.machineId == activeHostScope,
-                          );
-                    final alreadyMulti = !hasEffectiveSnap && hasScopedExpanded;
-                    widget.sessionStore.expandPane(
-                      paneKey,
-                      snap: !alreadyMulti,
-                    );
+                    widget.sessionStore.expandPane(paneKey);
                   }
                 } else {
+                  _openedFromFullscreen = false;
                   widget.sessionStore.setFocusedDetailPane(paneKey);
                 }
               },
@@ -3307,6 +3999,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           );
         }
       }
+    }
+
+    if (emptyEntityCard != null) {
+      items.add(emptyEntityCard);
     }
 
     return [
@@ -3522,5 +4218,142 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       return redactAuthCheckUrls(syncError.message);
     }
     return 'SSH + Channel 2 open, but session.snapshot failed.';
+  }
+}
+
+class _PortraitFeedViewportOwner extends StatefulWidget {
+  const _PortraitFeedViewportOwner({
+    super.key,
+    required this.onRegister,
+    required this.onUnregister,
+    required this.builder,
+  });
+
+  final void Function(_PortraitFeedViewportOwnerState owner) onRegister;
+  final void Function(_PortraitFeedViewportOwnerState owner) onUnregister;
+  final Widget Function(
+    BuildContext context,
+    GlobalKey scrollKey,
+    Map<PaneKey, GlobalKey> accordionKeys,
+  )
+  builder;
+
+  @override
+  State<_PortraitFeedViewportOwner> createState() =>
+      _PortraitFeedViewportOwnerState();
+}
+
+class _PortraitFeedViewportOwnerState
+    extends State<_PortraitFeedViewportOwner> {
+  final GlobalKey scrollKey = GlobalKey();
+  final Map<PaneKey, GlobalKey> accordionKeys = <PaneKey, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onRegister(this);
+  }
+
+  @override
+  void dispose() {
+    widget.onUnregister(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, scrollKey, accordionKeys);
+}
+
+/// Raw-pointer 2-finger horizontal swipe detector for Portrait Fullscreen
+/// terminal views (`NAV.md` §4.2).
+///
+/// Tracks simultaneous active pointers:
+/// - When 2 pointers become active, locks descendant `Scrollable` physics to
+///   [NeverScrollableScrollPhysics] and resets incremental displacement from
+///   multi-touch engagement so prior 1-finger scroll offset and mid-gesture
+///   3rd-finger taps do not produce false jumps.
+/// - Emits at most one prev/next swipe per gesture cycle (`pointers == 0`
+///   resets the latch) once `|dx| >= 48dp && |dx| > |dy| * 1.3`.
+class _TwoFingerSwipeHost extends StatefulWidget {
+  const _TwoFingerSwipeHost({
+    required this.child,
+    this.onSwipePrevious,
+    this.onSwipeNext,
+  });
+
+  final Widget child;
+  final VoidCallback? onSwipePrevious;
+  final VoidCallback? onSwipeNext;
+
+  @override
+  State<_TwoFingerSwipeHost> createState() => _TwoFingerSwipeHostState();
+}
+
+class _TwoFingerSwipeHostState extends State<_TwoFingerSwipeHost> {
+  final Map<int, Offset> _pointers = <int, Offset>{};
+  Offset _accumulatedDelta = Offset.zero;
+  bool _twoFingerSwitched = false;
+  bool _scrollLocked = false;
+
+  void _handlePointerDown(PointerDownEvent event) {
+    final prevCount = _pointers.length;
+    _pointers[event.pointer] = event.position;
+    if (prevCount < 2 && _pointers.length >= 2) {
+      _accumulatedDelta = Offset.zero;
+      if (!_scrollLocked && mounted) {
+        setState(() => _scrollLocked = true);
+      }
+    }
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    final prevPos = _pointers[event.pointer];
+    if (prevPos == null) return;
+    _pointers[event.pointer] = event.position;
+    if (!_scrollLocked || _pointers.length < 2 || _twoFingerSwitched) return;
+
+    final step = (event.position - prevPos) / _pointers.length.toDouble();
+    _accumulatedDelta += step;
+    if (_accumulatedDelta.dx.abs() >= 48.0 &&
+        _accumulatedDelta.dx.abs() > _accumulatedDelta.dy.abs() * 1.3) {
+      _twoFingerSwitched = true;
+      if (_accumulatedDelta.dx > 0) {
+        widget.onSwipePrevious?.call();
+      } else {
+        widget.onSwipeNext?.call();
+      }
+    }
+  }
+
+  void _handlePointerEnd(int pointer) {
+    _pointers.remove(pointer);
+    if (_pointers.length < 2) {
+      _accumulatedDelta = Offset.zero;
+    }
+    if (_pointers.isEmpty) {
+      _twoFingerSwitched = false;
+      if (_scrollLocked && mounted) {
+        setState(() => _scrollLocked = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final baseBehavior = ScrollConfiguration.of(context);
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _handlePointerDown,
+      onPointerMove: _handlePointerMove,
+      onPointerUp: (e) => _handlePointerEnd(e.pointer),
+      onPointerCancel: (e) => _handlePointerEnd(e.pointer),
+      child: ScrollConfiguration(
+        behavior: baseBehavior.copyWith(
+          physics: _scrollLocked ? const NeverScrollableScrollPhysics() : null,
+        ),
+        child: widget.child,
+      ),
+    );
   }
 }

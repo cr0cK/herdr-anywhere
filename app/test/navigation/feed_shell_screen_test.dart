@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -459,7 +460,7 @@ SessionSnapshot _sampleM1Snapshot() {
         id: 'tab-1',
         wsId: 'ws-1',
         number: 1,
-        label: 'api',
+        label: '',
         focused: true,
         paneCount: 3,
         status: AgentStatus.blocked,
@@ -468,7 +469,7 @@ SessionSnapshot _sampleM1Snapshot() {
         id: 'tab-2',
         wsId: 'ws-2',
         number: 1,
-        label: 'mob',
+        label: '',
         paneCount: 2,
         status: AgentStatus.working,
       ),
@@ -592,7 +593,7 @@ SessionSnapshot _sampleM2Snapshot() {
         id: 'tab-m2-1',
         wsId: 'ws-m2-1',
         number: 1,
-        label: 'prod',
+        label: '',
         focused: true,
         status: AgentStatus.blocked,
       ),
@@ -644,7 +645,7 @@ SessionSnapshot _sampleM3StaleSnapshot() {
         id: 'tab-m3-1',
         wsId: 'ws-m3-1',
         number: 1,
-        label: 'ci',
+        label: '',
         status: AgentStatus.blocked,
       ),
     ],
@@ -712,22 +713,32 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Topbar: ALL HOSTS ▾ and !2 unclipped at 390px, HOSTS hidden <600dp.
-          final hostTrigger = find.text('ALL HOSTS ▾');
+          // Topbar: HerdrHostPathButton (`all/`) and !2 unclipped at 390px, HOSTS hidden <600dp.
+          final hostTrigger = find.byType(HerdrHostPathButton);
           final triageTrigger = find.text('!2');
           expect(hostTrigger, findsOneWidget);
+          expect(
+            find.descendant(of: hostTrigger, matching: find.text('all')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: hostTrigger, matching: find.text('/')),
+            findsOneWidget,
+          );
           expect(triageTrigger, findsOneWidget);
           expect(find.text('HOSTS'), findsNothing);
+          expect(find.text('AGENTS (5)'), findsOneWidget);
+          expect(find.text('SHELLS (1)'), findsOneWidget);
 
           final topBarRect = tester.getRect(find.byType(HerdrTopBar));
           expect(topBarRect.height, 38);
           expect(tester.getRect(hostTrigger).left, greaterThanOrEqualTo(0));
           expect(tester.getRect(triageTrigger).right, lessThanOrEqualTo(390));
 
-          // Desktop workspace -> agent ordering (NOT urgency sorted).
+          // Desktop workspace -> agent ordering (NOT urgency sorted; Shells excluded from Agents view).
           final rowFinder = find.byType(HerdrAgentRow);
-          expect(rowFinder, findsNWidgets(6));
-          for (var i = 0; i < 6; i++) {
+          expect(rowFinder, findsNWidgets(5));
+          for (var i = 0; i < 5; i++) {
             expect(tester.getSize(rowFinder.at(i)).height, 50);
           }
 
@@ -736,7 +747,6 @@ void main() {
             'codex-review',
             'test-watcher',
             'claude-ui',
-            'zsh',
             'codex-deploy',
           ];
           for (var i = 0; i < names.length - 1; i++) {
@@ -744,6 +754,8 @@ void main() {
             final topB = tester.getRect(find.text(names[i + 1])).top;
             expect(topA, lessThan(topB));
           }
+          expect(find.text('zsh'), findsNothing);
+          expect(find.byType(HerdrAgentIcon), findsNWidgets(5));
 
           // Zero duplicate status chips or desktop-focus controls.
           expect(find.text('BLK'), findsNothing);
@@ -759,7 +771,7 @@ void main() {
           final semHandle = tester.ensureSemantics();
           expect(
             tester.getSemantics(
-              find.bySemanticsLabel(RegExp('claude-1, blocked')),
+              find.bySemanticsLabel(RegExp('claude-1, .*blocked')),
             ),
             isNotNull,
           );
@@ -778,6 +790,15 @@ void main() {
             isNotNull,
           );
           semHandle.dispose();
+
+          // Switch to SHELLS (1) -> hides empty workspaces & shows zsh with zero agent icons.
+          await tester.tap(find.text('SHELLS (1)'));
+          await tester.pumpAndSettle();
+          expect(find.text('zsh'), findsOneWidget);
+          expect(find.text('claude-1'), findsNothing);
+          expect(find.byType(HerdrAgentIcon), findsNothing);
+          await tester.tap(find.text('AGENTS (5)'));
+          await tester.pumpAndSettle();
 
           // Tapping agent row invokes onOpenAgent.
           await tester.tap(find.text('claude-1'));
@@ -840,30 +861,39 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // FEED-SCOPED-HOST shows HOST SCOPE bar when > 1 host.
-          expect(find.textContaining('HOST SCOPE:'), findsOneWidget);
-          expect(find.text('ALL HOSTS'), findsOneWidget);
+          // FEED-SCOPED-HOST shows [mbp-m3/] directly in HerdrTopBar and no HOST SCOPE bar.
+          expect(find.text('mbp-m3'), findsOneWidget);
+          expect(find.textContaining('HOST SCOPE:'), findsNothing);
           expect(find.text('codex-deploy'), findsNothing);
+          expect(find.text('AGENTS (4)'), findsOneWidget);
+          expect(find.text('SHELLS (1)'), findsOneWidget);
 
           // Tap workspace tab 1:api -> FEED-SCOPED-WS.
-          await tester.tap(find.text('1:api'));
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('1:api'),
+            ),
+          );
           await tester.pumpAndSettle();
 
-          expect(find.text('AGENTS (3)'), findsOneWidget);
+          expect(find.text('ALL (3)'), findsOneWidget);
           expect(find.text('BLK (1)'), findsOneWidget);
           expect(find.text('RUN (1)'), findsOneWidget);
           expect(find.text('OK (1)'), findsOneWidget);
           expect(find.textContaining('rev:418'), findsOneWidget);
 
-          // Filter by BLK (1).
+          // Filter by BLK (1); HerdrEntitySwitchBar counts stay scoped to (ws-1) ignoring status filter.
           await tester.tap(find.text('BLK (1)'));
           await tester.pumpAndSettle();
           expect(find.text('claude-1'), findsOneWidget);
           expect(find.text('codex-review'), findsNothing);
           expect(find.text('test-watcher'), findsNothing);
+          expect(find.text('AGENTS (3)'), findsOneWidget);
+          expect(find.text('SHELLS (0)'), findsOneWidget);
 
-          // Reset filter via AGENTS (3).
-          await tester.tap(find.text('AGENTS (3)'));
+          // Reset filter via ALL (3).
+          await tester.tap(find.text('ALL (3)'));
           await tester.pumpAndSettle();
           expect(find.text('codex-review'), findsOneWidget);
 
@@ -877,7 +907,8 @@ void main() {
           expect(find.text('Checkout'), findsOneWidget);
           expect(find.text('~/dev/herdr-api-nav'), findsOneWidget);
           expect(find.text('Session'), findsOneWidget);
-          expect(find.text('default · 3 agents'), findsOneWidget);
+          expect(find.text('default · 3 agents · 0 shells'), findsOneWidget);
+          expect(find.text('AGENTS IN #1 API (3)'), findsOneWidget);
           expect(find.text('FUTURE SPEC'), findsOneWidget);
           expect(find.text('+ NEW AGENT'), findsOneWidget);
           expect(find.text('RENAME WS'), findsOneWidget);
@@ -897,7 +928,7 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.text('WORKSPACE #1 API │ MBP-M3'), findsOneWidget);
           final sheetScrollable = find.descendant(
-            of: find.byType(HerdrBottomSheet),
+            of: find.byType(HerdrTopSheet),
             matching: find.byType(Scrollable),
           );
           await tester.scrollUntilVisible(
@@ -932,7 +963,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('mbp-m3 ▾'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(HerdrHostPathButton),
+            matching: find.text('mbp-m3'),
+          ),
+          findsOneWidget,
+        );
         expect(find.textContaining('HOST SCOPE:'), findsNothing);
       });
 
@@ -1011,11 +1048,12 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
           expect(find.text('V2 PLUGINS'), findsNothing);
           // m3 shows KEY (security precedence over STALE!).
-          final sheetScope = find.byType(HerdrBottomSheet);
+          final sheetScope = find.byType(HerdrTopSheet);
+          expect(sheetScope, findsOneWidget);
           expect(
             find.descendant(
               of: sheetScope,
@@ -1027,7 +1065,7 @@ void main() {
             find.descendant(of: sheetScope, matching: find.text('STALE')),
             findsNothing,
           );
-          await tester.tap(find.text('ESC'));
+          await tester.tap(find.text('×'));
           await tester.pumpAndSettle();
 
           // Re-render with populated PluginExtensionRegistry -> V2 PLUGINS visible.
@@ -1043,7 +1081,7 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
           expect(find.text('V2 PLUGINS'), findsOneWidget);
           expect(find.text('herdr-greenlight'), findsOneWidget);
@@ -1052,11 +1090,11 @@ void main() {
           expect(openedPluginMachine, _m1.id);
 
           // Tap KEY on m3 in NAV-HOST-SWITCHER -> sheet pops first, security modal opens, and cancels back to /feed in-place!
-          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
           await tester.tap(
             find.descendant(
-              of: find.byType(HerdrBottomSheet),
+              of: find.byType(HerdrTopSheet),
               matching: find.widgetWithText(HerdrInlineCliButton, 'KEY'),
             ),
           );
@@ -1066,7 +1104,7 @@ void main() {
           await tester.tap(find.text('Cancel (Keep Existing Pin)'));
           await tester.pumpAndSettle();
           expect(find.text('Remote Host Key Changed!'), findsNothing);
-          expect(find.text('ALL HOSTS ▾'), findsOneWidget);
+          expect(find.byType(HerdrHostPathButton), findsOneWidget);
         },
       );
 
@@ -1140,7 +1178,7 @@ void main() {
           harness.holdSnapshotMachines.add(_m1.id);
           harness.emitConnectedSyncing(_m1.id);
           await tester.pump();
-          expect(find.text('SYNCING LIVE SESSION…'), findsOneWidget);
+          expect(find.text('SYNCING LIVE SESSION · mbp-m3…'), findsOneWidget);
           expect(find.text('!0'), findsOneWidget);
           expect(find.text('claude-1'), findsOneWidget);
           await tester.tap(find.text('DIAG').first);
@@ -1198,13 +1236,13 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('REVIEW KEY CHANGE'), findsOneWidget);
 
-          // 9. Mid-session known_hosts block -> danger banner with OPEN HOSTS (/machines).
+          // 9. Mid-session known_hosts block -> danger banner with OPEN HOSTS.
           await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
           await harness.machineController.refreshKnownHostsOnly();
           await tester.pumpAndSettle();
           expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
-          expect(find.text('OPEN HOSTS (/machines)'), findsOneWidget);
-          await tester.tap(find.text('OPEN HOSTS (/machines)'));
+          expect(find.text('OPEN HOSTS'), findsOneWidget);
+          await tester.tap(find.text('OPEN HOSTS'));
           await tester.pumpAndSettle();
           expect(hostsOpened, isTrue);
         },
@@ -1303,13 +1341,15 @@ void main() {
           expect(tester.getSize(find.byType(HerdrTopBar)).height, 32);
           expect(find.text('HOSTS'), findsOneWidget);
 
-          // 32dp workspace header & 32dp stage header aligned with delta === 0.
+          // 32dp entity switch bar & 32dp stage header aligned with delta === 0, plus 32dp workspace header.
+          final switchBar = find.byType(HerdrEntitySwitchBar).first;
           final wsHdr = find.byType(HerdrWorkspaceHeader).first;
           final stageHdr = find.byType(FeedStageHeader).first;
+          expect(tester.getSize(switchBar).height, 32);
           expect(tester.getSize(wsHdr).height, 32);
           expect(tester.getSize(stageHdr).height, 32);
           expect(
-            tester.getRect(wsHdr).top,
+            tester.getRect(switchBar).top,
             equals(tester.getRect(stageHdr).top),
           );
           expect(
@@ -1324,14 +1364,14 @@ void main() {
           // Toggle full-width LAND-TERM-FULL via ⤢.
           await tester.tap(find.text('⤢'));
           await tester.pumpAndSettle();
-          expect(find.text('☰ RAIL'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
           expect(find.text('HOSTS'), findsOneWidget);
           expect(find.text('READ'), findsOneWidget);
           expect(find.byType(HerdrWorkspaceHeader), findsNothing);
           expect(find.text('CUSTOM_SLOT:pane-1'), findsOneWidget);
 
-          // Restore split rail via ☰ RAIL.
-          await tester.tap(find.text('☰ RAIL'));
+          // Restore split rail via ‹ RAIL.
+          await tester.tap(find.text('‹ RAIL'));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrWorkspaceHeader), findsWidgets);
         },
@@ -1372,13 +1412,15 @@ void main() {
           await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
           await tester.pumpAndSettle();
 
-          // Verify 340dp rail, 44dp workspace & stage headers delta === 0, and peek bar visible.
+          // Verify 340dp rail, 36dp entity switch bar & stage headers delta === 0, and peek bar visible.
+          final switchBar = find.byType(HerdrEntitySwitchBar).first;
           final wsHdr = find.byType(HerdrWorkspaceHeader).first;
           final stageHdr = find.byType(FeedStageHeader).first;
-          expect(tester.getSize(wsHdr).height, 44);
-          expect(tester.getSize(stageHdr).height, 44);
+          expect(tester.getSize(switchBar).height, 36);
+          expect(tester.getSize(wsHdr).height, greaterThanOrEqualTo(44));
+          expect(tester.getSize(stageHdr).height, 36);
           expect(
-            tester.getRect(wsHdr).top,
+            tester.getRect(switchBar).top,
             equals(tester.getRect(stageHdr).top),
           );
           expect(
@@ -1401,7 +1443,7 @@ void main() {
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
 
-          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
           expect(find.text('1-PANE'), findsNothing);
           expect(find.text('STREAMS'), findsOneWidget);
           expect(find.text('2/2'), findsOneWidget);
@@ -1414,7 +1456,7 @@ void main() {
           expect(tester.getSize(dualHeaders.at(0)).height, 36);
           expect(tester.getSize(dualHeaders.at(1)).height, 36);
 
-          // Swap right pane using .pane-swap-bar.
+          // Swap right pane using .pane-swap-bar (`pane-5` shell `[free]`/`zsh` is cross-entity swapped!).
           await tester.tap(
             find.descendant(
               of: find.byType(FeedDualSwapBar),
@@ -1456,7 +1498,7 @@ void main() {
                 id: 'tab-a',
                 wsId: 'ws-a',
                 number: 1,
-                label: 'a',
+                label: '',
                 paneCount: 2,
               ),
             ],
@@ -1465,7 +1507,20 @@ void main() {
               _pane(id: 'p2', wsId: 'ws-a', tabId: 'tab-a', label: 'agent-2'),
             ],
             layouts: const [],
-            agents: const [],
+            agents: [
+              _agent(
+                paneId: 'p1',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                name: 'agent-1',
+              ),
+              _agent(
+                paneId: 'p2',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                name: 'agent-2',
+              ),
+            ],
           );
           final harness = _FeedTestHarness(machines: [_m1]);
           addTearDown(harness.dispose);
@@ -1502,7 +1557,7 @@ void main() {
             WorkspaceKey(_m1.id, 'ws-a'),
           );
           expect(harness.sessionStore.dualRightPaneKey, isNull);
-          expect(find.text('AGENTS (2)'), findsOneWidget);
+          expect(find.text('ALL (2)'), findsOneWidget);
         },
       );
 
@@ -1553,7 +1608,7 @@ void main() {
           expect(find.text('Repo'), findsNothing);
           expect(find.text('Checkout'), findsNothing);
           expect(find.text('Session'), findsOneWidget);
-          expect(find.text('default · 1 agent'), findsOneWidget);
+          expect(find.text('default · 1 agent · 0 shells'), findsOneWidget);
         },
       );
 
@@ -1615,7 +1670,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
-          await tester.tap(find.text('FOLD & RETURN TO LIST'));
+          await tester.tap(find.text('RETURN TO AGENTS'));
           await tester.pumpAndSettle();
           expect(
             harness.sessionStore.focusedDetailPaneKey,
@@ -1658,7 +1713,7 @@ void main() {
           expect(find.text('!1'), findsOneWidget);
           expect(tester.getRect(find.text('!1')).right, lessThanOrEqualTo(390));
           expect(
-            find.bySemanticsLabel('Switch host, current $longName ▾'),
+            find.bySemanticsLabel('Switch host, current $longName/'),
             findsOneWidget,
           );
         },
@@ -1697,7 +1752,7 @@ void main() {
 
           // Short landscape windows (600x180, 600x250, 600x320) with scoped workspace + tall multiline syncError banner must not overflow or nest vertical scrollables.
           await _setViewport(tester, const Size(600, 180));
-          await tester.tap(find.text('☰ RAIL'));
+          await tester.tap(find.text('‹ RAIL'));
           await tester.pumpAndSettle();
           harness.sessionStore.setHostScope(_m1.id);
           harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
@@ -1945,7 +2000,7 @@ void main() {
           await harness.machineController.refreshKnownHostsOnly();
           await tester.pumpAndSettle();
           expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
-          await tester.tap(find.text('OPEN HOSTS (/machines)'));
+          await tester.tap(find.text('OPEN HOSTS'));
           await tester.pumpAndSettle();
           expect(hostsOpened, 1);
 
@@ -1962,7 +2017,7 @@ void main() {
           );
           expect(blockedBannerScroll.primary, isFalse);
 
-          await tester.tap(find.text('☰ RAIL'));
+          await tester.tap(find.text('‹ RAIL'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(enclosingVerticalScrollables, findsNothing);
@@ -1990,7 +2045,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
-          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
           expect(find.text('KNOWN HOSTS STORAGE BLOCKED'), findsOneWidget);
         },
       );
@@ -2041,12 +2096,14 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(HerdrDisabledButton), findsOneWidget);
 
-          // Reset filter to ALL -> ws-1 has 3 agents; enter dual mode and verify exact right pane, in-scope swap bar, and ☰ LIST clear.
+          // Reset filter to ALL and focus pane-1 -> ws-1 has 3 agents; enter dual mode and verify exact right pane, in-scope swap bar, and ‹ RAIL clear.
           harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.all);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('claude-1').first);
           await tester.pumpAndSettle();
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
-          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
           expect(
             harness.sessionStore.dualRightPaneKey,
             PaneKey(_m1.id, 'pane-2'),
@@ -2065,7 +2122,7 @@ void main() {
             ),
             findsNothing,
           );
-          await tester.tap(find.text('☰ LIST'));
+          await tester.tap(find.text('‹ RAIL'));
           await tester.pumpAndSettle();
           expect(harness.sessionStore.dualRightPaneKey, isNull);
 
@@ -2112,12 +2169,12 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
           expect(
             harness.sessionStore.dualRightPaneKey,
             PaneKey(_m1.id, 'pane-3'),
           );
-          await tester.tap(find.text('☰ LIST'));
+          await tester.tap(find.text('‹ RAIL'));
           await tester.pumpAndSettle();
 
           // Synchronously remove a covering route over /feed while challenge is pending -> post-frame modal opens without Navigator lock assertion.
@@ -2187,7 +2244,12 @@ void main() {
           await tester.pumpAndSettle();
 
           // Scope into m1 ws-1 from ALL HOSTS -> online syncError banner stays visible.
-          await tester.tap(find.text('1:api'));
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('1:api'),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
           expect(find.text('RESYNC'), findsOneWidget);
@@ -2196,13 +2258,13 @@ void main() {
           expect(diagTarget?.id, _m1.id);
 
           // Open NAV-HOST-SWITCHER and verify live update when m1 syncs back online.
-          await tester.tap(find.text('ALL HOSTS ▾'));
+          await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
           expect(find.text('SYNC ERR'), findsOneWidget);
           await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
           await tester.pumpAndSettle();
           expect(find.text('SYNC ERR'), findsNothing);
-          await tester.tap(find.text('ESC'));
+          await tester.tap(find.text('×'));
           await tester.pumpAndSettle();
 
           // Open NAV-TRIAGE and verify live update when m2 pane clears blocked status.
@@ -2242,15 +2304,28 @@ void main() {
               _ws(id: 'ws-b', number: 2, label: 'beta', activeTabId: 'tab-b'),
             ],
             tabs: [
-              _tab(id: 'tab-a', wsId: 'ws-a', number: 1, label: 'a'),
-              _tab(id: 'tab-b', wsId: 'ws-b', number: 1, label: 'b'),
+              _tab(id: 'tab-a', wsId: 'ws-a', number: 1, label: ''),
+              _tab(id: 'tab-b', wsId: 'ws-b', number: 1, label: ''),
             ],
             panes: [
               _pane(id: 'p-a', wsId: 'ws-a', tabId: 'tab-a', label: 'alpha-1'),
               _pane(id: 'p-b', wsId: 'ws-b', tabId: 'tab-b', label: 'beta-1'),
             ],
             layouts: const [],
-            agents: const [],
+            agents: [
+              _agent(
+                paneId: 'p-a',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                name: 'alpha-1',
+              ),
+              _agent(
+                paneId: 'p-b',
+                wsId: 'ws-b',
+                tabId: 'tab-b',
+                name: 'beta-1',
+              ),
+            ],
           );
           final harness = _FeedTestHarness(machines: [_m1]);
           addTearDown(harness.dispose);
@@ -2323,7 +2398,7 @@ void main() {
           expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
           expect(find.text('No open workspaces on active hosts'), findsNothing);
 
-          await tester.tap(find.text('FOLD & RETURN TO LIST'));
+          await tester.tap(find.text('RETURN TO AGENTS'));
           await tester.pumpAndSettle();
           expect(find.text('PANE CLOSED ON HOST'), findsNothing);
           expect(
@@ -2361,14 +2436,14 @@ void main() {
                 id: 'tab-a',
                 wsId: 'ws-a',
                 number: 1,
-                label: 'a',
+                label: '',
                 paneCount: 2,
               ),
               _tab(
                 id: 'tab-empty',
                 wsId: 'ws-empty',
                 number: 1,
-                label: 'e',
+                label: '',
                 paneCount: 0,
               ),
             ],
@@ -2389,7 +2464,22 @@ void main() {
               ),
             ],
             layouts: const [],
-            agents: const [],
+            agents: [
+              _agent(
+                paneId: 'p-a1',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                name: 'alpha-1',
+                status: AgentStatus.blocked,
+              ),
+              _agent(
+                paneId: 'p-a2',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                name: 'alpha-2',
+                status: AgentStatus.working,
+              ),
+            ],
           );
           final harness = _FeedTestHarness(machines: [_m1]);
           addTearDown(harness.dispose);
@@ -2413,8 +2503,9 @@ void main() {
             PaneKey(_m1.id, 'p-a1'),
           );
 
-          // 1. Scope to zero-pane ws-empty -> clears focusedDetailPaneKey so closing p-a1 does NOT hijack empty stage.
-          await tester.tap(find.text('2:empty'));
+          // 1. Empty ws-empty is hidden; switching to SHELLS (0) clears focusedDetailPaneKey so closing p-a1 does NOT hijack empty stage.
+          expect(find.text('2:empty'), findsNothing);
+          await tester.tap(find.text('SHELLS (0)'));
           await tester.pumpAndSettle();
           expect(harness.sessionStore.focusedDetailPaneKey, isNull);
           final gen = harness.sessionStore
@@ -2433,9 +2524,17 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('PANE CLOSED ON HOST'), findsNothing);
 
-          // Re-sync two-agent snapshot and enter scoped TAB-DUAL-TERM on ws-a.
+          // Re-sync two-agent snapshot, return to AGENTS (2), and enter scoped TAB-DUAL-TERM on ws-a.
           await harness.syncMachineLive(_m1.id, snap);
-          await tester.tap(find.text('1:alpha'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('AGENTS (2)'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('1:alpha'),
+            ),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
@@ -2511,14 +2610,14 @@ void main() {
                     id: 'tab-moved',
                     wsId: 'ws-moved',
                     number: 1,
-                    label: 'm',
+                    label: '',
                   ),
                 ),
               ),
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
           expect(
             harness.sessionStore.focusedDetailPaneKey,
             PaneKey(_m1.id, 'p-a1'),
@@ -2543,7 +2642,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text('FOLD & RETURN TO LIST'));
+          await tester.tap(find.text('RETURN TO AGENTS'));
           await tester.pumpAndSettle();
           expect(
             harness.sessionStore.focusedDetailPaneKey,
@@ -2591,8 +2690,8 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          while (find.text('FOLD & RETURN TO LIST').evaluate().isNotEmpty) {
-            await tester.tap(find.text('FOLD & RETURN TO LIST').first);
+          while (find.text('RETURN TO AGENTS').evaluate().isNotEmpty) {
+            await tester.tap(find.text('RETURN TO AGENTS').first);
             await tester.pumpAndSettle();
           }
           expect(
@@ -2630,14 +2729,14 @@ void main() {
                 id: 'tab-a',
                 wsId: 'ws-a',
                 number: 1,
-                label: 'a',
+                label: '',
                 paneCount: 2,
               ),
               _tab(
                 id: 'tab-empty',
                 wsId: 'ws-empty',
                 number: 1,
-                label: 'e',
+                label: '',
                 paneCount: 0,
               ),
             ],
@@ -2658,7 +2757,22 @@ void main() {
               ),
             ],
             layouts: const [],
-            agents: const [],
+            agents: [
+              _agent(
+                paneId: 'p-1',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                name: 'a-1',
+                status: AgentStatus.blocked,
+              ),
+              _agent(
+                paneId: 'p-3',
+                wsId: 'ws-a',
+                tabId: 'tab-a',
+                name: 'a-3',
+                status: AgentStatus.blocked,
+              ),
+            ],
           );
           final m2Snap = SessionSnapshot(
             protocol: 22,
@@ -2666,7 +2780,7 @@ void main() {
             workspaces: [
               _ws(id: 'ws-b', number: 1, label: 'beta', activeTabId: 'tab-b'),
             ],
-            tabs: [_tab(id: 'tab-b', wsId: 'ws-b', number: 1, label: 'b')],
+            tabs: [_tab(id: 'tab-b', wsId: 'ws-b', number: 1, label: '')],
             panes: [
               _pane(
                 id: 'p-2',
@@ -2677,7 +2791,15 @@ void main() {
               ),
             ],
             layouts: const [],
-            agents: const [],
+            agents: [
+              _agent(
+                paneId: 'p-2',
+                wsId: 'ws-b',
+                tabId: 'tab-b',
+                name: 'b-1',
+                status: AgentStatus.working,
+              ),
+            ],
           );
           final harness = _FeedTestHarness(machines: [_m1, _m2]);
           addTearDown(harness.dispose);
@@ -2696,12 +2818,12 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Enter TAB-DUAL-TERM (left = m1 p-1, right = m1 p-3? Wait: force right = m2 p-2), open NAV-TRIAGE, delete m2 while open -> JUMP to a-3 stays in master-detail!
+          // Enter TAB-DUAL-TERM, open NAV-TRIAGE, delete m2 while open -> JUMP to a-3 stays in master-detail!
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
           harness.sessionStore.setDualRightPane(PaneKey(_m2.id, 'p-2'));
           await tester.pumpAndSettle();
-          expect(find.text('☰ LIST'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
 
           await tester.tap(find.text('!2'));
           await tester.pumpAndSettle();
@@ -2710,14 +2832,14 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('JUMP').last);
           await tester.pumpAndSettle();
-          expect(find.text('☰ LIST'), findsNothing);
+          expect(find.text('‹ RAIL'), findsNothing);
           expect(harness.sessionStore.dualRightPaneKey, isNull);
           expect(
             harness.sessionStore.focusedDetailPaneKey,
             PaneKey(_m1.id, 'p-3'),
           );
 
-          // Re-add m2, enter SPLIT 2, resize to landscape (844x390), tap 2:empty -> clears focusedDetailPaneKey cleanly.
+          // Re-add m2, enter SPLIT 2, resize to landscape (844x390), switch to SHELLS (0) -> clears focusedDetailPaneKey & dualRightPaneKey cleanly.
           await harness.machineRepo.save(_m2);
           await harness.machineController.reloadStores();
           await harness.syncMachineLive(_m2.id, m2Snap);
@@ -2727,10 +2849,1873 @@ void main() {
 
           await _setViewport(tester, const Size(844, 390));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('2:empty'));
+          await tester.tap(find.text('SHELLS (0)'));
           await tester.pumpAndSettle();
           expect(harness.sessionStore.focusedDetailPaneKey, isNull);
           expect(harness.sessionStore.dualRightPaneKey, isNull);
+        },
+      );
+
+      testWidgets(
+        'NAV-P5 verbatim TabInfo.label + live tab_renamed, empty-entity VIEW SHELLS CTA, topbar-tap TopSheet dismiss, and targeted RESYNC',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+
+          final verbatimSnap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(id: 'ws-s', number: 1, label: 'ops', activeTabId: 'tab-free'),
+            ],
+            tabs: [
+              _tab(id: 'tab-free', wsId: 'ws-s', number: 1, label: '[free]'),
+              _tab(id: 'tab-num', wsId: 'ws-s', number: 2, label: '1'),
+            ],
+            panes: [
+              _pane(
+                id: 'p-free',
+                wsId: 'ws-s',
+                tabId: 'tab-free',
+                label: 'bash',
+              ),
+              _pane(id: 'p-num', wsId: 'ws-s', tabId: 'tab-num', label: 'zsh'),
+            ],
+            layouts: const [],
+            agents: const [],
+          );
+          await harness.syncMachineLive(_m1.id, verbatimSnap);
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // m1 is live with 0 Agents and 2 Shells, m2 is offline (inline row, not empty live).
+          // Scope to m1 -> shows empty-entity VIEW SHELLS (2) CTA rather than NAV-HOME-EMPTY.
+          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.pumpAndSettle();
+          // RESYNC targeted at all/ when m1 is live enables HerdrPrimaryButton and dispatches 1 resync fetch.
+          harness.gateway.sentCommands.clear();
+          await tester.tap(find.text('RESYNC'));
+          await tester.pumpAndSettle();
+          expect(
+            harness.gateway.sentCommands.whereType<FetchSessionSnapshot>().map(
+              (c) => c.machineId,
+            ),
+            [_m1.id],
+          );
+
+          // Select offline m2 in switcher -> RESYNC disables because 0 targeted hosts are live.
+          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('linux-dev').last);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.pumpAndSettle();
+          expect(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.byType(HerdrDisabledButton),
+            ),
+            findsOneWidget,
+          );
+          // Dismiss top sheet by tapping HerdrTopBar (`!0` / outside sheet top bar).
+          await tester.tapAt(const Offset(350, 18));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsNothing);
+
+          // Scope to m1 -> shows VIEW SHELLS (2) CTA; tapping opens SHELLS with verbatim [free] and 1!
+          harness.sessionStore.setHostScope(_m1.id);
+          await tester.pumpAndSettle();
+          expect(find.text('VIEW SHELLS (2)'), findsOneWidget);
+          await tester.tap(find.text('VIEW SHELLS (2)'));
+          await tester.pumpAndSettle();
+          expect(find.text('[free]'), findsOneWidget);
+          expect(find.text('1'), findsOneWidget);
+
+          // Live tab_renamed updates verbatim label immediately.
+          final gen = harness.sessionStore
+              .stateFor(_m1.id)!
+              .connectionGeneration;
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: gen,
+              envelope: const EventEnvelope(
+                event: EventKind.tabRenamed,
+                data: TabRenamedEvent(
+                  tabId: 'tab-free',
+                  workspaceId: 'ws-s',
+                  label: '  PR-14 review  ',
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('  PR-14 review  '), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'NAV-P5 Portrait 2-view flow: PopScope back, PageStorageKey scroll, .acc-hdr swipe, 2-finger swipe lock+centroid-reset+latch, rotation continuity, and cross-entity SPLIT 2',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+
+          final snapCross = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(id: 'ws-1', number: 1, label: 'api', activeTabId: 't-a'),
+              _ws(id: 'ws-2', number: 2, label: 'mob', activeTabId: 't-s'),
+            ],
+            tabs: [
+              _tab(id: 't-a', wsId: 'ws-1', number: 1, label: 'dup-title'),
+              _tab(id: 't-a2', wsId: 'ws-1', number: 2, label: 'agent-two'),
+              _tab(id: 't-a3', wsId: 'ws-2', number: 1, label: 'dup-title'),
+              _tab(id: 't-s', wsId: 'ws-2', number: 2, label: '[free]'),
+            ],
+            panes: [
+              _pane(
+                id: 'p-a1',
+                wsId: 'ws-1',
+                tabId: 't-a',
+                label: 'ignored',
+                status: AgentStatus.blocked,
+              ),
+              _pane(
+                id: 'p-a2',
+                wsId: 'ws-1',
+                tabId: 't-a2',
+                label: 'ignored-2',
+                status: AgentStatus.working,
+              ),
+              _pane(
+                id: 'p-a3',
+                wsId: 'ws-2',
+                tabId: 't-a3',
+                label: 'ignored-3',
+                status: AgentStatus.idle,
+              ),
+              _pane(id: 'p-s1', wsId: 'ws-2', tabId: 't-s', label: 'bash'),
+            ],
+            layouts: const [],
+            agents: [
+              _agent(
+                paneId: 'p-a1',
+                wsId: 'ws-1',
+                tabId: 't-a',
+                name: 'AgentName',
+                status: AgentStatus.blocked,
+              ),
+              _agent(
+                paneId: 'p-a2',
+                wsId: 'ws-1',
+                tabId: 't-a2',
+                name: 'AgentTwo',
+                status: AgentStatus.working,
+              ),
+              _agent(
+                paneId: 'p-a3',
+                wsId: 'ws-2',
+                tabId: 't-a3',
+                name: 'AgentThree',
+                status: AgentStatus.idle,
+              ),
+            ],
+          );
+          final snapDupM2 = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(id: 'ws-m2', number: 3, label: 'prod', activeTabId: 't-m2'),
+            ],
+            tabs: [
+              _tab(id: 't-m2', wsId: 'ws-m2', number: 1, label: 'dup-title'),
+            ],
+            panes: [
+              _pane(id: 'p-m2', wsId: 'ws-m2', tabId: 't-m2', label: 'raw'),
+            ],
+            layouts: const [],
+            agents: [
+              _agent(
+                paneId: 'p-m2',
+                wsId: 'ws-m2',
+                tabId: 't-m2',
+                name: 'DupM2',
+              ),
+            ],
+          );
+          await harness.syncMachineLive(_m1.id, snapCross);
+          await harness.syncMachineLive(_m2.id, snapDupM2);
+
+          final vControllers = <String, ScrollController>{};
+          final hControllers = <String, ScrollController>{};
+          addTearDown(() {
+            for (final c in vControllers.values) {
+              c.dispose();
+            }
+            for (final c in hControllers.values) {
+              c.dispose();
+            }
+          });
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                paneBodyBuilder: (ctx, args) {
+                  final vc = vControllers.putIfAbsent(
+                    args.pane.paneId,
+                    ScrollController.new,
+                  );
+                  final hc = hControllers.putIfAbsent(
+                    args.pane.paneId,
+                    ScrollController.new,
+                  );
+                  final list = ListView.builder(
+                    controller: vc,
+                    itemCount: 30,
+                    itemBuilder: (_, i) => SizedBox(
+                      height: 40,
+                      child: SingleChildScrollView(
+                        controller: i == 0 ? hc : null,
+                        scrollDirection: Axis.horizontal,
+                        child: Text('line-$i-${args.pane.paneId} ${'X' * 120}'),
+                      ),
+                    ),
+                  );
+                  return args.isMultiOpen
+                      ? SizedBox(height: 200, child: list)
+                      : list;
+                },
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Expand p-a1 inline in Vue 1, then tap ⤢ to open Vue 2 Fullscreen.
+          await tester.tap(find.text('dup-title').first);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('⤢'));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsOneWidget);
+          expect(find.textContaining('1/4'), findsOneWidget);
+
+          // Horizontal swipe left on .acc-hdr (`|dx| >= 48dp`) steps to agent-two (`2/4`).
+          await tester.drag(
+            find.byType(FeedAccordionHeader),
+            const Offset(-80, 0),
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('2/4'), findsOneWidget);
+
+          // Rotation continuity from non-first pane (2/4 = p-a2):
+          // Portrait Fullscreen (p-a2) -> Landscape LAND-TERM-FULL (p-a2) -> Portrait Vue 2 (2/4).
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ RAIL'), findsOneWidget);
+          expect(
+            harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m1.id, 'p-a2'),
+          );
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsOneWidget);
+          expect(find.textContaining('2/4'), findsOneWidget);
+
+          // Verify 1-finger horizontal RAW scroll + 1-finger vertical scrollback both move (> 0),
+          // then 2-finger swipe (including vertical delta!) locks vertical scrolling cleanly while switching 2/4 -> 1/4,
+          // and replacing a finger or adding a 3rd finger before lifting all fingers cannot fire a 2nd switch!
+          final vScroll = vControllers['p-a2']!;
+          final hScroll = hControllers['p-a2']!;
+          await tester.dragFrom(
+            tester.getTopLeft(find.textContaining('line-0-p-a2').first) +
+                const Offset(40, 10),
+            const Offset(-100, 0),
+          );
+          await tester.pumpAndSettle();
+          expect(hScroll.offset, greaterThan(0));
+
+          await tester.drag(find.byType(ListView).first, const Offset(0, -120));
+          await tester.pumpAndSettle();
+          expect(vScroll.offset, greaterThan(0));
+          final vBefore2Finger = vScroll.offset;
+
+          // Pre-switch finger replacement must reset origin (avoiding carrying +40dp into +15dp = +55dp):
+          final bodyCenter = tester.getCenter(find.byType(ListView).first);
+          final p1 = await tester.startGesture(bodyCenter, pointer: 101);
+          await p1.moveBy(const Offset(0, -40));
+          await tester.pump();
+          final p2 = await tester.startGesture(
+            bodyCenter + const Offset(20, 0),
+            pointer: 102,
+          );
+          await tester.pump();
+          final vAfterLockStart = vScroll.offset;
+          expect(vAfterLockStart, greaterThanOrEqualTo(vBefore2Finger));
+          await p1.moveBy(const Offset(0, -60));
+          await p2.moveBy(const Offset(0, -60));
+          await tester.pump();
+          expect(vScroll.offset, equals(vAfterLockStart));
+
+          // Move 2 fingers +40dp (below 48dp), lift p2 while p1 stays down & drags vertically ->
+          // vertical scroll must stay locked (including effective physics) across the 1-pointer interval until ALL fingers lift!
+          await p1.moveBy(const Offset(40, 0));
+          await p2.moveBy(const Offset(40, 0));
+          await tester.pump();
+          await p2.up();
+          await tester.pump();
+          expect(
+            vScroll.position.physics.shouldAcceptUserOffset(vScroll.position),
+            isFalse,
+          );
+          await p1.moveBy(const Offset(0, -40));
+          await tester.pump();
+          expect(vScroll.offset, equals(vAfterLockStart));
+          final p2b = await tester.startGesture(
+            bodyCenter + const Offset(25, 0),
+            pointer: 104,
+          );
+          await tester.pump();
+          await p1.moveBy(const Offset(15, 0));
+          await p2b.moveBy(const Offset(15, 0));
+          await tester.pump();
+          expect(find.textContaining('2/4'), findsOneWidget);
+
+          // Now move +55dp -> triggers single switch back to 1/4!
+          await p1.moveBy(const Offset(55, 0));
+          await p2b.moveBy(const Offset(55, 0));
+          await tester.pump();
+          expect(find.textContaining('1/4'), findsOneWidget);
+
+          // Lift p2b while p1 stays down, add p3, drag left -> latch stays latched until all fingers lift!
+          await p2b.up();
+          await tester.pump();
+          final p3 = await tester.startGesture(
+            bodyCenter + const Offset(40, 0),
+            pointer: 103,
+          );
+          await tester.pump();
+          await p1.moveBy(const Offset(-120, 0));
+          await p3.moveBy(const Offset(-120, 0));
+          await tester.pump();
+          await p1.up();
+          await p3.up();
+          await tester.pumpAndSettle();
+          expect(find.textContaining('1/4'), findsOneWidget);
+          final vScrollAfterLift = vControllers['p-a1']!;
+          expect(
+            vScrollAfterLift.position.physics.shouldAcceptUserOffset(
+              vScrollAfterLift.position,
+            ),
+            isTrue,
+          );
+
+          // Rotation continuity + clearing _openedFromFullscreen via ‹ RAIL:
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ RAIL'), findsOneWidget);
+          await tester.tap(find.text('‹ RAIL'));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsNothing);
+          expect(find.text('AGENTS (4)'), findsOneWidget);
+
+          // Re-enter Vue 2, then simulate PopScope system back -> returns to Vue 1 preserving expanded p-a1!
+          await tester.tap(find.text('⤢'));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsOneWidget);
+          final NavigatorState nav = tester.state(find.byType(Navigator));
+          await nav.maybePop();
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsNothing);
+          expect(
+            harness.sessionStore.expandedPaneKeys,
+            contains(PaneKey(_m1.id, 'p-a1')),
+          );
+
+          // Cross-entity SPLIT 2 + duplicate-label Semantics in .pane-swap-bar:
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+
+          // Swap bar contains duplicate 'dup-title' (`m1 #2` + `m2 #3`) + '[free]' shell!
+          final semHandle = tester.ensureSemantics();
+          expect(find.text('[free]'), findsOneWidget);
+          expect(
+            find.bySemanticsLabel(RegExp('dup-title, linux-dev · #3')),
+            findsOneWidget,
+          );
+          expect(
+            find.bySemanticsLabel(RegExp('dup-title, mbp-m3 · #2')),
+            findsOneWidget,
+          );
+          semHandle.dispose();
+        },
+      );
+
+      testWidgets(
+        'NAV-P5 edge invariants: overflowing header swipe, scoped RUN expiry, released-agent stage survival, tombstone across rail switch, rapid Vue toggle GlobalKey safety, pending read ownership, mixed all/ CTA, TopSheet rotation, Landscape chips',
+        (tester) async {
+          final m1 = _machine(
+            id: 'aaaa1111-1111-4111-8111-111111111111',
+            name: 'mbp-m3',
+            host: 'mbp.ts.net',
+            sessionName: 'work',
+          );
+          final m2 = _machine(
+            id: 'bbbb2222-2222-4222-8222-222222222222',
+            name: 'linux-dev',
+            host: 'linux.ts.net',
+            sessionName: 'ops',
+          );
+          final m1Pin = KnownHostPin(
+            hostPortKey: m1.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            version: 1,
+            trustedAt: DateTime.utc(2026, 11, 24),
+          );
+
+          const longTitle =
+              'very-long-verbatim-tab-label-that-overflows-fullscreen-header-0123456789-abcdef';
+          final snapM1 = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(
+                id: 'ws-1',
+                number: 1,
+                label: 'api',
+                status: AgentStatus.working,
+                paneCount: 3,
+              ),
+              _ws(
+                id: 'ws-2',
+                number: 2,
+                label: 'web',
+                status: AgentStatus.blocked,
+                paneCount: 1,
+              ),
+            ],
+            tabs: [
+              _tab(
+                id: 't1',
+                wsId: 'ws-1',
+                number: 1,
+                label: longTitle,
+                focused: true,
+                paneCount: 2,
+                status: AgentStatus.working,
+              ),
+              _tab(
+                id: 't2',
+                wsId: 'ws-1',
+                number: 2,
+                label: 'tab-two',
+                paneCount: 1,
+                status: AgentStatus.blocked,
+              ),
+              _tab(
+                id: 't3',
+                wsId: 'ws-2',
+                number: 1,
+                label: 'web-tab',
+                paneCount: 1,
+                status: AgentStatus.blocked,
+              ),
+            ],
+            panes: [
+              _pane(
+                id: 'p1',
+                wsId: 'ws-1',
+                tabId: 't1',
+                label: 'p1',
+                status: AgentStatus.working,
+                focused: true,
+              ),
+              _pane(
+                id: 'p2',
+                wsId: 'ws-1',
+                tabId: 't2',
+                label: 'p2',
+                status: AgentStatus.blocked,
+              ),
+              _pane(
+                id: 'p-sh',
+                wsId: 'ws-1',
+                tabId: 't1',
+                label: 'sh',
+                status: AgentStatus.idle,
+              ),
+              _pane(
+                id: 'p3',
+                wsId: 'ws-2',
+                tabId: 't3',
+                label: 'p3',
+                status: AgentStatus.blocked,
+              ),
+            ],
+            layouts: const [],
+            agents: [
+              _agent(
+                paneId: 'p1',
+                wsId: 'ws-1',
+                tabId: 't1',
+                name: 'Claude',
+                status: AgentStatus.working,
+              ),
+              _agent(
+                paneId: 'p2',
+                wsId: 'ws-1',
+                tabId: 't2',
+                name: 'Codex',
+                status: AgentStatus.blocked,
+              ),
+              _agent(
+                paneId: 'p3',
+                wsId: 'ws-2',
+                tabId: 't3',
+                name: 'Claude',
+                status: AgentStatus.blocked,
+              ),
+            ],
+            focusedWorkspaceId: 'ws-1',
+            focusedTabId: 't1',
+            focusedPaneId: 'p1',
+          );
+
+          final snapM2 = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(
+                id: 'ws-m2',
+                number: 3,
+                label: 'ops',
+                status: AgentStatus.working,
+                paneCount: 1,
+              ),
+            ],
+            tabs: [
+              _tab(
+                id: 'tm2',
+                wsId: 'ws-m2',
+                number: 1,
+                label: 'remote-agent',
+                paneCount: 1,
+                status: AgentStatus.working,
+              ),
+            ],
+            panes: [
+              _pane(
+                id: 'pm2',
+                wsId: 'ws-m2',
+                tabId: 'tm2',
+                label: 'pm2',
+                status: AgentStatus.working,
+              ),
+            ],
+            layouts: const [],
+            agents: [
+              _agent(
+                paneId: 'pm2',
+                wsId: 'ws-m2',
+                tabId: 'tm2',
+                name: 'Claude',
+                status: AgentStatus.working,
+              ),
+            ],
+            focusedWorkspaceId: 'ws-m2',
+            focusedTabId: 'tm2',
+            focusedPaneId: 'pm2',
+          );
+
+          // 1. Landscape single-host shows HOST and WS chips (`LAND-FEED-SPLIT`).
+          await _setViewport(tester, const Size(844, 390));
+          final singleHostHarness = _FeedTestHarness(
+            machines: [m1],
+            pins: [m1Pin],
+          );
+          addTearDown(singleHostHarness.dispose);
+          await singleHostHarness.initialize();
+          await singleHostHarness.syncMachineLive(m1.id, snapM1);
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: singleHostHarness.sessionStore,
+                machineController: singleHostHarness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final stageHeader = tester.widget<FeedStageHeader>(
+            find.byType(FeedStageHeader),
+          );
+          expect(stageHeader.showHostChip, isTrue);
+          expect(stageHeader.showWorkspaceChip, isTrue);
+
+          // 2. Scoped RUN filter + released-agent survival keeps stage live even while RUN is active!
+          singleHostHarness.sessionStore.setScopedWorkspace(
+            WorkspaceKey(m1.id, 'ws-1'),
+          );
+          singleHostHarness.sessionStore.setAgentStatusFilter(
+            AgentStatusFilter.working,
+          );
+          singleHostHarness.sessionStore.setFocusedDetailPane(
+            PaneKey(m1.id, 'p1'),
+          );
+          await tester.pumpAndSettle();
+          singleHostHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              envelope: const EventEnvelope(
+                event: EventKind.paneAgentDetected,
+                data: PaneAgentDetectedEvent(
+                  paneId: 'p1',
+                  workspaceId: 'ws-1',
+                  released: true,
+                  finalStatus: AgentStatus.idle,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<FeedStageHeader>(find.byType(FeedStageHeader))
+                .agent
+                .key,
+            PaneKey(m1.id, 'p1'),
+          );
+
+          // 3. Stage tombstone stays mounted when switching split rail between AGENTS and SHELLS!
+          singleHostHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              envelope: const EventEnvelope(
+                event: EventKind.paneClosed,
+                data: PaneClosedEvent(paneId: 'p1', workspaceId: 'ws-1'),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
+          await tester.tap(find.textContaining('SHELLS ('));
+          await tester.pumpAndSettle();
+          expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
+          expect(
+            singleHostHarness.sessionStore.focusedDetailPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          await tester.tap(find.text('RETURN TO SHELLS'));
+          await tester.pumpAndSettle();
+
+          // 4. Portrait: overflowing header title swipe, scoped RUN expiry, rapid toggle GlobalKey safety, pending read ownership, & TopSheet rotation!
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+
+          final twoHostHarness = _FeedTestHarness(
+            machines: [m1, m2],
+            pins: [
+              m1Pin,
+              KnownHostPin(
+                hostPortKey: m2.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp2,
+                version: 1,
+                trustedAt: DateTime.utc(2026, 11, 24),
+              ),
+            ],
+          );
+          addTearDown(twoHostHarness.dispose);
+          await twoHostHarness.initialize();
+          final twoHostCoord = PaneStreamCoordinator(
+            sessionStore: twoHostHarness.sessionStore,
+            transportPool: twoHostHarness.pool,
+          );
+          addTearDown(twoHostCoord.dispose);
+
+          final openStreamPanes = <PaneKey>[];
+          int? lastP1StreamGen;
+          final initialP1ReadGate = Completer<PaneReadResult>();
+          Completer<PaneReadResult>? p1ReadGate = initialP1ReadGate;
+          twoHostHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is FetchSessionSnapshot) {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: twoHostHarness.nextSnapshots[cmd.machineId],
+                ),
+              );
+            } else if (cmd is CompleteSessionSync) {
+              gw.emit(
+                SessionSyncCompleted(
+                  callId: cmd.callId,
+                  result: CompleteSessionSyncResult(
+                    machineId: cmd.machineId,
+                    connectionGeneration: cmd.connectionGeneration,
+                    overflow: false,
+                    flushedCount: 0,
+                  ),
+                ),
+              );
+            } else if (cmd is OpenPaneSubscription) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              openStreamPanes.add(PaneKey(cmd.machineId, subPaneId));
+              if (subPaneId == 'p1') {
+                lastP1StreamGen = cmd.streamGeneration;
+              }
+              gw.emit(
+                PaneSubscriptionOpenResult(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  connectionGeneration: 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              );
+              unawaited(
+                Future<void>.delayed(
+                  Duration.zero,
+                  () => gw.emit(
+                    PaneSubscriptionEventNotification(
+                      PaneSubscriptionStarted(
+                        machineId: cmd.machineId,
+                        connectionGeneration: 1,
+                        streamGeneration: cmd.streamGeneration,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            } else if (cmd is ReadPaneOutput) {
+              final activeGate = cmd.paneId == 'p1' ? p1ReadGate : null;
+              if (activeGate != null && !activeGate.isCompleted) {
+                p1ReadGate = null;
+                unawaited(
+                  activeGate.future.then(
+                    (res) => gw.emit(
+                      PaneReadResponse(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        result: res,
+                      ),
+                    ),
+                    onError: (Object err) => gw.emit(
+                      PaneReadResponse(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        rpcError: err is HerdrRpcError ? err : null,
+                      ),
+                    ),
+                  ),
+                );
+              } else {
+                gw.emit(
+                  PaneReadResponse(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    result: PaneReadResult(
+                      paneId: cmd.paneId,
+                      workspaceId: 'ws-1',
+                      tabId: 't2',
+                      source: ReadSource.recentUnwrapped,
+                      format: ReadFormat.text,
+                      text: 'ok',
+                      revision: 100,
+                      truncated: false,
+                    ),
+                  ),
+                );
+              }
+            } else if (cmd is SendRpc && cmd.request.method == 'plugin.list') {
+              gw.emit(
+                RpcResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  success: HerdrSuccessResponse(
+                    id: cmd.request.id,
+                    result: PluginListResult(plugins: const []).toJson(),
+                  ),
+                ),
+              );
+            }
+          };
+          await twoHostHarness.syncMachineLive(m1.id, snapM1);
+          await twoHostHarness.syncMachineLive(m2.id, snapM2);
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: twoHostHarness.sessionStore,
+                machineController: twoHostHarness.machineController,
+                paneStreamCoordinator: twoHostCoord,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Expand p1 (starts pending ReadPaneOutput), switch to p2 Fullscreen and fail p1's stale read
+          // BEFORE pumping the next frame -> NO tombstone created for p1!
+          twoHostHarness.sessionStore.expandPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          twoHostHarness.sessionStore.openFullscreenPane(PaneKey(m1.id, 'p2'));
+          initialP1ReadGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(twoHostHarness.sessionStore.closedPaneTombstones, isEmpty);
+
+          // Fold & re-expand p1 with a fresh pending read, switch AGENTS -> SHELLS and fail p1
+          // BEFORE pumping the next frame -> NO tombstone created for p1 either!
+          twoHostHarness.sessionStore.setFullscreenPane(null);
+          twoHostHarness.sessionStore.foldPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          final preEntityReadGate = Completer<PaneReadResult>();
+          p1ReadGate = preEntityReadGate;
+          twoHostHarness.sessionStore.expandPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          expect(p1ReadGate, isNull);
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          preEntityReadGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(twoHostHarness.sessionStore.closedPaneTombstones, isEmpty);
+          twoHostHarness.sessionStore.foldPane(PaneKey(m1.id, 'p1'));
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.agents);
+          await tester.pumpAndSettle();
+
+          // Fold expanded p1 (keeping focusedDetailPaneKey == p1!) with pending read failing
+          // BEFORE pumping the next frame -> NO tombstone created for folded p1 either!
+          final preFoldReadGate = Completer<PaneReadResult>();
+          p1ReadGate = preFoldReadGate;
+          twoHostHarness.sessionStore.setFocusedDetailPane(
+            PaneKey(m1.id, 'p1'),
+          );
+          twoHostHarness.sessionStore.expandPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          expect(p1ReadGate, isNull);
+          twoHostHarness.sessionStore.foldPane(PaneKey(m1.id, 'p1'));
+          preFoldReadGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(twoHostHarness.sessionStore.closedPaneTombstones, isEmpty);
+
+          // Rapid Vue 1 <-> Vue 2 AND rapid AGENTS -> SHELLS -> AGENTS mid-crossfade cause zero GlobalKey assertion!
+          twoHostHarness.sessionStore.setFullscreenPane(null);
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.openFullscreenPane(PaneKey(m1.id, 'p2'));
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.setFullscreenPane(null);
+          await tester.pumpAndSettle();
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.agents);
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          await tester.pump(const Duration(milliseconds: 50));
+          twoHostHarness.sessionStore.setEntityView(FeedEntityView.agents);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          // Portrait Fullscreen -> Landscape -> Portrait keeps p1's targeted stream open without close/reopen gap,
+          // AND with longTitle in Fullscreen, STREAM DEGRADED remains visible & tappable for retry!
+          twoHostHarness.sessionStore.foldPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          twoHostHarness.sessionStore.setHostScope(m1.id);
+          twoHostHarness.sessionStore.setScopedWorkspace(
+            WorkspaceKey(m1.id, 'ws-1'),
+          );
+          twoHostHarness.sessionStore.openFullscreenPane(PaneKey(m1.id, 'p1'));
+          await tester.pumpAndSettle();
+          expect(lastP1StreamGen, isNotNull);
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).streamGeneration,
+            lastP1StreamGen,
+          );
+          twoHostHarness.gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionError(
+                machineId: m1.id,
+                connectionGeneration: 1,
+                streamGeneration: lastP1StreamGen!,
+                error: const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.timeout,
+                  message: 'lost',
+                  isRetryable: true,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isDegraded,
+            isTrue,
+          );
+          expect(find.text('STREAM DEGRADED'), findsOneWidget);
+          expect(
+            tester.getRect(find.text('STREAM DEGRADED')).right,
+            lessThanOrEqualTo(390.0),
+          );
+          await tester.tap(find.text('STREAM DEGRADED'));
+          await tester.pumpAndSettle();
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+
+          openStreamPanes.clear();
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(openStreamPanes, isEmpty);
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(openStreamPanes, isEmpty);
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+
+          // Horizontal drag directly on overflowing title steps p1 -> p2 (`1/2 -> 2/2`).
+          expect(find.textContaining('1/2'), findsOneWidget);
+          await tester.dragFrom(
+            tester.getTopLeft(find.text(longTitle).first) + const Offset(40, 8),
+            const Offset(-80, 0),
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('2/2'), findsOneWidget);
+
+          // Enable RUN filter with both p1 & p2 working, then flip p1 -> done while p2 remains RUN ->
+          // stepping keeps p2 reachable (`1/2` -> › reaches p2 `1/1`), and only when p2 also stops matching RUN becomes `1/1` isolated!
+          await tester.tap(find.text('‹'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('1/2'), findsOneWidget);
+          twoHostHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'p2',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.working,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          twoHostHarness.sessionStore.setAgentStatusFilter(
+            AgentStatusFilter.working,
+          );
+          await tester.pumpAndSettle();
+          twoHostHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'p1',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.done,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('0/1'), findsOneWidget);
+          // Rotate expired RUN fullscreen pane Portrait -> Tablet, tap already-selected RUN filter -> Portrait:
+          // must stay pinned to p1 in Portrait Fullscreen (no-op filter tap must NOT drop _openedFromFullscreen)!
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          expect(
+            twoHostHarness.sessionStore.focusedDetailPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          expect(
+            twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
+            isTrue,
+          );
+          await tester.tap(find.textContaining('RUN ('));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(
+            twoHostHarness.sessionStore.focusedDetailPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          expect(
+            twoHostHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          expect(find.textContaining('0/1'), findsOneWidget);
+
+          await tester.tap(find.text('›'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('1/1'), findsOneWidget);
+          expect(find.text('tab-two'), findsWidgets);
+
+          twoHostHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 1,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'p2',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.done,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('0/0'), findsOneWidget);
+          expect(find.text('OK'), findsOneWidget);
+
+          // Open HerdrTopSheet (WS-DETAIL), then rotate Portrait (38dp) -> Landscape (32dp) -> scrim/sheet top updates cleanly without gap!
+          await tester.tap(find.text('1:api'));
+          await tester.pumpAndSettle();
+          final sheetTopBefore = tester
+              .getTopLeft(find.byType(HerdrTopSheet))
+              .dy;
+          expect(sheetTopBefore, 38.0);
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          final sheetTopAfter = tester
+              .getTopLeft(find.byType(HerdrTopSheet))
+              .dy;
+          expect(sheetTopAfter, 32.0);
+          await tester.tap(find.text('×'));
+          await tester.pumpAndSettle();
+
+          // 5. Mixed all/ mode: live Shells-only host + offline host still displays VIEW SHELLS (1)!
+          await _setViewport(tester, const Size(390, 780));
+          final mixedHarness = _FeedTestHarness(
+            machines: [m1, m2],
+            pins: [m1Pin],
+          );
+          addTearDown(mixedHarness.dispose);
+          await mixedHarness.initialize();
+          final shellsOnlySnap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(
+                id: 'ws-s1',
+                number: 1,
+                label: 'sh',
+                status: AgentStatus.idle,
+                paneCount: 1,
+              ),
+            ],
+            tabs: [_tab(id: 'ts1', wsId: 'ws-s1', number: 1, label: 'zsh')],
+            panes: [
+              _pane(id: 'ps1', wsId: 'ws-s1', tabId: 'ts1', label: 'zsh'),
+            ],
+            layouts: const [],
+            agents: const [],
+            focusedWorkspaceId: 'ws-s1',
+            focusedTabId: 'ts1',
+            focusedPaneId: 'ps1',
+          );
+          await mixedHarness.syncMachineLive(m1.id, shellsOnlySnap);
+          mixedHarness.gateway.emitState(
+            MachineTransportState(
+              machineId: m2.id,
+              phase: ConnectionPhase.disconnected,
+              connectionGeneration: 0,
+            ),
+          );
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: mixedHarness.sessionStore,
+                machineController: mixedHarness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('VIEW SHELLS (1)'), findsOneWidget);
+
+          // 6a. Genuinely fresh Tablet mount (new widget State) with stale fullscreenPaneKey: ps1
+          //     and existing focusedDetailPaneKey: ps2 -> ps2 wins on frame 1 (ps1ReadCount == 0),
+          //     fullscreenPaneKey clears cleanly, and SPLIT 2 reads both ps2 & ps1 without blocking!
+          await _setViewport(tester, const Size(1024, 768));
+          final tabletHarness = _FeedTestHarness(machines: [m1], pins: [m1Pin]);
+          addTearDown(tabletHarness.dispose);
+          await tabletHarness.initialize();
+          final tabletCoord = PaneStreamCoordinator(
+            sessionStore: tabletHarness.sessionStore,
+            transportPool: tabletHarness.pool,
+          );
+          addTearDown(tabletCoord.dispose);
+          final tabletOpenedSubs = <String>[];
+          var ps1ReadCount = 0;
+          Completer<PaneReadResult>? ps1ReadGate;
+          final prevTabletHandler = tabletHarness.gateway.onCommand;
+          tabletHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is OpenPaneSubscription) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              tabletOpenedSubs.add(subPaneId);
+              gw.emit(
+                PaneSubscriptionOpenResult(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  connectionGeneration: 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              );
+              return;
+            }
+            if (cmd is ReadPaneOutput) {
+              if (cmd.paneId == 'ps1') {
+                ps1ReadCount++;
+                final gate = ps1ReadGate;
+                if (gate != null && !gate.isCompleted) {
+                  ps1ReadGate = null;
+                  unawaited(
+                    gate.future.then(
+                      (res) => gw.emit(
+                        PaneReadResponse(
+                          callId: cmd.callId,
+                          machineId: cmd.machineId,
+                          result: res,
+                        ),
+                      ),
+                      onError: (Object err) => gw.emit(
+                        PaneReadResponse(
+                          callId: cmd.callId,
+                          machineId: cmd.machineId,
+                          rpcError: err is HerdrRpcError ? err : null,
+                        ),
+                      ),
+                    ),
+                  );
+                  return;
+                }
+              }
+              gw.emit(
+                PaneReadResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  result: PaneReadResult(
+                    paneId: cmd.paneId,
+                    workspaceId: 'ws-s1',
+                    tabId: 'ts1',
+                    source: ReadSource.recentUnwrapped,
+                    format: ReadFormat.text,
+                    text: '${cmd.paneId} dual output',
+                    revision: 100,
+                    truncated: false,
+                  ),
+                ),
+              );
+              return;
+            }
+            prevTabletHandler?.call(cmd, gw);
+          };
+          final dualShellsSnap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(
+                id: 'ws-s1',
+                number: 1,
+                label: 'sh',
+                status: AgentStatus.idle,
+                paneCount: 2,
+              ),
+            ],
+            tabs: [
+              _tab(
+                id: 'ts1',
+                wsId: 'ws-s1',
+                number: 1,
+                label: 'zsh',
+                paneCount: 2,
+              ),
+            ],
+            panes: [
+              _pane(id: 'ps1', wsId: 'ws-s1', tabId: 'ts1', label: 'zsh'),
+              _pane(id: 'ps2', wsId: 'ws-s1', tabId: 'ts1', label: 'bash'),
+            ],
+            layouts: const [],
+            agents: const [],
+            focusedWorkspaceId: 'ws-s1',
+            focusedTabId: 'ts1',
+            focusedPaneId: 'ps1',
+          );
+          await tabletHarness.syncMachineLive(m1.id, dualShellsSnap);
+          tabletCoord.setRouteActive(false);
+          tabletHarness.sessionStore.setEntityView(FeedEntityView.shells);
+          tabletHarness.sessionStore.setFocusedDetailPane(
+            PaneKey(m1.id, 'ps2'),
+          );
+          tabletHarness.sessionStore.setDualRightPane(PaneKey(m1.id, 'ps1'));
+          tabletHarness.sessionStore.setFullscreenPane(PaneKey(m1.id, 'ps1'));
+          expect(tabletOpenedSubs, isEmpty);
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: KeyedSubtree(
+                key: const ValueKey<String>('fresh_tablet_mount'),
+                child: FeedShellScreen(
+                  sessionStore: tabletHarness.sessionStore,
+                  machineController: tabletHarness.machineController,
+                  paneStreamCoordinator: tabletCoord,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tabletHarness.sessionStore.fullscreenPaneKey, isNull);
+          expect(tabletHarness.sessionStore.dualRightPaneKey, isNull);
+          expect(
+            tabletHarness.sessionStore.focusedDetailPaneKey,
+            PaneKey(m1.id, 'ps2'),
+          );
+          expect(tabletOpenedSubs, equals(['ps2']));
+          expect(ps1ReadCount, 0);
+          expect(find.textContaining('ps2 dual output'), findsOneWidget);
+
+          // Wide outgoing pane guard: even with `ps1` in expandedPaneKeys from Portrait,
+          // switching Tablet detail focus `ps1 -> ps2` before `ps1` read returns `not_found` -> NO tombstone!
+          tabletHarness.sessionStore.expandPane(PaneKey(m1.id, 'ps1'));
+          final wideSwitchGate = Completer<PaneReadResult>();
+          ps1ReadGate = wideSwitchGate;
+          tabletHarness.sessionStore.setFocusedDetailPane(
+            PaneKey(m1.id, 'ps1'),
+          );
+          await tester.pumpAndSettle();
+          expect(ps1ReadGate, isNull);
+          tabletHarness.sessionStore.setFocusedDetailPane(
+            PaneKey(m1.id, 'ps2'),
+          );
+          wideSwitchGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          await tester.pumpAndSettle();
+          expect(tabletHarness.sessionStore.closedPaneTombstones, isEmpty);
+
+          // Enter SPLIT 2, then tombstone dual right pane `ps1` -> FeedTombstoneStage renders (never stale snapshot!):
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('ps1 dual output'), findsOneWidget);
+          tabletHarness.sessionStore.markPaneClosed(PaneKey(m1.id, 'ps1'));
+          await tester.pumpAndSettle();
+          expect(find.byType(FeedTombstoneStage), findsOneWidget);
+
+          // Fold right tombstone, rotate Tablet -> empty Portrait list -> Tablet closes pending subscription cleanly,
+          // then back to Tablet & disconnect `m1` -> SPLIT 2 disabled for offline left pane!
+          await tester.tap(find.text('RETURN TO SHELLS'));
+          await tester.pumpAndSettle();
+          tabletHarness.sessionStore.foldPane(PaneKey(m1.id, 'ps1'));
+          expect(
+            tabletCoord.slotStateFor(PaneKey(m1.id, 'ps2')).phase,
+            PaneStreamPhase.pendingAck,
+          );
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(
+            tabletCoord.slotStateFor(PaneKey(m1.id, 'ps2')).phase,
+            PaneStreamPhase.inactive,
+          );
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          tabletHarness.gateway.emitState(
+            MachineTransportState(
+              machineId: m1.id,
+              phase: ConnectionPhase.disconnected,
+              connectionGeneration: 1,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final splitDisabled = tester.widget<HerdrDisabledButton>(
+            find.ancestor(
+              of: find.text('SPLIT 2'),
+              matching: find.byType(HerdrDisabledButton),
+            ),
+          );
+          expect(splitDisabled.label, 'SPLIT 2');
+
+          // 6b. Portrait Fullscreen (ps1, NOT pre-expanded) -> wide (Tablet) -> Portrait with pending ReadPaneOutput:
+          //     pending fetch survives rotation without restarting AND fullscreen restores ps1 on return!
+          final rotationHarness = _FeedTestHarness(
+            machines: [m1],
+            pins: [m1Pin],
+          );
+          addTearDown(rotationHarness.dispose);
+          await rotationHarness.initialize();
+          final rotCoord = PaneStreamCoordinator(
+            sessionStore: rotationHarness.sessionStore,
+            transportPool: rotationHarness.pool,
+          );
+          addTearDown(rotCoord.dispose);
+          var rotPs1Count = 0;
+          final rotPs1Gate = Completer<PaneReadResult>();
+          final prevRotHandler = rotationHarness.gateway.onCommand;
+          rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is OpenPaneSubscription) {
+              final gen =
+                  rotationHarness.sessionStore
+                      .stateFor(cmd.machineId)
+                      ?.connectionGeneration ??
+                  1;
+              gw.emit(
+                PaneSubscriptionOpenResult(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  connectionGeneration: gen,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              );
+              return;
+            }
+            if (cmd is ReadPaneOutput && cmd.paneId == 'ps1') {
+              rotPs1Count++;
+              unawaited(
+                rotPs1Gate.future.then(
+                  (res) => gw.emit(
+                    PaneReadResponse(
+                      callId: cmd.callId,
+                      machineId: cmd.machineId,
+                      result: res,
+                    ),
+                  ),
+                ),
+              );
+              return;
+            }
+            if (cmd is ReadPaneOutput) {
+              gw.emit(
+                PaneReadResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  result: const PaneReadResult(
+                    paneId: 'ps2',
+                    workspaceId: 'ws-s1',
+                    tabId: 'ts1',
+                    source: ReadSource.recentUnwrapped,
+                    format: ReadFormat.text,
+                    text: 'ps2 ready',
+                    revision: 100,
+                    truncated: false,
+                  ),
+                ),
+              );
+              return;
+            }
+            prevRotHandler?.call(cmd, gw);
+          };
+          await _setViewport(tester, const Size(390, 780));
+          await rotationHarness.syncMachineLive(m1.id, dualShellsSnap);
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'ps1'),
+          );
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: KeyedSubtree(
+                key: const ValueKey<String>('fresh_portrait_rotation'),
+                child: FeedShellScreen(
+                  sessionStore: rotationHarness.sessionStore,
+                  machineController: rotationHarness.machineController,
+                  paneStreamCoordinator: rotCoord,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(rotPs1Count, 1);
+
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          expect(rotPs1Count, 1);
+          expect(rotationHarness.sessionStore.fullscreenPaneKey, isNull);
+
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(rotPs1Count, 1);
+          expect(
+            rotationHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'ps1'),
+          );
+          expect(rotationHarness.sessionStore.closedPaneTombstones, isEmpty);
+
+          rotPs1Gate.complete(
+            const PaneReadResult(
+              paneId: 'ps1',
+              workspaceId: 'ws-s1',
+              tabId: 'ts1',
+              source: ReadSource.recentUnwrapped,
+              format: ReadFormat.text,
+              text: 'ps1 fullscreen fetch survived rotation',
+              revision: 100,
+              truncated: false,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.textContaining('ps1 fullscreen fetch survived rotation'),
+            findsOneWidget,
+          );
+          expect(find.textContaining('1/2'), findsOneWidget);
+
+          // 6c. Fullscreen arrows skip tombstoned closed pane (`ps2`) -> `1/2` shrinks to `1/1`:
+          rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'ps2'));
+          rotationHarness.sessionStore.markPaneClosed(PaneKey(m1.id, 'ps2'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('1/1'), findsOneWidget);
+
+          // 6d. Agent fullscreen -> Tablet filter exclusion (`BLK` drops stale pending read guard without tombstone),
+          //     and demote-to-Shell while another agent remains + tapping `BLK` preserves Portrait `‹ SHELLS` restore!
+          final demoteSnap = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [
+              _ws(
+                id: 'ws-d1',
+                number: 1,
+                label: 'api',
+                status: AgentStatus.working,
+                paneCount: 2,
+              ),
+            ],
+            tabs: [
+              _tab(id: 'td1', wsId: 'ws-d1', number: 1, label: 'claude'),
+              _tab(id: 'td2', wsId: 'ws-d1', number: 2, label: 'codex'),
+            ],
+            panes: [
+              _pane(
+                id: 'pd1',
+                wsId: 'ws-d1',
+                tabId: 'td1',
+                label: 'claude',
+                status: AgentStatus.working,
+              ),
+              _pane(
+                id: 'pd2',
+                wsId: 'ws-d1',
+                tabId: 'td2',
+                label: 'codex',
+                status: AgentStatus.working,
+              ),
+            ],
+            layouts: const [],
+            agents: [
+              _agent(
+                paneId: 'pd1',
+                wsId: 'ws-d1',
+                tabId: 'td1',
+                name: 'claude',
+                status: AgentStatus.working,
+              ),
+              _agent(
+                paneId: 'pd2',
+                wsId: 'ws-d1',
+                tabId: 'td2',
+                name: 'codex',
+                status: AgentStatus.working,
+              ),
+            ],
+            focusedWorkspaceId: 'ws-d1',
+            focusedTabId: 'td1',
+            focusedPaneId: 'pd1',
+          );
+          var pd1ReadCount = 0;
+          var pd2ReadCount = 0;
+          var verifySnapshotCount = 0;
+          Completer<SessionSnapshot>? holdVerifySnapshotGate;
+          Completer<void>? holdPd2OpenGate;
+          Completer<PaneReadResult>? pd2ReadGate;
+          var failPd2SubNotFound = false;
+          final prevDemoteHandler = rotationHarness.gateway.onCommand;
+          rotationHarness.gateway.onCommand = (cmd, gw) {
+            if (cmd is OpenPaneSubscription &&
+                !failPd2SubNotFound &&
+                holdPd2OpenGate != null) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              if (subPaneId == 'pd2') {
+                final openGate = holdPd2OpenGate!;
+                holdPd2OpenGate = null;
+                final gen =
+                    rotationHarness.sessionStore
+                        .stateFor(cmd.machineId)
+                        ?.connectionGeneration ??
+                    2;
+                unawaited(
+                  openGate.future.then(
+                    (_) => gw.emit(
+                      PaneSubscriptionOpenResult(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        connectionGeneration: gen,
+                        streamGeneration: cmd.streamGeneration,
+                      ),
+                    ),
+                  ),
+                );
+                return;
+              }
+            }
+            if (cmd is FetchSessionSnapshot && holdVerifySnapshotGate != null) {
+              verifySnapshotCount++;
+              final snapGate = holdVerifySnapshotGate!;
+              holdVerifySnapshotGate = null;
+              unawaited(
+                snapGate.future.then(
+                  (snap) => gw.emit(
+                    SessionSnapshotResponse(
+                      callId: cmd.callId,
+                      machineId: cmd.machineId,
+                      snapshot: snap,
+                    ),
+                  ),
+                ),
+              );
+              return;
+            }
+            if (cmd is OpenPaneSubscription && failPd2SubNotFound) {
+              final subPaneId =
+                  (cmd.subscriptions.first.toJson()['pane_id'] as String?) ??
+                  '';
+              if (subPaneId == 'pd2') {
+                final gen =
+                    rotationHarness.sessionStore
+                        .stateFor(cmd.machineId)
+                        ?.connectionGeneration ??
+                    2;
+                gw.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: gen,
+                    streamGeneration: cmd.streamGeneration,
+                  ),
+                );
+                unawaited(
+                  Future<void>.delayed(
+                    Duration.zero,
+                    () => gw.emit(
+                      PaneSubscriptionEventNotification(
+                        PaneSubscriptionError(
+                          machineId: cmd.machineId,
+                          connectionGeneration: gen,
+                          streamGeneration: cmd.streamGeneration,
+                          error: const HerdrRpcError(
+                            code: 'not_found',
+                            message: 'missing',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+                return;
+              }
+            }
+            if (cmd is ReadPaneOutput && cmd.paneId == 'pd1') {
+              pd1ReadCount++;
+            }
+            if (cmd is ReadPaneOutput && cmd.paneId == 'pd2') {
+              pd2ReadCount++;
+              final gate = pd2ReadGate;
+              if (gate != null && !gate.isCompleted) {
+                pd2ReadGate = null;
+                unawaited(
+                  gate.future.then(
+                    (res) => gw.emit(
+                      PaneReadResponse(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        result: res,
+                      ),
+                    ),
+                    onError: (Object err) => gw.emit(
+                      PaneReadResponse(
+                        callId: cmd.callId,
+                        machineId: cmd.machineId,
+                        rpcError: err is HerdrRpcError ? err : null,
+                      ),
+                    ),
+                  ),
+                );
+                return;
+              }
+            }
+            prevDemoteHandler?.call(cmd, gw);
+          };
+          await rotationHarness.syncMachineLive(m1.id, demoteSnap);
+          rotationHarness.sessionStore.setScopedWorkspace(
+            WorkspaceKey(m1.id, 'ws-d1'),
+          );
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd1'),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsOneWidget);
+
+          // Working agent `pd2` pending read + coordinator pre-ACK `not_found` in Tablet, then tap `BLK` ->
+          // closes `pd2` slot cleanly AND pre-frame `not_found` does NOT tombstone `pd2`:
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          final tabletVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = tabletVerifySnapGate;
+          final filterExcludeGate = Completer<PaneReadResult>();
+          pd2ReadGate = filterExcludeGate;
+          failPd2SubNotFound = true;
+          await tester.tap(find.text('codex').first);
+          await tester.pumpAndSettle();
+          expect(pd2ReadGate, isNull);
+          expect(verifySnapshotCount, 1);
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).isDegraded,
+            isTrue,
+          );
+          final pd2ReadsBeforeBlkTablet = pd2ReadCount;
+          await tester.tap(find.textContaining('BLK ('));
+          expect(rotationHarness.sessionStore.focusedDetailPaneKey, isNull);
+          filterExcludeGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          tabletVerifySnapGate.complete(demoteSnap);
+          await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforeBlkTablet);
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
+            PaneStreamPhase.inactive,
+          );
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          failPd2SubNotFound = false;
+          await tester.tap(find.textContaining('ALL ('));
+          await tester.pumpAndSettle();
+
+          // Portrait expanded RUN accordion `pd2` pre-ACK `not_found` while tapping `BLK` -> NO tombstone:
+          await _setViewport(tester, const Size(390, 780));
+          rotationHarness.sessionStore.setFullscreenPane(null);
+          await tester.pumpAndSettle();
+          final portraitVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = portraitVerifySnapGate;
+          final portraitFilterGate = Completer<PaneReadResult>();
+          pd2ReadGate = portraitFilterGate;
+          failPd2SubNotFound = true;
+          rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          expect(verifySnapshotCount, 2);
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).isDegraded,
+            isTrue,
+          );
+          final pd2ReadsBeforeBlkPortrait = pd2ReadCount;
+          await tester.tap(find.textContaining('BLK ('));
+          portraitFilterGate.completeError(
+            const HerdrRpcError(code: 'not_found', message: 'gone'),
+          );
+          portraitVerifySnapGate.complete(demoteSnap);
+          await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforeBlkPortrait);
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
+            PaneStreamPhase.inactive,
+          );
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          failPd2SubNotFound = false;
+          rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
+          await tester.tap(find.textContaining('ALL ('));
+          await tester.pumpAndSettle();
+
+          // Opening `pd1` Fullscreen then immediately returning to list before snapshot settles
+          // permanently invalidates `pd2`'s old verifier token (no revived `pane.read` or tombstone):
+          final fsVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = fsVerifySnapGate;
+          pd2ReadGate = null;
+          failPd2SubNotFound = true;
+          rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          expect(verifySnapshotCount, 3);
+          final pd2ReadsBeforeFs = pd2ReadCount;
+          failPd2SubNotFound = false;
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd1'),
+          );
+          rotationHarness.sessionStore.setFullscreenPane(null);
+          fsVerifySnapGate.complete(demoteSnap);
+          await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforeFs);
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+
+          // Pausing and resuming on the same connectionGeneration advances `_reconcileEpoch` and rejects
+          // pre-pause verifiers BEFORE any replacement slot or attempt token bump lands:
+          final pauseVerifySnapGate = Completer<SessionSnapshot>();
+          holdVerifySnapshotGate = pauseVerifySnapGate;
+          failPd2SubNotFound = true;
+          rotationHarness.sessionStore.expandPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          expect(verifySnapshotCount, 4);
+          final pd2ReadsBeforePause = pd2ReadCount;
+          final replacementOpenGate = Completer<void>();
+          holdPd2OpenGate = replacementOpenGate;
+          failPd2SubNotFound = false;
+          rotCoord.setLifecyclePaused(true);
+          rotCoord.setLifecyclePaused(false);
+          pauseVerifySnapGate.complete(demoteSnap);
+          await tester.pumpAndSettle();
+          expect(pd2ReadCount, pd2ReadsBeforePause);
+          expect(
+            rotationHarness.sessionStore.closedPaneTombstones.containsKey(
+              PaneKey(m1.id, 'pd2'),
+            ),
+            isFalse,
+          );
+          replacementOpenGate.complete();
+          await tester.pumpAndSettle();
+          expect(
+            rotCoord.slotStateFor(PaneKey(m1.id, 'pd2')).phase,
+            PaneStreamPhase.pendingAck,
+          );
+          rotationHarness.sessionStore.foldPane(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+
+          // Rotate working agent `pd1` fullscreen ALL -> Tablet, change filter ALL -> RUN while pd1 matches ->
+          // rotating back to Portrait STILL restores pd1 fullscreen!
+          await _setViewport(tester, const Size(390, 780));
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd1'),
+          );
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          await tester.tap(find.textContaining('RUN ('));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsOneWidget);
+          expect(
+            rotationHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'pd1'),
+          );
+
+          // Rotate to Tablet, quickly toggle BLK -> RUN before next build -> 2s polling on `pd1` resumes cleanly:
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          final readsBeforeQuickToggle = pd1ReadCount;
+          await tester.tap(find.textContaining('BLK ('));
+          await tester.tap(find.textContaining('RUN ('));
+          await tester.pumpAndSettle();
+          await tester.pump(const Duration(seconds: 3));
+          await tester.pumpAndSettle();
+          expect(pd1ReadCount, greaterThan(readsBeforeQuickToggle));
+          await _setViewport(tester, const Size(390, 780));
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd1'),
+          );
+          await tester.pumpAndSettle();
+
+          // Rotate to Tablet, demote pd1 to Shell while pd2 remains, tap `BLK`, then rotate back to Portrait ->
+          // STILL restores pd1 under `‹ SHELLS`!
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          rotationHarness.gateway.emit(
+            EventReceived(
+              machineId: m1.id,
+              connectionGeneration: 2,
+              envelope: const EventEnvelope(
+                event: EventKind.paneAgentDetected,
+                data: PaneAgentDetectedEvent(
+                  paneId: 'pd1',
+                  workspaceId: 'ws-d1',
+                  released: true,
+                  finalStatus: AgentStatus.idle,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.textContaining('BLK ('));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ SHELLS'), findsOneWidget);
+          expect(
+            rotationHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'pd1'),
+          );
+          expect(
+            rotationHarness.sessionStore.activeEntityView,
+            FeedEntityView.shells,
+          );
+
+          // Retained tombstone in Tablet + tap `BLK` still preserves Portrait Fullscreen tombstone restore!
+          rotationHarness.sessionStore.openFullscreenPane(
+            PaneKey(m1.id, 'pd2'),
+          );
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          rotationHarness.sessionStore.markPaneClosed(PaneKey(m1.id, 'pd2'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.textContaining('BLK ('));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(find.byType(FeedTombstoneAccordion), findsOneWidget);
+          expect(
+            rotationHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'pd2'),
+          );
         },
       );
     });

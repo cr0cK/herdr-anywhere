@@ -53,6 +53,7 @@ typedef _ReplayedPaneMove = ({
 typedef _RemovedReplayPaneMeta = ({
   PaneInfo pane,
   AgentInfo? agent,
+  TabInfo? tab,
   WorkspaceInfo? workspace,
 });
 
@@ -137,10 +138,11 @@ final class SessionStoreController {
   // Strictly local navigation state (`NAV.md` §2.5).
   String? _activeHostScope;
   bool _hostScopeExplicitlySelected = false;
+  FeedEntityView _activeEntityView = FeedEntityView.agents;
   WorkspaceKey? _scopedWorkspaceKey;
   AgentStatusFilter _agentStatusFilter = AgentStatusFilter.all;
   final List<PaneKey> _expandedPaneKeys = <PaneKey>[];
-  PaneKey? _snappedPaneKey;
+  PaneKey? _fullscreenPaneKey;
   PaneKey? _focusedDetailPaneKey;
   PaneKey? _dualRightPaneKey;
   final Map<PaneKey, ClosedPaneTombstone> _closedPaneTombstones = {};
@@ -151,11 +153,12 @@ final class SessionStoreController {
   MachineSessionState? stateFor(String machineId) => _machineStates[machineId];
 
   String? get activeHostScope => _activeHostScope;
+  FeedEntityView get activeEntityView => _activeEntityView;
   WorkspaceKey? get scopedWorkspaceKey => _scopedWorkspaceKey;
   AgentStatusFilter get agentStatusFilter => _agentStatusFilter;
   List<PaneKey> get expandedPaneKeys =>
       List<PaneKey>.unmodifiable(_expandedPaneKeys);
-  PaneKey? get snappedPaneKey => _snappedPaneKey;
+  PaneKey? get fullscreenPaneKey => _fullscreenPaneKey;
   PaneKey? get focusedDetailPaneKey => _focusedDetailPaneKey;
   PaneKey? get dualRightPaneKey => _dualRightPaneKey;
   Map<PaneKey, ClosedPaneTombstone> get closedPaneTombstones =>
@@ -233,14 +236,17 @@ final class SessionStoreController {
       final graph = state.snapshot!;
       for (final ws in graph.workspaces) {
         for (final pane in graph.panesForWorkspace(ws.workspaceId)) {
-          if (pane.agentStatus == AgentStatus.blocked) {
+          final agent = graph.agentForPane(pane.paneId);
+          // Strictly detected Agents only; bare Shells never enter !N/triage (`NAV.md` §2.4).
+          if (agent != null && pane.agentStatus == AgentStatus.blocked) {
             result.add(
               BlockedAgentItem(
                 machine: machine,
                 sessionState: state,
                 workspace: ws,
                 pane: pane,
-                agent: graph.agentForPane(pane.paneId),
+                agent: agent,
+                tab: graph.tabById(pane.tabId),
               ),
             );
           }
@@ -250,9 +256,53 @@ final class SessionStoreController {
     return List<BlockedAgentItem>.unmodifiable(result);
   }
 
-  /// Builds desktop-ordered [HostAgentGroup]s filtered by [activeHostScope]
-  /// and [scopedWorkspaceKey] (`NAV.md` §2.5).
-  List<HostAgentGroup> buildHostGroups({bool respectScopes = true}) {
+  /// Counts detected Agents and non-agent Shells strictly over
+  /// `(activeHostScope, scopedWorkspaceKey)`, ignoring `agentStatusFilter`
+  /// (`NAV.md` §2.5, §4.1).
+  ({int agents, int shells}) entityCounts({
+    String? hostScope,
+    WorkspaceKey? workspaceScope,
+  }) {
+    var agents = 0;
+    var shells = 0;
+    for (final machine in machineSource.machines) {
+      if (hostScope != null && hostScope != machine.id) continue;
+      final graph = _machineStates[machine.id]?.snapshot;
+      if (graph == null) continue;
+      for (final ws in graph.workspaces) {
+        if (workspaceScope != null &&
+            workspaceScope != WorkspaceKey(machine.id, ws.workspaceId)) {
+          continue;
+        }
+        for (final pane in graph.panesForWorkspace(ws.workspaceId)) {
+          if (graph.agentForPane(pane.paneId) != null) {
+            agents++;
+          } else {
+            shells++;
+          }
+        }
+      }
+    }
+    return (agents: agents, shells: shells);
+  }
+
+  int get agentsCount => entityCounts(
+    hostScope: _activeHostScope,
+    workspaceScope: _scopedWorkspaceKey,
+  ).agents;
+
+  int get shellsCount => entityCounts(
+    hostScope: _activeHostScope,
+    workspaceScope: _scopedWorkspaceKey,
+  ).shells;
+
+  /// Builds desktop-ordered [HostAgentGroup]s filtered by [activeHostScope],
+  /// [scopedWorkspaceKey], and optional [entityView] (hiding workspaces with
+  /// zero entries in [entityView] per `NAV.md` §2.5).
+  List<HostAgentGroup> buildHostGroups({
+    bool respectScopes = true,
+    FeedEntityView? entityView,
+  }) {
     final groups = <HostAgentGroup>[];
     for (final machine in machineSource.machines) {
       if (respectScopes &&
@@ -275,14 +325,29 @@ final class SessionStoreController {
               _scopedWorkspaceKey != WorkspaceKey(machine.id, ws.workspaceId)) {
             continue;
           }
-          final agents = <AgentEntry>[
-            for (final pane in graph.panesForWorkspace(ws.workspaceId))
-              AgentEntry(pane: pane, agent: graph.agentForPane(pane.paneId)),
-          ];
+          final agents = <AgentEntry>[];
+          final shells = <AgentEntry>[];
+          for (final pane in graph.panesForWorkspace(ws.workspaceId)) {
+            final agent = graph.agentForPane(pane.paneId);
+            final tab = graph.tabById(pane.tabId);
+            final entry = AgentEntry(pane: pane, agent: agent, tab: tab);
+            if (agent != null) {
+              agents.add(entry);
+            } else {
+              shells.add(entry);
+            }
+          }
+          if (entityView == FeedEntityView.agents && agents.isEmpty) {
+            continue;
+          }
+          if (entityView == FeedEntityView.shells && shells.isEmpty) {
+            continue;
+          }
           wsGroups.add(
             WorkspaceAgentGroup(
               workspace: ws,
               agents: agents,
+              shells: shells,
               cachedBranch: graph.worktreeBranchesByWorkspaceId[ws.workspaceId],
             ),
           );
@@ -322,6 +387,34 @@ final class SessionStoreController {
     _notify();
   }
 
+  void setEntityView(FeedEntityView view) {
+    final viewChanged = _activeEntityView != view;
+    var scopeCleared = false;
+    _activeEntityView = view;
+    if (_scopedWorkspaceKey != null) {
+      final counts = entityCounts(
+        hostScope: _activeHostScope,
+        workspaceScope: _scopedWorkspaceKey,
+      );
+      final countInView = view == FeedEntityView.agents
+          ? counts.agents
+          : counts.shells;
+      if (countInView == 0) {
+        _scopedWorkspaceKey = null;
+        _agentStatusFilter = AgentStatusFilter.all;
+        scopeCleared = true;
+      }
+    }
+    if (view == FeedEntityView.shells &&
+        _agentStatusFilter != AgentStatusFilter.all) {
+      _agentStatusFilter = AgentStatusFilter.all;
+      scopeCleared = true;
+    }
+    if (viewChanged || scopeCleared) {
+      _notify();
+    }
+  }
+
   void setScopedWorkspace(WorkspaceKey? key) {
     if (_scopedWorkspaceKey == key) return;
     _scopedWorkspaceKey = key;
@@ -335,22 +428,21 @@ final class SessionStoreController {
     _notify();
   }
 
-  void expandPane(PaneKey key, {bool snap = true}) {
+  void expandPane(PaneKey key) {
     if (!_expandedPaneKeys.contains(key)) {
       _expandedPaneKeys.add(key);
-    }
-    if (snap) {
-      _snappedPaneKey = key;
     }
     _notify();
   }
 
   void foldPane(PaneKey key) {
     _expandedPaneKeys.remove(key);
-    if (_snappedPaneKey == key) {
-      _snappedPaneKey = null;
+    if (_fullscreenPaneKey == key) {
+      _fullscreenPaneKey = null;
     }
-    if (key != _focusedDetailPaneKey && key != _dualRightPaneKey) {
+    if (key != _focusedDetailPaneKey &&
+        key != _dualRightPaneKey &&
+        key != _fullscreenPaneKey) {
       _closedPaneTombstones.remove(key);
     }
     _notify();
@@ -359,14 +451,14 @@ final class SessionStoreController {
   void foldAllPanes({String? hostId}) {
     if (hostId == null) {
       _expandedPaneKeys.clear();
-      _snappedPaneKey = null;
+      _fullscreenPaneKey = null;
       _closedPaneTombstones.removeWhere(
         (k, _) => k != _focusedDetailPaneKey && k != _dualRightPaneKey,
       );
     } else {
       _expandedPaneKeys.removeWhere((k) => k.machineId == hostId);
-      if (_snappedPaneKey?.machineId == hostId) {
-        _snappedPaneKey = null;
+      if (_fullscreenPaneKey?.machineId == hostId) {
+        _fullscreenPaneKey = null;
       }
       _closedPaneTombstones.removeWhere(
         (k, _) =>
@@ -378,10 +470,59 @@ final class SessionStoreController {
     _notify();
   }
 
-  void setSnappedPane(PaneKey? key) {
-    if (_snappedPaneKey == key) return;
-    _snappedPaneKey = key;
+  void openFullscreenPane(
+    PaneKey key, {
+    bool clearConflictingScopes = false,
+    bool preserveStatusFilter = false,
+  }) {
+    _fullscreenPaneKey = key;
+    final graph = _machineStates[key.machineId]?.snapshot;
+    final pane = graph?.paneById(key.paneId);
+    if (pane != null) {
+      final isAgent = graph!.agentForPane(pane.paneId) != null;
+      _activeEntityView = isAgent
+          ? FeedEntityView.agents
+          : FeedEntityView.shells;
+      if (clearConflictingScopes) {
+        if (_activeHostScope != null && _activeHostScope != key.machineId) {
+          _activeHostScope = null;
+          _hostScopeExplicitlySelected = false;
+        }
+        if (_scopedWorkspaceKey != null &&
+            _scopedWorkspaceKey !=
+                WorkspaceKey(key.machineId, pane.workspaceId)) {
+          _scopedWorkspaceKey = null;
+          _agentStatusFilter = AgentStatusFilter.all;
+        }
+      }
+      if (!isAgent) {
+        _agentStatusFilter = AgentStatusFilter.all;
+      } else if (!preserveStatusFilter &&
+          _scopedWorkspaceKey != null &&
+          _agentStatusFilter != AgentStatusFilter.all &&
+          !matchesStatusFilter(pane.agentStatus, _agentStatusFilter)) {
+        _agentStatusFilter = AgentStatusFilter.all;
+      }
+    }
     _notify();
+  }
+
+  void setFullscreenPane(PaneKey? key) {
+    if (_fullscreenPaneKey == key) return;
+    _fullscreenPaneKey = key;
+    _notify();
+  }
+
+  static bool matchesStatusFilter(
+    AgentStatus status,
+    AgentStatusFilter filter,
+  ) {
+    return switch (filter) {
+      AgentStatusFilter.all => true,
+      AgentStatusFilter.blocked => status == AgentStatus.blocked,
+      AgentStatusFilter.working => status == AgentStatus.working,
+      AgentStatusFilter.done => status == AgentStatus.done,
+    };
   }
 
   void setFocusedDetailPane(PaneKey? key) {
@@ -399,8 +540,8 @@ final class SessionStoreController {
   void dismissTombstone(PaneKey key) {
     var changed = _closedPaneTombstones.remove(key) != null;
     if (_expandedPaneKeys.remove(key)) changed = true;
-    if (_snappedPaneKey == key) {
-      _snappedPaneKey = null;
+    if (_fullscreenPaneKey == key) {
+      _fullscreenPaneKey = null;
       changed = true;
     }
     if (_focusedDetailPaneKey == key) {
@@ -424,14 +565,21 @@ final class SessionStoreController {
     final graph = state?.snapshot;
     final pane = graph?.paneById(key.paneId);
     final agent = graph?.agentForPane(key.paneId);
+    final tab = pane != null ? graph?.tabById(pane.tabId) : null;
     final ws = pane != null ? graph?.workspaceById(pane.workspaceId) : null;
+    final isAgent = agent != null;
+    final agentKind = (isAgent && pane != null)
+        ? PanePresentation.agentKind(agent, pane)
+        : (isAgent ? AgentKind.generic : null);
     _closedPaneTombstones[key] = ClosedPaneTombstone(
       key: key,
       displayName: pane != null
-          ? PanePresentation.displayName(pane, agent)
+          ? PanePresentation.displayName(pane, agent, tab)
           : 'Pane ${key.paneId}',
       hostShortName: machine?.name ?? key.machineId,
       workspaceLabel: ws != null ? '#${ws.number} ${ws.label}' : null,
+      isAgent: isAgent,
+      agentKind: agentKind,
       closedAt: _now(),
     );
     _notify();
@@ -1345,7 +1493,7 @@ final class SessionStoreController {
 
   bool _isOpenNavigationSlot(PaneKey key) {
     return _expandedPaneKeys.contains(key) ||
-        _snappedPaneKey == key ||
+        _fullscreenPaneKey == key ||
         _focusedDetailPaneKey == key ||
         _dualRightPaneKey == key;
   }
@@ -1363,7 +1511,7 @@ final class SessionStoreController {
         _expandedPaneKeys[i] = to;
       }
     }
-    if (_snappedPaneKey == from) _snappedPaneKey = to;
+    if (_fullscreenPaneKey == from) _fullscreenPaneKey = to;
     if (_focusedDetailPaneKey == from) _focusedDetailPaneKey = to;
     if (_dualRightPaneKey == from) _dualRightPaneKey = to;
     for (final listener in List<void Function(PaneKey from, PaneKey to)>.from(
@@ -1401,6 +1549,11 @@ final class SessionStoreController {
         for (final w in previousGraph.workspaces) w.workspaceId: w,
       for (final w in initialGraph.workspaces) w.workspaceId: w,
     };
+    final deferredTabById = <String, TabInfo>{
+      if (previousGraph != null)
+        for (final t in previousGraph.tabs) t.tabId: t,
+      for (final t in initialGraph.tabs) t.tabId: t,
+    };
     final deferredPaneById = <String, PaneInfo>{
       if (previousGraph != null)
         for (final p in previousGraph.panes) p.paneId: p,
@@ -1419,9 +1572,6 @@ final class SessionStoreController {
       String? displayAgent,
       String? title,
     }) {
-      if (agent != null || displayAgent != null) {
-        releasedReplayPaneIds.remove(paneId);
-      }
       final existingPane = deferredPaneById[paneId];
       if (existingPane != null) {
         deferredPaneById[paneId] = existingPane.copyWith(
@@ -1458,6 +1608,7 @@ final class SessionStoreController {
         () => (
           pane: paneMeta,
           agent: isReleased ? null : deferredAgentById[paneId],
+          tab: graph.tabById(paneMeta.tabId) ?? deferredTabById[paneMeta.tabId],
           workspace:
               graph.workspaceById(paneMeta.workspaceId) ??
               deferredWorkspaceById[paneMeta.workspaceId],
@@ -1588,6 +1739,7 @@ final class SessionStoreController {
               removedMetaByPaneId[removedId] = (
                 pane: pane,
                 agent: mergedAgent,
+                tab: graph.tabById(pane.tabId) ?? deferredTabById[pane.tabId],
                 workspace:
                     graph.workspaceById(pane.workspaceId) ??
                     deferredWorkspaceById[pane.workspaceId],
@@ -1620,12 +1772,16 @@ final class SessionStoreController {
               } else {
                 closeDeferredWorkspace(workspaceId);
               }
+            case TabCreatedEvent(:final tab):
+              deferredTabById[tab.tabId] = tab;
+            case TabRenamedEvent(:final tabId, :final label):
+              final existingTab = deferredTabById[tabId];
+              if (existingTab != null) {
+                deferredTabById[tabId] = existingTab.copyWith(label: label);
+              }
             case PaneCreatedEvent(:final pane):
             case PaneUpdatedEvent(:final pane):
               deferredPaneById[pane.paneId] = pane;
-              if (pane.agent != null || pane.displayAgent != null) {
-                releasedReplayPaneIds.remove(pane.paneId);
-              }
               final existingAgent = deferredAgentById[pane.paneId];
               if (existingAgent != null) {
                 deferredAgentById[pane.paneId] = existingAgent.copyWith(
@@ -1660,12 +1816,36 @@ final class SessionStoreController {
               } else {
                 releasedReplayPaneIds.remove(paneId);
                 final p = deferredPaneById[paneId];
-                if (p != null && agent != null) {
-                  deferredPaneById[paneId] = p.copyWith(agent: () => agent);
+                final updatedP = (p != null && agent != null)
+                    ? p.copyWith(agent: () => agent)
+                    : p;
+                if (updatedP != null) {
+                  deferredPaneById[paneId] = updatedP;
                 }
                 final a = deferredAgentById[paneId];
-                if (a != null && agent != null) {
-                  deferredAgentById[paneId] = a.copyWith(agent: () => agent);
+                if (a != null) {
+                  deferredAgentById[paneId] = agent != null
+                      ? a.copyWith(agent: () => agent)
+                      : a;
+                } else if (updatedP != null) {
+                  deferredAgentById[paneId] = AgentInfo(
+                    terminalId: updatedP.terminalId,
+                    agentStatus: updatedP.agentStatus,
+                    workspaceId: updatedP.workspaceId,
+                    tabId: updatedP.tabId,
+                    paneId: updatedP.paneId,
+                    focused: updatedP.focused,
+                    revision: updatedP.revision,
+                    agent: updatedP.agent,
+                    displayAgent: updatedP.displayAgent,
+                    agentSession: updatedP.agentSession,
+                    cwd: updatedP.cwd,
+                    foregroundCwd: updatedP.foregroundCwd,
+                    title: updatedP.title,
+                    terminalTitle: updatedP.terminalTitle,
+                    terminalTitleStripped: updatedP.terminalTitleStripped,
+                    stateLabels: updatedP.stateLabels,
+                  );
                 }
               }
             case PaneAgentStatusChangedEventData(
@@ -1686,12 +1866,16 @@ final class SessionStoreController {
               :final previousPaneId,
               :final pane,
               :final createdWorkspace,
+              :final createdTab,
               :final closedTabId,
               :final closedWorkspaceId,
             ):
               if (createdWorkspace != null) {
                 deferredWorkspaceById[createdWorkspace.workspaceId] =
                     createdWorkspace;
+              }
+              if (createdTab != null) {
+                deferredTabById[createdTab.tabId] = createdTab;
               }
               final graphAgent = graph.agentForPane(previousPaneId);
               final prevDeferredAgent = deferredAgentById[previousPaneId];
@@ -1870,6 +2054,30 @@ final class SessionStoreController {
     }
   }
 
+  void _clearEmptyScopedWorkspaceIfNeeded(
+    String machineId,
+    SessionGraph nextGraph,
+  ) {
+    if (_scopedWorkspaceKey == null ||
+        _scopedWorkspaceKey!.machineId != machineId) {
+      return;
+    }
+    final wsId = _scopedWorkspaceKey!.workspaceId;
+    if (nextGraph.workspaceById(wsId) == null) {
+      _scopedWorkspaceKey = null;
+      _agentStatusFilter = AgentStatusFilter.all;
+      return;
+    }
+    final hasMatching = nextGraph.panesForWorkspace(wsId).any((p) {
+      final isAgent = nextGraph.agentForPane(p.paneId) != null;
+      return _activeEntityView == FeedEntityView.agents ? isAgent : !isAgent;
+    });
+    if (!hasMatching) {
+      _scopedWorkspaceKey = null;
+      _agentStatusFilter = AgentStatusFilter.all;
+    }
+  }
+
   void _reconcileNavigationAfterSignals({
     required String machineId,
     required SessionGraph previousGraph,
@@ -1884,7 +2092,10 @@ final class SessionStoreController {
       if (fromKey != toKey && wasInspected) {
         _retargetPaneKey(fromKey, toKey);
       }
+      final movedSecondaryOnly =
+          _dualRightPaneKey == toKey && _focusedDetailPaneKey != toKey;
       if (wasInspected &&
+          !movedSecondaryOnly &&
           signals.movedFromWorkspaceId != null &&
           signals.movedToWorkspaceId != null &&
           _scopedWorkspaceKey ==
@@ -1893,6 +2104,18 @@ final class SessionStoreController {
           machineId,
           signals.movedToWorkspaceId!,
         );
+      }
+    }
+
+    if (signals.detectedAgentPaneId != null) {
+      final detectedKey = PaneKey(machineId, signals.detectedAgentPaneId!);
+      if (_fullscreenPaneKey == detectedKey) {
+        _activeEntityView = signals.detectedAgentReleased
+            ? FeedEntityView.shells
+            : FeedEntityView.agents;
+        if (_activeEntityView == FeedEntityView.shells) {
+          _agentStatusFilter = AgentStatusFilter.all;
+        }
       }
     }
 
@@ -1910,6 +2133,8 @@ final class SessionStoreController {
         hostShortName: hostShortName,
       );
     }
+
+    _clearEmptyScopedWorkspaceIfNeeded(machineId, nextGraph);
   }
 
   void _reconcileNavigationAfterSnapshotReplace({
@@ -1920,16 +2145,26 @@ final class SessionStoreController {
     Map<String, _RemovedReplayPaneMeta>? removedMetaByPaneId,
     Set<String>? releasedReplayPaneIds,
   }) {
-    if (_scopedWorkspaceKey != null &&
-        _scopedWorkspaceKey!.machineId == machineId &&
-        nextGraph.workspaceById(_scopedWorkspaceKey!.workspaceId) == null) {
-      _scopedWorkspaceKey = null;
-      _agentStatusFilter = AgentStatusFilter.all;
+    if (_fullscreenPaneKey != null &&
+        _fullscreenPaneKey!.machineId == machineId &&
+        !_fullscreenPaneKey!.isTombstone) {
+      final fsPane = nextGraph.paneById(_fullscreenPaneKey!.paneId);
+      if (fsPane != null) {
+        final isAgent = nextGraph.agentForPane(fsPane.paneId) != null;
+        _activeEntityView = isAgent
+            ? FeedEntityView.agents
+            : FeedEntityView.shells;
+        if (!isAgent) {
+          _agentStatusFilter = AgentStatusFilter.all;
+        }
+      }
     }
+
+    _clearEmptyScopedWorkspaceIfNeeded(machineId, nextGraph);
 
     final openKeys = <PaneKey>{
       ..._expandedPaneKeys.where((k) => k.machineId == machineId),
-      if (_snappedPaneKey?.machineId == machineId) _snappedPaneKey!,
+      if (_fullscreenPaneKey?.machineId == machineId) _fullscreenPaneKey!,
       if (_focusedDetailPaneKey?.machineId == machineId) _focusedDetailPaneKey!,
       if (_dualRightPaneKey?.machineId == machineId) _dualRightPaneKey!,
     };
@@ -1954,7 +2189,7 @@ final class SessionStoreController {
   }) {
     final openKeys = <PaneKey>{
       ..._expandedPaneKeys.where((k) => k.machineId == machineId),
-      if (_snappedPaneKey?.machineId == machineId) _snappedPaneKey!,
+      if (_fullscreenPaneKey?.machineId == machineId) _fullscreenPaneKey!,
       if (_focusedDetailPaneKey?.machineId == machineId) _focusedDetailPaneKey!,
       if (_dualRightPaneKey?.machineId == machineId) _dualRightPaneKey!,
     };
@@ -1979,7 +2214,7 @@ final class SessionStoreController {
             _expandedPaneKeys[i] = isolatedKey;
           }
         }
-        if (_snappedPaneKey == key) _snappedPaneKey = isolatedKey;
+        if (_fullscreenPaneKey == key) _fullscreenPaneKey = isolatedKey;
         if (_focusedDetailPaneKey == key) _focusedDetailPaneKey = isolatedKey;
         if (_dualRightPaneKey == key) _dualRightPaneKey = isolatedKey;
         _closedPaneTombstones[isolatedKey] = ClosedPaneTombstone(
@@ -1987,6 +2222,8 @@ final class SessionStoreController {
           displayName: tombstone.displayName,
           hostShortName: tombstone.hostShortName,
           workspaceLabel: tombstone.workspaceLabel,
+          isAgent: tombstone.isAgent,
+          agentKind: tombstone.agentKind,
           closedAt: tombstone.closedAt,
         );
       }
@@ -2022,18 +2259,27 @@ final class SessionStoreController {
     final agent = hasReplayMeta
         ? replayMeta?.agent
         : (isReleased ? null : previousGraph?.agentForPane(key.paneId));
+    final tab = hasReplayMeta
+        ? replayMeta?.tab
+        : (pane != null ? previousGraph?.tabById(pane.tabId) : null);
     final ws = hasReplayMeta
         ? replayMeta?.workspace
         : (pane != null
               ? previousGraph?.workspaceById(pane.workspaceId)
               : null);
+    final isAgent = agent != null;
+    final agentKind = (isAgent && pane != null)
+        ? PanePresentation.agentKind(agent, pane)
+        : (isAgent ? AgentKind.generic : null);
     _closedPaneTombstones[key] = ClosedPaneTombstone(
       key: key,
       displayName: pane != null
-          ? PanePresentation.displayName(pane, agent)
+          ? PanePresentation.displayName(pane, agent, tab)
           : 'Pane ${key.paneId}',
       hostShortName: hostShortName,
       workspaceLabel: ws != null ? '#${ws.number} ${ws.label}' : null,
+      isAgent: isAgent,
+      agentKind: agentKind,
       closedAt: _now(),
     );
   }
@@ -2044,7 +2290,7 @@ final class SessionStoreController {
       _agentStatusFilter = AgentStatusFilter.all;
     }
     _expandedPaneKeys.removeWhere((k) => k.machineId == machineId);
-    if (_snappedPaneKey?.machineId == machineId) _snappedPaneKey = null;
+    if (_fullscreenPaneKey?.machineId == machineId) _fullscreenPaneKey = null;
     if (_focusedDetailPaneKey?.machineId == machineId) {
       _focusedDetailPaneKey = null;
     }

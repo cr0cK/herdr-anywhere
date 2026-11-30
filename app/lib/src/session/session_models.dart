@@ -15,6 +15,12 @@ enum SessionFreshness { none, live, stale }
 /// Client-side status filter for scoped workspace mode (`FEED-SCOPED-WS`).
 enum AgentStatusFilter { all, blocked, working, done }
 
+/// Active entity projection mode for the unified feed (`NAV.md` §2.5).
+enum FeedEntityView { agents, shells }
+
+/// Normalized monochrome agent family for `HerdrAgentIcon` (`NAV.md` §3).
+enum AgentKind { claude, codex, agy, generic }
+
 /// Immutable connection-endpoint identity tuple captured from [MachineProfile].
 final class EndpointKey {
   const EndpointKey({
@@ -124,6 +130,8 @@ final class ClosedPaneTombstone {
     required this.displayName,
     required this.hostShortName,
     this.workspaceLabel,
+    this.isAgent = false,
+    this.agentKind,
     required this.closedAt,
   });
 
@@ -131,6 +139,8 @@ final class ClosedPaneTombstone {
   final String displayName;
   final String hostShortName;
   final String? workspaceLabel;
+  final bool isAgent;
+  final AgentKind? agentKind;
   final DateTime closedAt;
 
   @override
@@ -142,11 +152,20 @@ final class ClosedPaneTombstone {
           displayName == other.displayName &&
           hostShortName == other.hostShortName &&
           workspaceLabel == other.workspaceLabel &&
+          isAgent == other.isAgent &&
+          agentKind == other.agentKind &&
           closedAt == other.closedAt;
 
   @override
-  int get hashCode =>
-      Object.hash(key, displayName, hostShortName, workspaceLabel, closedAt);
+  int get hashCode => Object.hash(
+    key,
+    displayName,
+    hostShortName,
+    workspaceLabel,
+    isAgent,
+    agentKind,
+    closedAt,
+  );
 }
 
 /// Formatted agent metadata badge (`KEY value`) derived from tokens/state labels.
@@ -184,24 +203,30 @@ abstract interface class PaneStreamOwnership {
   );
 }
 
-/// Paired pane and optional detected agent descriptor in desktop order.
+/// Paired pane, optional detected agent descriptor, and owning tab in desktop order.
 final class AgentEntry {
-  const AgentEntry({required this.pane, this.agent});
+  const AgentEntry({required this.pane, this.agent, this.tab});
 
   final PaneInfo pane;
   final AgentInfo? agent;
+  final TabInfo? tab;
+
+  bool get isAgent => agent != null;
 }
 
-/// Workspace and its desktop-ordered agents for feed rendering (`NAV.md` §2.5).
+/// Workspace and its desktop-ordered agents and shells for feed rendering (`NAV.md` §2.5).
 final class WorkspaceAgentGroup {
   WorkspaceAgentGroup({
     required this.workspace,
     required List<AgentEntry> agents,
+    List<AgentEntry> shells = const <AgentEntry>[],
     this.cachedBranch,
-  }) : agents = List<AgentEntry>.unmodifiable(agents);
+  }) : agents = List<AgentEntry>.unmodifiable(agents),
+       shells = List<AgentEntry>.unmodifiable(shells);
 
   final WorkspaceInfo workspace;
   final List<AgentEntry> agents;
+  final List<AgentEntry> shells;
   final String? cachedBranch;
 }
 
@@ -226,6 +251,7 @@ final class BlockedAgentItem {
     required this.workspace,
     required this.pane,
     this.agent,
+    this.tab,
   });
 
   final MachineProfile machine;
@@ -233,6 +259,7 @@ final class BlockedAgentItem {
   final WorkspaceInfo workspace;
   final PaneInfo pane;
   final AgentInfo? agent;
+  final TabInfo? tab;
 
   PaneKey get key => PaneKey(machine.id, pane.paneId);
 }

@@ -330,7 +330,7 @@ void main() {
         ),
       );
 
-      // pane_created synthesizes AgentInfo when agent != null || displayAgent != null || status not idle/unknown
+      // pane_created does NOT synthesize AgentInfo (`NAV-P5` strict Agents vs Shells).
       graph = graph.applyEvent(
         PaneCreatedEvent(
           pane: _pane(
@@ -344,10 +344,10 @@ void main() {
         ),
       );
       expect(graph.paneById('p-1'), isNotNull);
-      expect(graph.agentForPane('p-1')?.agent, 'claude');
+      expect(graph.agentForPane('p-1'), isNull);
       expect(graph.workspaceById('ws-1')?.agentStatus, AgentStatus.working);
 
-      // pane_created with non-idle status & no agent string still synthesizes AgentInfo
+      // pane_created with non-idle status & no agent string does NOT synthesize AgentInfo.
       graph = graph.applyEvent(
         PaneCreatedEvent(
           pane: _pane(
@@ -359,10 +359,10 @@ void main() {
           ),
         ),
       );
-      expect(graph.agentForPane('p-2')?.agentStatus, AgentStatus.blocked);
+      expect(graph.agentForPane('p-2'), isNull);
       expect(graph.workspaceById('ws-1')?.agentStatus, AgentStatus.blocked);
 
-      // pane_updated updates pane, agent, and workspace aggregate
+      // pane_updated on a non-agent pane updates pane metadata without promoting to AgentInfo.
       graph = graph.applyEvent(
         PaneUpdatedEvent(
           pane: _pane(
@@ -375,8 +375,19 @@ void main() {
           ),
         ),
       );
-      expect(graph.agentForPane('p-2')?.agentStatus, AgentStatus.done);
-      expect(graph.workspaceById('ws-1')?.agentStatus, AgentStatus.working);
+      expect(graph.paneById('p-2')?.title, 'Tests green');
+      expect(graph.agentForPane('p-2'), isNull);
+
+      // Explicit pane_agent_detected promotes p-1 into agents so subsequent updates maintain AgentInfo.
+      graph = graph.applyEvent(
+        const PaneAgentDetectedEvent(
+          paneId: 'p-1',
+          workspaceId: 'ws-1',
+          agent: 'claude',
+          released: false,
+        ),
+      );
+      expect(graph.agentForPane('p-1')?.agent, 'claude');
 
       // pane_output_changed updates revision monotonically
       graph = graph.applyEvent(

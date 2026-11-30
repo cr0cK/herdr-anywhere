@@ -294,13 +294,19 @@ void main() {
           );
           await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
           await tester.pumpAndSettle();
-          expect(find.text('Mac Studio ▾'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(HerdrHostPathButton),
+              matching: find.text('Mac Studio'),
+            ),
+            findsOneWidget,
+          );
           expect(await harness.knownHostRepo.listPins(), isEmpty);
 
           // Switch back to Hosts via NAV-HOST-SWITCHER -> MANAGE HOSTS.
-          await tester.tap(find.text('Mac Studio ▾'));
+          await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+          await tester.tap(find.text('MANAGE HOSTS'));
           await tester.pumpAndSettle();
           expect(find.text('Mac Studio'), findsOneWidget);
 
@@ -344,12 +350,18 @@ void main() {
           expect(savedPins.length, 1);
           expect(savedPins.first.hostPortKey, 'mac-studio.tail91a.ts.net:22');
           expect(savedPins.first.fingerprintSha256, _fp1);
-          expect(find.text('Studio 2 ▾'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(HerdrHostPathButton),
+              matching: find.text('Studio 2'),
+            ),
+            findsOneWidget,
+          );
 
           // Return to Hosts via host switcher for FORM-TEST-ERROR flow.
-          await tester.tap(find.text('Studio 2 ▾'));
+          await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+          await tester.tap(find.text('MANAGE HOSTS'));
           await tester.pumpAndSettle();
 
           // Test FORM-TEST-ERROR flow.

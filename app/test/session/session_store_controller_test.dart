@@ -106,6 +106,20 @@ SessionSnapshot _snapshot({
   String? focusedTabId,
   String? focusedPaneId,
 }) {
+  final effectivePanes =
+      panes ??
+      [
+        PaneInfo(
+          paneId: 'p-1',
+          terminalId: 'term-1',
+          workspaceId: 'ws-1',
+          tabId: 't-1',
+          focused: true,
+          agentStatus: AgentStatus.working,
+          revision: 1,
+          agent: 'claude',
+        ),
+      ];
   return SessionSnapshot(
     version: '0.9.0',
     protocol: 22,
@@ -136,22 +150,30 @@ SessionSnapshot _snapshot({
             agentStatus: AgentStatus.working,
           ),
         ],
-    panes:
-        panes ??
-        [
-          PaneInfo(
-            paneId: 'p-1',
-            terminalId: 'term-1',
-            workspaceId: 'ws-1',
-            tabId: 't-1',
-            focused: true,
-            agentStatus: AgentStatus.working,
-            revision: 1,
-            agent: 'claude',
-          ),
-        ],
+    panes: effectivePanes,
     layouts: layouts ?? const [],
-    agents: agents ?? const [],
+    agents:
+        agents ??
+        [
+          for (final p in effectivePanes)
+            if (p.agent != null ||
+                p.displayAgent != null ||
+                (p.agentStatus != AgentStatus.idle &&
+                    p.agentStatus != AgentStatus.unknown))
+              AgentInfo(
+                terminalId: p.terminalId,
+                agentStatus: p.agentStatus,
+                workspaceId: p.workspaceId,
+                tabId: p.tabId,
+                paneId: p.paneId,
+                focused: p.focused,
+                revision: p.revision,
+                agent: p.agent ?? p.displayAgent,
+                displayAgent: p.displayAgent,
+                stateLabels: p.stateLabels,
+                tokens: p.tokens,
+              ),
+        ],
     focusedWorkspaceId: focusedWorkspaceId ?? 'ws-1',
     focusedTabId: focusedTabId ?? 't-1',
     focusedPaneId: focusedPaneId ?? 'p-1',
@@ -1236,7 +1258,8 @@ void main() {
       // Scope to ws-1 and expand p-1, then move p-1 -> p-1-moved in ws-2!
       store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       store.expandPane(PaneKey(m1.id, 'p-1'));
-      store.expandPane(PaneKey(m1.id, 'p-2'), snap: false);
+      store.openFullscreenPane(PaneKey(m1.id, 'p-1'));
+      store.expandPane(PaneKey(m1.id, 'p-2'));
 
       gateway.emit(
         EventReceived(
@@ -1263,7 +1286,7 @@ void main() {
         ),
       );
       await _pumpMicrotasks();
-      expect(store.snappedPaneKey, PaneKey(m1.id, 'p-1-moved'));
+      expect(store.fullscreenPaneKey, PaneKey(m1.id, 'p-1-moved'));
       expect(store.expandedPaneKeys, contains(PaneKey(m1.id, 'p-1-moved')));
       expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
 
@@ -1281,7 +1304,7 @@ void main() {
       await _pumpMicrotasks();
       expect(
         store.closedPaneTombstones[PaneKey(m1.id, 'p-2')]?.displayName,
-        'codex',
+        'two',
       );
       expect(
         store.closedPaneTombstones[PaneKey(m1.id, 'p-2')]?.workspaceLabel,
@@ -1303,7 +1326,7 @@ void main() {
       expect(store.scopedWorkspaceKey, isNull);
       expect(
         store.closedPaneTombstones[PaneKey(m1.id, 'p-1-moved')]?.displayName,
-        'claude',
+        'three',
       );
 
       // Edit m1 endpointKey -> evicts session state
@@ -1621,17 +1644,17 @@ void main() {
       await _pumpMicrotasks();
 
       store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
-      store.expandPane(PaneKey(m1.id, 'p-1'));
+      store.openFullscreenPane(PaneKey(m1.id, 'p-1'));
 
       await store.resyncMachine(m1.id);
       await _pumpMicrotasks();
-      expect(store.snappedPaneKey, PaneKey(m1.id, 'p-new'));
+      expect(store.fullscreenPaneKey, PaneKey(m1.id, 'p-new'));
       expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
       expect(store.closedPaneTombstones, isEmpty);
 
       await store.resyncMachine(m1.id);
       await _pumpMicrotasks();
-      expect(store.snappedPaneKey, PaneKey(m1.id, 'p-new-2'));
+      expect(store.fullscreenPaneKey, PaneKey(m1.id, 'p-new-2'));
       expect(store.closedPaneTombstones, isEmpty);
 
       // Trigger silent live reconcile parse error -> host MUST remain live & accept subsequent events!
@@ -2035,7 +2058,7 @@ void main() {
       await _pumpMicrotasks();
 
       store1.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
-      store1.setSnappedPane(PaneKey(m1.id, 'p-1'));
+      store1.setFullscreenPane(PaneKey(m1.id, 'p-1'));
 
       // Gen 2 resync: older buffered move p-1 -> ws-2 rev 5 arrives during sync while
       // FetchSessionSnapshot returns p-1 in ws-1 rev 10 (reducer rejects stale move!).
@@ -2083,7 +2106,7 @@ void main() {
       await _pumpMicrotasks();
       // Rejected move must NOT switch _scopedWorkspaceKey to ws-2.
       expect(store1.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-1'));
-      expect(store1.snappedPaneKey, PaneKey(m1.id, 'p-1'));
+      expect(store1.fullscreenPaneKey, PaneKey(m1.id, 'p-1'));
       expect(store1.closedPaneTombstones, isEmpty);
 
       // Now resync gen 3 where p-1 -> p-2 -> p-3 happened before snapshot, and both moves replay!
@@ -2149,7 +2172,7 @@ void main() {
         ),
       );
       await _pumpMicrotasks();
-      expect(store1.snappedPaneKey, PaneKey(m1.id, 'p-3'));
+      expect(store1.fullscreenPaneKey, PaneKey(m1.id, 'p-3'));
       expect(store1.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-3'));
       expect(store1.closedPaneTombstones, isEmpty);
 
@@ -2480,17 +2503,17 @@ void main() {
         );
         await _pumpMicrotasks();
         store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
-        store.expandPane(PaneKey(m1.id, 'p-1'));
+        store.openFullscreenPane(PaneKey(m1.id, 'p-1'));
         await store.resyncMachine(m1.id);
         await _pumpMicrotasks();
         if (closes) {
           final tombstone = store.closedPaneTombstones[PaneKey(m1.id, 'p-2')];
           expect(
             (tombstone?.displayName, tombstone?.workspaceLabel),
-            ('claude', '#2 workspace 2'),
+            ('tab 2', '#2 workspace 2'),
           );
         } else {
-          expect(store.snappedPaneKey, PaneKey(m1.id, 'p-2'));
+          expect(store.fullscreenPaneKey, PaneKey(m1.id, 'p-2'));
           expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-3'));
           expect(store.closedPaneTombstones, isEmpty);
         }
@@ -2520,7 +2543,19 @@ void main() {
               snapshot: _snapshot(
                 workspaces: workspaces,
                 tabs: tabs,
-                panes: initial.panes,
+                panes: [
+                  ...initial.panes,
+                  PaneInfo(
+                    paneId: 'p-stay',
+                    terminalId: 'term-stay',
+                    workspaceId: 'ws-1',
+                    tabId: 't-1',
+                    focused: false,
+                    agentStatus: AgentStatus.idle,
+                    revision: 1,
+                    agent: 'codex',
+                  ),
+                ],
               ),
             ),
           );
@@ -2560,7 +2595,7 @@ void main() {
       );
       await _pumpMicrotasks();
       store3.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
-      store3.expandPane(PaneKey(m1.id, 'p-1'));
+      store3.openFullscreenPane(PaneKey(m1.id, 'p-1'));
 
       void emit3(EventData event) => gateway3.emit(
         EventReceived(
@@ -2588,18 +2623,34 @@ void main() {
       );
       await _pumpMicrotasks();
       expect(store3.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
-      expect(store3.snappedPaneKey, PaneKey(m1.id, 'p-2'));
+      expect(store3.fullscreenPaneKey, PaneKey(m1.id, 'p-2'));
       store3.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       gateway3.emit(
         SessionSnapshotResponse(
           callId: pending3!.callId,
           machineId: m1.id,
-          snapshot: _snapshot(workspaces: workspaces, tabs: tabs),
+          snapshot: _snapshot(
+            workspaces: workspaces,
+            tabs: tabs,
+            panes: [
+              ...initial.panes,
+              PaneInfo(
+                paneId: 'p-stay',
+                terminalId: 'term-stay',
+                workspaceId: 'ws-1',
+                tabId: 't-1',
+                focused: false,
+                agentStatus: AgentStatus.idle,
+                revision: 1,
+                agent: 'codex',
+              ),
+            ],
+          ),
         ),
       );
       await _pumpMicrotasks();
       expect(store3.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-1'));
-      expect(store3.snappedPaneKey, PaneKey(m1.id, 'p-2'));
+      expect(store3.fullscreenPaneKey, PaneKey(m1.id, 'p-2'));
       await store3.dispose();
       await pool3.dispose();
     });
@@ -2735,7 +2786,7 @@ void main() {
       final tomb1 = store1.closedPaneTombstones[PaneKey(m1.id, 'p-2')];
       expect(
         (tomb1?.displayName, tomb1?.workspaceLabel),
-        ('claude', '#3 workspace 3'),
+        ('tab 3', '#3 workspace 3'),
       );
       expect(
         store1.closedPaneTombstones.containsKey(PaneKey(m1.id, 'p-1')),
@@ -2803,7 +2854,7 @@ void main() {
       final tombKey2 = store2.focusedDetailPaneKey!;
       expect(tombKey2, isNot(PaneKey(m1.id, 'p-1')));
       expect(tombKey2.machineId, m1.id);
-      expect(store2.closedPaneTombstones[tombKey2]?.displayName, 'claude');
+      expect(store2.closedPaneTombstones[tombKey2]?.displayName, 'main');
 
       // Replacement endpoint connects, opens live p-2 in dualRightPaneKey, and moves p-2 -> p-1.
       gw2.emitState(
@@ -2989,7 +3040,11 @@ void main() {
             SessionSnapshotResponse(
               callId: cmd.callId,
               machineId: cmd.machineId,
-              snapshot: _snapshot(panes: [barePane], agents: [namedAgent]),
+              snapshot: _snapshot(
+                tabs: [initial.tabs.single.copyWith(label: '')],
+                panes: [barePane],
+                agents: [namedAgent],
+              ),
             ),
           );
         } else if (cmd is CompleteSessionSync) {
@@ -3049,6 +3104,7 @@ void main() {
       await _pumpMicrotasks();
       final tomb4 = store4.closedPaneTombstones[PaneKey(m1.id, 'p-1')];
       expect(tomb4?.displayName, 'zsh');
+      expect(tomb4?.isAgent, isFalse);
       await store4.dispose();
       await pool4.dispose();
     });
@@ -3538,6 +3594,7 @@ void main() {
                 createdTab: initial.tabs.single.copyWith(
                   tabId: 't-2',
                   number: 2,
+                  label: '',
                 ),
                 closedTabId: 't-1',
               ),
@@ -3962,6 +4019,267 @@ void main() {
         store.closedPaneTombstones[PaneKey(m1.id, 'p-1')]?.hostShortName,
         'AfterRename',
       );
+
+      await store.dispose();
+      await pool.dispose();
+    });
+
+    test('NAV-P5 Agents/Shells strict partitioning, empty workspace hiding, counts ignoring status filter, live promotion/demotion survival, and tombstone isAgent/agentKind', () async {
+      final kv = InMemorySecureKeyValueStore();
+      final knownHostRepo = SecureKnownHostRepository(store: kv);
+      final gw = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: knownHostRepo,
+        gateway: gw,
+      );
+      final m1 = _machine(
+        'abababab-1111-4111-8111-111111111111',
+        name: 'host-a',
+      );
+
+      final snap = SessionSnapshot(
+        version: '0.9.0',
+        protocol: 22,
+        workspaces: [
+          WorkspaceInfo(
+            workspaceId: 'ws-1',
+            number: 1,
+            label: 'api',
+            focused: true,
+            paneCount: 2,
+            tabCount: 2,
+            activeTabId: 't-1',
+            agentStatus: AgentStatus.working,
+          ),
+          WorkspaceInfo(
+            workspaceId: 'ws-2',
+            number: 2,
+            label: 'ops',
+            focused: false,
+            paneCount: 1,
+            tabCount: 1,
+            activeTabId: 't-3',
+            agentStatus: AgentStatus.idle,
+          ),
+          WorkspaceInfo(
+            workspaceId: 'ws-3',
+            number: 3,
+            label: 'empty',
+            focused: false,
+            paneCount: 0,
+            tabCount: 0,
+            activeTabId: '',
+            agentStatus: AgentStatus.idle,
+          ),
+        ],
+        tabs: const [
+          TabInfo(
+            tabId: 't-1',
+            workspaceId: 'ws-1',
+            number: 1,
+            label: '  PR-14 review  ',
+            focused: true,
+            paneCount: 1,
+            agentStatus: AgentStatus.working,
+          ),
+          TabInfo(
+            tabId: 't-2',
+            workspaceId: 'ws-1',
+            number: 2,
+            label: 'zsh-api',
+            focused: false,
+            paneCount: 1,
+            agentStatus: AgentStatus.blocked,
+          ),
+          TabInfo(
+            tabId: 't-3',
+            workspaceId: 'ws-2',
+            number: 1,
+            label: '[free]',
+            focused: true,
+            paneCount: 1,
+            agentStatus: AgentStatus.idle,
+          ),
+        ],
+        panes: [
+          PaneInfo(
+            paneId: 'p-agent',
+            terminalId: 'term-a',
+            workspaceId: 'ws-1',
+            tabId: 't-1',
+            focused: true,
+            agentStatus: AgentStatus.working,
+            revision: 1,
+            agent: 'claude',
+          ),
+          // Intentional trap: pane.agent and blocked status present, NO AgentInfo -> MUST stay Shell!
+          PaneInfo(
+            paneId: 'p-shell-1',
+            terminalId: 'term-s1',
+            workspaceId: 'ws-1',
+            tabId: 't-2',
+            focused: false,
+            agentStatus: AgentStatus.blocked,
+            revision: 1,
+            agent: 'claude',
+          ),
+          PaneInfo(
+            paneId: 'p-shell-2',
+            terminalId: 'term-s2',
+            workspaceId: 'ws-2',
+            tabId: 't-3',
+            focused: true,
+            agentStatus: AgentStatus.idle,
+            revision: 1,
+          ),
+        ],
+        layouts: const [],
+        agents: [
+          AgentInfo(
+            terminalId: 'term-a',
+            agentStatus: AgentStatus.working,
+            workspaceId: 'ws-1',
+            tabId: 't-1',
+            paneId: 'p-agent',
+            focused: true,
+            revision: 1,
+            agent: 'claude',
+          ),
+        ],
+      );
+
+      gw.onCommand = (cmd, g) {
+        if (cmd is FetchSessionSnapshot) {
+          g.emit(
+            SessionSnapshotResponse(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              snapshot: snap,
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          g.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+
+      final store = SessionStoreController(
+        machineSource: _MutableMachineSource([m1]),
+        transportPool: pool,
+      );
+      gw.emitState(
+        MachineTransportState(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.connected,
+        ),
+      );
+      gw.emit(
+        SessionSyncBoundary(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+      await _pumpMicrotasks();
+
+      // Counts ignore agentStatusFilter and respect scopes cleanly.
+      store.setAgentStatusFilter(AgentStatusFilter.done);
+      expect(store.agentsCount, 1);
+      expect(store.shellsCount, 2);
+      expect(store.liveBlockedCount, 0);
+      expect(store.liveBlockedAgents, isEmpty);
+
+      // Empty workspace hiding per entityView: Agents sees only ws-1; Shells sees ws-1 + ws-2; ws-3 always hidden.
+      expect(
+        store
+            .buildHostGroups(entityView: FeedEntityView.agents)
+            .single
+            .workspaces
+            .map((w) => w.workspace.workspaceId),
+        ['ws-1'],
+      );
+      expect(
+        store
+            .buildHostGroups(entityView: FeedEntityView.shells)
+            .single
+            .workspaces
+            .map((w) => w.workspace.workspaceId),
+        ['ws-1', 'ws-2'],
+      );
+
+      // Live promotion of p-shell-1 via pane_agent_detected updates counts, triage, and keeps navigation intact.
+      final pShell1Key = PaneKey(m1.id, 'p-shell-1');
+      store.openFullscreenPane(pShell1Key);
+      expect(store.fullscreenPaneKey, pShell1Key);
+      gw.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          envelope: const EventEnvelope(
+            event: EventKind.paneAgentDetected,
+            data: PaneAgentDetectedEvent(
+              paneId: 'p-shell-1',
+              workspaceId: 'ws-1',
+              agent: 'codex',
+              released: false,
+            ),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(store.agentsCount, 2);
+      expect(store.shellsCount, 1);
+      expect(store.liveBlockedCount, 1);
+      expect(store.liveBlockedAgents.single.key, pShell1Key);
+      expect(store.fullscreenPaneKey, pShell1Key);
+      expect(store.closedPaneTombstones, isEmpty);
+
+      // Closing p-shell-1 captures isAgent: true, agentKind: AgentKind.codex, and verbatim TabInfo.label.
+      gw.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          envelope: const EventEnvelope(
+            event: EventKind.paneClosed,
+            data: PaneClosedEvent(paneId: 'p-shell-1', workspaceId: 'ws-1'),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      final tombAgent = store.closedPaneTombstones[pShell1Key];
+      expect(tombAgent?.isAgent, isTrue);
+      expect(tombAgent?.agentKind, AgentKind.codex);
+      expect(tombAgent?.displayName, 'zsh-api');
+
+      // Closing pure shell p-shell-2 captures isAgent: false and agentKind: null.
+      final pShell2Key = PaneKey(m1.id, 'p-shell-2');
+      store.expandPane(pShell2Key);
+      gw.emit(
+        EventReceived(
+          machineId: m1.id,
+          connectionGeneration: 1,
+          envelope: const EventEnvelope(
+            event: EventKind.paneClosed,
+            data: PaneClosedEvent(paneId: 'p-shell-2', workspaceId: 'ws-2'),
+          ),
+        ),
+      );
+      await _pumpMicrotasks();
+      final tombShell = store.closedPaneTombstones[pShell2Key];
+      expect(tombShell?.isAgent, isFalse);
+      expect(tombShell?.agentKind, isNull);
+      expect(tombShell?.displayName, '[free]');
 
       await store.dispose();
       await pool.dispose();

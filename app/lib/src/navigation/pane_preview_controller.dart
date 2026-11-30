@@ -93,7 +93,12 @@ final class PanePreviewController {
   bool _standaloneEnabled = true;
   bool _lifecyclePaused = false;
   bool _routeActive = true;
+  bool _singleColumnMode = true;
+  bool? _pendingSingleColumnGuard;
+  bool _layoutModeConfigured = false;
+  bool _ownedGuardDirty = false;
   Set<PaneKey> _visibleKeys = const <PaneKey>{};
+  Set<PaneKey>? _pendingOwnedGuard;
 
   int _mountTokenSeq = 0;
   final Map<PaneKey, _PreviewSlotEntry> _entries =
@@ -174,6 +179,59 @@ final class PanePreviewController {
     _syncAllEntries();
   }
 
+  /// Synchronously updates single-column vs wide layout flag during `build()`
+  /// without notifying listeners (`setSingleColumnMode` reconciles post-frame).
+  void updateSingleColumnGuard(bool isSingleColumn) {
+    if (_disposed) return;
+    _layoutModeConfigured = true;
+    _pendingSingleColumnGuard = isSingleColumn;
+  }
+
+  /// Updates whether single-column Portrait rules govern preview ownership.
+  void setSingleColumnMode(bool isSingleColumn) {
+    if (_disposed) return;
+    _layoutModeConfigured = true;
+    _pendingSingleColumnGuard = null;
+    if (_singleColumnMode == isSingleColumn) return;
+    _singleColumnMode = isSingleColumn;
+    _syncAllEntries();
+  }
+
+  /// Synchronously constrains active preview ownership without notifying
+  /// listeners or starting fetches (safe to call during widget `build()` so
+  /// in-flight `pane.read` settlements cannot tombstone outgoing panes).
+  void updateOwnedPaneGuard(Set<PaneKey> ownedKeys) {
+    if (_disposed) return;
+    final clean = <PaneKey>{
+      for (final k in ownedKeys)
+        if (!k.isTombstone) k,
+    };
+    _pendingOwnedGuard = clean;
+    for (final entry in _entries.values) {
+      if (!clean.contains(entry.key)) {
+        entry.cancelTimers();
+        entry.previewMountToken = ++_mountTokenSeq;
+        entry.inFlight = false;
+        entry.wasActive = false;
+        if (entry.lastValidResult == null) {
+          entry.lastFetchedGeneration = null;
+        }
+      }
+    }
+  }
+
+  bool get hasDirtyOwnedGuard => _ownedGuardDirty;
+
+  /// Synchronously removes [key] from active preview ownership (e.g. when a
+  /// scope/filter action excludes the staged pane before the next build).
+  void dropOwnedPaneGuard(PaneKey key) {
+    if (_disposed) return;
+    final base = _pendingOwnedGuard ?? _visibleKeys;
+    if (!base.contains(key)) return;
+    _ownedGuardDirty = true;
+    updateOwnedPaneGuard(base.where((k) => k != key).toSet());
+  }
+
   /// Updates the set of currently expanded/staged AND visible panes.
   void setVisiblePanes(Set<PaneKey> visibleKeys) {
     if (_disposed) return;
@@ -181,7 +239,10 @@ final class PanePreviewController {
       for (final k in visibleKeys)
         if (!k.isTombstone) k,
     };
-    if (_setEquals(_visibleKeys, clean)) return;
+    final dirty = _ownedGuardDirty;
+    _ownedGuardDirty = false;
+    _pendingOwnedGuard = null;
+    if (!dirty && _setEquals(_visibleKeys, clean)) return;
     _visibleKeys = clean;
     _syncAllEntries();
   }
@@ -235,6 +296,12 @@ final class PanePreviewController {
 
   bool _isKeyEligibleAndLive(PaneKey key) {
     if (!_isGloballyActive || !_visibleKeys.contains(key)) return false;
+    final guard = _pendingOwnedGuard;
+    if (guard != null && !guard.contains(key)) return false;
+    final activeHostScope = sessionStore.activeHostScope;
+    if (activeHostScope != null && key.machineId != activeHostScope) {
+      return false;
+    }
     if (sessionStore.closedPaneTombstones.containsKey(key)) return false;
     final session = sessionStore.stateFor(key.machineId);
     final transport = transportPool.stateFor(key.machineId);
@@ -243,7 +310,56 @@ final class PanePreviewController {
         session.syncPhase != SessionSyncPhase.live) {
       return false;
     }
-    return session.snapshot?.paneById(key.paneId) != null;
+    final graph = session.snapshot;
+    final pane = graph?.paneById(key.paneId);
+    if (graph == null || pane == null) return false;
+
+    final effectiveSingleColumn =
+        _pendingSingleColumnGuard ?? _singleColumnMode;
+    if (effectiveSingleColumn) {
+      final fsKey = sessionStore.fullscreenPaneKey;
+      final hasEffectiveFs =
+          fsKey != null &&
+          (activeHostScope == null || fsKey.machineId == activeHostScope);
+      if (hasEffectiveFs) {
+        if (key != fsKey) return false;
+      } else {
+        if (!sessionStore.expandedPaneKeys.contains(key)) return false;
+        final isAgent = graph.agentForPane(key.paneId) != null;
+        final matchesView =
+            sessionStore.activeEntityView == FeedEntityView.agents
+            ? isAgent
+            : !isAgent;
+        if (!matchesView) return false;
+        final wsScope = sessionStore.scopedWorkspaceKey;
+        if (wsScope != null) {
+          if (key.machineId != wsScope.machineId ||
+              pane.workspaceId != wsScope.workspaceId) {
+            return false;
+          }
+          if (sessionStore.activeEntityView == FeedEntityView.agents) {
+            final filter = sessionStore.agentStatusFilter;
+            if (filter != AgentStatusFilter.all &&
+                !SessionStoreController.matchesStatusFilter(
+                  pane.agentStatus,
+                  filter,
+                )) {
+              return false;
+            }
+          }
+        }
+      }
+    } else if (_layoutModeConfigured) {
+      final focusedKey = sessionStore.focusedDetailPaneKey;
+      final rightKey = sessionStore.dualRightPaneKey;
+      final fallbackFsKey = focusedKey == null
+          ? sessionStore.fullscreenPaneKey
+          : null;
+      if (key != focusedKey && key != rightKey && key != fallbackFsKey) {
+        return false;
+      }
+    }
+    return true;
   }
 
   bool _isEntryActive(_PreviewSlotEntry entry) =>
@@ -337,7 +453,8 @@ final class PanePreviewController {
   Set<PaneKey> _currentOpenNavigationSlots() {
     return <PaneKey>{
       ...sessionStore.expandedPaneKeys,
-      if (sessionStore.snappedPaneKey != null) sessionStore.snappedPaneKey!,
+      if (sessionStore.fullscreenPaneKey != null)
+        sessionStore.fullscreenPaneKey!,
       if (sessionStore.focusedDetailPaneKey != null)
         sessionStore.focusedDetailPaneKey!,
       if (sessionStore.dualRightPaneKey != null) sessionStore.dualRightPaneKey!,

@@ -73,6 +73,7 @@ WorkspaceInfo _ws({
 TabInfo _tab({
   required String id,
   required String wsId,
+  String label = '',
   int paneCount = 1,
   AgentStatus status = AgentStatus.idle,
 }) {
@@ -80,7 +81,7 @@ TabInfo _tab({
     tabId: id,
     workspaceId: wsId,
     number: 1,
-    label: 'main',
+    label: label,
     focused: true,
     paneCount: paneCount,
     agentStatus: status,
@@ -471,12 +472,16 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Tap first agent to expand Proposal D inline accordion (`FEED-NAV-PREVIEW`).
+          // Tap first agent to expand Vue 1 inline accordion (`FEED-INLINE-OPEN`).
           await tester.tap(find.text('claude'));
           await tester.pumpAndSettle();
 
-          expect(find.text('‹ LIST'), findsOneWidget);
-          expect(find.text('REFRESH'), findsOneWidget);
+          expect(find.text('‹ LIST'), findsNothing);
+          expect(find.text('REFRESH'), findsNothing);
+          expect(find.text('MULTI'), findsNothing);
+          expect(find.text('FOLD ALL'), findsNothing);
+          expect(find.text('▾'), findsOneWidget);
+          expect(find.text('⤢'), findsOneWidget);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
           expect(
             harness.readCommands.any(
@@ -496,9 +501,30 @@ void main() {
             1,
           );
 
+          // Enter Vue 2 Fullscreen (`⤢`).
+          await tester.tap(find.text('⤢'));
+          await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsOneWidget);
+          expect(find.text('⤡'), findsOneWidget);
+          expect(find.textContaining('1/3'), findsOneWidget);
+
           // NAV-PANE-PREVIEW-ERROR keeps existing lines and offers RETRY.
           failNextRead = true;
-          await tester.tap(find.text('REFRESH'));
+          harness.gateway.emit(
+            const EventReceived(
+              machineId: '11111111-1111-4111-8111-111111111111',
+              connectionGeneration: 1,
+              envelope: EventEnvelope(
+                event: EventKind.paneOutputChanged,
+                data: PaneOutputChangedEvent(
+                  paneId: 'pane-1',
+                  workspaceId: 'ws-1',
+                  revision: 200,
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 550));
           await tester.pumpAndSettle();
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
           expect(find.text('RETRY'), findsOneWidget);
@@ -509,38 +535,34 @@ void main() {
           expect(find.text('RETRY'), findsNothing);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
 
-          // FEED-SLIDE-NEXT steps cleanly to pane-2, revealing FOLD ALL (2) + MULTI.
-          await tester.tap(find.text('▼'));
+          // Tap › on FeedFullscreenSwipeBar -> steps sequentially to pane-2 (2/3).
+          await tester.tap(find.text('›'));
           await tester.pumpAndSettle();
           expect(find.textContaining('line1 from pane-2'), findsOneWidget);
-          expect(find.text('MULTI'), findsOneWidget);
+          expect(find.textContaining('2/3'), findsOneWidget);
 
-          // Drag-down >= 48dp on snapped accordion header folds pane-2 back to pane-1,
-          // then tapping ▾ on pane-1 folds back to the feed list.
+          // Drag-down >= 48dp on Fullscreen accordion header exits Vue 2 back to Vue 1,
+          // then tapping ▾ on pane-1 folds back cleanly.
           await tester.drag(
             find.byType(FeedAccordionHeader),
             const Offset(0, 80),
           );
           await tester.pumpAndSettle();
+          expect(find.text('‹ AGENTS'), findsNothing);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
           await tester.tap(find.text('▾'));
           await tester.pumpAndSettle();
           expect(find.byType(FeedAccordionHeader), findsNothing);
 
-          // Expand 2 panes and enter MULTI (`FEED-MULTI-OPEN`) -> expand 3rd pane -> caps at 2 streams.
+          // Expand 3 panes inline simultaneously (`FEED-INLINE-OPEN`) -> caps at 2 streams.
           await tester.tap(find.text('claude'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('▼'));
+          await tester.tap(find.text('codex'));
           await tester.pumpAndSettle();
-          expect(find.text('MULTI'), findsOneWidget);
-          await tester.tap(find.text('MULTI'));
-          await tester.pumpAndSettle();
-          expect(find.text('SNAP'), findsWidgets);
           harness.openStreamCommands.clear();
           await tester.tap(find.text('build'));
           await tester.pump(const Duration(milliseconds: 50));
           await tester.pumpAndSettle();
-          expect(find.text('FOLD ALL (3)'), findsOneWidget);
           final ownedCount = <String>['pane-1', 'pane-2', 'pane-3']
               .where(
                 (id) =>
@@ -554,13 +576,9 @@ void main() {
               .length;
           expect(ownedCount, lessThanOrEqualTo(2));
 
-          await tester.tap(find.text('FOLD ALL (3)'));
-          await tester.pumpAndSettle();
-          expect(find.text('FOLD ALL (3)'), findsNothing);
-
-          // In default snap mode, open pane-1, then close the ONLY workspace ->
+          // Enter Vue 2 Fullscreen on pane-1, then close the ONLY workspace ->
           // TERM-PANE-CLOSED tombstone takes precedence over NAV-HOME-EMPTY.
-          await tester.tap(find.text('claude'));
+          await tester.tap(find.text('⤢').first);
           await tester.pumpAndSettle();
 
           harness.gateway.emit(
@@ -576,8 +594,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
 
-          // Folding tombstone drops to NAV-HOME-EMPTY.
-          await tester.tap(find.text('FOLD & RETURN TO LIST'));
+          // Returning from tombstone drops to NAV-HOME-EMPTY when 0 other panes remain.
+          harness.sessionStore.foldPane(PaneKey(m1.id, 'pane-2'));
+          harness.sessionStore.foldPane(PaneKey(m1.id, 'pane-3'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('RETURN TO AGENTS'));
           await tester.pumpAndSettle();
           expect(find.text('PANE CLOSED ON HOST'), findsNothing);
           expect(
@@ -699,8 +720,8 @@ void main() {
           await tester.tap(find.text('⤢'));
           await tester.pumpAndSettle();
 
-          expect(find.text('☰ RAIL'), findsOneWidget);
-          expect(find.text('REFRESH'), findsOneWidget);
+          expect(find.text('‹ RAIL'), findsOneWidget);
+          expect(find.text('REFRESH'), findsNothing);
 
           final p1StreamCmd = harness.openStreamCommands.lastWhere(
             (c) => _subPaneId(c) == 'p1',
@@ -731,7 +752,7 @@ void main() {
           );
 
           // 2) Tablet 1024x768: TAB-DUAL-TERM STREAMS X/2, same-host replace & cross-host close.
-          await tester.tap(find.text('☰ RAIL'));
+          await tester.tap(find.text('‹ RAIL'));
           await tester.pumpAndSettle();
           tester.view.physicalSize = const Size(1024, 768);
           await tester.pumpAndSettle();
@@ -1081,17 +1102,18 @@ void main() {
         await tester.pump();
         await tester.pumpAndSettle();
 
-        expect(find.text('ALL HOSTS ▾'), findsOneWidget);
+        expect(find.byType(HerdrHostPathButton), findsOneWidget);
         expect(find.text('boot-agent'), findsOneWidget);
         expect(
-          Navigator.of(tester.element(find.text('ALL HOSTS ▾'))).canPop(),
+          Navigator.of(tester.element(find.byType(HerdrHostPathButton)))
+              .canPop(),
           isFalse,
         );
 
         // Live BLK chip visible on /machines (`BLK 1`).
-        await tester.tap(find.text('ALL HOSTS ▾'));
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
         expect(find.text('BLK'), findsOneWidget);
         expect(find.text('1'), findsWidgets);
@@ -1099,9 +1121,10 @@ void main() {
         // ‹ FEED replaces stack cleanly (`canPop() == false`) and can still open streams.
         await tester.tap(find.text('‹ FEED'));
         await tester.pumpAndSettle();
-        expect(find.text('ALL HOSTS ▾'), findsOneWidget);
+        expect(find.byType(HerdrHostPathButton), findsOneWidget);
         expect(
-          Navigator.of(tester.element(find.text('ALL HOSTS ▾'))).canPop(),
+          Navigator.of(tester.element(find.byType(HerdrHostPathButton)))
+              .canPop(),
           isFalse,
         );
         gateway.sentCommands.clear();
@@ -1114,13 +1137,12 @@ void main() {
           isTrue,
         );
 
-        // Switch from m1 (with boot-agent snapped!) via NAV-HOST-SWITCHER to m2:
-        // retained foreign snap on m1 stays ignored AND m2's linux-agent still streams!
-        await tester.tap(find.text('‹ LIST'));
+        // Fold inline accordion, then switch from m1 to m2 via NAV-HOST-SWITCHER -> /machines.
+        await tester.tap(find.text('▾'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('ALL HOSTS ▾'));
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
         await tester.tap(find.bySemanticsLabel('Connect Linux Box'));
         await tester.pumpAndSettle();
@@ -1135,21 +1157,22 @@ void main() {
         final feedStore = tester
             .widget<FeedShellScreen>(find.byType(FeedShellScreen))
             .sessionStore;
-        await tester.tap(find.text('ALL HOSTS ▾'));
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Linux Box').last);
         await tester.pumpAndSettle();
         final foreignClosedKey = PaneKey(m1.id, 'p1-closed');
-        feedStore.expandPane(foreignClosedKey, snap: false);
+        feedStore.expandPane(foreignClosedKey);
         feedStore.markPaneClosed(foreignClosedKey);
-        feedStore.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+        feedStore.expandPane(PaneKey(m1.id, 'p1'));
+        feedStore.openFullscreenPane(PaneKey(m1.id, 'p1'));
         await tester.pumpAndSettle();
-        expect(find.text('Linux Box ▾'), findsOneWidget);
+        expect(find.text('Linux Box'), findsOneWidget);
         expect(find.text('boot-agent'), findsNothing);
         expect(find.text('PANE CLOSED ON HOST'), findsNothing);
 
         gateway.sentCommands.clear();
-        feedStore.expandPane(PaneKey(m2.id, 'p2'), snap: false);
+        feedStore.expandPane(PaneKey(m2.id, 'p2'));
         await tester.pumpAndSettle();
         final m2Open = gateway.sentCommands
             .whereType<OpenPaneSubscription>()
@@ -1164,27 +1187,26 @@ void main() {
               .isLive,
           isTrue,
         );
-        expect(feedStore.snappedPaneKey, PaneKey(m1.id, 'p1'));
+        expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
         expect(find.textContaining('hello from p2'), findsOneWidget);
 
-        // Scoped FOLD ALL folds only m2's pane while preserving m1's state.
-        await tester.tap(find.text('FOLD ALL (1)'));
+        // Folding p2 inline while scoped to Linux Box folds only m2's pane while preserving m1's state.
+        await tester.tap(find.text('▾'));
         await tester.pumpAndSettle();
-        expect(find.text('FOLD ALL (1)'), findsNothing);
-        expect(feedStore.snappedPaneKey, PaneKey(m1.id, 'p1'));
+        expect(find.text('▾'), findsNothing);
+        expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
         expect(find.text('PANE CLOSED ON HOST'), findsNothing);
 
-        // Switching back to ALL HOSTS preserves m1's snapped/expanded/tombstone state.
-        await tester.tap(find.text('Linux Box ▾'));
+        // Switching back to all/ preserves m1's fullscreen/expanded/tombstone state.
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
         await tester.tap(find.textContaining('All Live Hosts').last);
         await tester.pumpAndSettle();
         expect(find.textContaining('hello from p1'), findsOneWidget);
-        expect(feedStore.snappedPaneKey, PaneKey(m1.id, 'p1'));
-        feedStore.setSnappedPane(null);
+        expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
+        await tester.tap(find.text('‹ AGENTS'));
         await tester.pumpAndSettle();
         expect(feedStore.activeHostScope, isNull);
-        expect(find.text('FOLD ALL (2)'), findsOneWidget);
         expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
         expect(feedStore.expandedPaneKeys, contains(PaneKey(m1.id, 'p1')));
 
@@ -1412,12 +1434,12 @@ void main() {
           isTrue,
         );
 
-        // Return from snapped accordion to feed list, then open Hosts -> tap Solo Host.
-        await tester.tap(find.text('‹ LIST'));
+        // Fold inline accordion, then open Hosts -> tap Solo Host.
+        await tester.tap(find.text('▾'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Solo Host ▾'));
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Solo Host'));
@@ -1506,16 +1528,17 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Alpha Box ▾'), findsOneWidget);
+        expect(find.byType(HerdrHostPathButton), findsOneWidget);
+        expect(find.text('Alpha Box'), findsOneWidget);
         // Focused TOFU challenge surfaced over /feed via _focusedMachineId!
         expect(find.text('Trust & Connect'), findsOneWidget);
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
 
         // Add manual (autoConnect = false) host -> stays on /machines.
-        await tester.tap(find.text('Alpha Box ▾'));
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
 
         await tester.tap(find.bySemanticsLabel('Add Host'));

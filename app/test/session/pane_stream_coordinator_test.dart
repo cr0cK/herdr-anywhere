@@ -119,7 +119,19 @@ SessionSnapshot _snap(List<String> paneIds, {String wsId = 'ws-1'}) {
         ),
     ],
     layouts: const [],
-    agents: const [],
+    agents: [
+      for (var i = 0; i < paneIds.length; i++)
+        AgentInfo(
+          terminalId: 'term-${paneIds[i]}',
+          agentStatus: AgentStatus.working,
+          workspaceId: wsId,
+          tabId: 'tab-1',
+          paneId: paneIds[i],
+          focused: i == 0,
+          revision: 10 + i,
+          agent: 'claude',
+        ),
+    ],
   );
 }
 
@@ -249,7 +261,7 @@ void main() {
     test('distinguishes pendingAck vs active for hasActiveStatusStream and subscribes with exact standalone Protocol 22 selectors', () async {
       await syncLive(m1.id, 1, _snap(['p1', 'p2']), autoAckStreams: false);
 
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
 
       final opens = gw.sentCommands.whereType<OpenPaneSubscription>().toList();
@@ -346,9 +358,9 @@ void main() {
     test('FEED-MULTI-OPEN caps at 2 per machine ranked by visible viewport order debounced 150ms', () async {
       await syncLive(m1.id, 1, _snap(['p1', 'p2', 'p3']));
 
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: false);
-      store.expandPane(PaneKey(m1.id, 'p2'), snap: false);
-      store.expandPane(PaneKey(m1.id, 'p3'), snap: false);
+      store.expandPane(PaneKey(m1.id, 'p1'));
+      store.expandPane(PaneKey(m1.id, 'p2'));
+      store.expandPane(PaneKey(m1.id, 'p3'));
       await _pumpMicrotasks();
 
       // Initial expand opens at most 2 on m1 (p1, p2)
@@ -388,7 +400,7 @@ void main() {
 
     test('pane_moved keeps stream when previousPaneId == pane.paneId and replaces via replacesGeneration when ID changes', () async {
       await syncLive(m1.id, 1, _snap(['p1', 'p2']));
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
       final initialGen = coord
           .slotStateFor(PaneKey(m1.id, 'p1'))
@@ -466,7 +478,7 @@ void main() {
 
     test('pre-ack not_found error marks STREAM_DEGRADED, runs silent reconcile, and mounts tombstone if confirmed gone', () async {
       await syncLive(m1.id, 1, _snap(['p1']), autoAckStreams: false);
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
 
       final openCmd = gw.sentCommands.whereType<OpenPaneSubscription>().single;
@@ -518,7 +530,7 @@ void main() {
 
     test('lifecycle pause closes all streams immediately and resume waits for syncPhase == live before re-opening', () async {
       await syncLive(m1.id, 1, _snap(['p1']));
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: true);
+      store.openFullscreenPane(PaneKey(m1.id, 'p1'));
       await _pumpMicrotasks();
       expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
       final gen1Stream = coord
@@ -573,8 +585,8 @@ void main() {
       final snapGate = Completer<SessionSnapshot>();
       await syncLive(m1.id, 1, _snap(['p1', 'p2']));
 
-      store.expandPane(PaneKey(m1.id, 'p1'), snap: false);
-      store.expandPane(PaneKey(m1.id, 'p2'), snap: false);
+      store.expandPane(PaneKey(m1.id, 'p1'));
+      store.expandPane(PaneKey(m1.id, 'p2'));
       await _pumpMicrotasks();
       expect(coord.slotStateFor(PaneKey(m1.id, 'p1')).isLive, isTrue);
       expect(coord.slotStateFor(PaneKey(m1.id, 'p2')).isLive, isTrue);
@@ -659,9 +671,9 @@ void main() {
       final p2 = PaneKey(m1.id, 'p2');
       final p3 = PaneKey(m1.id, 'p3');
 
-      store.expandPane(p1, snap: false);
-      store.expandPane(p2, snap: false);
-      store.expandPane(p3, snap: false);
+      store.expandPane(p1);
+      store.expandPane(p2);
+      store.expandPane(p3);
       coord.setMultiOpenVisibleTargets([p1, p2], immediate: true);
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p1).isLive, isTrue);
@@ -689,8 +701,8 @@ void main() {
       // Debounced initial empty viewport (`[]`) after fresh expand opens 0 fallback streams.
       store.foldAllPanes();
       await _pumpMicrotasks();
-      store.expandPane(p1, snap: false);
-      store.expandPane(p2, snap: false);
+      store.expandPane(p1);
+      store.expandPane(p2);
       coord.setMultiOpenVisibleTargets(const [], immediate: false);
       await Future<void>.delayed(const Duration(milliseconds: 30));
       await _pumpMicrotasks();
@@ -698,9 +710,9 @@ void main() {
       expect(coord.slotStateFor(p2).phase, PaneStreamPhase.inactive);
       store.foldAllPanes();
       await _pumpMicrotasks();
-      store.expandPane(p1, snap: false);
-      store.expandPane(p2, snap: false);
-      store.expandPane(p3, snap: false);
+      store.expandPane(p1);
+      store.expandPane(p2);
+      store.expandPane(p3);
 
       // Multi-open pane_moved retargets ranking & triggers atomic replacesGeneration.
       coord.setMultiOpenVisibleTargets([p2, p3], immediate: true);
@@ -759,7 +771,7 @@ void main() {
       store.foldPane(p2);
       await _pumpMicrotasks();
       gw.sentCommands.clear();
-      store.expandPane(p2, snap: false);
+      store.expandPane(p2);
       coord.setMultiOpenVisibleTargets([
         p2,
         PaneKey(m1.id, 'p3-moved'),
@@ -782,7 +794,7 @@ void main() {
 
       final verifyReadGate = Completer<PaneReadResult>();
       final p1 = PaneKey(m1.id, 'p1');
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       final open1 = gw.sentCommands.whereType<OpenPaneSubscription>().single;
 
@@ -929,14 +941,14 @@ void main() {
       await _pumpMicrotasks();
       expect(openCalls, 0);
 
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       expect(openCalls, 1);
 
       // Fold, re-expand, and THEN fail open1 -> must NOT degrade the new expansion!
       store.foldPane(p1);
       await _pumpMicrotasks();
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       openGate1.complete();
       await _pumpMicrotasks();
@@ -1016,7 +1028,7 @@ void main() {
         }
       };
 
-      store.expandPane(p1, snap: true);
+      store.openFullscreenPane(p1);
       await _pumpMicrotasks();
       expect(openCalls, 1);
 
@@ -1048,6 +1060,551 @@ void main() {
       expect(store.stateFor(m1.id)!.syncPhase, SessionSyncPhase.live);
       expect(openCalls, 2);
       expect(coord.slotStateFor(p1).isLive, isTrue);
+    });
+
+    test('requireViewportMeasurement + activeFeedScope block unmeasured off-screen and workspace/filter-excluded slots on Fullscreen exit', () async {
+      final snap = SessionSnapshot(
+        protocol: 22,
+        version: '0.9.0',
+        workspaces: [
+          WorkspaceInfo(
+            workspaceId: 'ws-1',
+            number: 1,
+            label: 'api',
+            focused: true,
+            paneCount: 3,
+            tabCount: 1,
+            activeTabId: 't1',
+            agentStatus: AgentStatus.blocked,
+          ),
+          WorkspaceInfo(
+            workspaceId: 'ws-2',
+            number: 2,
+            label: 'mob',
+            focused: false,
+            paneCount: 1,
+            tabCount: 1,
+            activeTabId: 't2',
+            agentStatus: AgentStatus.blocked,
+          ),
+        ],
+        tabs: const [
+          TabInfo(
+            tabId: 't1',
+            workspaceId: 'ws-1',
+            number: 1,
+            label: 't1',
+            focused: true,
+            paneCount: 3,
+            agentStatus: AgentStatus.blocked,
+          ),
+          TabInfo(
+            tabId: 't2',
+            workspaceId: 'ws-2',
+            number: 2,
+            label: 't2',
+            focused: false,
+            paneCount: 1,
+            agentStatus: AgentStatus.blocked,
+          ),
+        ],
+        panes: [
+          PaneInfo(
+            paneId: 'p1',
+            terminalId: 'term-p1',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: true,
+            revision: 1,
+            label: 'p1',
+            agentStatus: AgentStatus.blocked,
+          ),
+          PaneInfo(
+            paneId: 'p2',
+            terminalId: 'term-p2',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: false,
+            revision: 1,
+            label: 'p2',
+            agentStatus: AgentStatus.working,
+          ),
+          PaneInfo(
+            paneId: 'p3',
+            terminalId: 'term-p3',
+            workspaceId: 'ws-2',
+            tabId: 't2',
+            focused: false,
+            revision: 1,
+            label: 'p3',
+            agentStatus: AgentStatus.blocked,
+          ),
+          PaneInfo(
+            paneId: 'p4',
+            terminalId: 'term-p4',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: false,
+            revision: 1,
+            label: 'p4',
+            agentStatus: AgentStatus.blocked,
+          ),
+        ],
+        layouts: const [],
+        agents: [
+          AgentInfo(
+            paneId: 'p1',
+            terminalId: 'term-p1',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: true,
+            revision: 1,
+            agent: 'claude',
+            agentStatus: AgentStatus.blocked,
+          ),
+          AgentInfo(
+            paneId: 'p2',
+            terminalId: 'term-p2',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: false,
+            revision: 1,
+            agent: 'codex',
+            agentStatus: AgentStatus.working,
+          ),
+          AgentInfo(
+            paneId: 'p3',
+            terminalId: 'term-p3',
+            workspaceId: 'ws-2',
+            tabId: 't2',
+            focused: false,
+            revision: 1,
+            agent: 'claude',
+            agentStatus: AgentStatus.blocked,
+          ),
+          AgentInfo(
+            paneId: 'p4',
+            terminalId: 'term-p4',
+            workspaceId: 'ws-1',
+            tabId: 't1',
+            focused: false,
+            revision: 1,
+            agent: 'claude',
+            agentStatus: AgentStatus.blocked,
+          ),
+        ],
+        focusedWorkspaceId: 'ws-1',
+        focusedTabId: 't1',
+        focusedPaneId: 'p1',
+      );
+
+      await syncLive(m1.id, 1, snap);
+      coord.setRequireViewportMeasurement(true);
+
+      final p1 = PaneKey(m1.id, 'p1');
+      final p2 = PaneKey(m1.id, 'p2');
+      final p3 = PaneKey(m1.id, 'p3');
+      final p4 = PaneKey(m1.id, 'p4');
+      store.expandPane(p1);
+      store.expandPane(p2);
+      store.expandPane(p3);
+      store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store.setAgentStatusFilter(AgentStatusFilter.blocked);
+      store.openFullscreenPane(p4);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p4).isLive, isTrue);
+
+      // Exit Fullscreen: p1 matches BOTH ws-1 AND BLK, yet with requireViewportMeasurement
+      // enabled it does not open before setMultiOpenVisibleTargets runs!
+      gw.sentCommands.clear();
+      store.setFullscreenPane(null);
+      await _pumpMicrotasks();
+      expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
+      expect(coord.slotStateFor(p1).isLive, isFalse);
+
+      // p2 (ws-1, working) fails BLK filter; p3 (ws-2, blocked) matches BLK and
+      // is rejected strictly by ws-1 workspace check -> neither opens!
+      coord.setMultiOpenVisibleTargets([p2, p3], immediate: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).isLive, isFalse);
+      expect(coord.slotStateFor(p3).isLive, isFalse);
+
+      // Reporting p1 now opens only p1!
+      coord.setMultiOpenVisibleTargets([p2, p3, p1], immediate: true);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p2).isLive, isFalse);
+      expect(coord.slotStateFor(p3).isLive, isFalse);
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+    });
+
+    test('Fullscreen entry synchronously revokes outgoing accordions during held opens and manual RESYNC', () async {
+      await syncLive(m1.id, 1, _snap(['p1', 'p2', 'p3']));
+
+      final p1 = PaneKey(m1.id, 'p1');
+      final p2 = PaneKey(m1.id, 'p2');
+      final p3 = PaneKey(m1.id, 'p3');
+
+      // Hold OpenPaneSubscription for p3 + track command ordering.
+      store.expandPane(p1);
+      store.expandPane(p2);
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p1).isLive, isTrue);
+      expect(coord.slotStateFor(p2).isLive, isTrue);
+
+      gw.sentCommands.clear();
+      final p3OpenGate = Completer<void>();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          final targetId =
+              (cmd.subscriptions.first.toJson()['pane_id'] as String?) ?? '';
+          if (targetId == 'p3') {
+            unawaited(
+              p3OpenGate.future.then((_) {
+                gateway.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: 1,
+                    streamGeneration: cmd.streamGeneration,
+                  ),
+                );
+                gateway.emit(
+                  PaneSubscriptionEventNotification(
+                    PaneSubscriptionStarted(
+                      machineId: cmd.machineId,
+                      connectionGeneration: 1,
+                      streamGeneration: cmd.streamGeneration,
+                    ),
+                  ),
+                );
+              }),
+            );
+            return;
+          }
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionStarted(
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            ),
+          );
+        } else if (cmd is FetchSessionSnapshot) {
+          // Hold manual RESYNC snapshot separately when needed.
+        }
+      };
+
+      // Entering Fullscreen on p3 closes p2 BEFORE dispatching open(p3), AND removes p1 immediately from local slots
+      // WITHOUT emitting an intermediate notification where p1 or p2 still report active ownership!
+      var observedPartialActiveDuringTransition = false;
+      void checkAtomicRevokeListener() {
+        if (coord.hasActiveStatusStream(m1.id, 1, 'p1') ||
+            coord.hasActiveStatusStream(m1.id, 1, 'p2')) {
+          observedPartialActiveDuringTransition = true;
+        }
+      }
+
+      coord.addListener(checkAtomicRevokeListener);
+      store.openFullscreenPane(p3);
+      coord.removeListener(checkAtomicRevokeListener);
+      expect(observedPartialActiveDuringTransition, isFalse);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isFalse);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
+      final closeIdx = gw.sentCommands.indexWhere(
+        (c) => c is ClosePaneSubscription,
+      );
+      final openIdx = gw.sentCommands.indexWhere(
+        (c) => c is OpenPaneSubscription,
+      );
+      expect(closeIdx, isNonNegative);
+      expect(openIdx, greaterThan(closeIdx));
+
+      p3OpenGate.complete();
+      await _pumpMicrotasks();
+      expect(coord.slotStateFor(p3).isLive, isTrue);
+
+      // Start with p1 active + expand p2 while holding OpenPaneSubscription(p2), then enter Fullscreen(p3)
+      // mid-await -> p1's exact ClosePaneSubscription is dispatched synchronously BEFORE p2OpenGate resolves!
+      store.setFullscreenPane(null);
+      store.foldAllPanes();
+      await _pumpMicrotasks();
+
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionStarted(
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            ),
+          );
+        }
+      };
+      store.expandPane(p1);
+      await _pumpMicrotasks();
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+      final p1StreamGen = coord.slotStateFor(p1).streamGeneration!;
+
+      final p2OpenGate = Completer<void>();
+      gw.sentCommands.clear();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          final targetId =
+              (cmd.subscriptions.first.toJson()['pane_id'] as String?) ?? '';
+          if (targetId == 'p2') {
+            unawaited(
+              p2OpenGate.future.then((_) {
+                gateway.emit(
+                  PaneSubscriptionOpenResult(
+                    callId: cmd.callId,
+                    machineId: cmd.machineId,
+                    connectionGeneration: 1,
+                    streamGeneration: cmd.streamGeneration,
+                  ),
+                );
+                gateway.emit(
+                  PaneSubscriptionEventNotification(
+                    PaneSubscriptionStarted(
+                      machineId: cmd.machineId,
+                      connectionGeneration: 1,
+                      streamGeneration: cmd.streamGeneration,
+                    ),
+                  ),
+                );
+              }),
+            );
+            return;
+          }
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          gateway.emit(
+            PaneSubscriptionEventNotification(
+              PaneSubscriptionStarted(
+                machineId: cmd.machineId,
+                connectionGeneration: 1,
+                streamGeneration: cmd.streamGeneration,
+              ),
+            ),
+          );
+        }
+      };
+      store.expandPane(p2);
+      gw.sentCommands.clear();
+      store.openFullscreenPane(p3);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isFalse);
+      expect(
+        gw.sentCommands.whereType<ClosePaneSubscription>().any(
+          (c) => c.streamGeneration == p1StreamGen,
+        ),
+        isTrue,
+      );
+      p2OpenGate.complete();
+      await _pumpMicrotasks();
+
+      // Re-establish [p1, p2], start manual RESYNC, then open Fullscreen(p1) mid-RESYNC ->
+      // p2 is dropped synchronously during RESYNC while p1 stays retained!
+      store.expandPane(p1);
+      store.expandPane(p2);
+      store.setFullscreenPane(null);
+      await _pumpMicrotasks();
+      final resyncSnapGate = Completer<SessionSnapshot>();
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is FetchSessionSnapshot) {
+          unawaited(
+            resyncSnapGate.future.then(
+              (s) => gateway.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: s,
+                ),
+              ),
+            ),
+          );
+        } else if (cmd is CompleteSessionSync) {
+          gateway.emit(
+            SessionSyncCompleted(
+              callId: cmd.callId,
+              result: CompleteSessionSyncResult(
+                machineId: cmd.machineId,
+                connectionGeneration: cmd.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isTrue);
+      unawaited(store.resyncMachine(m1.id));
+      store.openFullscreenPane(p1);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p1'), isTrue);
+      expect(coord.hasActiveStatusStream(m1.id, 1, 'p2'), isFalse);
+      resyncSnapGate.complete(_snap(['p1', 'p2', 'p3']));
+      await _pumpMicrotasks();
+
+      // With p1 active + p2 degraded, entering Agent-to-Shell Fullscreen AND changing host scope
+      // BOTH prune `p2`'s degraded slot cleanly inside the reconcile batch so listeners NEVER observe [true, false] on p1:
+      store.foldAllPanes();
+      store.setFullscreenPane(null);
+      await syncLive(m1.id, 2, _snap(['p1', 'p2', 'p3']));
+      final q1ShellSnap = SessionSnapshot(
+        protocol: 22,
+        version: '0.9.0',
+        workspaces: [
+          WorkspaceInfo(
+            workspaceId: 'ws-q',
+            number: 1,
+            label: 'sh',
+            focused: true,
+            paneCount: 1,
+            tabCount: 1,
+            activeTabId: 'tab-q',
+            agentStatus: AgentStatus.idle,
+          ),
+        ],
+        tabs: [
+          const TabInfo(
+            tabId: 'tab-q',
+            workspaceId: 'ws-q',
+            number: 1,
+            label: 'zsh',
+            focused: true,
+            paneCount: 1,
+            agentStatus: AgentStatus.idle,
+          ),
+        ],
+        panes: [
+          PaneInfo(
+            paneId: 'q1',
+            terminalId: 'term-q1',
+            workspaceId: 'ws-q',
+            tabId: 'tab-q',
+            focused: true,
+            agentStatus: AgentStatus.idle,
+            revision: 10,
+            label: 'zsh',
+          ),
+        ],
+        layouts: const [],
+        agents: const [],
+        focusedWorkspaceId: 'ws-q',
+        focusedTabId: 'tab-q',
+        focusedPaneId: 'q1',
+      );
+      await syncLive(m2.id, 1, q1ShellSnap);
+      await _pumpMicrotasks();
+
+      gw.onCommand = (cmd, gateway) {
+        if (cmd is OpenPaneSubscription) {
+          final targetId =
+              (cmd.subscriptions.first.toJson()['pane_id'] as String?) ?? '';
+          gateway.emit(
+            PaneSubscriptionOpenResult(
+              callId: cmd.callId,
+              machineId: cmd.machineId,
+              connectionGeneration: cmd.machineId == m1.id ? 2 : 1,
+              streamGeneration: cmd.streamGeneration,
+            ),
+          );
+          if (targetId == 'p2') {
+            gateway.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionError(
+                  machineId: cmd.machineId,
+                  connectionGeneration: 2,
+                  streamGeneration: cmd.streamGeneration,
+                  error: const HerdrTransportError(
+                    kind: HerdrTransportErrorKind.timeout,
+                    message: 'lost',
+                    isRetryable: true,
+                  ),
+                ),
+              ),
+            );
+          } else {
+            gateway.emit(
+              PaneSubscriptionEventNotification(
+                PaneSubscriptionStarted(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.machineId == m1.id ? 2 : 1,
+                  streamGeneration: cmd.streamGeneration,
+                ),
+              ),
+            );
+          }
+        }
+      };
+
+      // Case A: Agent-to-Shell Fullscreen switch prunes p2 and revokes p1 atomically:
+      store.expandPane(p1);
+      store.expandPane(p2);
+      await _pumpMicrotasks();
+      expect(coord.hasActiveStatusStream(m1.id, 2, 'p1'), isTrue);
+      expect(coord.slotStateFor(p2).isDegraded, isTrue);
+
+      final p1ObservedShellSwitch = <bool>[];
+      final p2ObservedShellSwitch = <PaneStreamPhase>[];
+      void recordP1ShellSwitch() {
+        p1ObservedShellSwitch.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
+        p2ObservedShellSwitch.add(coord.slotStateFor(p2).phase);
+      }
+
+      coord.addListener(recordP1ShellSwitch);
+      store.openFullscreenPane(PaneKey(m2.id, 'q1'));
+      coord.removeListener(recordP1ShellSwitch);
+      expect(coord.slotStateFor(p2).isDegraded, isFalse);
+      expect(p1ObservedShellSwitch, equals([false]));
+      expect(p2ObservedShellSwitch, equals([PaneStreamPhase.inactive]));
+      await _pumpMicrotasks();
+
+      // Case B: Explicit host-scope change (`all` -> `m2`) prunes p2 and revokes p1 atomically:
+      store.setFullscreenPane(null);
+      store.setEntityView(FeedEntityView.agents);
+      await _pumpMicrotasks();
+      expect(coord.hasActiveStatusStream(m1.id, 2, 'p1'), isTrue);
+      expect(coord.slotStateFor(p2).isDegraded, isTrue);
+
+      final p1ObservedHostSwitch = <bool>[];
+      final p2ObservedHostSwitch = <PaneStreamPhase>[];
+      void recordP1HostSwitch() {
+        p1ObservedHostSwitch.add(coord.hasActiveStatusStream(m1.id, 2, 'p1'));
+        p2ObservedHostSwitch.add(coord.slotStateFor(p2).phase);
+      }
+
+      coord.addListener(recordP1HostSwitch);
+      store.setHostScope(m2.id);
+      coord.removeListener(recordP1HostSwitch);
+      expect(coord.slotStateFor(p2).isDegraded, isFalse);
+      expect(p1ObservedHostSwitch, equals([false]));
+      expect(p2ObservedHostSwitch, equals([PaneStreamPhase.inactive]));
+      await _pumpMicrotasks();
     });
   });
 }

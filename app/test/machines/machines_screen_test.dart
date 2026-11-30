@@ -1118,12 +1118,18 @@ void main() {
 
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
-        expect(find.text('Primary Mac ▾'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(HerdrHostPathButton),
+            matching: find.text('Primary Mac'),
+          ),
+          findsOneWidget,
+        );
 
         // Switch back to Hosts and verify DIAG still opens Diagnostics.
-        await tester.tap(find.text('Primary Mac ▾'));
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
         await tester.pumpAndSettle();
@@ -1188,10 +1194,16 @@ void main() {
 
         await tester.tapAt(rowEdgePoint);
         await tester.pumpAndSettle();
-        expect(find.text('Narrow Phone Host ▾'), findsOneWidget);
-        await tester.tap(find.text('Narrow Phone Host ▾'));
+        expect(
+          find.descendant(
+            of: find.byType(HerdrHostPathButton),
+            matching: find.text('Narrow Phone Host'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('MANAGE HOSTS (/machines)'));
+        await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
 
         await tapBottomRightEdge(

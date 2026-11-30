@@ -36,7 +36,7 @@ PaneInfo _pane({
 
 void main() {
   group('PanePresentation', () {
-    test('7-step displayName precedence fallback', () {
+    test('8-step displayName precedence fallback with TabInfo.label first verbatim', () {
       final pFull = _pane(
         paneId: '42',
         displayAgent: 'DisplayAgent',
@@ -54,6 +54,27 @@ void main() {
         focused: false,
         revision: 1,
         name: 'AgentName',
+      );
+      const tabLabeled = TabInfo(
+        tabId: 'tab-1',
+        workspaceId: 'ws-1',
+        number: 1,
+        label: '  PR-14 review  ',
+        focused: true,
+        paneCount: 1,
+        agentStatus: AgentStatus.working,
+      );
+      expect(
+        PanePresentation.displayName(pFull, agentNamed, tabLabeled),
+        '  PR-14 review  ',
+      );
+      expect(
+        PanePresentation.displayName(
+          pFull,
+          agentNamed,
+          tabLabeled.copyWith(label: ''),
+        ),
+        'AgentName',
       );
       expect(PanePresentation.displayName(pFull, agentNamed), 'AgentName');
       expect(
@@ -173,7 +194,7 @@ void main() {
           sessionName: null,
           agentCount: 1,
         ),
-        [(label: 'Session', value: 'default · 1 agent')],
+        [(label: 'Session', value: 'default · 1 agent · 0 shells')],
       );
 
       final wsLinked = WorkspaceInfo(
@@ -206,12 +227,13 @@ void main() {
           wsLinked,
           sessionName: 'work',
           agentCount: 2,
+          shellCount: 1,
           cachedBranch: 'feat/nav',
         ),
         [
           (label: 'Repo', value: 'herdr-anywhere (Linked worktree · feat/nav)'),
           (label: 'Checkout', value: '~/workspace/herdr-anywhere-nav'),
-          (label: 'Session', value: 'work · 2 agents'),
+          (label: 'Session', value: 'work · 2 agents · 1 shell'),
         ],
       );
 
@@ -269,6 +291,51 @@ void main() {
         'c:3',
       ]);
       expect(PanePresentation.metadataTokens(pMany, null, 0), isEmpty);
+    });
+
+    test('agentKind classifies strictly by agentInfo != null', () {
+      final pClaude = _pane(agent: 'claude', displayAgent: 'codex');
+      expect(PanePresentation.agentKind(null, pClaude), isNull);
+
+      final agentBase = AgentInfo(
+        terminalId: 't-1',
+        agentStatus: AgentStatus.working,
+        workspaceId: 'ws-1',
+        tabId: 'tab-1',
+        paneId: 'p-1',
+        focused: false,
+        revision: 1,
+        agent: '  Claude ',
+      );
+      expect(PanePresentation.agentKind(agentBase, pClaude), AgentKind.claude);
+      expect(
+        PanePresentation.agentKind(
+          agentBase.copyWith(agent: () => 'CODEX'),
+          pClaude,
+        ),
+        AgentKind.codex,
+      );
+      expect(
+        PanePresentation.agentKind(
+          agentBase.copyWith(agent: () => 'Antigravity'),
+          pClaude,
+        ),
+        AgentKind.agy,
+      );
+      expect(
+        PanePresentation.agentKind(
+          agentBase.copyWith(agent: () => 'AGY'),
+          pClaude,
+        ),
+        AgentKind.agy,
+      );
+      expect(
+        PanePresentation.agentKind(
+          agentBase.copyWith(agent: () => null),
+          _pane(),
+        ),
+        AgentKind.generic,
+      );
     });
   });
 }

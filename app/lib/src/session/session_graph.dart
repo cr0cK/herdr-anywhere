@@ -22,6 +22,8 @@ final class SessionReduceSignals {
     this.movedToWorkspaceId,
     this.closedWorkspaceIds = const <String>[],
     this.removedPaneIds = const <String>[],
+    this.detectedAgentPaneId,
+    this.detectedAgentReleased = false,
   });
 
   final bool needsOrphanReconcile;
@@ -37,6 +39,8 @@ final class SessionReduceSignals {
   final String? movedToWorkspaceId;
   final List<String> closedWorkspaceIds;
   final List<String> removedPaneIds;
+  final String? detectedAgentPaneId;
+  final bool detectedAgentReleased;
 }
 
 /// Immutable live session state for one Herdr host (`NAV.md` §2.1, §2.2).
@@ -406,6 +410,10 @@ final class SessionGraph {
       case TabClosedEvent(:final tabId, :final workspaceId):
         return _closeTab(tabId: tabId, workspaceId: workspaceId);
 
+      // Cursorless Protocol 22 replay (`NAV.md` §2.1 step 9): `tab_renamed`
+      // carries no sequence cursor or `revision`, so during buffer/reconcile
+      // replay it applies in arrival order whenever `tabId` exists (any narrow
+      // pre-snapshot race converges on the next live event or manual RESYNC).
       case TabRenamedEvent(:final tabId, :final label):
         final idx = tabs.indexWhere((t) => t.tabId == tabId);
         if (idx < 0) {
@@ -508,10 +516,9 @@ final class SessionGraph {
           nextPanes = _orderTabPanesByLayout(nextPanes, layout);
         }
         final nextExited = Set<String>.of(exitedPaneIds)..remove(pane.paneId);
-        var nextAgents = List<AgentInfo>.of(agents);
-        if (_shouldSynthesizeAgent(pane) || agentForPane(pane.paneId) != null) {
-          nextAgents = _upsertAgentFromPane(nextAgents, pane);
-        }
+        // `pane_created` never creates an `AgentInfo` entry (`NAV.md` §2.2):
+        // `SessionGraph.agents` is governed strictly by `snapshot.agents` and
+        // `pane_agent_detected`.
         final nextTabs = _recomputeTabStats(
           tabs: tabs,
           panes: nextPanes,
@@ -528,7 +535,6 @@ final class SessionGraph {
             workspaces: nextWorkspaces,
             tabs: nextTabs,
             panes: nextPanes,
-            agents: nextAgents,
             exitedPaneIds: nextExited,
           ),
           signals: (!isReplay && parentMissing)
@@ -552,9 +558,11 @@ final class SessionGraph {
             workspaceById(pane.workspaceId) == null ||
             tabById(pane.tabId) == null;
         final nextPanes = _upsertPane(panes, pane);
-        var nextAgents = List<AgentInfo>.of(agents);
-        if (agentForPane(pane.paneId) != null || _shouldSynthesizeAgent(pane)) {
-          nextAgents = _upsertAgentFromPane(nextAgents, pane);
+        // `pane_updated` never promotes a Shell into `Agents`; refresh
+        // existing `AgentInfo` metadata only when `agentForPane != null`.
+        var nextAgents = agents;
+        if (agentForPane(pane.paneId) != null) {
+          nextAgents = _upsertAgentFromPane(List<AgentInfo>.of(agents), pane);
         }
         final nextTabs = _recomputeTabStats(
           tabs: tabs,
@@ -657,6 +665,10 @@ final class SessionGraph {
           signals: const SessionReduceSignals(),
         );
 
+      // Cursorless Protocol 22 replay (`NAV.md` §2.1 step 9):
+      // `pane_agent_detected` carries no sequence cursor or `revision`, so
+      // during replay it applies in arrival order whenever `paneId` exists
+      // (else ignored on replay, or orphaned live per §2.3).
       case PaneAgentDetectedEvent(
         :final paneId,
         :final agent,
@@ -711,7 +723,10 @@ final class SessionGraph {
             panes: nextPanes,
             agents: nextAgents,
           ),
-          signals: const SessionReduceSignals(),
+          signals: SessionReduceSignals(
+            detectedAgentPaneId: paneId,
+            detectedAgentReleased: released == true,
+          ),
         );
 
       case PaneAgentStatusChangedEventData(
@@ -825,8 +840,6 @@ final class SessionGraph {
         title: title != null ? () => title : null,
         stateLabels: stateLabels,
       );
-    } else if (_shouldSynthesizeAgent(updatedPane)) {
-      nextAgents.add(_synthesizeAgent(updatedPane));
     }
 
     final nextTabs = _recomputeTabStats(
@@ -1019,8 +1032,6 @@ final class SessionGraph {
           tokens: extractedAgent.tokens,
         ),
       );
-    } else if (_shouldSynthesizeAgent(destPane)) {
-      nextAgents.add(_synthesizeAgent(destPane));
     }
 
     final affectedTabs = <String>{event.previousTabId, destPane.tabId};
@@ -1603,14 +1614,7 @@ final class SessionGraph {
     return next;
   }
 
-  static bool _shouldSynthesizeAgent(PaneInfo pane) {
-    return pane.agent != null ||
-        pane.displayAgent != null ||
-        (pane.agentStatus != AgentStatus.idle &&
-            pane.agentStatus != AgentStatus.unknown);
-  }
-
-  static AgentInfo _synthesizeAgent(PaneInfo pane, [AgentInfo? existing]) {
+  static AgentInfo _agentFromPane(PaneInfo pane, [AgentInfo? existing]) {
     return AgentInfo(
       terminalId: pane.terminalId,
       agentStatus: pane.agentStatus,
@@ -1645,7 +1649,7 @@ final class SessionGraph {
     final next = List<AgentInfo>.of(current);
     final idx = next.indexWhere((a) => a.paneId == pane.paneId);
     final existing = idx >= 0 ? next[idx] : null;
-    final updated = _synthesizeAgent(pane, existing);
+    final updated = _agentFromPane(pane, existing);
     if (idx >= 0) {
       next[idx] = updated;
     } else {

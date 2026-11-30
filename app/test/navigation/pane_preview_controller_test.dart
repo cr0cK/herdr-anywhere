@@ -299,7 +299,7 @@ void main() {
       };
 
       final key = PaneKey(m1.id, 'p1');
-      store.expandPane(key, snap: true);
+      store.openFullscreenPane(key);
       preview.setVisiblePanes({key});
       await _pumpMicrotasks();
       expect(readCount, 1);
@@ -311,7 +311,7 @@ void main() {
       preview.setVisiblePanes({});
       await _pumpMicrotasks();
 
-      store.expandPane(key, snap: true);
+      store.openFullscreenPane(key);
       preview.setVisiblePanes({key});
       await _pumpMicrotasks();
       expect(readCount, 1);
@@ -358,7 +358,7 @@ void main() {
       };
 
       final key = PaneKey(m1.id, 'p1');
-      store.expandPane(key, snap: true);
+      store.openFullscreenPane(key);
       preview.setVisiblePanes({key});
       await _pumpMicrotasks();
       expect(inFlightGates, hasLength(1));
@@ -475,7 +475,7 @@ void main() {
       };
 
       final key = PaneKey(m1.id, 'p1');
-      store.expandPane(key, snap: true);
+      store.openFullscreenPane(key);
       preview.setVisiblePanes({key});
       await _pumpMicrotasks();
       expect(preview.stateFor(key).lastValidResult?.text, 'cached-good-line');

@@ -137,6 +137,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   Object? _activeRouteOwner;
   int _reconcileEpoch = 0;
   bool _singleColumnMode = true;
+  bool _requireViewportMeasurement = false;
   bool _pendingHasMeasured = false;
   bool _appliedHasMeasured = false;
   List<PaneKey> _pendingMultiOpenRanked = const <PaneKey>[];
@@ -153,6 +154,16 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   int _attemptEpochSeq = 0;
   final Set<String> _reconcilingMachines = <String>{};
   final Set<String> _reconcileAgainMachines = <String>{};
+  bool _batchingReconcileNotifications = false;
+  bool _pendingBatchNotify = false;
+
+  void _emitReconcileNotify() {
+    if (_batchingReconcileNotifications) {
+      _pendingBatchNotify = true;
+      return;
+    }
+    _notify();
+  }
 
   int _currentAttemptToken(PaneKey key) => _slotAttemptTokens[key] ?? 0;
 
@@ -327,8 +338,11 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
   bool _isLayoutSlotActive(PaneKey key) {
     if (_singleColumnMode) {
-      return sessionStore.expandedPaneKeys.contains(key) ||
-          _effectiveSnappedKey() == key;
+      if (_effectiveFullscreenKey() == key) {
+        return true;
+      }
+      return sessionStore.expandedPaneKeys.contains(key) &&
+          _isVisibleInActiveFeedScope(key);
     }
     return sessionStore.focusedDetailPaneKey == key ||
         sessionStore.dualRightPaneKey == key;
@@ -352,12 +366,20 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
         degradedChanged = true;
       }
     }
+    final fsKey = _singleColumnMode ? _effectiveFullscreenKey() : null;
     for (final key in _slotAttemptTokens.keys.toList()) {
-      if (!_isLayoutSlotActive(key)) {
+      if (!_isLayoutSlotActive(key) || (fsKey != null && fsKey != key)) {
         _bumpAttemptToken(key);
       }
     }
     return degradedChanged;
+  }
+
+  /// Synchronously seeds single-column vs wide layout flag before route
+  /// activation without triggering listener notifications.
+  void updateSingleColumnGuard(bool isSingleColumn) {
+    if (_disposed) return;
+    _singleColumnMode = isSingleColumn;
   }
 
   /// Switches between single-column Proposal D target selection and
@@ -367,10 +389,18 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _singleColumnMode = isSingleColumn;
     _multiOpenDebounceTimer?.cancel();
     _multiOpenDebounceTimer = null;
-    if (_pruneInactiveSlotState()) {
-      _notify();
-    }
     _reconcileAll();
+  }
+
+  /// Requires explicit viewport measurement via [setMultiOpenVisibleTargets]
+  /// before opening single-column multi-open streams (prevents off-screen
+  /// accordions from consuming slots on Fullscreen exit before layout).
+  void setRequireViewportMeasurement(bool required) {
+    if (_disposed || _requireViewportMeasurement == required) return;
+    _requireViewportMeasurement = required;
+    if (!required) {
+      _reconcileAll();
+    }
   }
 
   /// Updates the viewport-ranked visible accordions for `FEED-MULTI-OPEN`.
@@ -392,7 +422,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       }
       _pendingMultiOpenRanked = next;
       if (_singleColumnMode &&
-          _effectiveSnappedKey() == null &&
+          _effectiveFullscreenKey() == null &&
           sessionStore.expandedPaneKeys.isNotEmpty) {
         _multiOpenDebounceTimer?.cancel();
         _multiOpenDebounceTimer = Timer(multiOpenDebounce, () {
@@ -419,7 +449,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _appliedMultiOpenRanked = next;
     if (!wasApplied || pendingDiffers) {
       if (_singleColumnMode &&
-          _effectiveSnappedKey() == null &&
+          _effectiveFullscreenKey() == null &&
           sessionStore.expandedPaneKeys.isNotEmpty) {
         _reconcileAll();
       }
@@ -457,9 +487,8 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
   void _onStoreChanged() {
     if (_disposed) return;
-    final degradedChanged = _pruneInactiveSlotState();
     if (sessionStore.expandedPaneKeys.isEmpty ||
-        _effectiveSnappedKey() != null) {
+        _effectiveFullscreenKey() != null) {
       _multiOpenDebounceTimer?.cancel();
       _multiOpenDebounceTimer = null;
       _pendingHasMeasured = false;
@@ -467,20 +496,51 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
       _pendingMultiOpenRanked = const <PaneKey>[];
       _appliedMultiOpenRanked = const <PaneKey>[];
     }
-    if (degradedChanged) {
-      _notify();
-    }
     _reconcileAll();
   }
 
-  PaneKey? _effectiveSnappedKey() {
-    final snapped = sessionStore.snappedPaneKey;
-    if (snapped == null) return null;
+  PaneKey? _effectiveFullscreenKey() {
+    final fullscreen = sessionStore.fullscreenPaneKey;
+    if (fullscreen == null) return null;
     final explicitHostScope = sessionStore.activeHostScope;
-    if (explicitHostScope != null && snapped.machineId != explicitHostScope) {
+    if (explicitHostScope != null &&
+        fullscreen.machineId != explicitHostScope) {
       return null;
     }
-    return snapped;
+    return fullscreen;
+  }
+
+  bool _isVisibleInActiveFeedScope(PaneKey key) {
+    final hostScope = sessionStore.activeHostScope;
+    if (hostScope != null && key.machineId != hostScope) return false;
+    final graph = sessionStore.stateFor(key.machineId)?.snapshot;
+    if (graph == null) return false;
+    final pane = graph.paneById(key.paneId);
+    if (pane == null) return false;
+    final isAgent = graph.agentForPane(key.paneId) != null;
+    final matchesView = sessionStore.activeEntityView == FeedEntityView.agents
+        ? isAgent
+        : !isAgent;
+    if (!matchesView) return false;
+
+    final wsScope = sessionStore.scopedWorkspaceKey;
+    if (wsScope != null) {
+      if (key.machineId != wsScope.machineId ||
+          pane.workspaceId != wsScope.workspaceId) {
+        return false;
+      }
+      if (sessionStore.activeEntityView == FeedEntityView.agents) {
+        final filter = sessionStore.agentStatusFilter;
+        if (filter != AgentStatusFilter.all &&
+            !SessionStoreController.matchesStatusFilter(
+              pane.agentStatus,
+              filter,
+            )) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   Map<String, List<PaneKey>> _computeDesiredTargetsByMachine({
@@ -492,22 +552,28 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
     final rawCandidates = <PaneKey>[];
     if (_singleColumnMode) {
-      final snapped = _effectiveSnappedKey();
-      if (snapped != null) {
-        rawCandidates.add(snapped);
+      final fullscreen = _effectiveFullscreenKey();
+      if (fullscreen != null) {
+        rawCandidates.add(fullscreen);
       } else if (sessionStore.expandedPaneKeys.isNotEmpty) {
         if (_appliedHasMeasured) {
           for (final key in _appliedMultiOpenRanked) {
-            if (sessionStore.expandedPaneKeys.contains(key)) {
+            if (sessionStore.expandedPaneKeys.contains(key) &&
+                _isVisibleInActiveFeedScope(key)) {
               rawCandidates.add(key);
             }
           }
-        } else {
-          rawCandidates.addAll(sessionStore.expandedPaneKeys);
+        } else if (!_requireViewportMeasurement) {
+          for (final key in sessionStore.expandedPaneKeys) {
+            if (_isVisibleInActiveFeedScope(key)) {
+              rawCandidates.add(key);
+            }
+          }
         }
       }
     } else {
-      final left = sessionStore.focusedDetailPaneKey;
+      final left =
+          sessionStore.focusedDetailPaneKey ?? _effectiveFullscreenKey();
       final right = sessionStore.dualRightPaneKey;
       if (left != null) rawCandidates.add(left);
       if (right != null && right != left) rawCandidates.add(right);
@@ -570,91 +636,107 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   void _reconcileAll() {
     if (_disposed) return;
     final desiredByMachine = _computeDesiredTargetsByMachine();
+    final desiredSyncByMachine = _computeDesiredTargetsByMachine(
+      allowSyncing: true,
+    );
     final machinesToProcess = <String>{
       ...desiredByMachine.keys,
       ..._slots.keys.map((k) => k.machineId),
       ..._openingKeysByMachine.keys,
     };
 
-    // First close any unwanted slots on machines that are NOT opening a
-    // replacement on that same machine (e.g. cross-host swaps or folds).
-    // Note: during same-connection manual RESYNC (`syncPhase == syncing`),
-    // retain same-generation slots so reservations don't leak and targeted
-    // events stay buffered with their owner until sync commits.
-    var closedAny = false;
-    for (final machineId in machinesToProcess) {
-      final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
-      final session = sessionStore.stateFor(machineId);
-      final transport = transportPool.stateFor(machineId);
-      final connected = transport.phase == ConnectionPhase.connected;
-      final isSyncingSameConn =
-          !isPausedOrInactive &&
-          connected &&
-          session != null &&
-          session.syncPhase == SessionSyncPhase.syncing;
-      final isLive =
-          !isPausedOrInactive &&
-          connected &&
-          session != null &&
-          session.syncPhase == SessionSyncPhase.live;
-      final currentGen = session?.connectionGeneration ?? -1;
+    // First close excess leaving slots and dispatch same-machine replacements
+    // within a single notification batch so listeners never observe partial
+    // intermediate ownership while another outgoing accordion still reports active.
+    _batchingReconcileNotifications = true;
+    try {
+      if (_pruneInactiveSlotState()) {
+        _pendingBatchNotify = true;
+      }
+      for (final machineId in machinesToProcess) {
+        final desired = desiredByMachine[machineId] ?? const <PaneKey>[];
+        final session = sessionStore.stateFor(machineId);
+        final transport = transportPool.stateFor(machineId);
+        final connected = transport.phase == ConnectionPhase.connected;
+        final isSyncingSameConn =
+            !isPausedOrInactive &&
+            connected &&
+            session != null &&
+            session.syncPhase == SessionSyncPhase.syncing;
+        final isLive =
+            !isPausedOrInactive &&
+            connected &&
+            session != null &&
+            session.syncPhase == SessionSyncPhase.live;
+        final currentGen = session?.connectionGeneration ?? -1;
 
-      if (isSyncingSameConn) {
+        if (isSyncingSameConn) {
+          final syncDesired =
+              desiredSyncByMachine[machineId] ?? const <PaneKey>[];
+          for (final entry in _slots.entries.toList()) {
+            if (entry.key.machineId == machineId) {
+              final staleGen = entry.value.connectionGeneration != currentGen;
+              if (staleGen || !syncDesired.contains(entry.key)) {
+                _slots.remove(entry.key);
+                _closeLocalSlot(entry.value, notifyCloseRemote: !staleGen);
+                _pendingBatchNotify = true;
+              }
+            }
+          }
+          continue;
+        }
+
+        if (!isLive) {
+          for (final entry in _slots.entries.toList()) {
+            if (entry.key.machineId == machineId) {
+              _slots.remove(entry.key);
+              _closeLocalSlot(entry.value, notifyCloseRemote: connected);
+              _pendingBatchNotify = true;
+            }
+          }
+          continue;
+        }
+
+        // Close stale generation slots immediately.
         for (final entry in _slots.entries.toList()) {
           if (entry.key.machineId == machineId &&
               entry.value.connectionGeneration != currentGen) {
             _slots.remove(entry.key);
             _closeLocalSlot(entry.value, notifyCloseRemote: false);
-            closedAny = true;
+            _pendingBatchNotify = true;
           }
         }
-        continue;
-      }
 
-      if (!isLive) {
-        for (final entry in _slots.entries.toList()) {
-          if (entry.key.machineId == machineId) {
-            _slots.remove(entry.key);
-            _closeLocalSlot(entry.value, notifyCloseRemote: connected);
-            closedAny = true;
-          }
-        }
-        continue;
-      }
-
-      // Close stale generation slots immediately.
-      for (final entry in _slots.entries.toList()) {
-        if (entry.key.machineId == machineId &&
-            entry.value.connectionGeneration != currentGen) {
-          _slots.remove(entry.key);
-          _closeLocalSlot(entry.value, notifyCloseRemote: false);
-          closedAny = true;
+        final enteringCount = desired.where((k) {
+          if (_slots.containsKey(k)) return false;
+          final deg = _degraded[k];
+          return deg == null || deg.connectionGeneration != currentGen;
+        }).length;
+        final leavingCap = _reconcilingMachines.contains(machineId)
+            ? 0
+            : enteringCount;
+        final leavingEntries = _slots.entries
+            .where(
+              (e) => e.key.machineId == machineId && !desired.contains(e.key),
+            )
+            .toList();
+        while (leavingEntries.length > leavingCap) {
+          final extra = leavingEntries.removeLast();
+          _slots.remove(extra.key);
+          _closeLocalSlot(extra.value, notifyCloseRemote: true);
+          _pendingBatchNotify = true;
         }
       }
 
-      // If no entering keys need a `replacesGeneration` on this machine,
-      // close excess leaving slots immediately so cross-host swaps free the
-      // old host's slot before opening on the target host.
-      final enteringCount = desired.where((k) {
-        if (_slots.containsKey(k)) return false;
-        final deg = _degraded[k];
-        return deg == null || deg.connectionGeneration != currentGen;
-      }).length;
-      if (enteringCount == 0) {
-        for (final entry in _slots.entries.toList()) {
-          if (entry.key.machineId == machineId &&
-              !desired.contains(entry.key)) {
-            _slots.remove(entry.key);
-            _closeLocalSlot(entry.value, notifyCloseRemote: true);
-            closedAny = true;
-          }
-        }
+      for (final machineId in machinesToProcess) {
+        unawaited(_reconcileMachine(machineId));
       }
-    }
-    if (closedAny) _notify();
-
-    for (final machineId in machinesToProcess) {
-      unawaited(_reconcileMachine(machineId));
+    } finally {
+      _batchingReconcileNotifications = false;
+      if (_pendingBatchNotify) {
+        _pendingBatchNotify = false;
+        _notify();
+      }
     }
   }
 
@@ -702,7 +784,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
               changed = true;
             }
           }
-          if (changed) _notify();
+          if (changed) _emitReconcileNotify();
           break;
         }
 
@@ -741,6 +823,12 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
 
           _ManagedPaneSlot? toReplace;
           var slotClosed = false;
+          while (leaving.length > 1) {
+            final extra = leaving.removeLast();
+            _slots.remove(extra.key);
+            _closeLocalSlot(extra, notifyCloseRemote: true);
+            slotClosed = true;
+          }
           if (leaving.isNotEmpty) {
             toReplace = leaving.removeAt(0);
             _slots.remove(toReplace.key);
@@ -758,7 +846,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
           );
           openingSet.add(targetKey);
           if (slotClosed) {
-            _notify();
+            _emitReconcileNotify();
           }
 
           final openAttemptToken = _ensureAttemptToken(targetKey);
@@ -916,6 +1004,7 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
               slot.key,
               slot.connectionGeneration,
               _currentAttemptToken(slot.key),
+              _reconcileEpoch,
             ),
           );
         }
@@ -973,11 +1062,15 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     PaneKey key,
     int connectionGeneration,
     int attemptToken,
+    int reconcileEpoch,
   ) async {
     bool isStillValidVerifier() {
+      final fsKey = _singleColumnMode ? _effectiveFullscreenKey() : null;
       if (_disposed ||
           isPausedOrInactive ||
+          reconcileEpoch != _reconcileEpoch ||
           attemptToken != _currentAttemptToken(key) ||
+          (fsKey != null && fsKey != key) ||
           !_isLayoutSlotActive(key)) {
         return false;
       }

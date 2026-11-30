@@ -403,6 +403,256 @@ class _HerdrBottomSheetMaxWidthScope extends InheritedWidget {
       oldWidget.maxWidth != maxWidth;
 }
 
+/// Horizontal alignment on wide viewports (`>= 600dp`) for [HerdrTopSheet].
+enum HerdrTopSheetAlignment { start, center, end }
+
+/// Top-anchored `0px` CLI overlay sheet (`gap === 0` directly beneath
+/// `HerdrTopBar`, `2px` bottom `accent` or `danger` rule, un-dimmed topbar
+/// with transparent `showGeneralDialog` barrier + inset visual scrim) per
+/// `NAV.md` §4.1.
+class HerdrTopSheet extends StatelessWidget {
+  const HerdrTopSheet({
+    super.key,
+    required this.header,
+    required this.body,
+    this.footer,
+    this.dangerAccent = false,
+    this.alignment = HerdrTopSheetAlignment.center,
+    this.maxWidth,
+  });
+
+  final Widget header;
+  final Widget body;
+  final Widget? footer;
+  final bool dangerAccent;
+  final HerdrTopSheetAlignment alignment;
+  final double? maxWidth;
+
+  static ({
+    bool isLandscape,
+    bool isWide,
+    double topOffset,
+    double maxWidth,
+    Alignment resolvedAlignment,
+  })
+  _resolveMetrics(
+    BuildContext context, {
+    required HerdrTopSheetAlignment alignment,
+    double? maxWidth,
+    double? topBarHeight,
+  }) {
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width >= 600 && size.height < 500;
+    final resolvedTopBarHeight = topBarHeight ?? (isLandscape ? 32.0 : 38.0);
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final topOffset = safeTop + resolvedTopBarHeight;
+    final isWide = size.width >= 600;
+    final resolvedMaxWidth =
+        maxWidth ??
+        (switch (alignment) {
+          HerdrTopSheetAlignment.start => 420.0,
+          HerdrTopSheetAlignment.center => 560.0,
+          HerdrTopSheetAlignment.end => 440.0,
+        });
+    final resolvedAlignment = !isWide
+        ? Alignment.topCenter
+        : switch (alignment) {
+            HerdrTopSheetAlignment.start => Alignment.topLeft,
+            HerdrTopSheetAlignment.center => Alignment.topCenter,
+            HerdrTopSheetAlignment.end => Alignment.topRight,
+          };
+    return (
+      isLandscape: isLandscape,
+      isWide: isWide,
+      topOffset: topOffset,
+      maxWidth: isWide ? resolvedMaxWidth : double.infinity,
+      resolvedAlignment: resolvedAlignment,
+    );
+  }
+
+  static Future<T?> show<T>({
+    required BuildContext context,
+    required WidgetBuilder builder,
+    bool isDismissible = true,
+    HerdrTopSheetAlignment alignment = HerdrTopSheetAlignment.center,
+    double? maxWidth,
+    double? topBarHeight,
+  }) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return showGeneralDialog<T>(
+      context: context,
+      barrierDismissible: isDismissible,
+      barrierLabel: 'Dismiss',
+      barrierColor: Colors.transparent,
+      transitionDuration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      pageBuilder: (dialogCtx, _, _) => Builder(
+        builder: (innerCtx) {
+          final metrics = _resolveMetrics(
+            innerCtx,
+            alignment: alignment,
+            maxWidth: maxWidth,
+            topBarHeight: topBarHeight,
+          );
+          return _HerdrTopSheetScope(
+            alignment: alignment,
+            maxWidth: metrics.maxWidth,
+            topOffset: metrics.topOffset,
+            isWide: metrics.isWide,
+            isLandscape: metrics.isLandscape,
+            child: builder(innerCtx),
+          );
+        },
+      ),
+      transitionBuilder: (dialogCtx, animation, _, child) {
+        final metrics = _resolveMetrics(
+          dialogCtx,
+          alignment: alignment,
+          maxWidth: maxWidth,
+          topBarHeight: topBarHeight,
+        );
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        final slideAnimation = Tween<Offset>(
+          begin: const Offset(0, -0.08),
+          end: Offset.zero,
+        ).animate(curved);
+
+        return Stack(
+          children: [
+            Positioned(
+              top: metrics.topOffset,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: FadeTransition(
+                  opacity: curved,
+                  child: const ColoredBox(color: Color(0x8C000000)),
+                ),
+              ),
+            ),
+            Positioned(
+              top: metrics.topOffset,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Align(
+                alignment: metrics.resolvedAlignment,
+                child: SlideTransition(position: slideAnimation, child: child),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final size = MediaQuery.sizeOf(context);
+    final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final scope = _HerdrTopSheetScope.maybeOf(context);
+    final isLandscape =
+        scope?.isLandscape ?? (size.width >= 600 && size.height < 500);
+    final isWide = scope?.isWide ?? (size.width >= 600);
+    final topOffset = scope?.topOffset ?? 0.0;
+    final resolvedAlignment = scope?.alignment ?? alignment;
+    final defaultWideWidth = switch (resolvedAlignment) {
+      HerdrTopSheetAlignment.start => 420.0,
+      HerdrTopSheetAlignment.center => 560.0,
+      HerdrTopSheetAlignment.end => 440.0,
+    };
+    final resolvedMaxWidth =
+        scope?.maxWidth ??
+        (isWide ? (maxWidth ?? defaultWideWidth) : double.infinity);
+
+    final availableHeight = (size.height - topOffset - viewInsetsBottom).clamp(
+      0.0,
+      size.height,
+    );
+    final maxHeight = isLandscape ? availableHeight : availableHeight * 0.92;
+    final bottomRuleColor = dangerAccent ? tokens.danger : tokens.accent;
+
+    final Border? sideBorders;
+    if (!isWide) {
+      sideBorders = null;
+    } else {
+      sideBorders = switch (resolvedAlignment) {
+        HerdrTopSheetAlignment.start => Border(
+          right: BorderSide(color: tokens.border),
+        ),
+        HerdrTopSheetAlignment.center => Border(
+          left: BorderSide(color: tokens.border),
+          right: BorderSide(color: tokens.border),
+        ),
+        HerdrTopSheetAlignment.end => Border(
+          left: BorderSide(color: tokens.border),
+        ),
+      };
+    }
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: resolvedMaxWidth,
+        maxHeight: maxHeight,
+      ),
+      child: Material(
+        color: tokens.surface,
+        shape: const RoundedRectangleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: DecoratedBox(
+          decoration: BoxDecoration(border: sideBorders),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Flexible(child: SingleChildScrollView(child: body)),
+              ?footer,
+              Container(height: 2, color: bottomRuleColor),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HerdrTopSheetScope extends InheritedWidget {
+  const _HerdrTopSheetScope({
+    required this.alignment,
+    required this.maxWidth,
+    required this.topOffset,
+    required this.isWide,
+    required this.isLandscape,
+    required super.child,
+  });
+
+  final HerdrTopSheetAlignment alignment;
+  final double maxWidth;
+  final double topOffset;
+  final bool isWide;
+  final bool isLandscape;
+
+  static _HerdrTopSheetScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_HerdrTopSheetScope>();
+
+  @override
+  bool updateShouldNotify(_HerdrTopSheetScope oldWidget) =>
+      oldWidget.alignment != alignment ||
+      oldWidget.maxWidth != maxWidth ||
+      oldWidget.topOffset != topOffset ||
+      oldWidget.isWide != isWide ||
+      oldWidget.isLandscape != isLandscape;
+}
+
 class _DialogActionsGrid extends StatelessWidget {
   const _DialogActionsGrid({required this.actions});
 

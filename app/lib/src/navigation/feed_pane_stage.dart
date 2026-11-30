@@ -14,14 +14,24 @@ import 'pane_preview_controller.dart';
 
 /// Height variant for [FeedStageHeader] matching `NAV.md` §4.3.
 enum FeedStageHeaderVariant {
-  /// Landscape split (`32dp`, aligned with `32dp` Landscape `HerdrWorkspaceHeader`).
+  /// Landscape split (`32dp`, aligned with `32dp` Landscape `HerdrEntitySwitchBar`).
   landscapeSplit,
 
-  /// Tablet master-detail (`44dp`, aligned with `44dp` Tablet `HerdrWorkspaceHeader`).
+  /// Tablet master-detail (`36dp`, aligned with `36dp` Tablet `HerdrEntitySwitchBar`).
   tabletMasterDetail,
 
   /// Tablet dual-pane (`36dp`).
   tabletDual,
+}
+
+HerdrAgentGlyph? _glyphForTombstone(ClosedPaneTombstone tombstone) {
+  if (!tombstone.isAgent) return null;
+  return switch (tombstone.agentKind) {
+    AgentKind.claude => HerdrAgentGlyph.claude,
+    AgentKind.codex => HerdrAgentGlyph.codex,
+    AgentKind.agy => HerdrAgentGlyph.agy,
+    AgentKind.generic || null => HerdrAgentGlyph.generic,
+  };
 }
 
 /// Compact tappable `STREAM DEGRADED` chip (`NAV.md` §4.4).
@@ -53,8 +63,6 @@ class FeedStageHeader extends StatelessWidget {
     required this.showWorkspaceChip,
     this.streamState = const PaneStreamSlotState(),
     this.onRetryStream,
-    this.showRefresh = false,
-    this.onRefresh,
     this.headerActions = const <Widget>[],
     this.layoutControl,
   });
@@ -65,14 +73,12 @@ class FeedStageHeader extends StatelessWidget {
   final bool showWorkspaceChip;
   final PaneStreamSlotState streamState;
   final VoidCallback? onRetryStream;
-  final bool showRefresh;
-  final VoidCallback? onRefresh;
   final List<Widget> headerActions;
   final Widget? layoutControl;
 
   double get _height => switch (variant) {
     FeedStageHeaderVariant.landscapeSplit => 32,
-    FeedStageHeaderVariant.tabletMasterDetail => 44,
+    FeedStageHeaderVariant.tabletMasterDetail => 36,
     FeedStageHeaderVariant.tabletDual => 36,
   };
 
@@ -82,7 +88,7 @@ class FeedStageHeader extends StatelessWidget {
     final status = agent.pane.agentStatus;
     final tone = toneForAgentStatus(status);
     final railColor = tone == HerdrTone.neutral
-        ? tokens.accent
+        ? tokens.borderStrong
         : tokens.tonePalette(tone).border;
 
     final chips = buildStageMetadataChips(
@@ -90,6 +96,7 @@ class FeedStageHeader extends StatelessWidget {
       showHostChip: showHostChip,
       showWorkspaceChip: showWorkspaceChip,
     );
+    final glyph = agent.agentGlyph;
 
     return Container(
       height: _height,
@@ -111,6 +118,10 @@ class FeedStageHeader extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (glyph != null) ...[
+                    HerdrAgentIcon(glyph: glyph, size: 14),
+                    const SizedBox(width: HerdrSpacing.space6),
+                  ],
                   Text(
                     agent.displayName,
                     maxLines: 1,
@@ -127,25 +138,13 @@ class FeedStageHeader extends StatelessWidget {
                     const SizedBox(width: HerdrSpacing.space6),
                     chip,
                   ],
-                  if (streamState.isDegraded) ...[
-                    const SizedBox(width: HerdrSpacing.space6),
-                    FeedStreamDegradedChip(onTap: onRetryStream),
-                  ],
                 ],
               ),
             ),
           ),
-          if (showRefresh) ...[
+          if (streamState.isDegraded) ...[
             const SizedBox(width: HerdrSpacing.space6),
-            HerdrInlineCliButton(
-              label: 'REFRESH',
-              variant: HerdrInlineCliButtonVariant.accent,
-              semanticLabel: 'Refresh ${agent.displayName} preview',
-              minHeight: 22,
-              minWidth: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              onPressed: onRefresh,
-            ),
+            FeedStreamDegradedChip(onTap: onRetryStream),
           ],
           if (headerActions.isNotEmpty) ...[
             const SizedBox(width: HerdrSpacing.space6),
@@ -164,33 +163,32 @@ class FeedStageHeader extends StatelessWidget {
   }
 }
 
-/// Proposal D `36dp` `.acc-hdr` header for Portrait / single-column accordions,
-/// supporting `>= 48dp` vertical drag-down fold when snapped (`NAV.md` §4.2).
+/// `36dp` `.acc-hdr` header for Portrait Vue 1 inline accordions (`▾` fold + `⤢`
+/// fullscreen) and Vue 2 Fullscreen single terminal (`⤡` exit + axis-locked
+/// 1-finger swipe prev/next or drag-down exit) per `NAV.md` §4.2.
 class FeedAccordionHeader extends StatefulWidget {
   const FeedAccordionHeader({
     super.key,
     required this.agent,
-    required this.onFold,
-    this.enableVerticalDragFold = false,
+    this.isFullscreen = false,
+    this.onFold,
+    this.onOpenFullscreen,
+    this.onExitFullscreen,
     this.streamState = const PaneStreamSlotState(),
     this.onRetryStream,
-    this.showRefresh = false,
-    this.onRefresh,
     this.headerActions = const <Widget>[],
-    this.onSnap,
     this.onPrevious,
     this.onNext,
   });
 
   final ResolvedFeedAgent agent;
-  final VoidCallback onFold;
-  final bool enableVerticalDragFold;
+  final bool isFullscreen;
+  final VoidCallback? onFold;
+  final VoidCallback? onOpenFullscreen;
+  final VoidCallback? onExitFullscreen;
   final PaneStreamSlotState streamState;
   final VoidCallback? onRetryStream;
-  final bool showRefresh;
-  final VoidCallback? onRefresh;
   final List<Widget> headerActions;
-  final VoidCallback? onSnap;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
 
@@ -199,8 +197,12 @@ class FeedAccordionHeader extends StatefulWidget {
 }
 
 class _FeedAccordionHeaderState extends State<FeedAccordionHeader> {
-  double _dragAccumY = 0;
-  bool _foldedThisDrag = false;
+  static const double _touchSlop = 18.0;
+  static const double _swipeThreshold = 48.0;
+
+  Offset _dragDelta = Offset.zero;
+  Axis? _lockedAxis;
+  bool _triggered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -209,9 +211,9 @@ class _FeedAccordionHeaderState extends State<FeedAccordionHeader> {
     final status = agent.pane.agentStatus;
     final tone = toneForAgentStatus(status);
     final railColor = tone == HerdrTone.neutral
-        ? tokens.accent
+        ? tokens.borderStrong
         : tokens.tonePalette(tone).border;
-    final wsLabel = compactWorkspaceTabLabel(agent.workspace);
+    final glyph = agent.agentGlyph;
     final tokenChips = buildAgentRowChips(
       agent.pane,
       agent.agent,
@@ -230,23 +232,32 @@ class _FeedAccordionHeaderState extends State<FeedAccordionHeader> {
       ),
       child: Row(
         children: [
-          HerdrInlineCliButton(
-            label: '▾',
-            semanticLabel: 'Fold ${agent.displayName}',
-            minHeight: 24,
-            minWidth: 28,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            onPressed: widget.onFold,
-          ),
-          const SizedBox(width: HerdrSpacing.space6),
+          if (!widget.isFullscreen && widget.onFold != null) ...[
+            HerdrInlineCliButton(
+              label: '▾',
+              semanticLabel: 'Fold ${agent.displayName}',
+              minHeight: 24,
+              minWidth: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: widget.onFold,
+            ),
+            const SizedBox(width: HerdrSpacing.space6),
+          ],
           HerdrChip(tone: tone, label: shortStatusLabel(status)),
           const SizedBox(width: HerdrSpacing.space6),
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              physics: widget.isFullscreen
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (glyph != null) ...[
+                    HerdrAgentIcon(glyph: glyph, size: 14),
+                    const SizedBox(width: HerdrSpacing.space6),
+                  ],
                   Text(
                     agent.displayName,
                     maxLines: 1,
@@ -259,107 +270,226 @@ class _FeedAccordionHeaderState extends State<FeedAccordionHeader> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: HerdrSpacing.space6),
-                  Text(
-                    '${agent.machine.name}│$wsLabel',
-                    style: tokens.monoBody.copyWith(
-                      color: tokens.muted,
-                      fontSize: 11,
-                      height: 1.2,
-                    ),
-                  ),
                   for (final chip in tokenChips) ...[
                     const SizedBox(width: HerdrSpacing.space6),
                     chip,
-                  ],
-                  if (widget.streamState.isDegraded) ...[
-                    const SizedBox(width: HerdrSpacing.space6),
-                    FeedStreamDegradedChip(onTap: widget.onRetryStream),
                   ],
                 ],
               ),
             ),
           ),
-          if (widget.showRefresh) ...[
-            const SizedBox(width: HerdrSpacing.space4),
-            HerdrInlineCliButton(
-              label: 'REFRESH',
-              variant: HerdrInlineCliButtonVariant.accent,
-              semanticLabel: 'Refresh ${agent.displayName} preview',
-              minHeight: 24,
-              minWidth: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              onPressed: widget.onRefresh,
-            ),
+          if (widget.streamState.isDegraded) ...[
+            const SizedBox(width: HerdrSpacing.space6),
+            FeedStreamDegradedChip(onTap: widget.onRetryStream),
           ],
           for (final action in widget.headerActions) ...[
             const SizedBox(width: HerdrSpacing.space4),
             action,
           ],
-          if (widget.onSnap != null) ...[
+          if (!widget.isFullscreen && widget.onOpenFullscreen != null) ...[
             const SizedBox(width: HerdrSpacing.space4),
             HerdrInlineCliButton(
-              label: 'SNAP',
-              semanticLabel: 'Snap ${agent.displayName}',
-              minHeight: 24,
-              minWidth: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              onPressed: widget.onSnap,
-            ),
-          ],
-          if (widget.onPrevious != null) ...[
-            const SizedBox(width: HerdrSpacing.space4),
-            HerdrInlineCliButton(
-              label: '▲',
-              semanticLabel: 'Previous agent',
+              label: '⤢',
+              variant: HerdrInlineCliButtonVariant.accent,
+              semanticLabel: 'Open ${agent.displayName} fullscreen',
               minHeight: 24,
               minWidth: 28,
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              onPressed: widget.onPrevious,
+              onPressed: widget.onOpenFullscreen,
             ),
           ],
-          if (widget.onNext != null) ...[
+          if (widget.isFullscreen && widget.onExitFullscreen != null) ...[
             const SizedBox(width: HerdrSpacing.space4),
             HerdrInlineCliButton(
-              label: '▼',
-              semanticLabel: 'Next agent',
+              label: '⤡',
+              semanticLabel: 'Exit fullscreen',
               minHeight: 24,
               minWidth: 28,
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              onPressed: widget.onNext,
+              onPressed: widget.onExitFullscreen,
             ),
           ],
         ],
       ),
     );
 
-    if (!widget.enableVerticalDragFold) {
+    if (!widget.isFullscreen) {
       return content;
     }
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onVerticalDragStart: (_) {
-        _dragAccumY = 0;
-        _foldedThisDrag = false;
+      onPanStart: (_) {
+        _dragDelta = Offset.zero;
+        _lockedAxis = null;
+        _triggered = false;
       },
-      onVerticalDragUpdate: (details) {
-        if (_foldedThisDrag) return;
-        _dragAccumY += details.delta.dy;
-        if (_dragAccumY >= 48.0) {
-          _foldedThisDrag = true;
-          widget.onFold();
+      onPanUpdate: (details) {
+        if (_triggered) return;
+        _dragDelta += details.delta;
+        _lockedAxis ??=
+            (_dragDelta.dx.abs() >= _touchSlop ||
+                _dragDelta.dy.abs() >= _touchSlop)
+            ? (_dragDelta.dx.abs() >= _dragDelta.dy.abs()
+                  ? Axis.horizontal
+                  : Axis.vertical)
+            : null;
+        if (_lockedAxis == Axis.vertical && _dragDelta.dy >= _swipeThreshold) {
+          _triggered = true;
+          widget.onExitFullscreen?.call();
+        } else if (_lockedAxis == Axis.horizontal &&
+            _dragDelta.dx.abs() >= _swipeThreshold) {
+          _triggered = true;
+          if (_dragDelta.dx < 0) {
+            widget.onNext?.call();
+          } else {
+            widget.onPrevious?.call();
+          }
         }
       },
-      onVerticalDragEnd: (_) {
-        _dragAccumY = 0;
-        _foldedThisDrag = false;
+      onPanEnd: (_) {
+        _dragDelta = Offset.zero;
+        _lockedAxis = null;
+        _triggered = false;
       },
-      onVerticalDragCancel: () {
-        _dragAccumY = 0;
-        _foldedThisDrag = false;
+      onPanCancel: () {
+        _dragDelta = Offset.zero;
+        _lockedAxis = null;
+        _triggered = false;
       },
       child: content,
+    );
+  }
+}
+
+/// Compact `24dp` Vue 2 Fullscreen position/gesture bar directly beneath
+/// `.acc-hdr` (`‹` | `<host> · #<n> <ws> · <index>/<total> · ⇄ 2-finger swipe` | `›`)
+/// per `NAV.md` §4.0 & §4.2.
+class FeedFullscreenSwipeBar extends StatelessWidget {
+  const FeedFullscreenSwipeBar({
+    super.key,
+    required this.hostShortName,
+    required this.workspaceNumber,
+    required this.workspaceLabel,
+    required this.currentIndex,
+    required this.totalCount,
+    this.onPrevious,
+    this.onNext,
+  });
+
+  final String hostShortName;
+  final int workspaceNumber;
+  final String workspaceLabel;
+  final int currentIndex;
+  final int totalCount;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final idxText = totalCount > 0 ? '${currentIndex + 1}/$totalCount' : '0/0';
+    final wsText = '#$workspaceNumber $workspaceLabel';
+
+    return Container(
+      height: 24,
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        border: Border(bottom: BorderSide(color: tokens.border)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SwipeArrowButton(
+            label: '‹',
+            semanticLabel: 'Previous session',
+            onPressed: onPrevious,
+          ),
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HerdrSpacing.space6,
+                ),
+                child: Text.rich(
+                  TextSpan(
+                    style: tokens.monoBody.copyWith(
+                      color: tokens.muted,
+                      fontSize: 10.5,
+                      height: 1.0,
+                    ),
+                    children: [
+                      TextSpan(text: '$hostShortName · $wsText · '),
+                      TextSpan(
+                        text: idxText,
+                        style: TextStyle(
+                          color: tokens.fg,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const TextSpan(text: ' · ⇄ 2-finger swipe'),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ),
+          _SwipeArrowButton(
+            label: '›',
+            semanticLabel: 'Next session',
+            onPressed: onNext,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwipeArrowButton extends StatelessWidget {
+  const _SwipeArrowButton({
+    required this.label,
+    required this.semanticLabel,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String semanticLabel;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final box = Container(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space10),
+      decoration: BoxDecoration(border: Border.all(color: tokens.borderStrong)),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: tokens.monoBody.copyWith(
+          color: onPressed == null ? tokens.muted : tokens.fg,
+          fontSize: 12,
+          height: 1.0,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+
+    return Semantics(
+      button: onPressed != null,
+      enabled: onPressed != null,
+      label: semanticLabel,
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: Material(
+          color: tokens.surfaceElevated,
+          child: onPressed == null
+              ? box
+              : InkWell(onTap: onPressed, child: box),
+        ),
+      ),
     );
   }
 }
@@ -575,20 +705,29 @@ class FeedPanePreviewBody extends StatelessWidget {
   }
 }
 
-/// Inline `TERM-PANE-CLOSED` accordion card for Proposal D (`NAV.md` §2.5, §4.2).
+/// Inline / fullscreen `TERM-PANE-CLOSED` card (`NAV.md` §2.5, §4.2).
 class FeedTombstoneAccordion extends StatelessWidget {
   const FeedTombstoneAccordion({
     super.key,
     required this.tombstone,
-    required this.onFold,
+    required this.onReturn,
+    this.isFullscreen = false,
+    this.onExitFullscreen,
   });
 
   final ClosedPaneTombstone tombstone;
-  final VoidCallback onFold;
+  final VoidCallback onReturn;
+  final bool isFullscreen;
+  final VoidCallback? onExitFullscreen;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final glyph = _glyphForTombstone(tombstone);
+    final returnLabel = tombstone.isAgent
+        ? 'RETURN TO AGENTS'
+        : 'RETURN TO SHELLS';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -599,7 +738,7 @@ class FeedTombstoneAccordion extends StatelessWidget {
           decoration: BoxDecoration(
             color: tokens.surfaceElevated,
             border: Border(
-              left: BorderSide(color: tokens.danger, width: 3),
+              left: BorderSide(color: tokens.muted, width: 3),
               bottom: BorderSide(color: tokens.border),
             ),
           ),
@@ -607,9 +746,13 @@ class FeedTombstoneAccordion extends StatelessWidget {
             children: [
               const HerdrChip(tone: HerdrTone.neutral, label: 'CLOSED'),
               const SizedBox(width: HerdrSpacing.space6),
+              if (glyph != null) ...[
+                HerdrAgentIcon(glyph: glyph, size: 14),
+                const SizedBox(width: HerdrSpacing.space6),
+              ],
               Expanded(
                 child: Text(
-                  '${tombstone.displayName}  ${tombstone.hostShortName}${tombstone.workspaceLabel != null ? '│${tombstone.workspaceLabel}' : ''}',
+                  tombstone.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -620,6 +763,17 @@ class FeedTombstoneAccordion extends StatelessWidget {
                   ),
                 ),
               ),
+              if (isFullscreen && onExitFullscreen != null) ...[
+                const SizedBox(width: HerdrSpacing.space6),
+                HerdrInlineCliButton(
+                  label: '⤡',
+                  semanticLabel: 'Exit fullscreen',
+                  minHeight: 24,
+                  minWidth: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  onPressed: onExitFullscreen,
+                ),
+              ],
             ],
           ),
         ),
@@ -645,7 +799,7 @@ class FeedTombstoneAccordion extends StatelessWidget {
                 ),
                 const SizedBox(height: HerdrSpacing.space6),
                 Text(
-                  'Fold this row to return to the live agent feed.',
+                  'Return to ${tombstone.isAgent ? 'Agents' : 'Shells'} to inspect active sessions.',
                   style: TextStyle(
                     fontFamily: HerdrTypography.uiFamily,
                     color: tokens.muted,
@@ -654,9 +808,9 @@ class FeedTombstoneAccordion extends StatelessWidget {
                 ),
                 const SizedBox(height: HerdrSpacing.space10),
                 HerdrPrimaryButton(
-                  label: 'FOLD & RETURN TO LIST',
+                  label: returnLabel,
                   compact: true,
-                  onPressed: onFold,
+                  onPressed: onReturn,
                 ),
               ],
             ),
@@ -667,7 +821,7 @@ class FeedTombstoneAccordion extends StatelessWidget {
   }
 }
 
-/// Subtle separator between open accordions in `FEED-MULTI-OPEN` (`NAV.md` §4.2).
+/// Subtle separator between open accordions in `FEED-INLINE-OPEN` (`NAV.md` §4.2).
 class FeedMultiOpenScrollHint extends StatelessWidget {
   const FeedMultiOpenScrollHint({super.key});
 
@@ -685,7 +839,7 @@ class FeedMultiOpenScrollHint extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: Text(
-        '── scroll feed to switch open agents ──',
+        '── scroll list to view sibling items & workspaces ──',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: tokens.monoBody.copyWith(
@@ -807,6 +961,11 @@ class FeedTombstoneStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final glyph = _glyphForTombstone(tombstone);
+    final returnLabel = tombstone.isAgent
+        ? 'RETURN TO AGENTS'
+        : 'RETURN TO SHELLS';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -816,14 +975,18 @@ class FeedTombstoneStage extends StatelessWidget {
           decoration: BoxDecoration(
             color: tokens.surfaceElevated,
             border: Border(
-              left: BorderSide(color: tokens.danger, width: 3),
+              left: BorderSide(color: tokens.muted, width: 3),
               bottom: BorderSide(color: tokens.border),
             ),
           ),
           child: Row(
             children: [
-              const HerdrChip(tone: HerdrTone.danger, label: 'CLOSED'),
+              const HerdrChip(tone: HerdrTone.neutral, label: 'CLOSED'),
               const SizedBox(width: HerdrSpacing.space6),
+              if (glyph != null) ...[
+                HerdrAgentIcon(glyph: glyph, size: 14),
+                const SizedBox(width: HerdrSpacing.space6),
+              ],
               Expanded(
                 child: Text(
                   tombstone.displayName,
@@ -858,7 +1021,7 @@ class FeedTombstoneStage extends StatelessWidget {
                     '${tombstone.displayName} (${tombstone.hostShortName}${tombstone.workspaceLabel != null ? ' · ${tombstone.workspaceLabel}' : ''}) exited or closed. Input disabled.',
                 actions: [
                   HerdrSecondaryButton(
-                    label: 'FOLD & RETURN TO LIST',
+                    label: returnLabel,
                     compact: true,
                     onPressed: onFold,
                   ),
@@ -872,7 +1035,7 @@ class FeedTombstoneStage extends StatelessWidget {
   }
 }
 
-/// Empty stage placeholder when 0 visible agents exist in Landscape/Tablet.
+/// Empty stage placeholder when 0 visible items exist in Landscape/Tablet.
 class FeedEmptyStage extends StatelessWidget {
   const FeedEmptyStage({super.key});
 
@@ -884,7 +1047,7 @@ class FeedEmptyStage extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.all(HerdrSpacing.space16),
       child: Text(
-        'No active agents in scope',
+        'No active sessions in scope',
         style: tokens.monoBody.copyWith(color: tokens.muted),
       ),
     );
@@ -892,7 +1055,8 @@ class FeedEmptyStage extends StatelessWidget {
 }
 
 /// `30dp` bottom swap strip on Tablet `TAB-DUAL-TERM` (`NAV.md` §3, §4.3).
-/// Uses status `.dot` + agent name only (without repeating `RUN`/`BLK` text).
+/// Uses status `.dot` + verbatim displayName only (without repeating `RUN`/`BLK`
+/// text), appending `<host> · #<ws>` in [Semantics] when duplicate titles appear.
 class FeedDualSwapBar extends StatelessWidget {
   const FeedDualSwapBar({
     super.key,
@@ -906,6 +1070,11 @@ class FeedDualSwapBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final titleCounts = <String, int>{};
+    for (final c in candidates) {
+      titleCounts[c.displayName] = (titleCounts[c.displayName] ?? 0) + 1;
+    }
+
     return Container(
       height: 30,
       padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space10),
@@ -934,6 +1103,8 @@ class FeedDualSwapBar extends StatelessWidget {
                     if (i > 0) const SizedBox(width: HerdrSpacing.space6),
                     _SwapCandidateButton(
                       agent: candidates[i],
+                      isDuplicateTitle:
+                          (titleCounts[candidates[i].displayName] ?? 0) > 1,
                       onPressed: () => onSwapRightPane(candidates[i].key),
                     ),
                   ],
@@ -948,9 +1119,14 @@ class FeedDualSwapBar extends StatelessWidget {
 }
 
 class _SwapCandidateButton extends StatelessWidget {
-  const _SwapCandidateButton({required this.agent, required this.onPressed});
+  const _SwapCandidateButton({
+    required this.agent,
+    required this.isDuplicateTitle,
+    required this.onPressed,
+  });
 
   final ResolvedFeedAgent agent;
+  final bool isDuplicateTitle;
   final VoidCallback onPressed;
 
   @override
@@ -959,36 +1135,46 @@ class _SwapCandidateButton extends StatelessWidget {
     final dotColor = tokens
         .tonePalette(toneForAgentStatus(agent.pane.agentStatus))
         .foreground;
+    final semantic = isDuplicateTitle
+        ? '${agent.displayName}, ${agent.machine.name} · #${agent.workspace.number}'
+        : agent.displayName;
 
-    return Material(
-      color: tokens.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusControlCompact),
-        side: BorderSide(color: tokens.borderStrong),
-      ),
-      child: InkWell(
-        onTap: onPressed,
-        child: Container(
-          height: 22,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(width: 6, height: 6, color: dotColor),
-              const SizedBox(width: 5),
-              Text(
-                agent.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: tokens.monoBody.copyWith(
-                  color: tokens.fg,
-                  fontSize: 11,
-                  height: 1.0,
-                  fontWeight: FontWeight.w600,
-                ),
+    return Semantics(
+      button: true,
+      label: semantic,
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: Material(
+          color: tokens.surfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(tokens.radiusControlCompact),
+            side: BorderSide(color: tokens.borderStrong),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            child: Container(
+              height: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(width: 6, height: 6, color: dotColor),
+                  const SizedBox(width: 5),
+                  Text(
+                    agent.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.monoBody.copyWith(
+                      color: tokens.fg,
+                      fontSize: 11,
+                      height: 1.0,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
