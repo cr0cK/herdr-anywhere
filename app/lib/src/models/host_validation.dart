@@ -30,6 +30,12 @@ final class ModelValidationException implements FormatException {
   String toString() => 'ModelValidationException($field): $message';
 }
 
+final RegExp _uuidV4Regex = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+);
+
+bool isUuidV4(String value) => _uuidV4Regex.hasMatch(value);
+
 final RegExp _rfc1123LabelRegex = RegExp(
   r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$',
 );

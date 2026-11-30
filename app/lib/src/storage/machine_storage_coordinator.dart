@@ -3,17 +3,32 @@
 /// invalidation per `SSH.md` §5, §6, and §7.2.
 library;
 
+import 'dart:async';
+
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 
+import 'secure_auth_envelope.dart';
+import 'secure_credential_repository.dart';
+import 'secure_key_repository.dart';
+import 'secure_key_value_store.dart';
 import 'secure_known_host_repository.dart';
+import 'secure_machine_repository.dart';
+import 'session_credential_cache.dart';
 
-/// Combined snapshot of both encrypted stores.
+/// Combined snapshot of encrypted profile, TOFU, and authentication stores.
 final class StorageSnapshot {
-  const StorageSnapshot({required this.machines, required this.knownHosts});
+  const StorageSnapshot({
+    required this.machines,
+    required this.knownHosts,
+    required this.keys,
+    required this.credentials,
+  });
 
   final MachineLoadResult machines;
   final KnownHostLoadResult knownHosts;
+  final KeyLoadResult keys;
+  final CredentialLoadResult credentials;
 }
 
 /// Outcome of [MachineStorageCoordinator.saveMachine].
@@ -25,6 +40,8 @@ final class SaveMachineResult {
     required this.persistedStagedPin,
     this.deferredConnect = false,
     this.knownHostsBlocked = false,
+    this.authStoreBlocked = false,
+    this.connectionFieldsChanged = false,
   });
 
   final MachineProfile saved;
@@ -33,6 +50,8 @@ final class SaveMachineResult {
   final KnownHostPin? persistedStagedPin;
   final bool deferredConnect;
   final bool knownHostsBlocked;
+  final bool authStoreBlocked;
+  final bool connectionFieldsChanged;
 }
 
 /// Outcome of [MachineStorageCoordinator.deleteMachine].
@@ -44,6 +63,17 @@ final class DeleteMachineResult {
 
   final MachineProfile? deleted;
   final bool deletedHostPin;
+}
+
+/// A valid or quarantined machine prevents deletion of a referenced key.
+final class KeyInUseException implements Exception {
+  KeyInUseException(Iterable<MachineProfile> referencingProfiles)
+    : referencingProfiles = List.unmodifiable(referencingProfiles);
+
+  final List<MachineProfile> referencingProfiles;
+
+  @override
+  String toString() => 'An SSH key may still be referenced by a machine.';
 }
 
 /// Coordinates cross-store mutations between [MachineRepository],
@@ -58,21 +88,47 @@ final class MachineStorageCoordinator {
     required this.machineRepository,
     required this.knownHostRepository,
     this.transportPool,
+    SecureKeyRepository? keyRepository,
+    SecureCredentialRepository? credentialRepository,
     AsyncStoreMutex? coordinatorLock,
   }) : coordinatorLock =
-           coordinatorLock ?? transportPool?.storeLock ?? AsyncStoreMutex();
+           coordinatorLock ?? transportPool?.storeLock ?? AsyncStoreMutex() {
+    final store = switch (machineRepository) {
+      SecureMachineRepository(:final store) => store,
+      _ => switch (knownHostRepository) {
+        SecureKnownHostRepository(:final store) => store,
+        _ => FlutterSecureKeyValueStore(),
+      },
+    };
+    this.keyRepository = keyRepository ?? SecureKeyRepository(store: store);
+    this.credentialRepository =
+        credentialRepository ?? SecureCredentialRepository(store: store);
+  }
 
   final MachineRepository machineRepository;
   final KnownHostRepository knownHostRepository;
   final TransportPoolController? transportPool;
   final AsyncStoreMutex coordinatorLock;
+  late final SecureKeyRepository keyRepository;
+  late final SecureCredentialRepository credentialRepository;
+  final _standaloneCache = SessionCredentialCache();
 
-  /// Loads both `machines` and `known_hosts` under [coordinatorLock].
+  SessionCredentialCache get sessionCredentialCache =>
+      transportPool?.sessionCredentialCache ?? _standaloneCache;
+
+  /// Loads all four stores under [coordinatorLock].
   Future<StorageSnapshot> loadAll() {
     return coordinatorLock.run(() async {
       final machines = await machineRepository.load();
       final knownHosts = await knownHostRepository.load();
-      return StorageSnapshot(machines: machines, knownHosts: knownHosts);
+      final keys = await keyRepository.load();
+      final credentials = await credentialRepository.load();
+      return StorageSnapshot(
+        machines: machines,
+        knownHosts: knownHosts,
+        keys: keys,
+        credentials: credentials,
+      );
     });
   }
 
@@ -82,23 +138,17 @@ final class MachineStorageCoordinator {
   Future<SaveMachineResult> saveMachine(
     MachineProfile profile, {
     TestConnectionResult? stagedTestResult,
+    String? pendingPassword,
+    bool clearStoredPassword = false,
+    bool? stagedRememberKeyPassphrase,
+    String? stagedKeyPassphrase,
     bool bufferUntilSyncComplete = true,
     void Function(MachineLoadResult committedMachines)? onMachinesCommitted,
   }) {
     return coordinatorLock.run(() async {
       final validated = profile.validated();
 
-      final machineLoad = await machineRepository.load();
-      if (machineLoad.status == MachineStoreStatus.corrupt) {
-        throw StorageCorruptException(
-          machineLoad.errorMessage ?? 'Machines store is corrupted.',
-        );
-      }
-      if (machineLoad.status == MachineStoreStatus.locked) {
-        throw StorageUnavailableException(
-          machineLoad.errorMessage ?? 'Machines store is temporarily locked.',
-        );
-      }
+      final machineLoad = await _requireMachines();
 
       MachineProfile? previous;
       for (final existing in machineLoad.machines) {
@@ -121,21 +171,81 @@ final class MachineStorageCoordinator {
           stagedTestResult != null &&
           stagedTestResult.hostPortKey == validated.hostPortKey &&
           stagedTestResult.pinStatus != TestConnectionPinStatus.matched;
-      final connectionFieldsChanged =
+      if (pendingPassword?.isEmpty == true) {
+        throw const FormatException('SSH password must not be empty.');
+      }
+      final keyId = validated.keyId;
+      final savesKeyPassphrase =
+          stagedRememberKeyPassphrase == true && stagedKeyPassphrase != null;
+      SshKeyRecord? priorKeyPolicy;
+      if (keyId != null) {
+        // This lookup also rejects a blocked vault and never resolves quarantine.
+        priorKeyPolicy = await keyRepository.getSecretRecord(keyId);
+        if (priorKeyPolicy == null) {
+          throw const ModelValidationException(
+            'keyId',
+            'Select an available SSH key.',
+          );
+        }
+        if (savesKeyPassphrase) {
+          await keyRepository.verifyPassphrase(
+            priorKeyPolicy,
+            stagedKeyPassphrase,
+          );
+        }
+      } else if (savesKeyPassphrase) {
+        throw const ModelValidationException(
+          'keyId',
+          'Select an available SSH key.',
+        );
+      }
+
+      final isPassword = validated.authMode == AuthMode.password;
+      final wasPassword = previous?.authMode == AuthMode.password;
+      final connectionEndpointChanged =
           previous != null &&
-          (previous.hostPortKey != validated.hostPortKey ||
-              previous.host != validated.host ||
+          (previous.host != validated.host ||
               previous.port != validated.port ||
               previous.username != validated.username ||
+              previous.authMode != validated.authMode);
+      final effectiveClearStoredPassword =
+          clearStoredPassword ||
+          (wasPassword && connectionEndpointChanged && pendingPassword == null);
+      final forgetPassword =
+          effectiveClearStoredPassword ||
+          (isPassword && !validated.rememberPassword) ||
+          (wasPassword && !isPassword);
+      final passwordToSave = isPassword && validated.rememberPassword
+          ? pendingPassword
+          : null;
+      final passwordPolicyChanged =
+          (isPassword && pendingPassword != null) ||
+          effectiveClearStoredPassword ||
+          (isPassword &&
+              previous?.rememberPassword != validated.rememberPassword);
+      final connectionFieldsChanged =
+          previous != null &&
+          (connectionEndpointChanged ||
+              previous.keyId != validated.keyId ||
               previous.sessionName != validated.sessionName ||
-              previous.customSocketPath != validated.customSocketPath);
+              previous.customSocketPath != validated.customSocketPath ||
+              passwordPolicyChanged);
 
+      KnownHostPin? priorUnsharedPin;
       var knownHostsBlockedForConnect = false;
       if (needsOldPinCleanup ||
           needsStagedPinWrite ||
           (previous == null && validated.autoConnect) ||
           connectionFieldsChanged) {
-        final khLoad = await knownHostRepository.load();
+        final khLoad = await _loadKnownHostsForWrite();
+        if (needsOldPinCleanup) {
+          for (final pin in khLoad.pins) {
+            if (pin.hostPortKey == previousHostPortKey) {
+              priorUnsharedPin = pin;
+              break;
+            }
+          }
+        }
         if (khLoad.isWholeBlobCorrupt) {
           knownHostsBlockedForConnect = true;
           if (needsOldPinCleanup || needsStagedPinWrite) {
@@ -163,14 +273,70 @@ final class MachineStorageCoordinator {
         }
       }
 
+      final needsCredentialRead =
+          (isPassword && validated.rememberPassword) || forgetPassword;
+      var authStoreBlocksProfile = false;
+      CredentialEntrySnapshot? priorCredential;
+      if (needsCredentialRead) {
+        final credentials = await credentialRepository.load();
+        final potentiallyStored =
+            (wasPassword && previous!.rememberPassword) ||
+            (clearStoredPassword && previous?.rememberPassword != false);
+        _requireCredentialAccess(
+          credentials,
+          required:
+              passwordToSave != null || (forgetPassword && potentiallyStored),
+        );
+        authStoreBlocksProfile =
+            isPassword &&
+            validated.rememberPassword &&
+            credentials.status.isBlocked;
+        if (!credentials.status.isBlocked &&
+            (passwordToSave != null || forgetPassword)) {
+          priorCredential = await credentialRepository.snapshotRawEntry(
+            validated.id,
+          );
+        }
+      }
+
+      final pool = transportPool;
+      final phaseBeforeSave = pool?.stateFor(validated.id).phase;
+      final wasActiveBeforeSave =
+          phaseBeforeSave != null &&
+          phaseBeforeSave != ConnectionPhase.disconnected;
+      final blockedForConnect =
+          knownHostsBlockedForConnect || authStoreBlocksProfile;
       final saveResult = await machineRepository.save(validated);
       final savedProfile = saveResult.saved;
 
       var deletedOldPin = false;
       KnownHostPin? persistedStagedPin;
       KnownHostPin? replacementPinForInvalidation;
+      var credentialChanged = false;
+      var keyPolicyChanged = false;
+      var attemptedOldPinCleanup = false;
 
       try {
+        if (passwordToSave != null) {
+          await credentialRepository.setPassword(
+            savedProfile.id,
+            passwordToSave,
+          );
+          credentialChanged = true;
+        } else if (forgetPassword && priorCredential != null) {
+          credentialChanged = await credentialRepository.deletePassword(
+            savedProfile.id,
+          );
+        }
+        if (savesKeyPassphrase) {
+          await keyRepository.updatePassphrasePolicy(
+            keyId!,
+            remember: true,
+            passphrase: stagedKeyPassphrase,
+          );
+          keyPolicyChanged = true;
+        }
+
         // Persist staged TOFU trust/replacement first so if it fails, old host
         // pin hasn't been removed yet and machines can roll back cleanly.
         if (needsStagedPinWrite) {
@@ -219,40 +385,73 @@ final class MachineStorageCoordinator {
         }
 
         if (needsOldPinCleanup) {
+          attemptedOldPinCleanup = true;
           deletedOldPin = await knownHostRepository.forgetPin(
             previousHostPortKey,
           );
         }
       } catch (_) {
-        // Best-effort rollback of machines store (and newly created staged pin
-        // if old-pin cleanup failed afterwards) so cross-store state stays
-        // consistent when known_hosts write fails.
+        if (keyPolicyChanged) {
+          await _compensate(() => keyRepository.restoreRecord(priorKeyPolicy!));
+        }
+        if (credentialChanged) {
+          await _compensate(
+            () => credentialRepository.restoreRawEntry(
+              savedProfile.id,
+              priorCredential,
+            ),
+          );
+        }
+        if (previous != null) {
+          await _compensate(() => machineRepository.save(previous!));
+        } else {
+          await _compensate(() => machineRepository.delete(savedProfile.id));
+        }
         if (persistedStagedPin != null &&
             stagedTestResult?.pinStatus ==
                 TestConnectionPinStatus.stagedFirstUse) {
-          try {
-            await knownHostRepository.forgetPin(savedProfile.hostPortKey);
-          } catch (_) {}
+          await _compensate(
+            () => knownHostRepository.forgetPin(savedProfile.hostPortKey),
+          );
         }
-        if (replacementPinForInvalidation != null) {
-          try {
-            final pool = transportPool;
-            if (pool != null && pool.isActive) {
-              pool.invalidateHostKey(
-                savedProfile.hostPortKey,
-                replacementPin: replacementPinForInvalidation,
-              );
-            }
-          } catch (_) {}
+        if (priorUnsharedPin case final pin? when attemptedOldPinCleanup) {
+          await _compensate(() => _restoreMissingPin(pin));
         }
-        try {
-          if (previous != null) {
-            await machineRepository.save(previous);
-          } else {
-            await machineRepository.delete(savedProfile.id);
-          }
-        } catch (_) {}
+        // A replacement remains authoritative even if a later cleanup fails.
+        if (replacementPinForInvalidation != null &&
+            pool != null &&
+            pool.isActive) {
+          await _compensate(
+            () => pool.invalidateHostKey(
+              savedProfile.hostPortKey,
+              replacementPin: replacementPinForInvalidation,
+            ),
+          );
+        }
         rethrow;
+      }
+
+      pool?.bumpMachineCredentialRevision(savedProfile.id);
+      if (keyPolicyChanged) _keyPolicyCommitted(keyId!);
+      final cache = sessionCredentialCache;
+      if ((!savedProfile.rememberPassword &&
+              previous?.rememberPassword != false) ||
+          connectionEndpointChanged ||
+          passwordPolicyChanged) {
+        cache.clearMachinePassword(savedProfile.id);
+      }
+      if (isPassword &&
+          !savedProfile.rememberPassword &&
+          pendingPassword != null &&
+          savedProfile.autoConnect) {
+        cache.setMachinePassword(savedProfile.id, pendingPassword);
+      }
+      if (keyId != null &&
+          stagedRememberKeyPassphrase == false &&
+          stagedKeyPassphrase != null &&
+          stagedKeyPassphrase.isNotEmpty &&
+          savedProfile.autoConnect) {
+        cache.setKeyPassphrase(keyId, stagedKeyPassphrase);
       }
 
       // Publish committed profiles before dispatching transport connect/reconnect
@@ -270,7 +469,6 @@ final class MachineStorageCoordinator {
       } catch (_) {}
 
       var deferredConnect = false;
-      final pool = transportPool;
       if (pool != null && pool.isActive) {
         if (replacementPinForInvalidation != null &&
             previous?.hostPortKey != savedProfile.hostPortKey) {
@@ -282,7 +480,7 @@ final class MachineStorageCoordinator {
 
         if (previous == null) {
           if (savedProfile.autoConnect) {
-            if (!knownHostsBlockedForConnect) {
+            if (!blockedForConnect) {
               pool.connectMachine(
                 savedProfile,
                 bufferUntilSyncComplete: bufferUntilSyncComplete,
@@ -292,7 +490,8 @@ final class MachineStorageCoordinator {
             }
           }
         } else {
-          if (connectionFieldsChanged && knownHostsBlockedForConnect) {
+          if (blockedForConnect &&
+              (connectionFieldsChanged || authStoreBlocksProfile)) {
             final currentState = pool.stateFor(savedProfile.id);
             final wasUserDisconnected =
                 currentState.phase == ConnectionPhase.disconnected &&
@@ -306,10 +505,10 @@ final class MachineStorageCoordinator {
           }
           pool.updateMachineProfile(
             savedProfile,
-            reconnectIfActive:
-                connectionFieldsChanged && !knownHostsBlockedForConnect,
+            reconnectIfActive: connectionFieldsChanged && !blockedForConnect,
             teardownActiveWithoutReconnect:
-                connectionFieldsChanged && knownHostsBlockedForConnect,
+                blockedForConnect &&
+                (connectionFieldsChanged || authStoreBlocksProfile),
           );
         }
 
@@ -333,6 +532,10 @@ final class MachineStorageCoordinator {
         persistedStagedPin: persistedStagedPin,
         deferredConnect: deferredConnect,
         knownHostsBlocked: knownHostsBlockedForConnect,
+        authStoreBlocked:
+            authStoreBlocksProfile &&
+            (savedProfile.autoConnect || wasActiveBeforeSave),
+        connectionFieldsChanged: connectionFieldsChanged,
       );
     });
   }
@@ -341,17 +544,7 @@ final class MachineStorageCoordinator {
   /// other saved profile references the same `host:port` (§5).
   Future<DeleteMachineResult> deleteMachine(String machineId) {
     return coordinatorLock.run(() async {
-      final machineLoad = await machineRepository.load();
-      if (machineLoad.status == MachineStoreStatus.corrupt) {
-        throw StorageCorruptException(
-          machineLoad.errorMessage ?? 'Machines store is corrupted.',
-        );
-      }
-      if (machineLoad.status == MachineStoreStatus.locked) {
-        throw StorageUnavailableException(
-          machineLoad.errorMessage ?? 'Machines store is temporarily locked.',
-        );
-      }
+      final machineLoad = await _requireMachines();
 
       MachineProfile? target;
       for (final m in machineLoad.machines) {
@@ -369,7 +562,7 @@ final class MachineStorageCoordinator {
       );
 
       if (!otherSharesHost) {
-        final khLoad = await knownHostRepository.load();
+        final khLoad = await _loadKnownHostsForWrite();
         if (khLoad.isWholeBlobCorrupt) {
           throw KnownHostStoreCorruptException(
             khLoad.errorMessage ?? 'Known-hosts store is corrupted.',
@@ -383,21 +576,47 @@ final class MachineStorageCoordinator {
         }
       }
 
-      await machineRepository.delete(machineId);
-
-      var deletedPin = false;
-      if (!otherSharesHost) {
-        try {
-          deletedPin = await knownHostRepository.forgetPin(target.hostPortKey);
-        } catch (_) {
-          // Best-effort rollback so profile is not removed while pin remains orphaned.
-          try {
-            await machineRepository.save(target);
-          } catch (_) {}
-          rethrow;
+      CredentialEntrySnapshot? priorCredential;
+      if (target.authMode == AuthMode.password) {
+        final credentials = await credentialRepository.load();
+        _requireCredentialAccess(
+          credentials,
+          required: target.rememberPassword,
+        );
+        if (!credentials.status.isBlocked) {
+          priorCredential = await credentialRepository.snapshotRawEntry(
+            machineId,
+          );
         }
       }
+      await machineRepository.delete(machineId);
 
+      var credentialChanged = false;
+      var deletedPin = false;
+      try {
+        if (priorCredential != null) {
+          credentialChanged = await credentialRepository.deletePassword(
+            machineId,
+          );
+        }
+        if (!otherSharesHost) {
+          deletedPin = await knownHostRepository.forgetPin(target.hostPortKey);
+        }
+      } catch (_) {
+        if (credentialChanged) {
+          await _compensate(
+            () => credentialRepository.restoreRawEntry(
+              machineId,
+              priorCredential,
+            ),
+          );
+        }
+        await _compensate(() => machineRepository.save(target!));
+        rethrow;
+      }
+
+      transportPool?.bumpMachineCredentialRevision(machineId);
+      sessionCredentialCache.clearMachinePassword(machineId);
       final pool = transportPool;
       if (pool != null && pool.isActive) {
         pool.removeMachine(machineId);
@@ -408,6 +627,139 @@ final class MachineStorageCoordinator {
 
       return DeleteMachineResult(deleted: target, deletedHostPin: deletedPin);
     });
+  }
+
+  Future<bool> deleteKey(String keyId) => coordinatorLock.run(() async {
+    final machines = await _requireMachines();
+    final referencingProfiles = machines.machines.where(
+      (machine) =>
+          machine.authMode == AuthMode.privateKey && machine.keyId == keyId,
+    );
+    if (referencingProfiles.isNotEmpty ||
+        machines.quarantined.any((row) => _mayReferenceKey(row, keyId))) {
+      throw KeyInUseException(referencingProfiles);
+    }
+    final deleted = await keyRepository.delete(keyId);
+    _keyPolicyCommitted(keyId);
+    return deleted;
+  });
+
+  Future<void> updatePassphrasePolicy(
+    String keyId, {
+    required bool remember,
+    String? passphrase,
+  }) => coordinatorLock.run(() async {
+    await keyRepository.updatePassphrasePolicy(
+      keyId,
+      remember: remember,
+      passphrase: passphrase,
+    );
+    _keyPolicyCommitted(keyId);
+  });
+
+  Future<bool> clearQuarantinedPassword(String machineId) =>
+      coordinatorLock.run(() async {
+        final removed = await credentialRepository.clearQuarantinedPassword(
+          machineId,
+        );
+        if (removed) {
+          transportPool?.bumpMachineCredentialRevision(machineId);
+          sessionCredentialCache.clearMachinePassword(machineId);
+        }
+        return removed;
+      });
+
+  Future<void> resetCorruptedCredentialsStore() =>
+      coordinatorLock.run(() async {
+        if (await credentialRepository.resetCorruptedStore()) {
+          final pool = transportPool;
+          if (pool == null) {
+            _standaloneCache.clearMachinePasswords();
+          } else {
+            pool.invalidateMachineCredentials();
+          }
+        }
+      });
+
+  Future<void> resetCorruptedKeyStore() => coordinatorLock.run(() async {
+    if (await keyRepository.resetCorruptedStore()) {
+      final pool = transportPool;
+      if (pool == null) {
+        _standaloneCache.clearKeyPassphrases();
+      } else {
+        pool.invalidateKeyCredentials();
+      }
+    }
+  });
+
+  void _keyPolicyCommitted(String keyId) {
+    transportPool?.bumpKeyCredentialRevision(keyId);
+    sessionCredentialCache.clearKeyPassphrase(keyId);
+    sessionCredentialCache.clearDiskPassphraseBypass(keyId);
+  }
+
+  static bool _mayReferenceKey(Object? row, String keyId) {
+    if (row is! Map<String, Object?>) return true;
+    final value = row['keyId'];
+    if (value is String && isUuidV4(value)) return value == keyId;
+    if (value != null) return true;
+    return row['authMode'] != AuthMode.tailscaleSsh.wireValue &&
+        row['authMode'] != AuthMode.password.wireValue;
+  }
+
+  Future<MachineLoadResult> _requireMachines() async {
+    final repository = machineRepository;
+    final load = repository is SecureMachineRepository
+        ? await repository.load(persistQuarantineMigration: false)
+        : await repository.load();
+    if (load.status == MachineStoreStatus.corrupt) {
+      throw StorageCorruptException(
+        load.errorMessage ?? 'Machines store is corrupted.',
+      );
+    }
+    if (load.status == MachineStoreStatus.locked) {
+      throw StorageUnavailableException(
+        load.errorMessage ?? 'Machines store is temporarily locked.',
+      );
+    }
+    return load;
+  }
+
+  Future<KnownHostLoadResult> _loadKnownHostsForWrite() {
+    final repository = knownHostRepository;
+    return repository is SecureKnownHostRepository
+        ? repository.load(persistQuarantineMigration: false)
+        : repository.load();
+  }
+
+  static void _requireCredentialAccess(
+    CredentialLoadResult credentials, {
+    required bool required,
+  }) {
+    if (!required) return;
+    if (credentials.status == AuthStoreStatus.corrupt) {
+      throw const CredentialStoreCorruptException();
+    }
+    if (credentials.status == AuthStoreStatus.locked) {
+      throw const CredentialStoreUnavailableException();
+    }
+  }
+
+  Future<void> _restoreMissingPin(KnownHostPin pin) async {
+    if (await knownHostRepository.getPin(pin.hostPortKey) != null) return;
+    await knownHostRepository.trustFirstUse(
+      hostPortKey: pin.hostPortKey,
+      keyType: pin.keyType,
+      fingerprintSha256: pin.fingerprintSha256,
+      trustedAt: pin.trustedAt,
+    );
+  }
+
+  // Attempt each compensation even when a separate store is still unavailable.
+  static Future<void> _compensate(FutureOr<Object?> Function() action) async {
+    try {
+      await action();
+    } catch (_) {}
   }
 
   /// Deletes the valid or quarantined pin for [hostPortKey] and disconnects all

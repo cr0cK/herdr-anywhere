@@ -28,6 +28,7 @@ final class EndpointKey {
     required this.port,
     required this.username,
     required this.authMode,
+    this.keyId,
     this.sessionName,
     this.customSocketPath,
   });
@@ -38,6 +39,7 @@ final class EndpointKey {
       port: profile.port,
       username: profile.username,
       authMode: profile.authMode,
+      keyId: profile.keyId,
       sessionName: profile.sessionName,
       customSocketPath: profile.customSocketPath,
     );
@@ -47,6 +49,7 @@ final class EndpointKey {
   final int port;
   final String username;
   final AuthMode authMode;
+  final String? keyId;
   final String? sessionName;
   final String? customSocketPath;
 
@@ -59,6 +62,7 @@ final class EndpointKey {
           port == other.port &&
           username == other.username &&
           authMode == other.authMode &&
+          keyId == other.keyId &&
           sessionName == other.sessionName &&
           customSocketPath == other.customSocketPath;
 
@@ -68,6 +72,7 @@ final class EndpointKey {
     port,
     username,
     authMode,
+    keyId,
     sessionName,
     customSocketPath,
   );

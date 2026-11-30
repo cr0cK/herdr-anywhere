@@ -69,9 +69,11 @@ final class SecureKnownHostRepository implements KnownHostRepository {
   int _highestSeenRevision = 1;
 
   @override
-  Future<KnownHostLoadResult> load() {
+  Future<KnownHostLoadResult> load({bool persistQuarantineMigration = true}) {
     return _mutex.run(() async {
-      final parsed = await _readAndParse(persistQuarantineMigration: true);
+      final parsed = await _readAndParse(
+        persistQuarantineMigration: persistQuarantineMigration,
+      );
       return switch (parsed) {
         _KnownHostsCorrupt(:final message) => KnownHostLoadResult(
           status: KnownHostStoreStatus.corrupt,

@@ -187,6 +187,149 @@ Future<void> _pumpMicrotasks([int count = 8]) async {
 }
 
 void main() {
+  test('EndpointKey includes the key ID and excludes password policy', () {
+    final profile = _machine('11111111-1111-4111-8111-111111111111');
+    final key = profile.copyWith(
+      authMode: AuthMode.privateKey,
+      keyId: MachineProfile.generateUuidV4,
+    );
+    final endpoint = EndpointKey.fromProfile(key);
+    final renamed = EndpointKey.fromProfile(key.copyWith(name: 'Renamed'));
+    expect(renamed, endpoint);
+    expect(renamed.hashCode, endpoint.hashCode);
+    expect(
+      endpoint.hashCode,
+      Object.hash(
+        endpoint.host,
+        endpoint.port,
+        endpoint.username,
+        endpoint.authMode,
+        endpoint.keyId,
+        endpoint.sessionName,
+        endpoint.customSocketPath,
+      ),
+    );
+    expect(
+      EndpointKey.fromProfile(
+        key.copyWith(keyId: MachineProfile.generateUuidV4),
+      ),
+      isNot(endpoint),
+    );
+
+    final password = profile.copyWith(authMode: AuthMode.password);
+    final ask = password.copyWith(rememberPassword: false);
+    expect(EndpointKey.fromProfile(ask), EndpointKey.fromProfile(password));
+    expect(
+      EndpointKey.fromProfile(ask).hashCode,
+      EndpointKey.fromProfile(password).hashCode,
+    );
+  });
+
+  test(
+    'auth endpoint edits evict snapshots and retain focused tombstones',
+    () async {
+      final profile = _machine('11111111-1111-4111-8111-111111111111')
+          .copyWith(authMode: AuthMode.password);
+      final gateway = FakeTransportGateway();
+      final pool = TransportPoolController(
+        knownHostStore: SecureKnownHostRepository(
+          store: InMemorySecureKeyValueStore(),
+        ),
+        gateway: gateway,
+      );
+      final source = _MutableMachineSource([profile]);
+      final store = SessionStoreController(
+        machineSource: source,
+        transportPool: pool,
+      );
+      addTearDown(pool.dispose);
+      addTearDown(store.dispose);
+      gateway.onCommand = (command, _) {
+        if (command is FetchSessionSnapshot) {
+          gateway.emit(
+            SessionSnapshotResponse(
+              callId: command.callId,
+              machineId: command.machineId,
+              snapshot: _snapshot(),
+            ),
+          );
+        } else if (command is CompleteSessionSync) {
+          gateway.emit(
+            SessionSyncCompleted(
+              callId: command.callId,
+              result: CompleteSessionSyncResult(
+                machineId: command.machineId,
+                connectionGeneration: command.connectionGeneration,
+                overflow: false,
+                flushedCount: 0,
+              ),
+            ),
+          );
+        }
+      };
+
+      Future<void> connect(int generation) async {
+        gateway.emitState(
+          MachineTransportState(
+            machineId: profile.id,
+            connectionGeneration: generation,
+            phase: ConnectionPhase.connected,
+          ),
+        );
+        gateway.emit(
+          SessionSyncBoundary(
+            machineId: profile.id,
+            connectionGeneration: generation,
+            readyForSnapshot: true,
+            overflow: false,
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.stateFor(profile.id)?.snapshot, isNotNull);
+      }
+
+      await connect(1);
+      final initial = store.stateFor(profile.id)!.snapshot;
+      final ask = profile.copyWith(rememberPassword: false);
+      source.setMachines([ask]);
+      expect(store.stateFor(profile.id)?.snapshot, same(initial));
+      gateway.emitState(
+        MachineTransportState(
+          machineId: profile.id,
+          connectionGeneration: 1,
+          phase: ConnectionPhase.reconnecting,
+        ),
+      );
+      await _pumpMicrotasks();
+      expect(store.stateFor(profile.id)?.snapshot, same(initial));
+      expect(store.stateFor(profile.id)?.syncPhase, SessionSyncPhase.stale);
+
+      final portChanged = ask.copyWith(port: 2222);
+      final usernameChanged = portChanged.copyWith(username: 'different');
+      final privateKey = usernameChanged.copyWith(
+        authMode: AuthMode.privateKey,
+        keyId: MachineProfile.generateUuidV4,
+      );
+      var generation = 2;
+      for (final next in [
+        portChanged,
+        usernameChanged,
+        privateKey,
+        privateKey.copyWith(keyId: MachineProfile.generateUuidV4),
+      ]) {
+        await connect(generation++);
+        final livePane = PaneKey(profile.id, 'p-1');
+        store.setFocusedDetailPane(livePane);
+        source.setMachines([next]);
+        expect(store.stateFor(profile.id)?.snapshot, isNull);
+        final tombstone = store.focusedDetailPaneKey;
+        expect(tombstone, isNotNull);
+        expect(tombstone, isNot(livePane));
+        expect(store.closedPaneTombstones.containsKey(tombstone), isTrue);
+      }
+    },
+  );
+
   group('SessionStoreController sync & buffering', () {
     test('early connectionGeneration assignment + _pendingFlushEvents drain including targeted events during manual resync + plugin.list', () async {
       final kv = InMemorySecureKeyValueStore();

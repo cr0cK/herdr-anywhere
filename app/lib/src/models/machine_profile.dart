@@ -6,10 +6,6 @@ import 'dart:math';
 import 'connection_state.dart';
 import 'host_validation.dart';
 
-final RegExp _uuidV4Regex = RegExp(
-  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
-);
-
 /// Read-only reactive source of saved [MachineProfile]s for pure-Dart consumers.
 abstract interface class MachineProfileSource {
   List<MachineProfile> get machines;
@@ -18,7 +14,7 @@ abstract interface class MachineProfileSource {
   void removeListener(void Function() listener);
 }
 
-/// Immutable configuration for a remote Herdr host accessed over Tailscale SSH.
+/// Immutable configuration for a remote Herdr host accessed over SSH.
 final class MachineProfile {
   static const int schemaVersion = 1;
   static final Random _secureRandom = Random.secure();
@@ -31,6 +27,8 @@ final class MachineProfile {
     int port = 22,
     required String username,
     AuthMode authMode = AuthMode.tailscaleSsh,
+    String? keyId,
+    bool rememberPassword = true,
     String? sessionName,
     String? customSocketPath,
     bool autoConnect = true,
@@ -43,6 +41,8 @@ final class MachineProfile {
     port: port,
     username: username,
     authMode: authMode,
+    keyId: keyId,
+    rememberPassword: rememberPassword,
     sessionName: sessionName,
     customSocketPath: customSocketPath,
     autoConnect: autoConnect,
@@ -57,6 +57,8 @@ final class MachineProfile {
     required this.port,
     required this.username,
     required this.authMode,
+    required this.keyId,
+    required this.rememberPassword,
     required this.sessionName,
     required this.customSocketPath,
     required this.autoConnect,
@@ -84,6 +86,8 @@ final class MachineProfile {
     int port = 22,
     required String username,
     AuthMode authMode = AuthMode.tailscaleSsh,
+    String? keyId,
+    bool rememberPassword = true,
     String? sessionName,
     String? customSocketPath,
     bool autoConnect = true,
@@ -91,10 +95,23 @@ final class MachineProfile {
     DateTime? lastConnectedAt,
   }) {
     final resolvedId = id ?? generateUuidV4();
-    if (!_uuidV4Regex.hasMatch(resolvedId)) {
+    if (!isUuidV4(resolvedId)) {
       throw const ModelValidationException(
         'id',
         'Machine id must be a valid UUID v4.',
+      );
+    }
+    if (authMode == AuthMode.privateKey) {
+      if (keyId == null || !isUuidV4(keyId)) {
+        throw const ModelValidationException(
+          'keyId',
+          'Select a valid SSH key.',
+        );
+      }
+    } else if (keyId != null) {
+      throw const ModelValidationException(
+        'keyId',
+        'An SSH key requires private-key authentication.',
       );
     }
     final normalizedName = validateName(name);
@@ -111,6 +128,8 @@ final class MachineProfile {
       port: validPort,
       username: normalizedUsername,
       authMode: authMode,
+      keyId: keyId,
+      rememberPassword: authMode != AuthMode.password || rememberPassword,
       sessionName: validSessionName,
       customSocketPath: validSocketPath,
       autoConnect: autoConnect,
@@ -132,6 +151,10 @@ final class MachineProfile {
     final port = json['port'];
     final username = json['username'];
     final authModeRaw = json['authMode'];
+    final keyId = json['keyId'];
+    final rememberPassword = json.containsKey('rememberPassword')
+        ? json['rememberPassword']
+        : true;
     final sessionName = json['sessionName'];
     final customSocketPath = json['customSocketPath'];
     final autoConnect = json.containsKey('autoConnect')
@@ -150,6 +173,11 @@ final class MachineProfile {
         createdAtRaw is! String) {
       throw const FormatException(
         'MachineProfile JSON missing required field or has invalid type.',
+      );
+    }
+    if ((keyId != null && keyId is! String) || rememberPassword is! bool) {
+      throw const FormatException(
+        'MachineProfile credential settings have invalid types.',
       );
     }
     if (sessionName != null && sessionName is! String) {
@@ -173,6 +201,8 @@ final class MachineProfile {
       port: port,
       username: username,
       authMode: AuthMode.fromJson(authModeRaw),
+      keyId: keyId as String?,
+      rememberPassword: rememberPassword,
       sessionName: sessionName as String?,
       customSocketPath: customSocketPath as String?,
       autoConnect: autoConnect,
@@ -192,6 +222,8 @@ final class MachineProfile {
   final int port;
   final String username;
   final AuthMode authMode;
+  final String? keyId;
+  final bool rememberPassword;
   final String? sessionName;
   final String? customSocketPath;
   final bool autoConnect;
@@ -206,6 +238,8 @@ final class MachineProfile {
     port: port,
     username: username,
     authMode: authMode,
+    keyId: keyId,
+    rememberPassword: rememberPassword,
     sessionName: sessionName,
     customSocketPath: customSocketPath,
     autoConnect: autoConnect,
@@ -217,7 +251,9 @@ final class MachineProfile {
   String get hostPortKey => formatHostPortKey(host, port);
 
   /// Non-blocking Tailscale IP range warning hint, or `null` if none.
-  String? get hostWarningHint => parseAndValidateHost(host).warningHint;
+  String? get hostWarningHint => authMode == AuthMode.tailscaleSsh
+      ? parseAndValidateHost(host).warningHint
+      : null;
 
   MachineProfile copyWith({
     String? name,
@@ -225,6 +261,8 @@ final class MachineProfile {
     int? port,
     String? username,
     AuthMode? authMode,
+    String? Function()? keyId,
+    bool? rememberPassword,
     String? Function()? sessionName,
     String? Function()? customSocketPath,
     bool? autoConnect,
@@ -238,6 +276,8 @@ final class MachineProfile {
       port: port ?? this.port,
       username: username ?? this.username,
       authMode: authMode ?? this.authMode,
+      keyId: keyId != null ? keyId() : this.keyId,
+      rememberPassword: rememberPassword ?? this.rememberPassword,
       sessionName: sessionName != null ? sessionName() : this.sessionName,
       customSocketPath: customSocketPath != null
           ? customSocketPath()
@@ -257,6 +297,8 @@ final class MachineProfile {
     'port': port,
     'username': username,
     'authMode': authMode.wireValue,
+    if (keyId != null) 'keyId': keyId,
+    if (authMode == AuthMode.password) 'rememberPassword': rememberPassword,
     if (sessionName != null && sessionName!.isNotEmpty)
       'sessionName': sessionName,
     if (customSocketPath != null && customSocketPath!.isNotEmpty)
@@ -278,6 +320,8 @@ final class MachineProfile {
           port == other.port &&
           username == other.username &&
           authMode == other.authMode &&
+          keyId == other.keyId &&
+          rememberPassword == other.rememberPassword &&
           sessionName == other.sessionName &&
           customSocketPath == other.customSocketPath &&
           autoConnect == other.autoConnect &&
@@ -292,6 +336,8 @@ final class MachineProfile {
     port,
     username,
     authMode,
+    keyId,
+    rememberPassword,
     sessionName,
     customSocketPath,
     autoConnect,

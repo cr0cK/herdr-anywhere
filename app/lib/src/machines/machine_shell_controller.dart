@@ -61,15 +61,23 @@ final class MachineShellController implements MachineProfileSource {
   KnownHostLoadResult _knownHostLoad = const KnownHostLoadResult(
     status: KnownHostStoreStatus.ready,
   );
+  KeyLoadResult _keyLoad = const KeyLoadResult(status: AuthStoreStatus.ready);
+  CredentialLoadResult _credentialLoad = const CredentialLoadResult(
+    status: AuthStoreStatus.ready,
+  );
   bool _isLoading = true;
   bool _machinesErrorDismissed = false;
   final Set<String> _dismissedQuarantinedPins = <String>{};
   String? _focusedMachineId;
-  bool _startupAutoConnectCompleted = false;
-  final Map<String, bool> _deferredConnectIsNewProfile = <String, bool>{};
+  bool _startupAutoConnectRequested = false;
+  bool _startupAutoConnectSeeded = false;
+  final _pendingStartupAutoConnectIds = <String>{};
+  final _deferredEditConnectIds = <String>{};
 
   MachineLoadResult get machineLoad => _machineLoad;
   KnownHostLoadResult get knownHostLoad => _knownHostLoad;
+  KeyLoadResult get keyLoad => _keyLoad;
+  CredentialLoadResult get credentialLoad => _credentialLoad;
   @override
   List<MachineProfile> get machines => _machineLoad.machines;
   bool get isLoading => _isLoading;
@@ -82,11 +90,30 @@ final class MachineShellController implements MachineProfileSource {
   bool get areAllConnectionsBlockedByKnownHosts =>
       _knownHostLoad.isWholeBlobCorrupt || _knownHostLoad.isLocked;
 
+  bool get areKeyConnectionsBlocked => _keyLoad.status.isBlocked;
+  bool get areCredentialConnectionsBlocked => _credentialLoad.status.isBlocked;
+
+  bool isProfileBlockedByAuthStores(MachineProfile machine) =>
+      switch (machine.authMode) {
+        AuthMode.tailscaleSsh => false,
+        AuthMode.privateKey => areKeyConnectionsBlocked,
+        AuthMode.password =>
+          machine.rememberPassword && areCredentialConnectionsBlocked,
+      };
+
+  bool get areAllConfiguredHostsBlockedByAuthStores =>
+      machines.isNotEmpty && machines.every(isProfileBlockedByAuthStores);
+
+  bool isConnectionBlocked(MachineProfile machine) =>
+      _machineLoad.isBlocked ||
+      areAllConnectionsBlockedByKnownHosts ||
+      isProfileBlockedByAuthStores(machine);
+
   bool get canReconnectAll =>
       !_isLoading &&
       !_machineLoad.isBlocked &&
       !areAllConnectionsBlockedByKnownHosts &&
-      machines.isNotEmpty;
+      machines.any((machine) => !isProfileBlockedByAuthStores(machine));
 
   Set<String> get visibleQuarantinedPins => _knownHostLoad
       .quarantinedHostPortKeys
@@ -114,8 +141,7 @@ final class MachineShellController implements MachineProfileSource {
     }
   }
 
-  /// Initial load of `machines` and `known_hosts`, followed by parallel
-  /// `autoConnect == true` connections when both stores allow connecting.
+  /// Loads the stores and dispatches eligible startup auto-connects.
   Future<void> initialize() async {
     await reloadStores(connectAuto: true, resetDismissals: true);
   }
@@ -126,17 +152,22 @@ final class MachineShellController implements MachineProfileSource {
     await reloadStores(connectAutoIfPending: true, resetDismissals: false);
   }
 
-  /// Reloads both encrypted stores under the coordinator lock.
+  /// Reloads the encrypted stores under the coordinator lock.
   Future<void> reloadStores({
     bool connectAuto = false,
     bool connectAutoIfPending = false,
     bool resetDismissals = false,
   }) async {
+    if (connectAuto || connectAutoIfPending) {
+      _startupAutoConnectRequested = true;
+    }
     final snapshot = await coordinator.loadAll();
     if (_disposed) return;
 
     _machineLoad = snapshot.machines;
     _knownHostLoad = snapshot.knownHosts;
+    _keyLoad = snapshot.keys;
+    _credentialLoad = snapshot.credentials;
     _isLoading = false;
     if (resetDismissals) {
       _machinesErrorDismissed = false;
@@ -147,86 +178,73 @@ final class MachineShellController implements MachineProfileSource {
       );
     }
 
-    final shouldAutoConnect =
-        connectAuto || (connectAutoIfPending && !_startupAutoConnectCompleted);
-    _flushPendingConnectionsIfReady(
-      shouldAutoConnect: shouldAutoConnect,
-      machinesAreFresh: true,
-    );
+    _flushPendingConnectionsIfReady();
     _notify();
   }
 
-  void _flushPendingConnectionsIfReady({
-    required bool shouldAutoConnect,
-    required bool machinesAreFresh,
-  }) {
-    if (_machineLoad.isBlocked ||
-        areAllConnectionsBlockedByKnownHosts ||
-        !transportPool.isActive) {
-      return;
-    }
-    if (shouldAutoConnect) {
-      _startupAutoConnectCompleted = true;
-      _deferredConnectIsNewProfile.clear();
-      transportPool.connectAutoMachines(
-        _machineLoad.machines,
-        bufferUntilSyncComplete: bufferUntilSyncComplete,
+  void _flushPendingConnectionsIfReady() {
+    if (_machineLoad.isBlocked) return;
+    if (_startupAutoConnectRequested && !_startupAutoConnectSeeded) {
+      _startupAutoConnectSeeded = true;
+      _pendingStartupAutoConnectIds.addAll(
+        machines
+            .where((machine) => machine.autoConnect)
+            .map((machine) => machine.id),
       );
-      return;
     }
-    if (_deferredConnectIsNewProfile.isEmpty || !machinesAreFresh) return;
+    if (areAllConnectionsBlockedByKnownHosts || !transportPool.isActive) return;
 
-    final deferred = Map<String, bool>.of(_deferredConnectIsNewProfile);
-    for (final entry in deferred.entries) {
-      final machine = machineById(entry.key);
-      if (machine == null) {
-        if (machinesAreFresh) {
-          _deferredConnectIsNewProfile.remove(entry.key);
-        }
-        continue;
+    for (final id in _pendingStartupAutoConnectIds.toList()) {
+      final machine = machineById(id);
+      // The pool's default state also uses userDisconnected. Explicit user
+      // actions remove pending IDs directly, including before an actor exists.
+      if (machine == null || !machine.autoConnect) {
+        _pendingStartupAutoConnectIds.remove(id);
+      } else if (!isProfileBlockedByAuthStores(machine)) {
+        _pendingStartupAutoConnectIds.remove(id);
+        transportPool.connectMachine(
+          machine,
+          bufferUntilSyncComplete: bufferUntilSyncComplete,
+          isAutoConnect: true,
+        );
       }
-      _deferredConnectIsNewProfile.remove(entry.key);
-      if (entry.value) {
-        if (machine.autoConnect) {
-          transportPool.connectMachine(
-            machine,
-            bufferUntilSyncComplete: bufferUntilSyncComplete,
-            isAutoConnect: true,
-          );
-        }
-      } else {
-        final current = stateFor(machine.id);
-        if (current.phase == ConnectionPhase.disconnected &&
-            current.intent == ConnectionIntent.userDisconnected) {
-          continue;
-        }
+    }
+    for (final id in _deferredEditConnectIds.toList()) {
+      final machine = machineById(id);
+      if (machine != null && isProfileBlockedByAuthStores(machine)) continue;
+      _deferredEditConnectIds.remove(id);
+      if (machine != null && !_isUserDisconnected(id)) {
         transportPool.updateMachineProfile(machine, reconnectIfActive: true);
       }
     }
   }
 
+  bool _isUserDisconnected(String machineId) {
+    final current = stateFor(machineId);
+    return current.phase == ConnectionPhase.disconnected &&
+        current.intent == ConnectionIntent.userDisconnected;
+  }
+
+  void _removePendingConnection(String machineId) {
+    _pendingStartupAutoConnectIds.remove(machineId);
+    _deferredEditConnectIds.remove(machineId);
+  }
+
   Future<void> refreshKnownHostsOnly() async {
     try {
-      final loaded = await coordinator.coordinatorLock.run(() async {
-        final khLoad = await knownHostRepository.load();
-        final machineLoad = _deferredConnectIsNewProfile.isNotEmpty
-            ? await machineRepository.load()
-            : null;
-        return (khLoad, machineLoad);
-      });
+      if ((_startupAutoConnectRequested && !_startupAutoConnectSeeded) ||
+          _pendingStartupAutoConnectIds.isNotEmpty ||
+          _deferredEditConnectIds.isNotEmpty) {
+        // Deferred connections need a fresh auth-store status as well as a pin.
+        await reloadStores();
+        return;
+      }
+      final khResult = await coordinator.coordinatorLock.run(
+        knownHostRepository.load,
+      );
       if (_disposed) return;
-      final (khResult, machineResult) = loaded;
       _knownHostLoad = khResult;
       _dismissedQuarantinedPins.retainAll(khResult.quarantinedHostPortKeys);
-      var machinesAreFresh = false;
-      if (machineResult != null) {
-        _machineLoad = machineResult;
-        machinesAreFresh = !machineResult.isBlocked;
-      }
-      _flushPendingConnectionsIfReady(
-        shouldAutoConnect: false,
-        machinesAreFresh: machinesAreFresh,
-      );
       _notify();
     } catch (_) {
       // Keep previous snapshot; errors surface via store calls/banners.
@@ -313,7 +331,8 @@ final class MachineShellController implements MachineProfileSource {
   }
 
   void connectInteractive(MachineProfile machine) {
-    if (areAllConnectionsBlockedByKnownHosts || !transportPool.isActive) return;
+    if (isConnectionBlocked(machine) || !transportPool.isActive) return;
+    _removePendingConnection(machine.id);
     _focusedMachineId = machine.id;
     transportPool.connectMachine(
       machine,
@@ -324,7 +343,8 @@ final class MachineShellController implements MachineProfileSource {
   }
 
   void retryInteractive(MachineProfile machine) {
-    if (areAllConnectionsBlockedByKnownHosts || !transportPool.isActive) return;
+    if (isConnectionBlocked(machine) || !transportPool.isActive) return;
+    _removePendingConnection(machine.id);
     _focusedMachineId = machine.id;
     transportPool.retryMachine(
       machine.id,
@@ -338,14 +358,37 @@ final class MachineShellController implements MachineProfileSource {
     if (!canReconnectAll || !transportPool.isActive) return;
     _focusedMachineId = null;
     transportPool.reconnectAll(
-      _machineLoad.machines,
+      machines.where((machine) => !isProfileBlockedByAuthStores(machine)),
       bufferUntilSyncComplete: bufferUntilSyncComplete,
     );
     _notify();
   }
 
+  TestConnectionHandle startTestConnection(MachineProfile profile) {
+    if (isConnectionBlocked(profile)) {
+      final authStatus = switch (profile.authMode) {
+        AuthMode.privateKey => _keyLoad.status,
+        AuthMode.password when profile.rememberPassword =>
+          _credentialLoad.status,
+        _ => AuthStoreStatus.ready,
+      };
+      final authCorrupt = authStatus == AuthStoreStatus.corrupt;
+      final knownHostsCorrupt = _knownHostLoad.isWholeBlobCorrupt;
+      throw HerdrTransportError(
+        kind: authCorrupt
+            ? HerdrTransportErrorKind.credentialStoreCorrupt
+            : knownHostsCorrupt
+            ? HerdrTransportErrorKind.knownHostStoreCorrupt
+            : HerdrTransportErrorKind.storageUnavailable,
+        message: 'Secure storage is unavailable for this connection test.',
+        isRetryable: !authCorrupt && !knownHostsCorrupt,
+      );
+    }
+    return transportPool.startTestConnection(profile);
+  }
+
   void disconnectMachine(String machineId) {
-    _deferredConnectIsNewProfile.remove(machineId);
+    _removePendingConnection(machineId);
     if (_focusedMachineId == machineId) {
       _focusedMachineId = null;
     }
@@ -361,6 +404,7 @@ final class MachineShellController implements MachineProfileSource {
     required bool trust,
     bool keepFocus = false,
   }) async {
+    if (!trust) _removePendingConnection(correlationId);
     if (!trust || !keepFocus) {
       if (_focusedMachineId == correlationId && !trust) {
         _focusedMachineId = null;
@@ -380,6 +424,7 @@ final class MachineShellController implements MachineProfileSource {
     required String correlationId,
     required int handshakeId,
   }) {
+    _removePendingConnection(correlationId);
     if (_focusedMachineId == correlationId) {
       _focusedMachineId = null;
     }
@@ -419,18 +464,25 @@ final class MachineShellController implements MachineProfileSource {
   Future<SaveMachineResult> saveMachine(
     MachineProfile profile, {
     TestConnectionResult? stagedTestResult,
+    String? pendingPassword,
+    bool clearStoredPassword = false,
+    bool? stagedRememberKeyPassphrase,
+    String? stagedKeyPassphrase,
   }) async {
-    final wasDeferredNew = _deferredConnectIsNewProfile[profile.id] == true;
     final wasNewAutoConnect =
         profile.autoConnect && machineById(profile.id) == null;
     final result = await coordinator.saveMachine(
       profile,
       stagedTestResult: stagedTestResult,
+      pendingPassword: pendingPassword,
+      clearStoredPassword: clearStoredPassword,
+      stagedRememberKeyPassphrase: stagedRememberKeyPassphrase,
+      stagedKeyPassphrase: stagedKeyPassphrase,
       bufferUntilSyncComplete: bufferUntilSyncComplete,
       onMachinesCommitted: (committedMachines) {
         if (_disposed) return;
         _machineLoad = committedMachines;
-        if (wasNewAutoConnect && !areAllConnectionsBlockedByKnownHosts) {
+        if (wasNewAutoConnect && !isConnectionBlocked(profile)) {
           _focusedMachineId = profile.id;
         }
         _notify();
@@ -439,6 +491,7 @@ final class MachineShellController implements MachineProfileSource {
     if (result.previous == null &&
         result.saved.autoConnect &&
         !result.knownHostsBlocked &&
+        !result.authStoreBlocked &&
         !result.deferredConnect) {
       final phase = stateFor(result.saved.id).phase;
       if (phase != ConnectionPhase.connected &&
@@ -448,36 +501,25 @@ final class MachineShellController implements MachineProfileSource {
         _focusedMachineId = result.saved.id;
       }
     } else if (_focusedMachineId == result.saved.id &&
-        (result.knownHostsBlocked || result.deferredConnect)) {
+        (result.knownHostsBlocked ||
+            result.authStoreBlocked ||
+            result.deferredConnect)) {
       _focusedMachineId = null;
     }
-    if (result.deferredConnect) {
-      _deferredConnectIsNewProfile[result.saved.id] =
-          result.previous == null || wasDeferredNew;
-    } else if (wasDeferredNew) {
-      if (!result.saved.autoConnect) {
-        _deferredConnectIsNewProfile.remove(result.saved.id);
-      } else {
-        // Keep new deferred profile queued until reloadStores verifies BOTH
-        // machines and known_hosts under coordinatorLock and flushes if ready.
-        _deferredConnectIsNewProfile[result.saved.id] = true;
-      }
-    } else if (result.knownHostsBlocked &&
-        _deferredConnectIsNewProfile.containsKey(result.saved.id)) {
-      // Keep already-deferred connection queued while known_hosts stays blocked.
-    } else if (result.previous == null) {
-      _deferredConnectIsNewProfile.remove(result.saved.id);
-    } else {
-      final prev = result.previous!;
-      final connChanged =
-          prev.hostPortKey != result.saved.hostPortKey ||
-          prev.host != result.saved.host ||
-          prev.port != result.saved.port ||
-          prev.username != result.saved.username ||
-          prev.sessionName != result.saved.sessionName ||
-          prev.customSocketPath != result.saved.customSocketPath;
-      if (connChanged) {
-        _deferredConnectIsNewProfile.remove(result.saved.id);
+    final id = result.saved.id;
+    if (result.previous == null &&
+        result.saved.autoConnect &&
+        (result.deferredConnect || result.authStoreBlocked)) {
+      _pendingStartupAutoConnectIds.add(id);
+    }
+    if (!result.saved.autoConnect) _pendingStartupAutoConnectIds.remove(id);
+
+    if (result.previous != null &&
+        !_pendingStartupAutoConnectIds.contains(id)) {
+      if (result.deferredConnect) {
+        _deferredEditConnectIds.add(id);
+      } else if (result.connectionFieldsChanged) {
+        _deferredEditConnectIds.remove(id);
       }
     }
     await reloadStores(connectAuto: false, resetDismissals: false);
@@ -489,9 +531,44 @@ final class MachineShellController implements MachineProfileSource {
       _focusedMachineId = null;
     }
     final result = await coordinator.deleteMachine(machineId);
-    _deferredConnectIsNewProfile.remove(machineId);
+    _removePendingConnection(machineId);
     await reloadStores(connectAuto: false, resetDismissals: false);
     return result;
+  }
+
+  Future<bool> deleteKey(String keyId) async {
+    final deleted = await coordinator.deleteKey(keyId);
+    await reloadStores();
+    return deleted;
+  }
+
+  Future<void> updatePassphrasePolicy(
+    String keyId, {
+    required bool remember,
+    String? passphrase,
+  }) async {
+    await coordinator.updatePassphrasePolicy(
+      keyId,
+      remember: remember,
+      passphrase: passphrase,
+    );
+    await reloadStores();
+  }
+
+  Future<bool> clearQuarantinedPassword(String machineId) async {
+    final removed = await coordinator.clearQuarantinedPassword(machineId);
+    await reloadStores();
+    return removed;
+  }
+
+  Future<void> resetCorruptedCredentialsStore() async {
+    await coordinator.resetCorruptedCredentialsStore();
+    await reloadStores();
+  }
+
+  Future<void> resetCorruptedKeyStore() async {
+    await coordinator.resetCorruptedKeyStore();
+    await reloadStores();
   }
 
   Future<bool> forgetHostKey(String hostPortKey) async {

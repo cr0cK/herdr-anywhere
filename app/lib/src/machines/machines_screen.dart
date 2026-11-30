@@ -211,6 +211,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case ConnectionPhase.awaitingAuthCheck:
         unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
       case ConnectionPhase.disconnected:
+      case ConnectionPhase.awaitingCredential:
       case ConnectionPhase.connecting:
       case ConnectionPhase.reconnecting:
       case ConnectionPhase.error:
@@ -427,7 +428,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
                               context,
                               machine: machine,
                               state: widget.controller.stateFor(machine.id),
-                              connectionsBlocked: connectionsBlocked,
+                              connectionsBlocked: widget.controller
+                                  .isConnectionBlocked(machine),
                             ),
                       ],
                     ),
@@ -661,11 +663,14 @@ class _MachinesScreenState extends State<MachinesScreen> {
               ? null
               : () => widget.controller.connectInteractive(machine),
         );
+      case ConnectionPhase.awaitingCredential:
       case ConnectionPhase.connecting:
         rowTone = HerdrTone.warn;
         statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'CONN');
         metaLine = '${formatMachineTarget(machine)}$sessionMeta';
-        subtitleLine = formatSubStage(state.subStage);
+        subtitleLine = state.phase == ConnectionPhase.awaitingCredential
+            ? 'SSH credentials required'
+            : formatSubStage(state.subStage);
         primaryAction = HerdrInlineCliButton(
           label: 'STOP',
           semanticLabel: 'Cancel connection to ${machine.name}',

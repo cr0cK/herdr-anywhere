@@ -23,9 +23,11 @@ final class SecureMachineRepository implements MachineRepository {
   final AsyncStoreMutex _mutex;
 
   @override
-  Future<MachineLoadResult> load() {
+  Future<MachineLoadResult> load({bool persistQuarantineMigration = true}) {
     return _mutex.run(() async {
-      final parsed = await _readAndParse(persistQuarantineMigration: true);
+      final parsed = await _readAndParse(
+        persistQuarantineMigration: persistQuarantineMigration,
+      );
       return switch (parsed) {
         _MachinesCorrupt(:final message) => MachineLoadResult(
           status: MachineStoreStatus.corrupt,

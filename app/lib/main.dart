@@ -207,7 +207,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         final openMachines =
             controller.machineLoad.isBlocked ||
             controller.areAllConnectionsBlockedByKnownHosts ||
-            controller.machines.isEmpty;
+            controller.machines.isEmpty ||
+            controller.areAllConfiguredHostsBlockedByAuthStores;
         final targetRoute = openMachines ? '/machines' : '/feed';
         _scheduleSingleRootNavigation(targetRoute);
       } else {
