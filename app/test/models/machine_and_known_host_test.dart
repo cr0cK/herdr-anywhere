@@ -3,6 +3,100 @@ import 'package:herdr_anywhere/src/models/models.dart';
 
 void main() {
   group('MachineProfile validation & serialization', () {
+    final legacy = <String, Object>{
+      'id': '550e8400-e29b-41d4-a716-446655440000',
+      'name': 'Host',
+      'host': '192.168.1.10',
+      'port': 22,
+      'username': 'dev',
+      'authMode': 'tailscaleSsh',
+      'createdAt': '2026-11-22T12:00:00.000Z',
+      'autoConnect': true,
+    };
+
+    test('existing Tailscale JSON keeps its shape and port restriction', () {
+      final profile = MachineProfile.fromJson(legacy);
+      expect(profile.toJson(), legacy);
+      expect(profile.hostWarningHint, tailscaleHostWarningHint);
+      expect(profile.keyId, isNull);
+      expect(profile.rememberPassword, isTrue);
+      expect(() => profile.copyWith(port: 23), throwsFormatException);
+      expect(
+        () => profile.copyWith(keyId: MachineProfile.generateUuidV4),
+        throwsFormatException,
+      );
+    });
+
+    test('password policy defaults to remember and is stored only for password auth', () {
+      final profile = MachineProfile.fromJson({
+        ...legacy,
+        'authMode': 'password',
+        'port': 1,
+      });
+      expect(profile.hostWarningHint, isNull);
+      expect(profile.rememberPassword, isTrue);
+      expect(profile.toJson()['rememberPassword'], isTrue);
+      expect(profile.toJson(), isNot(contains('keyId')));
+      final ask = profile.copyWith(port: 65535, rememberPassword: false);
+      expect(MachineProfile.fromJson(ask.toJson()), ask);
+      expect(ask.toJson()['rememberPassword'], isFalse);
+      expect(
+        ask.copyWith(authMode: AuthMode.tailscaleSsh, port: 22).toJson(),
+        isNot(contains('rememberPassword')),
+      );
+      expect(
+        () => MachineProfile.fromJson({
+          ...profile.toJson(),
+          'rememberPassword': 1,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => profile.copyWith(keyId: MachineProfile.generateUuidV4),
+        throwsFormatException,
+      );
+      for (final port in [0, 65536]) {
+        expect(() => profile.copyWith(port: port), throwsFormatException);
+      }
+    });
+
+    test(
+      'private-key profiles require a UUID v4 and support classic SSH ports',
+      () {
+        final keyId = MachineProfile.generateUuidV4();
+        final row = {...legacy, 'authMode': 'privateKey', 'port': 2222};
+        for (final invalid in [
+          null,
+          1,
+          '550e8400-e29b-11d4-a716-446655440000',
+          '$keyId\n',
+        ]) {
+          expect(
+            () => MachineProfile.fromJson({...row, 'keyId': invalid}),
+            throwsFormatException,
+          );
+        }
+        final profile = MachineProfile.fromJson({...row, 'keyId': keyId});
+        expect(profile.hostWarningHint, isNull);
+        expect(profile.toJson(), {...row, 'keyId': keyId});
+        expect(profile.copyWith(port: 1).port, 1);
+        expect(profile.copyWith(port: 65535).port, 65535);
+        for (final port in [0, 65536]) {
+          expect(() => profile.copyWith(port: port), throwsFormatException);
+        }
+        expect(
+          () => profile.copyWith(authMode: AuthMode.password),
+          throwsFormatException,
+        );
+        expect(
+          profile
+              .copyWith(authMode: AuthMode.password, keyId: () => null)
+              .keyId,
+          isNull,
+        );
+      },
+    );
+
     test('generates valid UUID v4 identifiers', () {
       final id = MachineProfile.generateUuidV4();
       expect(
@@ -663,7 +757,10 @@ void main() {
       expect(a, b);
       expect(a.hashCode, b.hashCode);
       expect(ConnectionIntent.values.length, 3);
-      expect(ConnectionPhase.values.length, 7);
+      expect(
+        ConnectionPhase.values,
+        contains(ConnectionPhase.awaitingCredential),
+      );
       expect(ConnectionSubStage.values.length, 3);
     });
   });

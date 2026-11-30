@@ -1,12 +1,11 @@
 /// Connection lifecycle enums and TOFU mismatch state models.
 library;
 
-/// SSH authentication mode supported by a [MachineProfile].
-///
-/// V1 supports [tailscaleSsh] exclusively while persisting `"tailscaleSsh"`
-/// for forward compatibility with future auth modes.
+/// SSH authentication mode persisted with a machine profile.
 enum AuthMode {
-  tailscaleSsh('tailscaleSsh');
+  tailscaleSsh('tailscaleSsh'),
+  password('password'),
+  privateKey('privateKey');
 
   const AuthMode(this.wireValue);
 
@@ -16,7 +15,7 @@ enum AuthMode {
     for (final mode in AuthMode.values) {
       if (mode.wireValue == value) return mode;
     }
-    throw FormatException('Unsupported AuthMode: "$value".');
+    throw const FormatException('Unsupported AuthMode.');
   }
 }
 
@@ -29,6 +28,7 @@ enum ConnectionPhase {
   disconnected,
   connecting,
   awaitingHostKey,
+  awaitingCredential,
   awaitingAuthCheck,
   connected,
   reconnecting,

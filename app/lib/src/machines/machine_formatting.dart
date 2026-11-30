@@ -57,10 +57,8 @@ String formatServerCapabilities(ServerCapabilities? capabilities) {
           ? 'Reconnecting (#${state.attempt})'
           : 'Reconnecting',
     ),
-    ConnectionPhase.awaitingHostKey => (
-      tone: HerdrTone.warn,
-      label: 'Action Required',
-    ),
+    ConnectionPhase.awaitingHostKey ||
+    ConnectionPhase.awaitingCredential ||
     ConnectionPhase.awaitingAuthCheck => (
       tone: HerdrTone.warn,
       label: 'Action Required',
@@ -100,6 +98,11 @@ String formatTransportErrorTitle(HerdrTransportError? error) {
       'Fatal: Host key mismatch (hostKeyMismatch)',
     HerdrTransportErrorKind.hostKeyRejected =>
       'Host key verification rejected (hostKeyRejected)',
+    HerdrTransportErrorKind.credentialCancelled => 'Credential entry cancelled',
+    HerdrTransportErrorKind.missingKey => 'SSH key unavailable',
+    HerdrTransportErrorKind.keyDecryptFailed => 'SSH key decryption failed',
+    HerdrTransportErrorKind.credentialStoreCorrupt =>
+      'SSH credential storage error',
     HerdrTransportErrorKind.authDenied =>
       'Tailscale SSH authentication denied (authDenied)',
     HerdrTransportErrorKind.authCheckExpired =>
@@ -157,6 +160,18 @@ List<String> troubleshootingHintsForError(HerdrTransportError? error) {
     HerdrTransportErrorKind.hostKeyRejected => const <String>[
       'You cancelled host key verification before trusting the server.',
       'Verify the host key fingerprint out-of-band, then tap Retry Connection.',
+    ],
+    HerdrTransportErrorKind.credentialCancelled => const <String>[
+      'Retry the connection when you are ready to enter credentials.',
+    ],
+    HerdrTransportErrorKind.missingKey => const <String>[
+      'Check that the configured SSH key is available.',
+    ],
+    HerdrTransportErrorKind.keyDecryptFailed => const <String>[
+      'Verify the SSH key and its passphrase.',
+    ],
+    HerdrTransportErrorKind.credentialStoreCorrupt => const <String>[
+      'Check the SSH credential storage status.',
     ],
     HerdrTransportErrorKind.authDenied => const <String>[
       'Run `tailscale up --ssh` on the target machine.',

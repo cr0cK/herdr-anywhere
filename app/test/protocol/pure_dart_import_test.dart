@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('protocol, models, and session (transitively) import only pure-Dart Isolate-safe libraries', () {
+  test('protocol, models, session, and crypto import only Isolate-safe libraries', () {
     const allowedDartLibs = <String>{
       'dart:async',
       'dart:convert',
@@ -41,23 +41,26 @@ void main() {
       }
     }
 
-    // Walk the full transitive import/export graph starting from lib/src/session/.
+    // Walk the transitive import/export graph for the session and crypto layers.
     const allowedTransitiveDartLibs = <String>{
       ...allowedDartLibs,
       'dart:collection',
       'dart:io',
       'dart:isolate',
     };
-    final sessionDir = Directory('lib/src/session');
-    expect(
-      sessionDir.existsSync(),
-      isTrue,
-      reason: 'lib/src/session must exist',
-    );
-    final queue = <File>[
-      for (final entity in sessionDir.listSync(recursive: true))
-        if (entity is File && entity.path.endsWith('.dart')) entity,
-    ];
+    final queue = <File>[];
+    for (final dir in [
+      Directory('lib/src/session'),
+      Directory('lib/src/crypto'),
+    ]) {
+      expect(dir.existsSync(), isTrue, reason: '${dir.path} must exist');
+      queue.addAll(
+        dir
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart')),
+      );
+    }
     final visited = <String>{};
     final libRoot = Directory('lib').absolute.uri;
 
@@ -73,6 +76,9 @@ void main() {
 
       final isSessionFile = canonical.startsWith(
         '${libRoot.toFilePath()}src/session/',
+      );
+      final isCryptoFile = canonical.startsWith(
+        '${libRoot.toFilePath()}src/crypto/',
       );
       final content = file.readAsStringSync();
       for (final match in directiveRegex.allMatches(content)) {
@@ -93,7 +99,9 @@ void main() {
               rel.startsWith('src/models/') ||
                   rel.startsWith('src/protocol/') ||
                   rel.startsWith('src/transport/') ||
-                  rel.startsWith('src/session/'),
+                  rel.startsWith('src/session/') ||
+                  rel.startsWith('src/crypto/') ||
+                  rel == 'src/storage/session_credential_cache.dart',
               isTrue,
               reason: '${file.path} imports disallowed local package "$uri"',
             );
@@ -112,6 +120,15 @@ void main() {
               reason:
                   '${file.path} must not transitively import UI package "$uri"',
             );
+            if (isCryptoFile) {
+              expect(
+                uri == 'package:dartssh2/dartssh2.dart' ||
+                    uri.startsWith('package:pinenacl/'),
+                isTrue,
+                reason:
+                    '${file.path} imports unsupported crypto dependency "$uri"',
+              );
+            }
           }
         } else {
           final resolved = file.absolute.uri.resolve(uri);
@@ -121,7 +138,10 @@ void main() {
             resolvedPath.startsWith('${libRootPath}src/models/') ||
                 resolvedPath.startsWith('${libRootPath}src/protocol/') ||
                 resolvedPath.startsWith('${libRootPath}src/transport/') ||
-                resolvedPath.startsWith('${libRootPath}src/session/'),
+                resolvedPath.startsWith('${libRootPath}src/session/') ||
+                resolvedPath.startsWith('${libRootPath}src/crypto/') ||
+                resolvedPath ==
+                    '${libRootPath}src/storage/session_credential_cache.dart',
             isTrue,
             reason:
                 '${file.path} uses relative import "$uri" escaping pure-Dart layers ($resolvedPath)',

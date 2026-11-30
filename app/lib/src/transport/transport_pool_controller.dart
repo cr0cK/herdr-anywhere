@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/storage/session_credential_cache.dart';
 
 import 'known_host_store.dart';
 import 'machine_store.dart';
@@ -102,6 +103,45 @@ final class TransportPoolController {
   bool get isActive =>
       !_disposed && !_isolateTerminated && !_gateway.isTerminated;
   AsyncStoreMutex get storeLock => _storeLock;
+
+  final sessionCredentialCache = SessionCredentialCache();
+  final _machineCredentialRevision = <String, int>{};
+  final _keyCredentialRevision = <String, int>{};
+  int _machineCredentialEpoch = 0;
+  int _keyCredentialEpoch = 0;
+
+  // Epochs also invalidate requests for IDs that never had an individual bump.
+  int machineCredentialRevision(String machineId) =>
+      _machineCredentialEpoch + (_machineCredentialRevision[machineId] ?? 0);
+
+  int keyCredentialRevision(String keyId) =>
+      _keyCredentialEpoch + (_keyCredentialRevision[keyId] ?? 0);
+
+  void bumpMachineCredentialRevision(String machineId) {
+    _machineCredentialRevision.update(
+      machineId,
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+  }
+
+  void bumpKeyCredentialRevision(String keyId) {
+    _keyCredentialRevision.update(
+      keyId,
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+  }
+
+  void invalidateMachineCredentials() {
+    _machineCredentialEpoch++;
+    sessionCredentialCache.clearMachinePasswords();
+  }
+
+  void invalidateKeyCredentials() {
+    _keyCredentialEpoch++;
+    sessionCredentialCache.clearKeyPassphrases();
+  }
 
   int _callSeq = 0;
   int _streamSeq = 0;
@@ -236,11 +276,16 @@ final class TransportPoolController {
     _assertHealthy();
     for (final profile in profiles) {
       final st = stateFor(profile.id);
+      if (st.diagnosticsNote == 'credentialCancelled' ||
+          st.error?.kind == HerdrTransportErrorKind.credentialCancelled) {
+        continue;
+      }
       switch (st.phase) {
         case ConnectionPhase.connected:
         case ConnectionPhase.connecting:
         case ConnectionPhase.awaitingHostKey:
         case ConnectionPhase.awaitingAuthCheck:
+        case ConnectionPhase.awaitingCredential:
           continue;
         case ConnectionPhase.reconnecting:
           retryMachine(
@@ -899,6 +944,7 @@ final class TransportPoolController {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    sessionCredentialCache.clear();
     await _gatewaySub.cancel();
     _failAllPending(message: 'Transport pool disposed.', isDispose: true);
     for (final ctrl in _paneStreamControllers.values.toList()) {

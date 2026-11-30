@@ -84,6 +84,18 @@ enum HerdrTransportErrorKind {
   /// Secure storage is temporarily unavailable or locked (fail-closed).
   storageUnavailable,
 
+  /// The user cancelled an SSH password or key passphrase prompt.
+  credentialCancelled,
+
+  /// The referenced SSH key is missing or quarantined.
+  missingKey,
+
+  /// The SSH private key could not be decrypted.
+  keyDecryptFailed,
+
+  /// SSH key or password storage failed closed.
+  credentialStoreCorrupt,
+
   /// Tailscale SSH RFC 4252 `"none"` auth failed or check URL origin was invalid.
   authDenied,
 

@@ -119,6 +119,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   void _updateHostWarningHint(String rawHost) {
+    if (_authMode != AuthMode.tailscaleSsh) return;
     try {
       final normalized = parseAndValidateHost(rawHost);
       _hostWarningHint = normalized.warningHint;
@@ -127,13 +128,25 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     }
   }
 
+  AuthMode get _authMode =>
+      widget.existingProfile?.authMode ?? AuthMode.tailscaleSsh;
+  int get _port => widget.existingProfile?.port ?? 22;
+  bool get _isTestBlocked {
+    final controller = widget.controller;
+    final profile = widget.existingProfile;
+    return profile != null
+        ? controller.isConnectionBlocked(profile)
+        : controller.areAllConnectionsBlockedByKnownHosts ||
+              controller.machineLoad.isBlocked;
+  }
+
   static String _settingsKeyForProfile(MachineProfile p) =>
       '${p.hostPortKey}\n${p.username}\n${p.sessionName ?? ''}\n${p.customSocketPath ?? ''}';
 
   String? _currentSettingsKey() {
     try {
       final host = parseAndValidateHost(_hostController.text)
-          .formatHostPortKey(22);
+          .formatHostPortKey(_port);
       final username = validateUsername(_usernameController.text);
       final session = validateSessionName(_sessionNameController.text) ?? '';
       final socket =
@@ -266,9 +279,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       id: _draftId,
       name: validName,
       host: validHost.host,
-      port: 22,
+      port: _port,
       username: validUsername,
-      authMode: AuthMode.tailscaleSsh,
+      authMode: _authMode,
+      keyId: widget.existingProfile?.keyId,
+      rememberPassword: widget.existingProfile?.rememberPassword ?? true,
       sessionName: validSessionName,
       customSocketPath: validSocketPath,
       autoConnect: _autoConnect,
@@ -326,7 +341,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   Future<void> _onTestConnection() async {
-    if (_isBusy || widget.controller.areAllConnectionsBlockedByKnownHosts) {
+    if (_isBusy || _isTestBlocked) {
       return;
     }
     final candidate = _validateAndBuildProfile();
@@ -344,9 +359,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       return;
     }
 
-    final handle = widget.controller.transportPool.startTestConnection(
-      candidate,
-    );
+    final handle = widget.controller.startTestConnection(candidate);
     final targetSettingsKey = _settingsKeyForProfile(candidate);
     setState(() {
       _activeProbe = handle;
@@ -521,6 +534,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       if (!widget.isEditing &&
           saveResult.saved.autoConnect &&
           !saveResult.knownHostsBlocked &&
+          !saveResult.authStoreBlocked &&
           !widget.controller.areAllConnectionsBlockedByKnownHosts &&
           !widget.controller.machineLoad.isBlocked &&
           widget.onOpenFeedForHost != null) {
@@ -785,20 +799,24 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                     ),
                   ),
                   const SizedBox(width: HerdrSpacing.space10),
-                  const Expanded(
+                  Expanded(
                     flex: 1,
                     child: HerdrTextField(
                       label: 'Port (locked)',
-                      initialValue: '22',
+                      initialValue: '$_port',
                       readOnly: true,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: HerdrSpacing.space12),
-              const HerdrReadOnlyBadge(
+              HerdrReadOnlyBadge(
                 fieldLabel: 'Auth Mode',
-                label: 'Tailscale SSH (Keyless)',
+                label: switch (_authMode) {
+                  AuthMode.tailscaleSsh => 'Tailscale SSH (Keyless)',
+                  AuthMode.password => 'SSH password',
+                  AuthMode.privateKey => 'SSH private key',
+                },
                 badgeText: 'V1',
               ),
               const SizedBox(height: HerdrSpacing.space12),
@@ -961,11 +979,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                       child: HerdrSecondaryButton(
                         label: 'TEST CONNECTION',
                         expanded: true,
-                        onPressed:
-                            (_isBusy ||
-                                widget
-                                    .controller
-                                    .areAllConnectionsBlockedByKnownHosts)
+                        onPressed: _isBusy || _isTestBlocked
                             ? null
                             : _onTestConnection,
                       ),

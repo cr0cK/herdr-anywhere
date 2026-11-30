@@ -335,8 +335,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       machine.hostPortKey,
     );
     final hasPinOrQuarantined = pin != null || isQuarantined;
-    final connectionsBlocked =
-        widget.controller.areAllConnectionsBlockedByKnownHosts;
+    final connectionsBlocked = widget.controller.isConnectionBlocked(machine);
 
     return HerdrScaffold(
       appBar: HerdrTopBar(
@@ -870,7 +869,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                     ? null
                     : () => widget.controller.connectInteractive(machine),
               ),
-              ConnectionPhase.connecting => HerdrSecondaryButton(
+              ConnectionPhase.connecting ||
+              ConnectionPhase.awaitingCredential => HerdrSecondaryButton(
                 label: 'Cancel',
                 expanded: true,
                 onPressed: () =>
