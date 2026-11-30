@@ -1027,7 +1027,7 @@
         <div class="cli-field">
           <label for="f-pwd-secret">SSH Password</label>
           <div class="cli-input-wrap">
-            <input id="f-pwd-secret" type="password" value="demo-pass-placeholder" autocomplete="off">
+            <input id="f-pwd-secret" data-field="password" type="password" value="demo-pass-placeholder" autocomplete="off">
             <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
           </div>
         </div>
@@ -1140,7 +1140,7 @@
             <span data-edit-pwd-text>Saved in Keychain/Keystore</span>
           </div>
           <div class="cli-input-wrap" data-edit-pwd-input hidden style="margin-top:4px">
-            <input id="f-pe-newpwd" type="password" value="" placeholder="Enter new SSH password…" autocomplete="off">
+            <input id="f-pe-newpwd" data-field="password" type="password" value="" placeholder="Enter new SSH password…" autocomplete="off">
             <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
           </div>
           <div class="cli-field-err" id="f-pe-pwd-err" role="alert" data-edit-pwd-err hidden>Enter a new password or cancel password change</div>
@@ -1309,7 +1309,7 @@
         <div class="cli-field" data-mode-block="password">
           <label for="f-ok-pwd">SSH Password</label>
           <div class="cli-input-wrap">
-            <input id="f-ok-pwd" type="password" value="demo-pass-placeholder" autocomplete="off">
+            <input id="f-ok-pwd" data-field="password" type="password" value="demo-pass-placeholder" autocomplete="off">
             <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
           </div>
         </div>
@@ -1445,7 +1445,7 @@
         <div class="cli-field" data-mode-block="password">
           <label for="f-err-pwd">SSH Password</label>
           <div class="cli-input-wrap invalid">
-            <input id="f-err-pwd" type="password" value="wrong-pass-placeholder" autocomplete="off">
+            <input id="f-err-pwd" data-field="password" type="password" value="wrong-pass-placeholder" autocomplete="off">
             <button type="button" class="cli-vis-btn" data-vis-toggle aria-pressed="false">SHOW</button>
           </div>
         </div>
@@ -2738,15 +2738,35 @@
               if (CTX.deletedHosts.includes(nh.id)) return;
               rem++;
               const row = document.createElement('div');
-              row.className = 'cli-row st-ok';
               row.dataset.hostId = nh.id;
-              row.dataset.rowFeed = nh.id;
               row.style.cursor = 'pointer';
               const modeLbl = nh.mode === 'tailscale' ? 'TS' : (nh.mode === 'privateKey' ? 'KEY' : 'PWD');
               const modeCls = nh.mode === 'privateKey' ? 'c-acc' : 'c-neu';
-              row.innerHTML = '<div class="cli-row-main"><div class="cli-row-top"><span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">18ms</span></span><span class="cli-row-name"></span><span class="chip ' + modeCls + '"><span class="ck">' + modeLbl + '</span></span></div><div class="cli-row-meta"></div><div class="cli-row-sub">Protocol 22 ready · tap row for /feed</div></div><div class="cli-row-actions"><button class="cli-btn inline" data-host-diag="' + nh.id + '" data-goto="AUT-DIAG-CONNECTED">DIAG</button><button class="cli-btn inline" data-host-edit="' + nh.id + '" data-goto="AUT-FORM-PASSWORD-EDIT">EDIT</button></div>';
+              const isUnlocked = CTX.unlockedHosts.includes(nh.id);
+              let rowCls = 'cli-row st-ok';
+              let chipHtml = '<span class="chip c-ok"><span class="ck">LIVE</span><span class="cv">18ms</span></span>';
+              let subTxt = 'Protocol 22 ready · tap row for /feed';
+              let primaryHtml = '<button class="cli-btn inline" data-host-diag="' + nh.id + '" data-goto="AUT-DIAG-CONNECTED">DIAG</button>';
+              if (!isUnlocked && nh.autoConnect === false) {
+                rowCls = 'cli-row st-idl';
+                chipHtml = '<span class="chip c-neu"><span class="ck">OFFLINE</span></span>';
+                subTxt = 'Auto-connect disabled · tap CONN to connect';
+                const connTarget = (nh.mode === 'password' && nh.savedPwd === false) ? 'AUT-CRED-PASSWORD' : 'AUT-DIAG-CONNECTED';
+                primaryHtml = '<button class="cli-btn inline" data-host-diag="' + nh.id + '" data-goto="' + connTarget + '">CONN</button>';
+              } else if (!isUnlocked && nh.mode === 'password' && nh.savedPwd === false) {
+                rowCls = 'cli-row st-run';
+                chipHtml = '<span class="chip c-run"><span class="ck">ACTION REQ</span></span>';
+                subTxt = 'Tap UNLOCK to enter SSH password';
+                row.dataset.rowGoto = 'AUT-CRED-PASSWORD';
+                primaryHtml = '<button class="cli-btn inline accent" data-goto="AUT-CRED-PASSWORD">UNLOCK</button>';
+              } else {
+                row.dataset.rowFeed = nh.id;
+              }
+              row.className = rowCls;
+              row.innerHTML = '<div class="cli-row-main"><div class="cli-row-top">' + chipHtml + '<span class="cli-row-name"></span><span class="chip ' + modeCls + '"><span class="ck">' + modeLbl + '</span></span></div><div class="cli-row-meta"></div><div class="cli-row-sub"></div></div><div class="cli-row-actions">' + primaryHtml + '<button class="cli-btn inline" data-host-edit="' + nh.id + '" data-goto="AUT-FORM-PASSWORD-EDIT">EDIT</button></div>';
               row.querySelector('.cli-row-name').textContent = nh.name;
               row.querySelector('.cli-row-meta').textContent = nh.user + '@' + nh.host + ':' + nh.port + ' │ herdr 0.9';
+              row.querySelector('.cli-row-sub').textContent = subTxt;
               hostsList.appendChild(row);
             });
           }
@@ -2762,6 +2782,8 @@
           form.querySelector('[data-field="host"]').value = h.host;
           form.querySelector('[data-field="port"]').value = h.port;
           form.querySelectorAll('[data-field="user"]').forEach((u) => { u.value = h.user; });
+          const sessIn = form.querySelector('[data-field="session"]');
+          if (sessIn) sessIn.value = h.session ?? 'default';
           setFormMode(form, h.mode || 'password');
           const hasSaved = h.savedPwd !== false;
           form.dataset.pendingClearPwd = 'false';
@@ -2781,12 +2803,26 @@
             const chip = remSw.querySelector('[data-switch-chip]');
             if (chip) { chip.className = 'chip ' + (on ? 'c-ok' : 'c-neu'); chip.querySelector('.ck').textContent = on ? 'ON' : 'OFF'; }
           }
+          const autoSw = form.querySelector('[data-field="autoConnect"]');
+          if (autoSw) {
+            const autoOn = h.autoConnect !== false;
+            autoSw.setAttribute('aria-checked', String(autoOn));
+            const chip = autoSw.querySelector('[data-switch-chip]');
+            if (chip) { chip.className = 'chip ' + (autoOn ? 'c-ok' : 'c-neu'); chip.querySelector('.ck').textContent = autoOn ? 'ON' : 'OFF'; }
+          }
           if (h.mode === 'privateKey') {
             const lbl = form.querySelector('[data-selected-key-label]');
             const pEl = form.querySelector('[data-selected-key-pill]');
-            const kInfo = h.id === 'bastion'
-              ? { label: 'bastion-rsa · SHA256:4aB8cD2e…aBc', cls: 'chip c-run', pill: 'ASK' }
-              : { label: 'prod-ed25519 · SHA256:8nK4pL2v…mQ9x', cls: 'chip c-ok', pill: 'SAVED' };
+            let kInfo;
+            if (h.selectedKey && h.selectedKey.label) {
+              kInfo = h.selectedKey;
+            } else if (h.keyId === 'bastion' || h.id === 'bastion') {
+              kInfo = { label: 'bastion-rsa · SHA256:4aB8cD…aBc', cls: 'chip c-run', pill: 'ASK' };
+            } else if (h.keyId === 'staging') {
+              kInfo = { label: 'staging-ed25519 · SHA256:7zY9xW…zXy', cls: 'chip c-neu', pill: 'UNENCRYPTED' };
+            } else {
+              kInfo = { label: 'prod-ed25519 · SHA256:8nK4pL…mQ9x', cls: 'chip c-ok', pill: 'SAVED' };
+            }
             if (lbl) lbl.textContent = kInfo.label;
             if (pEl) { pEl.className = kInfo.cls; pEl.querySelector('.ck').textContent = kInfo.pill; }
           }
@@ -2823,7 +2859,7 @@
           form.querySelectorAll('[data-field="user"]').forEach((u) => { u.value = d.user; });
           form.querySelector('[data-field="session"]').value = d.session ?? '';
           form.querySelector('[data-field="socket"]').value = d.socket ?? '';
-          const pwdIn = form.querySelector('[data-mode-block="password"] input[type="password"], [data-mode-block="password"] input[type="text"]');
+          const pwdIn = form.querySelector('[data-field="password"]');
           if (pwdIn && d.password !== undefined) pwdIn.value = d.password;
           setFormMode(form, d.mode || 'password');
           if (d.selectedKey) {
@@ -2876,7 +2912,7 @@
         const visUser = form.querySelector('[data-mode-block]:not([hidden]) [data-field="user"]') || form.querySelector('[data-field="user"]');
         const remSw = form.querySelector('[data-field="remember"]');
         const autoSw = form.querySelector('[data-field="autoConnect"]');
-        const pwdIn = form.querySelector('[data-mode-block="password"] input[type="password"], [data-mode-block="password"] input[type="text"]');
+        const pwdIn = form.querySelector('[data-field="password"]');
         const lbl = form.querySelector('[data-selected-key-label]');
         const pill = form.querySelector('[data-selected-key-pill]');
         const isEditForm = !!document.querySelector('[data-edit-title]');
@@ -3429,16 +3465,27 @@
             const mode = form.dataset.formMode || 'password';
             const remSw = form.querySelector('[data-field="remember"]');
             const remOn = remSw ? remSw.getAttribute('aria-checked') === 'true' : false;
-            const pwdField = editPwdWrap?.querySelector('input') || form.querySelector('[data-mode-block="password"] input[type="password"], [data-mode-block="password"] input[type="text"]');
+            const autoSw = form.querySelector('[data-field="autoConnect"]');
+            const autoOn = autoSw ? autoSw.getAttribute('aria-checked') === 'true' : true;
+            const pwdField = editPwdWrap?.querySelector('input') || form.querySelector('[data-field="password"]');
             const newPwdVal = pwdField?.value.trim() || '';
             const pendingClr = isEditForm ? (form.dataset.pendingClearPwd === 'true') : !!CTX.testDraft?.pendingClearPwd;
             const visUser = form.querySelector('[data-mode-block]:not([hidden]) [data-field="user"]') || form.querySelector('[data-field="user"]');
+            const lbl = form.querySelector('[data-selected-key-label]');
+            const pill = form.querySelector('[data-selected-key-pill]');
+            const keyLbl = lbl ? lbl.textContent : '';
+            const keyId = keyLbl.startsWith('bastion') ? 'bastion' : (keyLbl.startsWith('staging') ? 'staging' : 'prod');
+            const selectedKey = lbl ? { label: keyLbl, cls: pill?.className || 'chip c-ok', pill: pill?.querySelector('.ck')?.textContent || 'SAVED' } : null;
             const payload = {
               mode,
               name: form.querySelector('[data-field="name"]')?.value.trim() || (editId ? CTX.editHost?.name : '') || 'New Host',
               host: form.querySelector('[data-field="host"]')?.value.trim() || (editId ? CTX.editHost?.host : '') || 'host.example.com',
               port: form.dataset.formMode === 'tailscale' ? '22' : (form.querySelector('[data-field="port"]')?.value.trim() || (editId ? CTX.editHost?.port : '') || '22'),
               user: visUser?.value.trim() || (editId ? CTX.editHost?.user : '') || 'user',
+              session: form.querySelector('[data-field="session"]')?.value ?? 'default',
+              autoConnect: autoOn,
+              keyId,
+              selectedKey,
               hasNewPwd: newPwdVal !== '',
               pendingClearPwd: pendingClr,
               rememberPassword: mode === 'password' ? remOn : false,
@@ -3491,7 +3538,14 @@
         }
       });<\/script></body></html>`;
   }
-  const go = (i) => { index = Math.min(ordered.length - 1, Math.max(0, i)); render(); };
+  const go = (i) => {
+    index = Math.min(ordered.length - 1, Math.max(0, i));
+    const targetId = ordered[index]?.id;
+    if (targetId === 'AUT-FORM-TAILSCALE' || targetId === 'AUT-FORM-PASSWORD' || targetId === 'AUT-FORM-KEY') {
+      ctx.testDraft = null;
+    }
+    render();
+  };
 
   nav.addEventListener('click', (e) => {
     const c = e.target.closest('[data-copy]');
@@ -3575,6 +3629,10 @@
           host: val.host.trim(),
           port: normPort,
           user: val.user.trim(),
+          session: val.session ?? prev.session ?? 'default',
+          autoConnect: val.autoConnect !== undefined ? !!val.autoConnect : (prev.autoConnect !== false),
+          keyId: val.keyId || prev.keyId || 'prod',
+          selectedKey: val.selectedKey || prev.selectedKey || null,
           savedPwd,
           rememberPassword,
         });
@@ -3589,6 +3647,10 @@
           port: normPort,
           user: val.user.trim(),
           mode: val.mode,
+          session: val.session ?? 'default',
+          autoConnect: val.autoConnect !== undefined ? !!val.autoConnect : true,
+          keyId: val.keyId || 'prod',
+          selectedKey: val.selectedKey || null,
           savedPwd: val.mode === 'password' && val.hasNewPwd && val.rememberPassword,
           rememberPassword: val.mode === 'password' && !!val.rememberPassword,
           endpoint: val.user.trim() + '@' + val.host.trim() + ':' + normPort,
