@@ -100,9 +100,18 @@ final class MachineStorageCoordinator {
         _ => FlutterSecureKeyValueStore(),
       },
     };
-    this.keyRepository = keyRepository ?? SecureKeyRepository(store: store);
+    this.keyRepository =
+        keyRepository ??
+        switch (transportPool?.keyRepository) {
+          final SecureKeyRepository repository => repository,
+          _ => SecureKeyRepository(store: store),
+        };
     this.credentialRepository =
-        credentialRepository ?? SecureCredentialRepository(store: store);
+        credentialRepository ??
+        switch (transportPool?.credentialRepository) {
+          final SecureCredentialRepository repository => repository,
+          _ => SecureCredentialRepository(store: store),
+        };
   }
 
   final MachineRepository machineRepository;

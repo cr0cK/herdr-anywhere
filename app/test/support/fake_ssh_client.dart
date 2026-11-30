@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
+import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 
 /// Deterministic fake [HerdrSshExecChannel] for unit testing pool, bridge,
@@ -154,6 +155,15 @@ final class FakeSshClient implements HerdrSshClient {
   final List<FakeSshExecChannel> openedChannels = [];
 
   bool _closed = false;
+  @override
+  bool sawPartialSuccess = false;
+  @override
+  bool rejectedMultiFactorPrompt = false;
+  @override
+  bool passwordChangeRequired = false;
+  FutureOr<String?> Function()? requestPassword;
+  List<SSHKeyPair>? identities;
+
   int pingCount = 0;
   Future<void> Function()? onPing;
   void Function(FakeSshExecChannel channel)? onExecute;
@@ -263,6 +273,9 @@ final class FakeSshClientFactory implements HerdrSshClientFactory {
     required FutureOr<bool> Function(String type, Uint8List fingerprint)
     onVerifyHostKey,
     required void Function(String banner) onUserauthBanner,
+    AuthMode authMode = AuthMode.tailscaleSsh,
+    FutureOr<String?> Function()? requestPassword,
+    List<SSHKeyPair>? identities,
   }) async {
     final client = await onConnect(
       host: host,
@@ -272,6 +285,8 @@ final class FakeSshClientFactory implements HerdrSshClientFactory {
       onVerifyHostKey: onVerifyHostKey,
       onUserauthBanner: onUserauthBanner,
     );
+    client.requestPassword = requestPassword;
+    client.identities = identities;
     clients.add(client);
     return client;
   }

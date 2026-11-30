@@ -63,6 +63,8 @@ final class MachineTransportState {
     this.mismatchDetails,
     this.hostKeyChallenge,
     this.authCheck,
+    this.credentialChallenge,
+    this.keyDecryptIsWrongStoredPassphrase = false,
     this.attempt = 0,
     this.nextRetryAt,
     this.lastPingRtt,
@@ -85,6 +87,8 @@ final class MachineTransportState {
   final HostKeyMismatchDetails? mismatchDetails;
   final HostKeyChallenge? hostKeyChallenge;
   final AuthCheckState? authCheck;
+  final CredentialChallenge? credentialChallenge;
+  final bool keyDecryptIsWrongStoredPassphrase;
   final int attempt;
   final DateTime? nextRetryAt;
   final Duration? lastPingRtt;
@@ -106,6 +110,8 @@ final class MachineTransportState {
     HostKeyMismatchDetails? Function()? mismatchDetails,
     HostKeyChallenge? Function()? hostKeyChallenge,
     AuthCheckState? Function()? authCheck,
+    CredentialChallenge? Function()? credentialChallenge,
+    bool? keyDecryptIsWrongStoredPassphrase,
     int? attempt,
     DateTime? Function()? nextRetryAt,
     Duration? Function()? lastPingRtt,
@@ -132,6 +138,12 @@ final class MachineTransportState {
           ? hostKeyChallenge()
           : this.hostKeyChallenge,
       authCheck: authCheck != null ? authCheck() : this.authCheck,
+      credentialChallenge: credentialChallenge != null
+          ? credentialChallenge()
+          : this.credentialChallenge,
+      keyDecryptIsWrongStoredPassphrase:
+          keyDecryptIsWrongStoredPassphrase ??
+          this.keyDecryptIsWrongStoredPassphrase,
       attempt: attempt ?? this.attempt,
       nextRetryAt: nextRetryAt != null ? nextRetryAt() : this.nextRetryAt,
       lastPingRtt: lastPingRtt != null ? lastPingRtt() : this.lastPingRtt,
@@ -254,6 +266,32 @@ final class CompleteSessionSyncResult {
   final int flushedCount;
 }
 
+/// Draft endpoint and explicit credentials for a read-only connection probe.
+final class TestConnectionRequest {
+  const TestConnectionRequest(
+    this.profile, {
+    required this.isEditing,
+    this.suppressStoredAndCachedPassword = false,
+    this.overridePassword,
+    this.overrideKeyPassphrase,
+  });
+
+  final MachineProfile profile;
+  final bool isEditing;
+  final bool suppressStoredAndCachedPassword;
+  final String? overridePassword;
+  final String? overrideKeyPassphrase;
+
+  bool suppressesPasswordFrom(MachineProfile? saved) =>
+      suppressStoredAndCachedPassword ||
+      (isEditing &&
+          (!profile.rememberPassword ||
+              (saved != null &&
+                  (profile.hostPortKey != saved.hostPortKey ||
+                      profile.username != saved.username ||
+                      profile.authMode != saved.authMode))));
+}
+
 /// Output of an isolated `TestConnection` probe (§3.1, §7.2).
 final class TestConnectionResult {
   const TestConnectionResult({
@@ -271,6 +309,10 @@ final class TestConnectionResult {
     required this.pinStatus,
     this.stagedExpectedPinVersion,
     this.stagedExpectedFingerprintSha256,
+    this.stagedPassword,
+    this.stagedRememberPassword,
+    this.stagedKeyPassphrase,
+    this.stagedRememberKeyPassphrase,
   });
 
   final String probeId;
@@ -287,6 +329,10 @@ final class TestConnectionResult {
   final TestConnectionPinStatus pinStatus;
   final int? stagedExpectedPinVersion;
   final String? stagedExpectedFingerprintSha256;
+  final String? stagedPassword;
+  final bool? stagedRememberPassword;
+  final String? stagedKeyPassphrase;
+  final bool? stagedRememberKeyPassphrase;
 }
 
 /// Commands sent from `TransportPoolController` to `TransportIsolate`.
@@ -318,12 +364,87 @@ final class RetryMachine extends TransportCommand {
     this.profile,
     this.bufferUntilSyncComplete,
     this.expectedHandshakeId,
+    this.bypassStoredPassphrase = false,
   });
 
   final String machineId;
   final MachineProfile? profile;
   final bool? bufferUntilSyncComplete;
   final int? expectedHandshakeId;
+  final bool bypassStoredPassphrase;
+}
+
+final class CredentialReply extends TransportCommand {
+  const CredentialReply({
+    required this.correlationId,
+    required this.handshakeId,
+    required this.lookupSeq,
+    this.requestId,
+    this.needsPrompt = false,
+    this.machineCredentialRevision = 0,
+    this.keyCredentialRevision,
+    this.password,
+    this.privateKeyPem,
+    this.isEncrypted = false,
+    this.keyName,
+    this.keyFingerprint,
+    this.storedPassphrase,
+    this.isStoredSecret = false,
+    this.allowRemember = false,
+    this.retryErrorMessage,
+    this.storeError,
+  });
+
+  final String correlationId;
+  final int handshakeId;
+  final int lookupSeq;
+  final int? requestId;
+  final bool needsPrompt;
+  final int machineCredentialRevision;
+  final int? keyCredentialRevision;
+  final String? password;
+  final String? privateKeyPem;
+  final bool isEncrypted;
+  final String? keyName;
+  final String? keyFingerprint;
+  final String? storedPassphrase;
+  final bool isStoredSecret;
+  final bool allowRemember;
+  final String? retryErrorMessage;
+  final HerdrTransportError? storeError;
+}
+
+sealed class CredentialDecision extends TransportCommand {
+  const CredentialDecision({
+    required this.correlationId,
+    required this.handshakeId,
+    required this.requestId,
+  });
+
+  final String correlationId;
+  final int handshakeId;
+  final int requestId;
+}
+
+final class RespondCredential extends CredentialDecision {
+  const RespondCredential({
+    required super.correlationId,
+    required super.handshakeId,
+    required super.requestId,
+    required this.secret,
+    this.remember = false,
+  });
+
+  final String secret;
+  final bool remember;
+}
+
+final class CancelCredential extends CredentialDecision {
+  const CancelCredential({
+    required super.correlationId,
+    required super.handshakeId,
+    required super.requestId,
+  });
 }
 
 final class VerifyHostKeyReply extends TransportCommand {
@@ -491,12 +612,13 @@ final class TestConnection extends TransportCommand {
   const TestConnection({
     required this.probeId,
     required this.handshakeId,
-    required this.profile,
+    required this.request,
   });
 
   final String probeId;
   final int handshakeId;
-  final MachineProfile profile;
+  final TestConnectionRequest request;
+  MachineProfile get profile => request.profile;
 }
 
 final class CancelTestConnection extends TransportCommand {
@@ -546,6 +668,104 @@ final class ConnectionStateChanged extends TransportEvent {
   const ConnectionStateChanged(this.state);
 
   final MachineTransportState state;
+}
+
+enum CredentialKind { password, keyPassphrase }
+
+final class CredentialRequested extends TransportEvent {
+  const CredentialRequested({
+    required this.correlationId,
+    required this.handshakeId,
+    required this.lookupSeq,
+    required this.profile,
+    this.retryErrorMessage,
+    this.bypassStoredPassphrase = false,
+  });
+
+  final String correlationId;
+  final int handshakeId;
+  final int lookupSeq;
+  final MachineProfile profile;
+  final String? retryErrorMessage;
+  final bool bypassStoredPassphrase;
+
+  AuthMode get authMode => profile.authMode;
+  String? get keyId => profile.keyId;
+}
+
+final class CredentialChallenge extends TransportEvent {
+  const CredentialChallenge({
+    required this.correlationId,
+    required this.handshakeId,
+    required this.requestId,
+    required this.kind,
+    required this.allowRemember,
+    this.keyId,
+    this.keyName,
+    this.keyFingerprint,
+    this.errorMessage,
+  });
+
+  final String correlationId;
+  final int handshakeId;
+  final int requestId;
+  final CredentialKind kind;
+  final bool allowRemember;
+  final String? keyId;
+  final String? keyName;
+  final String? keyFingerprint;
+  final String? errorMessage;
+
+  bool matches(CredentialDecision decision) =>
+      correlationId == decision.correlationId &&
+      handshakeId == decision.handshakeId &&
+      requestId == decision.requestId;
+}
+
+final class CredentialsAuthenticated extends TransportEvent {
+  const CredentialsAuthenticated({
+    required this.correlationId,
+    required this.handshakeId,
+    required this.connectionGeneration,
+    required this.expectedHostPortKey,
+    required this.expectedUsername,
+    required this.expectedAuthMode,
+    required this.expectedKeyId,
+    required this.expectedMachineCredentialRevision,
+    required this.expectedKeyCredentialRevision,
+    required this.secret,
+    required this.rememberRequested,
+  });
+
+  final String correlationId;
+  final int handshakeId;
+  final int connectionGeneration;
+  final String expectedHostPortKey;
+  final String expectedUsername;
+  final AuthMode expectedAuthMode;
+  final String? expectedKeyId;
+  final int expectedMachineCredentialRevision;
+  final int? expectedKeyCredentialRevision;
+  final String secret;
+  final bool rememberRequested;
+
+  AuthMode get authMode => expectedAuthMode;
+  String get machineId => correlationId;
+  String? get keyId => expectedKeyId;
+  bool get isPassphrase => authMode == AuthMode.privateKey;
+}
+
+/// Requests revision-guarded eviction of a rejected session secret.
+final class CredentialRejected extends TransportEvent {
+  const CredentialRejected({
+    required this.profile,
+    required this.machineCredentialRevision,
+    required this.keyCredentialRevision,
+  });
+
+  final MachineProfile profile;
+  final int machineCredentialRevision;
+  final int? keyCredentialRevision;
 }
 
 final class HostKeyPresented extends TransportEvent {

@@ -124,6 +124,20 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         widget.knownHostRepository ??
         SecureKnownHostRepository(store: secureKv!);
 
+    final authStore = switch (machineRepo) {
+      SecureMachineRepository(:final store) => store,
+      _ => switch (knownHostRepo) {
+        SecureKnownHostRepository(:final store) => store,
+        _ => secureKv,
+      },
+    };
+    final credentialRepo = authStore == null
+        ? null
+        : SecureCredentialRepository(store: authStore);
+    final keyRepo = authStore == null
+        ? null
+        : SecureKeyRepository(store: authStore);
+
     try {
       final TransportPoolController pool;
       if (widget.transportPool != null) {
@@ -139,6 +153,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         pool = await TransportPoolController.create(
           knownHostStore: knownHostRepo,
           machineRepository: machineRepo,
+          credentialRepository: credentialRepo,
+          keyRepository: keyRepo,
           storeLock: storeLock,
         );
         if (_disposed) {
@@ -152,7 +168,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         machineRepository: machineRepo,
         knownHostRepository: knownHostRepo,
         transportPool: pool,
-        coordinatorLock: storeLock,
+        coordinatorLock: pool.storeLock,
       );
 
       final controller = MachineShellController(

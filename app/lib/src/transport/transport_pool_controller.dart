@@ -8,6 +8,7 @@ import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/session_credential_cache.dart';
 
+import 'credential_store.dart';
 import 'known_host_store.dart';
 import 'machine_store.dart';
 import 'machine_transport_actor.dart';
@@ -23,12 +24,51 @@ final class TestConnectionHandle {
     required this.handshakeId,
     required this.future,
     required this.cancel,
+    required this.credentialBridge,
   });
 
   final String probeId;
   final int handshakeId;
   final Future<TestConnectionResult> future;
   final void Function() cancel;
+  final ProbeModalBridge credentialBridge;
+}
+
+/// Routes credential prompts for one unsaved connection probe.
+final class ProbeModalBridge {
+  const ProbeModalBridge._(this.probeId, this.handshakeId, this._pool);
+
+  final String probeId;
+  final int handshakeId;
+  final TransportPoolController _pool;
+
+  CredentialChallenge? get currentChallenge =>
+      _pool._activeCredentialChallenges[probeId];
+
+  Stream<CredentialChallenge> get challenges =>
+      _pool.credentialChallenges.where(
+        (challenge) =>
+            challenge.correlationId == probeId &&
+            challenge.handshakeId == handshakeId,
+      );
+
+  void respond(int requestId, String secret, {bool remember = false}) {
+    _pool.respondCredential(
+      correlationId: probeId,
+      handshakeId: handshakeId,
+      requestId: requestId,
+      secret: secret,
+      remember: remember,
+    );
+  }
+
+  void cancel(int requestId) {
+    _pool.cancelCredential(
+      correlationId: probeId,
+      handshakeId: handshakeId,
+      requestId: requestId,
+    );
+  }
 }
 
 /// Handle returned by [TransportPoolController.openPaneSubscription].
@@ -56,10 +96,15 @@ final class TransportPoolController {
     required this.knownHostStore,
     required this._gateway,
     this.machineRepository,
+    this.credentialRepository,
+    this.keyRepository,
+    SessionCredentialCache? sessionCredentialCache,
     AsyncStoreMutex? storeLock,
     this._onMachineConnected,
     this._onLastConnectedAtError,
-  }) : _storeLock = storeLock ?? AsyncStoreMutex() {
+  }) : _storeLock = storeLock ?? AsyncStoreMutex(),
+       sessionCredentialCache =
+           sessionCredentialCache ?? SessionCredentialCache() {
     _gatewaySub = _gateway.events.listen(
       _handleIsolateEvent,
       onError: _handleIsolateError,
@@ -72,6 +117,9 @@ final class TransportPoolController {
   static Future<TransportPoolController> create({
     required KnownHostStore knownHostStore,
     MachineRepository? machineRepository,
+    TransportCredentialRepository? credentialRepository,
+    TransportKeyRepository? keyRepository,
+    SessionCredentialCache? sessionCredentialCache,
     AsyncStoreMutex? storeLock,
     TransportConfig config = const TransportConfig(),
     void Function(String machineId, DateTime connectedAt)? onMachineConnected,
@@ -82,6 +130,9 @@ final class TransportPoolController {
       knownHostStore: knownHostStore,
       gateway: isolate,
       machineRepository: machineRepository,
+      credentialRepository: credentialRepository,
+      keyRepository: keyRepository,
+      sessionCredentialCache: sessionCredentialCache,
       storeLock: storeLock,
       onMachineConnected: onMachineConnected,
       onLastConnectedAtError: onLastConnectedAtError,
@@ -90,6 +141,8 @@ final class TransportPoolController {
 
   final KnownHostStore knownHostStore;
   final MachineRepository? machineRepository;
+  final TransportCredentialRepository? credentialRepository;
+  final TransportKeyRepository? keyRepository;
   final TransportIsolateGateway _gateway;
   final AsyncStoreMutex _storeLock;
   final void Function(String machineId, DateTime connectedAt)?
@@ -104,7 +157,7 @@ final class TransportPoolController {
       !_disposed && !_isolateTerminated && !_gateway.isTerminated;
   AsyncStoreMutex get storeLock => _storeLock;
 
-  final sessionCredentialCache = SessionCredentialCache();
+  final SessionCredentialCache sessionCredentialCache;
   final _machineCredentialRevision = <String, int>{};
   final _keyCredentialRevision = <String, int>{};
   int _machineCredentialEpoch = 0;
@@ -146,6 +199,63 @@ final class TransportPoolController {
   int _callSeq = 0;
   int _streamSeq = 0;
   int _probeSeq = 0;
+  int _credentialRequestSeq = 0;
+
+  final _activeCredentialChallenges = <String, CredentialChallenge>{};
+  final _pendingCredentialLookups = <String, CredentialRequested>{};
+  final _probeRequests = <String, TestConnectionRequest>{};
+  final _retiredCredentialGenerations = <String, int>{};
+  final _credentialChallengeController =
+      StreamController<CredentialChallenge>.broadcast();
+  final _credentialCommitController = StreamController<void>.broadcast();
+
+  Stream<CredentialChallenge> get credentialChallenges =>
+      _credentialChallengeController.stream;
+  Stream<void> get credentialCommits => _credentialCommitController.stream;
+
+  Future<void> clearSessionSecrets() => _storeLock.run(() async {
+    invalidateMachineCredentials();
+    invalidateKeyCredentials();
+  });
+
+  void respondCredential({
+    required String correlationId,
+    required int handshakeId,
+    required int requestId,
+    required String secret,
+    bool remember = false,
+  }) {
+    if (secret.isEmpty) return;
+    _decideCredential(
+      RespondCredential(
+        correlationId: correlationId,
+        handshakeId: handshakeId,
+        requestId: requestId,
+        secret: secret,
+        remember: remember,
+      ),
+    );
+  }
+
+  void cancelCredential({
+    required String correlationId,
+    required int handshakeId,
+    required int requestId,
+  }) => _decideCredential(
+    CancelCredential(
+      correlationId: correlationId,
+      handshakeId: handshakeId,
+      requestId: requestId,
+    ),
+  );
+
+  void _decideCredential(CredentialDecision decision) {
+    if (!isActive) return;
+    final challenge = _activeCredentialChallenges[decision.correlationId];
+    if (challenge == null || !challenge.matches(decision)) return;
+    _activeCredentialChallenges.remove(decision.correlationId);
+    _gateway.send(decision);
+  }
 
   final Map<String, MachineTransportState> _states = {};
   final Map<String, HostKeyChallenge> _activeChallenges = {};
@@ -256,6 +366,7 @@ final class TransportPoolController {
     String machineId, {
     MachineProfile? profile,
     bool? bufferUntilSyncComplete,
+    bool bypassStoredPassphrase = false,
   }) {
     _assertHealthy();
     _retireChallengesForMachine(machineId);
@@ -264,6 +375,7 @@ final class TransportPoolController {
         machineId: machineId,
         profile: profile,
         bufferUntilSyncComplete: bufferUntilSyncComplete,
+        bypassStoredPassphrase: bypassStoredPassphrase,
       ),
     );
   }
@@ -876,13 +988,32 @@ final class TransportPoolController {
 
   /// Runs an isolated `TestConnection` probe without mutating saved machine
   /// state or persisting orphan TOFU pins (§3.1, §7.2).
-  TestConnectionHandle startTestConnection(MachineProfile profile) {
+  TestConnectionHandle startTestConnection(
+    MachineProfile profile, {
+    bool isEditing = false,
+    bool suppressStoredAndCachedPassword = false,
+    String? overridePassword,
+    String? overrideKeyPassphrase,
+  }) => startTestConnectionRequest(
+    TestConnectionRequest(
+      profile,
+      isEditing: isEditing,
+      suppressStoredAndCachedPassword: suppressStoredAndCachedPassword,
+      overridePassword: overridePassword,
+      overrideKeyPassphrase: overrideKeyPassphrase,
+    ),
+  );
+
+  TestConnectionHandle startTestConnectionRequest(
+    TestConnectionRequest request,
+  ) {
     _assertHealthy();
     final seq = ++_probeSeq;
     final probeId = 'probe-$seq';
     final handshakeId = seq;
     final completer = Completer<TestConnectionResult>();
     _pendingProbes[probeId] = completer;
+    _probeRequests[probeId] = request;
     _activeProbeHandshakes[probeId] = handshakeId;
     _knownProbeIds.add(probeId);
 
@@ -890,7 +1021,7 @@ final class TransportPoolController {
       TestConnection(
         probeId: probeId,
         handshakeId: handshakeId,
-        profile: profile,
+        request: request,
       ),
     );
 
@@ -898,9 +1029,13 @@ final class TransportPoolController {
       probeId: probeId,
       handshakeId: handshakeId,
       future: completer.future,
+      credentialBridge: ProbeModalBridge._(probeId, handshakeId, this),
       cancel: () {
         if (!_disposed && !_isolateTerminated && !_gateway.isTerminated) {
           _activeChallenges.remove(probeId);
+          _activeCredentialChallenges.remove(probeId);
+          _pendingCredentialLookups.remove(probeId);
+          _probeRequests.remove(probeId);
           _gateway.send(
             CancelTestConnection(probeId: probeId, handshakeId: handshakeId),
           );
@@ -960,6 +1095,8 @@ final class TransportPoolController {
     await _authCheckController.close();
     await _paneEventController.close();
     await _probeSubStageController.close();
+    await _credentialChallengeController.close();
+    await _credentialCommitController.close();
   }
 
   void _handleIsolateError(Object error, StackTrace stackTrace) {
@@ -1087,6 +1224,9 @@ final class TransportPoolController {
       }
     }
     _pendingProbes.clear();
+    _probeRequests.clear();
+    _pendingCredentialLookups.clear();
+    _activeCredentialChallenges.clear();
     if (!isDispose) {
       for (final ctrl in _paneStreamControllers.values.toList()) {
         unawaited(ctrl.close());
@@ -1102,6 +1242,9 @@ final class TransportPoolController {
         final prev = _states[state.machineId];
         final prevChallenge = _activeChallenges[state.machineId];
         _states[state.machineId] = state;
+        if (state.phase != ConnectionPhase.awaitingCredential) {
+          _activeCredentialChallenges.remove(state.machineId);
+        }
         if (state.phase != ConnectionPhase.awaitingHostKey) {
           _activeChallenges.remove(state.machineId);
         }
@@ -1131,6 +1274,24 @@ final class TransportPoolController {
         if (!_stateController.isClosed) {
           _stateController.add(state);
         }
+
+      case CredentialRequested():
+        unawaited(_resolveCredential(event));
+
+      case CredentialChallenge():
+        final id = event.correlationId;
+        if (_activeProbeHandshakes[id] != event.handshakeId &&
+            _states[id]?.credentialChallenge?.requestId != event.requestId) {
+          return;
+        }
+        _activeCredentialChallenges[id] = event;
+        _credentialChallengeController.add(event);
+
+      case CredentialsAuthenticated():
+        unawaited(_commitAuthenticatedCredential(event));
+
+      case CredentialRejected():
+        unawaited(_evictRejectedCredential(event));
 
       case HostKeyPresented():
         unawaited(_verifyPresentedHostKey(event));
@@ -1260,6 +1421,9 @@ final class TransportPoolController {
       ):
         if (_activeProbeHandshakes[probeId] != handshakeId) return;
         _activeProbeHandshakes.remove(probeId);
+        _probeRequests.remove(probeId);
+        _pendingCredentialLookups.remove(probeId);
+        _activeCredentialChallenges.remove(probeId);
         _activeChallenges.remove(probeId);
         final completer = _pendingProbes.remove(probeId);
         if (completer == null || completer.isCompleted) return;
@@ -1276,6 +1440,258 @@ final class TransportPoolController {
           );
         }
     }
+  }
+
+  Future<void> _resolveCredential(CredentialRequested request) async {
+    final id = request.correlationId;
+    final probe = _probeRequests[id];
+    if (_knownProbeIds.contains(id) && probe == null) return;
+    final generation = _states[id]?.connectionGeneration;
+    _pendingCredentialLookups[id] = request;
+
+    bool isCurrent() =>
+        isActive &&
+        identical(_pendingCredentialLookups[id], request) &&
+        (probe == null
+            ? _states[id]?.connectionGeneration == generation &&
+                  (generation == null ||
+                      _retiredCredentialGenerations[id] != generation)
+            : _activeProbeHandshakes[id] == request.handshakeId);
+
+    await _storeLock.run(() async {
+      if (!isCurrent()) return;
+      final profile = request.profile;
+      final keyId = request.keyId;
+      final machineRevision = machineCredentialRevision(profile.id);
+      final keyRevision = keyId == null ? null : keyCredentialRevision(keyId);
+      CredentialReply reply({
+        String? password,
+        SshKeyRecord? key,
+        String? passphrase,
+        bool isStoredSecret = false,
+        bool needsPrompt = false,
+        bool allowRemember = false,
+        HerdrTransportError? error,
+      }) => CredentialReply(
+        correlationId: id,
+        handshakeId: request.handshakeId,
+        lookupSeq: request.lookupSeq,
+        requestId: needsPrompt ? ++_credentialRequestSeq : null,
+        machineCredentialRevision: machineRevision,
+        keyCredentialRevision: keyRevision,
+        needsPrompt: needsPrompt,
+        allowRemember: allowRemember,
+        retryErrorMessage: request.retryErrorMessage,
+        password: password,
+        privateKeyPem: key?.privateKeyPem,
+        isEncrypted: key?.entry.isEncrypted ?? false,
+        keyName: key?.entry.name,
+        keyFingerprint: key?.entry.fingerprintSha256,
+        storedPassphrase: passphrase,
+        isStoredSecret: isStoredSecret,
+        storeError: error,
+      );
+
+      CredentialReply resolved;
+      try {
+        if (request.authMode == AuthMode.password) {
+          final repository = credentialRepository;
+          final savedProfile = probe?.isEditing == true
+              ? await machineRepository?.getMachine(profile.id)
+              : null;
+          final suppress = probe?.suppressesPasswordFrom(savedProfile) ?? false;
+          final useDisk =
+              repository != null &&
+              (probe == null
+                  ? profile.rememberPassword
+                  : probe.isEditing && !suppress);
+          final lookup = useDisk
+              ? await repository.getPassword(profile.id)
+              : null;
+          final blocked = switch (lookup?.kind) {
+            CredentialLookupKind.storeCorrupt => _corruptCredentialStore,
+            CredentialLookupKind.storeLocked => _unavailableCredentialStore,
+            _ => null,
+          };
+          if (blocked != null) {
+            resolved = reply(error: blocked);
+          } else {
+            final cached = suppress
+                ? null
+                : sessionCredentialCache.machinePassword(profile.id);
+            final password = probe == null
+                ? cached ?? lookup?.password
+                : lookup?.password ?? cached;
+            final allowRemember =
+                password == null &&
+                repository != null &&
+                !(await repository.load()).status.isBlocked;
+            resolved = reply(
+              password: password,
+              needsPrompt: password == null,
+              allowRemember: allowRemember,
+            );
+          }
+        } else {
+          final key = keyId == null
+              ? null
+              : await keyRepository?.getSecretRecord(keyId);
+          if (key == null || keyId == null) {
+            resolved = reply(
+              error: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.missingKey,
+                message:
+                    'SSH key is missing or quarantined. Open the Key Vault.',
+                isRetryable: false,
+              ),
+            );
+          } else {
+            if (!isCurrent()) return;
+            final cache = sessionCredentialCache;
+            if (request.bypassStoredPassphrase) {
+              cache.bypassDiskPassphrase(keyId);
+            }
+            if (request.bypassStoredPassphrase ||
+                request.retryErrorMessage != null) {
+              cache.clearKeyPassphrase(keyId);
+            }
+            final cached = cache.keyPassphrase(keyId);
+            final bypass = cache.bypassesDiskPassphrase(keyId);
+            final stored = bypass ? null : key.storedPassphrase;
+            final preferCache = probe == null || bypass;
+            final passphrase =
+                request.bypassStoredPassphrase ||
+                    request.retryErrorMessage != null
+                ? null
+                : preferCache
+                ? cached ?? stored
+                : stored ?? cached;
+            final isStored =
+                passphrase != null &&
+                stored != null &&
+                (!preferCache || cached == null);
+            resolved = reply(
+              key: key,
+              passphrase: passphrase,
+              isStoredSecret: isStored,
+              needsPrompt: key.entry.isEncrypted && passphrase == null,
+              allowRemember: true,
+            );
+          }
+        }
+      } on KeyStoreCorruptException {
+        resolved = reply(error: _corruptCredentialStore);
+      } on StorageCorruptException {
+        resolved = reply(error: _corruptCredentialStore);
+      } catch (_) {
+        resolved = reply(error: _unavailableCredentialStore);
+      }
+      if (!isCurrent()) return;
+      _pendingCredentialLookups.remove(id);
+      _gateway.send(resolved);
+    });
+  }
+
+  static const _corruptCredentialStore = HerdrTransportError(
+    kind: HerdrTransportErrorKind.credentialStoreCorrupt,
+    message: 'SSH credential storage is corrupted.',
+    isRetryable: false,
+  );
+  static const _unavailableCredentialStore = HerdrTransportError(
+    kind: HerdrTransportErrorKind.storageUnavailable,
+    message: 'SSH credential storage is temporarily unavailable.',
+    isRetryable: true,
+  );
+
+  Future<void> _evictRejectedCredential(CredentialRejected event) =>
+      _storeLock.run(() async {
+        final profile = event.profile;
+        final keyId = profile.keyId;
+        if (profile.authMode == AuthMode.password &&
+            machineCredentialRevision(profile.id) ==
+                event.machineCredentialRevision) {
+          sessionCredentialCache.clearMachinePassword(profile.id);
+        } else if (profile.authMode == AuthMode.privateKey &&
+            keyId != null &&
+            keyCredentialRevision(keyId) == event.keyCredentialRevision) {
+          sessionCredentialCache.clearKeyPassphrase(keyId);
+        }
+      });
+
+  Future<void> _commitAuthenticatedCredential(CredentialsAuthenticated event) =>
+      _storeLock.run(() async {
+        final id = event.machineId;
+        final connectionGeneration = event.connectionGeneration;
+        final repo = machineRepository;
+        final keyId = event.keyId;
+        bool ownsCredential() =>
+            isActive &&
+            _states[id]?.connectionGeneration == connectionGeneration &&
+            _retiredCredentialGenerations[id] != connectionGeneration &&
+            machineCredentialRevision(id) ==
+                event.expectedMachineCredentialRevision &&
+            (!event.isPassphrase ||
+                (keyId != null &&
+                    keyCredentialRevision(keyId) ==
+                        event.expectedKeyCredentialRevision));
+        if (repo == null || !ownsCredential()) return;
+        try {
+          final saved = await repo.getMachine(id);
+          if (saved == null ||
+              saved.hostPortKey != event.expectedHostPortKey ||
+              saved.username != event.expectedUsername ||
+              saved.authMode != event.expectedAuthMode ||
+              saved.keyId != keyId ||
+              !ownsCredential()) {
+            return;
+          }
+          if (event.isPassphrase) {
+            final keys = keyRepository;
+            if (keyId == null || keys == null) return;
+            if (await keys.getSecretRecord(keyId) == null ||
+                !ownsCredential()) {
+              return;
+            }
+            sessionCredentialCache.setKeyPassphrase(keyId, event.secret);
+            if (event.rememberRequested) {
+              await keys.updatePassphrasePolicy(
+                keyId,
+                remember: true,
+                passphrase: event.secret,
+              );
+              sessionCredentialCache.clearDiskPassphraseBypass(keyId);
+              bumpKeyCredentialRevision(keyId);
+              _notifyCredentialCommit();
+            }
+          } else if (event.authMode == AuthMode.password) {
+            sessionCredentialCache.setMachinePassword(id, event.secret);
+            final credentials = credentialRepository;
+            if (!event.rememberRequested || credentials == null) return;
+            final before = await credentials.snapshotRawEntry(id);
+            if (!ownsCredential()) return;
+            await credentials.setPassword(id, event.secret);
+            final updated = saved.copyWith(rememberPassword: true);
+            try {
+              await repo.save(updated);
+            } catch (_) {
+              await credentials.restoreRawEntry(id, before);
+              rethrow;
+            }
+            bumpMachineCredentialRevision(id);
+            if (isActive) {
+              updateMachineProfile(updated, reconnectIfActive: false);
+            }
+            _notifyCredentialCommit();
+          }
+        } catch (_) {
+          // A storage failure leaves the authenticated transport usable.
+          // Refresh public store status without including exception payloads.
+          _notifyCredentialCommit();
+        }
+      });
+
+  void _notifyCredentialCommit() {
+    if (isActive) _credentialCommitController.add(null);
   }
 
   Future<void> _verifyPresentedHostKey(HostKeyPresented presented) async {
@@ -1405,7 +1821,16 @@ final class TransportPoolController {
     return next;
   }
 
-  void _retireChallengesForMachine(String machineId) {
+  void _retireChallengesForMachine(
+    String machineId, {
+    bool retireCredentials = true,
+  }) {
+    if (retireCredentials) {
+      _activeCredentialChallenges.remove(machineId);
+      _pendingCredentialLookups.remove(machineId);
+      _retiredCredentialGenerations[machineId] = stateFor(machineId)
+          .connectionGeneration;
+    }
     _activeChallenges.remove(machineId);
     _lastMismatchHandshakeIds.remove(machineId);
     _pendingVerifications.remove(machineId);
@@ -1435,7 +1860,7 @@ final class TransportPoolController {
       }
     }
     for (final id in toRetire) {
-      _retireChallengesForMachine(id);
+      _retireChallengesForMachine(id, retireCredentials: false);
     }
   }
 

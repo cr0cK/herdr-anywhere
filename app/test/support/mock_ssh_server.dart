@@ -5,32 +5,13 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
+import 'package:dartssh2/src/hostkey/hostkey_ed25519.dart';
+import 'package:dartssh2/src/hostkey/hostkey_rsa.dart';
+import 'package:herdr_anywhere/src/crypto/ssh_key_crypto_service.dart';
 
-/// Ephemeral test-only Ed25519 key pair #1 (`SHA256:p8PMQFB3BqtPKNcI8JKRZhkiHMlUsmcpDrFgXOtfpHA`).
-const testEd25519Key1Pem = '''
------BEGIN OPENSSH PRIVATE KEY-----
-b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
-QyNTUxOQAAACAdP4gJkEvxqloVRubii2KMzQdKhRA2HAAt9eaij6WmSwAAAIiRfsvFkX7L
-xQAAAAtzc2gtZWQyNTUxOQAAACAdP4gJkEvxqloVRubii2KMzQdKhRA2HAAt9eaij6WmSw
-AAAEDMAkw08DYpZJD2Wo/smg8XXk/RGX3xbFbrQ0VbUzKqHB0/iAmQS/GqWhVG5uKLYozN
-B0qFEDYcAC315qKPpaZLAAAABXRlc3Qx
------END OPENSSH PRIVATE KEY-----
-''';
-
+// Distinct values for tests that exercise pins without a real SSH handshake.
 const testEd25519Key1Fingerprint =
     'SHA256:p8PMQFB3BqtPKNcI8JKRZhkiHMlUsmcpDrFgXOtfpHA';
-
-/// Ephemeral test-only Ed25519 key pair #2 (`SHA256:WIuONKp/wVZTXrij9QtucqUeR09k1bWjY2PUdX4LZS0`).
-const testEd25519Key2Pem = '''
------BEGIN OPENSSH PRIVATE KEY-----
-b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
-QyNTUxOQAAACBC0yiMaDNdgMP9k3RGHQEvA9sS2S8sYV9T8doFMMYmZgAAAIhHsKz9R7Cs
-/QAAAAtzc2gtZWQyNTUxOQAAACBC0yiMaDNdgMP9k3RGHQEvA9sS2S8sYV9T8doFMMYmZg
-AAAECUNseKXjqTigOxyy84qIiSI1msFstY+k6vU9hIGlUfqULTKIxoM12Aw/2TdEYdAS8D
-2xLZLyxhX1Px2gUwxiZmAAAABXRlc3Qy
------END OPENSSH PRIVATE KEY-----
-''';
-
 const testEd25519Key2Fingerprint =
     'SHA256:WIuONKp/wVZTXrij9QtucqUeR09k1bWjY2PUdX4LZS0';
 
@@ -58,35 +39,74 @@ typedef MockExecHandler = Future<void> Function(
   void Function(int exitCode) sendExitAndClose,
 );
 
-/// Clean-room in-process mock SSH-2.0 server supporting RFC 4253/4252/4254.
+/// Clean-room in-process mock SSH server supporting RFC 4252/4253/4254/4256.
 final class MockSshServer {
   MockSshServer({
-    this.hostKeyPem = testEd25519Key1Pem,
+    this.hostKey,
+    this.bindPort = 0,
     this.rejectNoneAuth = false,
+    this.authMethods = const ['none'],
+    this.password,
+    List<List<SSHUserInfoPrompt>>? keyboardInteractiveRounds,
+    this.passwordChangeRequired = false,
+    this.partialSuccessMethod,
+    this.authorizedKey,
     this.holdUserauthBanner,
     this.userauthDelay,
     this.onExec,
-  });
+  }) : keyboardInteractiveRounds =
+           keyboardInteractiveRounds ??
+           [
+             [SSHUserInfoPrompt('Password:', false)],
+           ];
 
-  String hostKeyPem;
+  static final _defaultHostKey = const SshKeyCryptoService().generateEd25519();
+
+  ParsedSshKey? hostKey;
+  String get hostKeyFingerprint => hostKey!.fingerprintSha256;
+  final int bindPort;
   bool rejectNoneAuth;
+  final List<String> authMethods;
+  final String? password;
+  final List<List<SSHUserInfoPrompt>> keyboardInteractiveRounds;
+  final bool passwordChangeRequired;
+  final String? partialSuccessMethod;
+  final SSHHostKey? authorizedKey;
   String? holdUserauthBanner;
   Duration? userauthDelay;
   MockExecHandler? onExec;
 
   late final ServerSocket _server;
+  final _connections = <_MockSshConnection>{};
   int get port => _server.port;
 
   final List<String> authMethodsReceived = [];
+  final List<int> keyboardInteractiveResponseCounts = [];
+  int verifiedPublicKeySignatures = 0;
+  int connectionsAccepted = 0;
+  String? succeededAuthMethod;
   int globalKeepaliveCount = 0;
 
   Future<void> start() async {
-    _server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    _server.listen((socket) => _MockSshConnection(this, socket).start());
+    hostKey ??= await _defaultHostKey;
+    _server = await ServerSocket.bind(InternetAddress.loopbackIPv4, bindPort);
+    _server.listen((socket) {
+      connectionsAccepted++;
+      final connection = _MockSshConnection(this, socket);
+      _connections.add(connection);
+      connection.start();
+    });
+  }
+
+  void dropConnections() {
+    for (final connection in _connections.toList()) {
+      connection._close();
+    }
   }
 
   Future<void> close() async {
     await _server.close();
+    dropConnections();
   }
 }
 
@@ -117,6 +137,8 @@ final class _MockSshConnection {
 
   int _nextServerChannelId = 0;
   final _channels = <int, _MockChannel>{};
+  bool _sentBanner = false;
+  int? _keyboardInteractiveRound;
 
   void start() {
     socket.done.catchError((Object _) {});
@@ -132,6 +154,7 @@ final class _MockSshConnection {
   void _close() {
     if (_closed) return;
     _closed = true;
+    server._connections.remove(this);
     for (final ch in _channels.values) {
       unawaited(ch.stdinController.close());
     }
@@ -321,6 +344,8 @@ final class _MockSshConnection {
         );
       case 50:
         _handleUserauthRequest(payload);
+      case 61:
+        _handleKeyboardInteractiveResponse(payload);
       case 80:
         final r = _Reader(payload, 1);
         final name = r.readString();
@@ -376,7 +401,7 @@ final class _MockSshConnection {
     final f = BigInt.from(2).modPow(y, _dh14Prime);
     final k = e.modPow(y, _dh14Prime);
 
-    final keyPair = SSHKeyPair.fromPem(server.hostKeyPem).first;
+    final keyPair = server.hostKey!.keyPair;
     final hostKeyBlob = keyPair.toPublicKey().encode();
     final fMpint = _encodeMpint(f);
     final kMpint = _encodeMpint(k);
@@ -438,21 +463,14 @@ final class _MockSshConnection {
 
   void _handleUserauthRequest(Uint8List payload) {
     final r = _Reader(payload, 1);
-    r.readString();
-    r.readString();
+    final username = r.readString();
+    final service = r.readString();
     final method = r.readString();
+    _keyboardInteractiveRound = null;
     server.authMethodsReceived.add(method);
 
-    if (server.rejectNoneAuth || method != 'none') {
-      final fail = _Writer()
-        ..writeByte(51)
-        ..writeNameList(server.rejectNoneAuth ? [] : ['none'])
-        ..writeBool(false);
-      _sendPacket(fail.toBytes());
-      return;
-    }
-
-    if (server.holdUserauthBanner != null) {
+    if (!_sentBanner && server.holdUserauthBanner != null) {
+      _sentBanner = true;
       final banner = _Writer()
         ..writeByte(53)
         ..writeString(server.holdUserauthBanner!)
@@ -460,15 +478,163 @@ final class _MockSshConnection {
       _sendPacket(banner.toBytes());
     }
 
+    if (!_authMethods.contains(method)) {
+      _rejectAuth();
+      return;
+    }
+    switch (method) {
+      case 'none':
+        _finishAuth(method);
+      case 'password':
+        final changingPassword = r.readBool();
+        final password = r.readString();
+        if (changingPassword || password != server.password) {
+          _rejectAuth();
+        } else if (server.passwordChangeRequired) {
+          _sendPacket(
+            (_Writer()
+                  ..writeByte(60)
+                  ..writeString('Password expired')
+                  ..writeString('en'))
+                .toBytes(),
+          );
+        } else {
+          _finishAuth(method);
+        }
+      case 'keyboard-interactive':
+        _sendKeyboardInteractiveRound(0);
+      case 'publickey':
+        _handlePublicKey(r, username, service);
+      default:
+        _rejectAuth();
+    }
+  }
+
+  List<String> get _authMethods => server.rejectNoneAuth
+      ? server.authMethods.where((method) => method != 'none').toList()
+      : server.authMethods;
+
+  void _rejectAuth({bool partialSuccess = false}) {
+    _sendPacket(
+      (_Writer()
+            ..writeByte(51)
+            ..writeNameList(_authMethods)
+            ..writeBool(partialSuccess))
+          .toBytes(),
+    );
+  }
+
+  void _finishAuth(String method) {
+    if (server.partialSuccessMethod == method) {
+      _rejectAuth(partialSuccess: true);
+      return;
+    }
     if (server.userauthDelay != null) {
       Timer(server.userauthDelay!, () {
-        if (!_closed) {
-          _sendPacket(Uint8List.fromList([52]));
-        }
+        if (!_closed) _succeedAuth(method);
       });
     } else {
-      _sendPacket(Uint8List.fromList([52]));
+      _succeedAuth(method);
     }
+  }
+
+  void _succeedAuth(String method) {
+    server.succeededAuthMethod = method;
+    _sendPacket(Uint8List.fromList([52]));
+  }
+
+  void _sendKeyboardInteractiveRound(int round) {
+    if (round == server.keyboardInteractiveRounds.length) {
+      _keyboardInteractiveRound = null;
+      _finishAuth('keyboard-interactive');
+      return;
+    }
+    _keyboardInteractiveRound = round;
+    final prompts = server.keyboardInteractiveRounds[round];
+    final packet = _Writer()
+      ..writeByte(60)
+      ..writeString('PAM')
+      ..writeString(prompts.isEmpty ? 'Authorized users only.' : '')
+      ..writeString('')
+      ..writeUint32(prompts.length);
+    for (final prompt in prompts) {
+      packet
+        ..writeString(prompt.promptText)
+        ..writeBool(prompt.echo);
+    }
+    _sendPacket(packet.toBytes());
+  }
+
+  void _handleKeyboardInteractiveResponse(Uint8List payload) {
+    final round = _keyboardInteractiveRound;
+    if (round == null) {
+      _rejectAuth();
+      return;
+    }
+    final r = _Reader(payload, 1);
+    final count = r.readUint32();
+    server.keyboardInteractiveResponseCounts.add(count);
+    if (count != server.keyboardInteractiveRounds[round].length) {
+      _rejectAuth();
+      return;
+    }
+    for (var i = 0; i < count; i++) {
+      if (r.readString() != server.password) {
+        _rejectAuth();
+        return;
+      }
+    }
+    _sendKeyboardInteractiveRound(round + 1);
+  }
+
+  void _handlePublicKey(_Reader r, String username, String service) {
+    final signed = r.readBool();
+    final algorithm = r.readString();
+    final key = r.readBytes();
+    final authorizedKey = server.authorizedKey;
+    if (authorizedKey == null || !_sameBytes(authorizedKey.encode(), key)) {
+      _rejectAuth();
+      return;
+    }
+    if (!signed) {
+      _sendPacket(
+        (_Writer()
+              ..writeByte(60)
+              ..writeString(algorithm)
+              ..writeBytes(key))
+            .toBytes(),
+      );
+      return;
+    }
+    final signature = r.readBytes();
+    final challenge =
+        (_Writer()
+              ..writeBytes(_sessionId!)
+              ..writeByte(50)
+              ..writeString(username)
+              ..writeString(service)
+              ..writeString('publickey')
+              ..writeBool(true)
+              ..writeString(algorithm)
+              ..writeBytes(key))
+            .toBytes();
+    final verified =
+        SSHSignature.getType(signature) == algorithm &&
+        switch ((SSHHostKey.getType(key), algorithm)) {
+          ('ssh-ed25519', 'ssh-ed25519') => SSHEd25519PublicKey.decode(
+            key,
+          ).verify(challenge, SSHEd25519Signature.decode(signature)),
+          ('ssh-rsa', 'ssh-rsa' || 'rsa-sha2-256' || 'rsa-sha2-512') =>
+            SSHRsaPublicKey.decode(key)
+                .verify(challenge, SSHRsaSignature.decode(signature)),
+          _ => false,
+        };
+    if (!verified) {
+      _rejectAuth();
+      return;
+    }
+    server.verifiedPublicKeySignatures++;
+    _finishAuth('publickey');
   }
 
   void _handleChannelOpen(Uint8List payload) {
@@ -632,6 +798,14 @@ BigInt _decodePositiveBigInt(Uint8List bytes) {
     result = (result << 8) | BigInt.from(b);
   }
   return result;
+}
+
+bool _sameBytes(Uint8List first, Uint8List second) {
+  if (first.length != second.length) return false;
+  for (var i = 0; i < first.length; i++) {
+    if (first[i] != second[i]) return false;
+  }
+  return true;
 }
 
 Uint8List _encodeMpint(BigInt v) {

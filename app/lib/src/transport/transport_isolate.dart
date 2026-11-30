@@ -82,6 +82,7 @@ final class TransportEngine {
           actor.retry(
             profile: command.profile,
             bufferUntilSyncComplete: command.bufferUntilSyncComplete,
+            bypassStoredPassphrase: command.bypassStoredPassphrase,
           );
         } else if (command.profile != null &&
             command.expectedHandshakeId == null) {
@@ -101,8 +102,17 @@ final class TransportEngine {
           created.retry(
             profile: command.profile,
             bufferUntilSyncComplete: command.bufferUntilSyncComplete,
+            bypassStoredPassphrase: command.bypassStoredPassphrase,
           );
         }
+
+      case CredentialReply():
+        _machines[command.correlationId]?.handleCredentialReply(command);
+        _probes[command.correlationId]?.handleCredentialReply(command);
+
+      case CredentialDecision():
+        _machines[command.correlationId]?.handleCredentialDecision(command);
+        _probes[command.correlationId]?.handleCredentialDecision(command);
 
       case VerifyHostKeyReply():
         _machines[command.correlationId]?.handleVerifyHostKeyReply(command);
@@ -247,7 +257,7 @@ final class TransportEngine {
         probe = TestConnectionActor(
           probeId: command.probeId,
           handshakeId: command.handshakeId,
-          profile: command.profile,
+          request: command.request,
           clientFactory: clientFactory,
           config: config,
           now: _now,

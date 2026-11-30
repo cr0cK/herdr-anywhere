@@ -34,6 +34,9 @@ final class MachineShellController implements MachineProfileSource {
     _challengeSub = transportPool.hostKeyChallenges.listen((_) {
       _notify();
     });
+    _credentialCommitSub = transportPool.credentialCommits.listen((_) {
+      unawaited(reloadStores());
+    });
     _authSub = transportPool.authCheckChallenges.listen((_) {
       _notify();
     });
@@ -51,6 +54,7 @@ final class MachineShellController implements MachineProfileSource {
   StreamSubscription<MachineTransportState>? _stateSub;
   StreamSubscription<HostKeyChallenge>? _challengeSub;
   StreamSubscription<AuthCheckRequired>? _authSub;
+  StreamSubscription<void>? _credentialCommitSub;
 
   final List<void Function()> _listeners = <void Function()>[];
   bool _disposed = false;
@@ -342,7 +346,10 @@ final class MachineShellController implements MachineProfileSource {
     _notify();
   }
 
-  void retryInteractive(MachineProfile machine) {
+  void retryInteractive(
+    MachineProfile machine, {
+    bool bypassStoredPassphrase = false,
+  }) {
     if (isConnectionBlocked(machine) || !transportPool.isActive) return;
     _removePendingConnection(machine.id);
     _focusedMachineId = machine.id;
@@ -350,6 +357,7 @@ final class MachineShellController implements MachineProfileSource {
       machine.id,
       profile: machine,
       bufferUntilSyncComplete: bufferUntilSyncComplete,
+      bypassStoredPassphrase: bypassStoredPassphrase,
     );
     _notify();
   }
@@ -364,12 +372,34 @@ final class MachineShellController implements MachineProfileSource {
     _notify();
   }
 
-  TestConnectionHandle startTestConnection(MachineProfile profile) {
-    if (isConnectionBlocked(profile)) {
+  TestConnectionHandle startTestConnection(
+    MachineProfile profile, {
+    bool? isEditing,
+    bool suppressStoredAndCachedPassword = false,
+    String? overridePassword,
+    String? overrideKeyPassphrase,
+  }) {
+    final saved = machineById(profile.id);
+    final request = TestConnectionRequest(
+      profile,
+      isEditing: isEditing ?? (saved != null),
+      suppressStoredAndCachedPassword: suppressStoredAndCachedPassword,
+      overridePassword: overridePassword,
+      overrideKeyPassphrase: overrideKeyPassphrase,
+    );
+    final usesSavedPassword =
+        request.isEditing &&
+        profile.authMode == AuthMode.password &&
+        !request.suppressesPasswordFrom(saved) &&
+        (overridePassword?.isEmpty ?? true);
+    if (_machineLoad.isBlocked ||
+        areAllConnectionsBlockedByKnownHosts ||
+        (profile.authMode == AuthMode.privateKey &&
+            isProfileBlockedByAuthStores(profile)) ||
+        (usesSavedPassword && areCredentialConnectionsBlocked)) {
       final authStatus = switch (profile.authMode) {
         AuthMode.privateKey => _keyLoad.status,
-        AuthMode.password when profile.rememberPassword =>
-          _credentialLoad.status,
+        AuthMode.password when usesSavedPassword => _credentialLoad.status,
         _ => AuthStoreStatus.ready,
       };
       final authCorrupt = authStatus == AuthStoreStatus.corrupt;
@@ -384,7 +414,36 @@ final class MachineShellController implements MachineProfileSource {
         isRetryable: !authCorrupt && !knownHostsCorrupt,
       );
     }
-    return transportPool.startTestConnection(profile);
+    return transportPool.startTestConnectionRequest(request);
+  }
+
+  void respondCredential({
+    required String correlationId,
+    required int handshakeId,
+    required int requestId,
+    required String secret,
+    bool remember = false,
+  }) => transportPool.respondCredential(
+    correlationId: correlationId,
+    handshakeId: handshakeId,
+    requestId: requestId,
+    secret: secret,
+    remember: remember,
+  );
+
+  void cancelCredential({
+    required String correlationId,
+    required int handshakeId,
+    required int requestId,
+  }) => transportPool.cancelCredential(
+    correlationId: correlationId,
+    handshakeId: handshakeId,
+    requestId: requestId,
+  );
+
+  Future<void> clearSessionSecrets() async {
+    await transportPool.clearSessionSecrets();
+    _notify();
   }
 
   void disconnectMachine(String machineId) {
@@ -621,6 +680,7 @@ final class MachineShellController implements MachineProfileSource {
     await _stateSub?.cancel();
     await _challengeSub?.cancel();
     await _authSub?.cancel();
+    await _credentialCommitSub?.cancel();
     _listeners.clear();
   }
 }
