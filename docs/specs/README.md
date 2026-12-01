@@ -42,6 +42,6 @@ recorded as stamps in its tracking issue.
   vault (PEM paste, file import, in-app Ed25519 generation + passphrase), and custom SSH ports
   ([#29](https://github.com/cr0cK/herdr-anywhere/issues/29)).
 - `TRM` (`2026-11-30`): Interactive mobile terminal & user input — isolate ANSI SGR parser,
-  `READ`/`RAW` dual modes with pagination & tail-lock, quick-reply chips, composer dock, `[KEYS ▸]`
-  drawer, and `[ACT ▸]` sheet (`tab.rename`, `plugin.action.invoke`)
+  readable/raw dual modes (binary `RAW` toggle) with pagination & tail-lock, quick-reply chips,
+  composer dock, `[KEYS ▸]` drawer, and `[ACT ▸]` sheet (`tab.rename`, `plugin.action.invoke`)
   ([#31](https://github.com/cr0cK/herdr-anywhere/issues/31)).
