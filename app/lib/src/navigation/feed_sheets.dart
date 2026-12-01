@@ -344,8 +344,8 @@ final class HostSwitcherConnectMachine extends HostSwitcherResult {
 }
 
 final class HostSwitcherRetryMachine extends HostSwitcherResult {
-  const HostSwitcherRetryMachine(this.machine);
-  final MachineProfile machine;
+  const HostSwitcherRetryMachine(this.machineId);
+  final String machineId;
 }
 
 final class HostSwitcherResyncMachine extends HostSwitcherResult {
@@ -402,8 +402,6 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
           final tokens = ctx.herdrTheme;
           final size = MediaQuery.sizeOf(ctx);
           final isLandscape = size.width >= 600 && size.height < 500;
-          final connectionsBlocked =
-              machineController.areAllConnectionsBlockedByKnownHosts;
           final groups = sessionStore.buildHostGroups(respectScopes: false);
 
           var liveCount = 0;
@@ -508,7 +506,9 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
                     group: g,
                     transportState: machineController.stateFor(g.machine.id),
                     isSelected: sessionStore.activeHostScope == g.machine.id,
-                    connectionsBlocked: connectionsBlocked,
+                    connectionsBlocked: machineController.isConnectionBlocked(
+                      g.machine,
+                    ),
                   ),
                 if (pluginMatches.isNotEmpty) ...[
                   HerdrSectionHeader(title: 'V2 PLUGINS', compact: isLandscape),
@@ -600,12 +600,18 @@ Widget _buildHostRow(
   if (hasSecurity) {
     final isAuthCheck =
         transportState.phase == ConnectionPhase.awaitingAuthCheck;
-    final chipLabel = isAuthCheck ? 'AUTH' : (isMismatch ? 'KEY' : 'TOFU');
+    final isCredential =
+        transportState.phase == ConnectionPhase.awaitingCredential;
+    final chipLabel = isCredential
+        ? 'CRED'
+        : (isAuthCheck ? 'AUTH' : (isMismatch ? 'KEY' : 'TOFU'));
     final tone = isMismatch ? HerdrTone.danger : HerdrTone.warn;
     final meta = isAuthCheck
         ? 'Tailscale check approval pending'
         : isMismatch
         ? 'Host key mismatch requires review'
+        : isCredential
+        ? 'SSH credentials required'
         : 'Verify SSH host key (TOFU)';
     final action = connectionsBlocked
         ? const HostSwitcherOpenHosts()
@@ -625,6 +631,8 @@ Widget _buildHostRow(
         HerdrInlineCliButton(
           label: connectionsBlocked
               ? 'HOSTS'
+              : isCredential
+              ? 'UNLOCK'
               : (isMismatch ? 'KEY' : 'RESOLVE'),
           variant: isMismatch
               ? HerdrInlineCliButtonVariant.dangerOutline
@@ -726,7 +734,9 @@ Widget _buildHostRow(
       variant: HerdrInlineCliButtonVariant.accent,
       onPressed: connectionsBlocked
           ? null
-          : () => Navigator.of(sheetCtx).pop(HostSwitcherRetryMachine(machine)),
+          : () =>
+                Navigator.of(sheetCtx)
+                    .pop(HostSwitcherRetryMachine(machine.id)),
     );
   } else if (transportState.phase == ConnectionPhase.error) {
     tone = HerdrTone.danger;
@@ -739,7 +749,9 @@ Widget _buildHostRow(
       variant: HerdrInlineCliButtonVariant.accent,
       onPressed: connectionsBlocked
           ? null
-          : () => Navigator.of(sheetCtx).pop(HostSwitcherRetryMachine(machine)),
+          : () =>
+                Navigator.of(sheetCtx)
+                    .pop(HostSwitcherRetryMachine(machine.id)),
     );
   } else {
     tone = HerdrTone.neutral;

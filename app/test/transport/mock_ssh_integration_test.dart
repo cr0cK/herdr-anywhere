@@ -42,6 +42,7 @@ Future<ServerSocket> startMockHerdrSocket(
   String sockPath, {
   int protocolVersion = 22,
   List<String> initialGlobalEvents = const [],
+  SessionSnapshot? snapshot,
 }) async {
   final server = await ServerSocket.bind(
     InternetAddress(sockPath, type: InternetAddressType.unix),
@@ -77,7 +78,13 @@ Future<ServerSocket> startMockHerdrSocket(
           } else if (method == 'session.snapshot') {
             sock.add(
               utf8.encode(
-                '{"id":"$id","result":{"type":"session_snapshot","snapshot":{"version":"0.9.0","protocol":22,"workspaces":[],"tabs":[],"panes":[],"layouts":[],"agents":[]}}}\n',
+                '${jsonEncode({
+                  'id': id,
+                  'result': {
+                    'type': 'session_snapshot',
+                    'snapshot': snapshot?.toJson() ?? const <String, Object>{'version': '0.9.0', 'protocol': 22, 'workspaces': <Object>[], 'tabs': <Object>[], 'panes': <Object>[], 'layouts': <Object>[], 'agents': <Object>[]},
+                  },
+                })}\n',
               ),
             );
             unawaited(sock.flush().then((_) => sock.close()));

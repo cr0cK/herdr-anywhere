@@ -1459,7 +1459,7 @@ void main() {
       );
       await tester.tap(find.widgetWithText(OutlinedButton, 'Edit Profile'));
       await tester.pumpAndSettle();
-      expect(find.text('EDIT HOST'), findsOneWidget);
+      expect(find.textContaining('EDIT: '), findsOneWidget);
 
       // Fail Save with locked store (StorageUnavailableException) while Diagnostics is underneath.
       harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
@@ -1476,7 +1476,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Edit form stays mounted showing inline error & user draft.
-      expect(find.text('EDIT HOST'), findsOneWidget);
+      expect(find.textContaining('EDIT: '), findsOneWidget);
       expect(find.text('Direct Mac Renamed'), findsOneWidget);
       expect(find.textContaining('locked'), findsWidgets);
 

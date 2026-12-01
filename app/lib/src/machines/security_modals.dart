@@ -8,7 +8,11 @@ import 'package:flutter/services.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
-import 'package:herdr_anywhere/src/transport/transport.dart';
+import 'package:herdr_anywhere/src/transport/transport.dart'
+    hide ProbeModalBridge;
+import 'package:herdr_anywhere/src/transport/transport.dart'
+    as transport
+    show ProbeModalBridge;
 import 'package:material_ui/material_ui.dart';
 
 import 'machine_formatting.dart';
@@ -119,12 +123,14 @@ class ProbeModalSnapshot {
   const ProbeModalSnapshot({
     this.tofu,
     this.auth,
+    this.credential,
     this.verifying = false,
     this.verifyingSubStage = ConnectionSubStage.sshHandshake,
   });
 
   final HostKeyChallenge? tofu;
   final AuthCheckRequired? auth;
+  final CredentialChallenge? credential;
   final bool verifying;
   final ConnectionSubStage verifyingSubStage;
 }
@@ -161,6 +167,7 @@ Future<void> showProbeSecurityModal({
   required MachineShellController controller,
   required MachineProfile candidateProfile,
   required ProbeModalBridge bridge,
+  required transport.ProbeModalBridge credentialBridge,
   required Future<TestConnectionResult> probeFuture,
   required VoidCallback onCancelProbe,
 }) {
@@ -175,6 +182,7 @@ Future<void> showProbeSecurityModal({
       controller: controller,
       candidateProfile: candidateProfile,
       bridge: bridge,
+      credentialBridge: credentialBridge,
       affectedProfiles: affected,
       probeFuture: probeFuture,
       onCancelProbe: onCancelProbe,
@@ -236,6 +244,10 @@ class _MachineSecurityModalDialogState
   }
 
   bool _shouldStayOpen(MachineTransportState state) {
+    if (state.phase == ConnectionPhase.awaitingCredential &&
+        state.credentialChallenge != null) {
+      return true;
+    }
     if (state.phase == ConnectionPhase.awaitingAuthCheck &&
         state.authCheck != null) {
       return true;
@@ -268,6 +280,13 @@ class _MachineSecurityModalDialogState
   void _onStateUpdated() {
     if (!mounted || _popped) return;
     final state = widget.controller.stateFor(widget.machine.id);
+
+    if (state.phase == ConnectionPhase.awaitingCredential &&
+        state.credentialChallenge != null) {
+      _wasInAuthCheck = false;
+      setState(() {});
+      return;
+    }
 
     if (state.phase == ConnectionPhase.awaitingAuthCheck &&
         state.authCheck != null) {
@@ -337,7 +356,14 @@ class _MachineSecurityModalDialogState
         keepFocus: trust,
       );
     } finally {
-      _popSafely();
+      if (mounted &&
+          trust &&
+          widget.controller.stateFor(widget.machine.id).phase ==
+              ConnectionPhase.awaitingCredential) {
+        setState(() => _busy = false);
+      } else {
+        _popSafely();
+      }
     }
   }
 
@@ -370,6 +396,31 @@ class _MachineSecurityModalDialogState
   @override
   Widget build(BuildContext context) {
     final state = widget.controller.stateFor(widget.machine.id);
+    final credential = state.credentialChallenge;
+    if (state.phase == ConnectionPhase.awaitingCredential &&
+        credential != null) {
+      return _CredentialModalView(
+        key: ValueKey((credential.handshakeId, credential.requestId)),
+        challenge: credential,
+        controller: widget.controller,
+        machine: widget.machine,
+        onSubmit: (secret, remember) => widget.controller.respondCredential(
+          correlationId: credential.correlationId,
+          handshakeId: credential.handshakeId,
+          requestId: credential.requestId,
+          secret: secret,
+          remember: remember,
+        ),
+        onCancel: () {
+          widget.controller.cancelCredential(
+            correlationId: credential.correlationId,
+            handshakeId: credential.handshakeId,
+            requestId: credential.requestId,
+          );
+          _popSafely();
+        },
+      );
+    }
     if (state.phase == ConnectionPhase.awaitingHostKey &&
         state.hostKeyChallenge != null) {
       final challenge = state.hostKeyChallenge!;
@@ -490,6 +541,7 @@ class _ProbeSecurityModalDialog extends StatefulWidget {
     required this.controller,
     required this.candidateProfile,
     required this.bridge,
+    required this.credentialBridge,
     required this.affectedProfiles,
     required this.probeFuture,
     required this.onCancelProbe,
@@ -498,6 +550,7 @@ class _ProbeSecurityModalDialog extends StatefulWidget {
   final MachineShellController controller;
   final MachineProfile candidateProfile;
   final ProbeModalBridge bridge;
+  final transport.ProbeModalBridge credentialBridge;
   final List<MachineProfile> affectedProfiles;
   final Future<TestConnectionResult> probeFuture;
   final VoidCallback onCancelProbe;
@@ -659,6 +712,23 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (_snapshot.credential case final credential?) {
+      return _CredentialModalView(
+        key: ValueKey(credential.requestId),
+        challenge: credential,
+        controller: widget.controller,
+        machine: widget.candidateProfile,
+        onSubmit: (secret, remember) => widget.credentialBridge.respond(
+          credential.requestId,
+          secret,
+          remember: remember,
+        ),
+        onCancel: () {
+          widget.credentialBridge.cancel(credential.requestId);
+          _popSafely();
+        },
+      );
+    }
     if (_snapshot.verifying) {
       return _AuthCheckVerifyingModalView(
         subStage: _snapshot.verifyingSubStage,
@@ -711,6 +781,141 @@ class _ProbeSecurityModalDialogState extends State<_ProbeSecurityModalDialog> {
       title: 'Updating connection…',
       dismissible: false,
       child: Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+class _CredentialModalView extends StatefulWidget {
+  const _CredentialModalView({
+    super.key,
+    required this.challenge,
+    required this.controller,
+    required this.machine,
+    required this.onSubmit,
+    required this.onCancel,
+  });
+
+  final CredentialChallenge challenge;
+  final MachineShellController controller;
+  final MachineProfile machine;
+  final void Function(String secret, bool remember) onSubmit;
+  final VoidCallback onCancel;
+
+  @override
+  State<_CredentialModalView> createState() => _CredentialModalViewState();
+}
+
+class _CredentialModalViewState extends State<_CredentialModalView> {
+  final _secret = TextEditingController();
+  bool _remember = false;
+  bool _submitted = false;
+
+  @override
+  void dispose() {
+    _secret.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final challenge = widget.challenge;
+    final isPassword = challenge.kind == CredentialKind.password;
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final storeBlocked = isPassword
+            ? widget.controller.areCredentialConnectionsBlocked
+            : widget.controller.areKeyConnectionsBlocked;
+        final canRemember = challenge.allowRemember && !storeBlocked;
+        final tokens = context.herdrTheme;
+        return HerdrModalDialog(
+          title: isPassword
+              ? 'SSH PASSWORD REQUIRED'
+              : 'KEY PASSPHRASE REQUIRED',
+          badgeLabel: challenge.errorMessage == null
+              ? 'ACTION REQUIRED'
+              : 'RETRY',
+          badgeTone: challenge.errorMessage == null
+              ? HerdrTone.warn
+              : HerdrTone.danger,
+          dismissible: false,
+          actions: [
+            HerdrSecondaryButton(label: 'CANCEL', onPressed: widget.onCancel),
+            HerdrPrimaryButton(
+              label: isPassword ? 'CONNECT' : 'UNLOCK & CONNECT',
+              onPressed: _submitted || _secret.text.isEmpty
+                  ? null
+                  : () {
+                      final secret = _secret.text;
+                      setState(() {
+                        _submitted = true;
+                        _secret.clear();
+                      });
+                      widget.onSubmit(secret, canRemember && _remember);
+                    },
+            ),
+          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              HerdrKeyValueList(
+                labelWidth: 84,
+                rows: [
+                  HerdrKeyValueRow(
+                    label: isPassword ? 'Host' : 'SSH Key',
+                    value: isPassword
+                        ? widget.machine.name
+                        : (challenge.keyName ?? 'Saved SSH key'),
+                  ),
+                  if (challenge.keyFingerprint case final fingerprint?)
+                    HerdrKeyValueRow(
+                      label: 'Fingerprint',
+                      value: fingerprint,
+                      monospaceValue: true,
+                    ),
+                  HerdrKeyValueRow(
+                    label: 'Target',
+                    value:
+                        '${widget.machine.username}@${formatMachineEndpoint(widget.machine)}',
+                    monospaceValue: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
+              HerdrTextField(
+                label: isPassword ? 'Password' : 'Passphrase',
+                controller: _secret,
+                autofocus: true,
+                enabled: !_submitted,
+                obscureText: true,
+                allowVisibilityToggle: true,
+                onChanged: (_) => setState(() {}),
+              ),
+              if (challenge.errorMessage case final message?) ...[
+                const SizedBox(height: HerdrSpacing.space6),
+                Text(
+                  message,
+                  style: tokens.monoBody.copyWith(color: tokens.danger),
+                ),
+              ],
+              const SizedBox(height: HerdrSpacing.space12),
+              HerdrSwitch(
+                title: isPassword
+                    ? 'Remember password in Keychain/Keystore'
+                    : 'Remember passphrase in Keychain/Keystore',
+                subtitle: storeBlocked
+                    ? 'Secure storage is unavailable. This secret will stay in this session.'
+                    : null,
+                value: canRemember && _remember,
+                onChanged: canRemember && !_submitted
+                    ? (value) => setState(() => _remember = value)
+                    : null,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -12,10 +12,12 @@ enum AuthStoreStatus {
 final class CredentialLoadResult {
   const CredentialLoadResult({
     required this.status,
+    this.savedMachineIds = const {},
     this.quarantinedMachineIds = const {},
   });
 
   final AuthStoreStatus status;
+  final Set<String> savedMachineIds;
   final Set<String> quarantinedMachineIds;
 }
 

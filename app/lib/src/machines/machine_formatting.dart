@@ -18,8 +18,33 @@ String formatHostForDisplay(String host) {
 
 /// Formats `username@host:port` for cards, forms, and diagnostics.
 String formatMachineTarget(MachineProfile machine) {
-  return '${machine.username}@${formatHostForDisplay(machine.host)}:${machine.port}';
+  return '${machine.username}@${formatMachineEndpoint(machine)}';
 }
+
+String formatMachineEndpoint(MachineProfile machine) =>
+    '${formatHostForDisplay(machine.host)}:${machine.port}';
+
+String formatMachineAuthMode(AuthMode mode, {String? keyName}) =>
+    switch (mode) {
+      AuthMode.tailscaleSsh => 'Tailscale SSH',
+      AuthMode.password => 'Password',
+      AuthMode.privateKey =>
+        keyName == null ? 'Public Key' : 'Public Key ($keyName)',
+    };
+
+int? interactiveSecurityHandshakeId(MachineTransportState state) =>
+    switch (state.phase) {
+      ConnectionPhase.awaitingHostKey => state.hostKeyChallenge?.handshakeId,
+      ConnectionPhase.awaitingAuthCheck => state.authCheck?.handshakeId,
+      ConnectionPhase.awaitingCredential =>
+        state.credentialChallenge?.handshakeId,
+      _ => null,
+    };
+
+bool needsStoredPassphraseBypass(MachineTransportState state) =>
+    state.phase == ConnectionPhase.error &&
+    state.error?.kind == HerdrTransportErrorKind.keyDecryptFailed &&
+    state.keyDecryptIsWrongStoredPassphrase;
 
 /// Formats a UTC [DateTime] as `YYYY-MM-DD`.
 String formatUtcDate(DateTime dateTime) {
@@ -91,7 +116,10 @@ String formatRetryCountdown(DateTime? nextRetryAt, DateTime now) {
 }
 
 /// Formats a concise error banner title for [error].
-String formatTransportErrorTitle(HerdrTransportError? error) {
+String formatTransportErrorTitle(
+  HerdrTransportError? error, {
+  AuthMode authMode = AuthMode.tailscaleSsh,
+}) {
   if (error == null) return 'Connection failed';
   return switch (error.kind) {
     HerdrTransportErrorKind.hostKeyMismatch =>
@@ -104,7 +132,9 @@ String formatTransportErrorTitle(HerdrTransportError? error) {
     HerdrTransportErrorKind.credentialStoreCorrupt =>
       'SSH credential storage error',
     HerdrTransportErrorKind.authDenied =>
-      'Tailscale SSH authentication denied (authDenied)',
+      authMode == AuthMode.tailscaleSsh
+          ? 'Tailscale SSH authentication denied (authDenied)'
+          : 'SSH authentication denied (authDenied)',
     HerdrTransportErrorKind.authCheckExpired =>
       'Tailscale SSH check expired (authCheckExpired)',
     HerdrTransportErrorKind.protocolMismatch =>
@@ -145,7 +175,43 @@ String formatTransportErrorTitle(HerdrTransportError? error) {
 }
 
 /// Returns actionable troubleshooting hints tailored to [error].
-List<String> troubleshootingHintsForError(HerdrTransportError? error) {
+List<String> troubleshootingHintsForError(
+  HerdrTransportError? error, {
+  AuthMode authMode = AuthMode.tailscaleSsh,
+}) {
+  if (authMode != AuthMode.tailscaleSsh) {
+    final classicHints = switch (error?.kind) {
+      HerdrTransportErrorKind.authDenied => [
+        'Verify the SSH username and ${authMode == AuthMode.password ? 'password' : 'authorized public key'} on the host.',
+        'Check that the SSH server allows this authentication method.',
+      ],
+      HerdrTransportErrorKind.hostKeyMismatch => const [
+        'Verify the presented SSH host key fingerprint with the server administrator.',
+        'Only replace the pinned key if you trust the change.',
+      ],
+      HerdrTransportErrorKind.missingKey => const [
+        'Open Key Vault and check that the configured SSH key is available.',
+        'Select an available key in Edit Profile if the original key was removed.',
+      ],
+      HerdrTransportErrorKind.keyDecryptFailed => const [
+        'Unlock with the correct passphrase or check the key in Key Vault.',
+      ],
+      HerdrTransportErrorKind.credentialStoreCorrupt => const [
+        'Check the secure storage recovery options on the Hosts screen or in Key Vault.',
+      ],
+      null ||
+      HerdrTransportErrorKind.authCheckExpired ||
+      HerdrTransportErrorKind.networkError ||
+      HerdrTransportErrorKind.timeout ||
+      HerdrTransportErrorKind.sshError ||
+      HerdrTransportErrorKind.unexpectedEof ||
+      HerdrTransportErrorKind.disconnectedInFlight => const [
+        'Verify that the SSH server is online and reachable at the configured host and port.',
+      ],
+      _ => null,
+    };
+    if (classicHints != null) return classicHints;
+  }
   if (error == null) {
     return const <String>[
       'Verify Tailscale is connected on this device and retry.',

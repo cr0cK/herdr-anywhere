@@ -21,10 +21,12 @@ class MachineDiagnosticsScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.machineId,
+    this.onResetToMachines,
   });
 
   final MachineShellController controller;
   final String machineId;
+  final VoidCallback? onResetToMachines;
 
   @override
   State<MachineDiagnosticsScreen> createState() =>
@@ -109,20 +111,27 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     final route = ModalRoute.of(context);
     if (route != null && !route.isCurrent) return;
 
-    if (state.phase == ConnectionPhase.awaitingHostKey &&
-        state.hostKeyChallenge != null) {
-      final hsId = state.hostKeyChallenge!.handshakeId;
-      if (_lastPromptedHandshakeId == hsId) return;
-      _lastPromptedHandshakeId = hsId;
-      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
-    } else if (state.phase == ConnectionPhase.awaitingAuthCheck &&
-        state.authCheck != null) {
-      final hsId = state.authCheck!.handshakeId;
-      if (_lastPromptedHandshakeId == hsId) return;
-      _lastPromptedHandshakeId = hsId;
-      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
+    if (state.phase == ConnectionPhase.awaitingCredential &&
+        widget.controller.isConnectionBlocked(machine)) {
+      return;
     }
+    final handshakeId = interactiveSecurityHandshakeId(state);
+    if (handshakeId == null || _lastPromptedHandshakeId == handshakeId) return;
+    _lastPromptedHandshakeId = handshakeId;
+    unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
   }
+
+  SshKeyEntry? _selectedKey(MachineProfile machine) => widget
+      .controller
+      .keyLoad
+      .keys
+      .where((key) => key.id == machine.keyId)
+      .firstOrNull;
+
+  String _authModeLabel(MachineProfile machine) => formatMachineAuthMode(
+    machine.authMode,
+    keyName: _selectedKey(machine)?.name,
+  );
 
   Future<void> _openSecurityModal(
     MachineProfile machine, {
@@ -201,12 +210,14 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
           existingProfile: machine,
+          onResetToMachines: widget.onResetToMachines,
         ),
       ),
     );
-    if (deleted == true && mounted) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    if (deleted == true) {
       Navigator.of(context).maybePop();
-    } else if (mounted) {
+    } else {
       final updatedMachine = widget.controller.machineById(widget.machineId);
       if (updatedMachine == null) {
         if (!widget.controller.machineLoad.isBlocked) {
@@ -357,18 +368,27 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           ),
         ),
         trailing: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: HerdrSpacing.space8,
-            ),
-            child: Center(
-              child: HerdrStatusPill(
-                tone: pill.tone,
-                label: pill.label,
-                showDot: true,
+          if (_selectedKey(machine) case final SshKeyEntry key
+              when state.phase == ConnectionPhase.connected)
+            HerdrTopBarCellButton(
+              label: 'KEY VAULT',
+              compact: isLandscape,
+              onPressed: () =>
+                  Navigator.of(context).pushNamed('/keys/${key.id}'),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: HerdrSpacing.space8,
+              ),
+              child: Center(
+                child: HerdrStatusPill(
+                  tone: pill.tone,
+                  label: pill.label,
+                  showDot: true,
+                ),
               ),
             ),
-          ),
         ],
       ),
       body: SingleChildScrollView(
@@ -483,9 +503,14 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                   value: formatServerCapabilities(state.capabilities),
                   monospaceValue: true,
                 ),
-                const HerdrKeyValueRow(
+                HerdrKeyValueRow(
                   label: 'Auth Mode',
-                  value: 'Tailscale SSH (none)',
+                  value: _authModeLabel(machine),
+                ),
+                HerdrKeyValueRow(
+                  label: 'Endpoint',
+                  value: formatMachineEndpoint(machine),
+                  monospaceValue: true,
                 ),
                 HerdrKeyValueRow(
                   label: 'Last Ping RTT',
@@ -616,15 +641,23 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     final isReconnecting = state.phase == ConnectionPhase.reconnecting;
     final isMismatch =
         state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch;
+    final isKeyError =
+        state.error?.kind == HerdrTransportErrorKind.missingKey ||
+        state.error?.kind == HerdrTransportErrorKind.keyDecryptFailed;
+    final key = _selectedKey(machine);
+    final bypassStoredPassphrase = needsStoredPassphraseBypass(state);
     final countdown = isReconnecting
         ? formatRetryCountdown(state.nextRetryAt, widget.controller.now())
         : '';
     final bannerTitle = isReconnecting
         ? 'Reconnecting (attempt #${state.attempt})'
-        : formatTransportErrorTitle(state.error);
+        : formatTransportErrorTitle(state.error, authMode: machine.authMode);
     final rawMessage = state.error?.message ?? 'Connection interrupted.';
     final bannerMessage = '${redactAuthCheckUrls(rawMessage)}$countdown';
-    final hints = troubleshootingHintsForError(state.error);
+    final hints = troubleshootingHintsForError(
+      state.error,
+      authMode: machine.authMode,
+    );
 
     return [
       HerdrBanner(
@@ -649,10 +682,20 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             HerdrKeyValueList(
               rows: [
                 HerdrKeyValueRow(
-                  label: 'Target',
-                  value: formatMachineTarget(machine),
+                  label: 'Endpoint',
+                  value: formatMachineEndpoint(machine),
                   monospaceValue: true,
                 ),
+                HerdrKeyValueRow(
+                  label: 'Auth Mode',
+                  value: _authModeLabel(machine),
+                ),
+                if (key != null)
+                  HerdrKeyValueRow(
+                    label: 'Key FP',
+                    value: key.fingerprintSha256,
+                    monospaceValue: true,
+                  ),
                 if (machine.sessionName != null &&
                     machine.sessionName!.isNotEmpty)
                   HerdrKeyValueRow(
@@ -730,6 +773,29 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         ),
       ],
       const SizedBox(height: HerdrSpacing.space12),
+      if (isKeyError) ...[
+        Wrap(
+          spacing: HerdrSpacing.space8,
+          runSpacing: HerdrSpacing.space8,
+          children: [
+            if (bypassStoredPassphrase)
+              HerdrPrimaryButton(
+                label: 'Unlock',
+                onPressed: connectionsBlocked
+                    ? null
+                    : () => widget.controller.retryInteractive(
+                        machine,
+                        bypassStoredPassphrase: true,
+                      ),
+              ),
+            HerdrSecondaryButton(
+              label: 'Open Key Vault',
+              onPressed: () => Navigator.of(context).pushNamed('/keys'),
+            ),
+          ],
+        ),
+        const SizedBox(height: HerdrSpacing.space8),
+      ],
       if (isMismatch) ...[
         Row(
           children: [
@@ -768,7 +834,10 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                 expanded: true,
                 onPressed: connectionsBlocked
                     ? null
-                    : () => widget.controller.retryInteractive(machine),
+                    : () => widget.controller.retryInteractive(
+                        machine,
+                        bypassStoredPassphrase: bypassStoredPassphrase,
+                      ),
               ),
             ),
             const SizedBox(width: HerdrSpacing.space8),
@@ -823,13 +892,13 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             HerdrKeyValueList(
               rows: [
                 HerdrKeyValueRow(
-                  label: 'Target',
-                  value: formatMachineTarget(machine),
+                  label: 'Endpoint',
+                  value: formatMachineEndpoint(machine),
                   monospaceValue: true,
                 ),
-                const HerdrKeyValueRow(
+                HerdrKeyValueRow(
                   label: 'Auth Mode',
-                  value: 'Tailscale SSH (none)',
+                  value: _authModeLabel(machine),
                 ),
                 HerdrKeyValueRow(label: 'Intent', value: intentText),
                 if (state.phase == ConnectionPhase.connecting)
@@ -869,12 +938,21 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                     ? null
                     : () => widget.controller.connectInteractive(machine),
               ),
-              ConnectionPhase.connecting ||
-              ConnectionPhase.awaitingCredential => HerdrSecondaryButton(
+              ConnectionPhase.connecting => HerdrSecondaryButton(
                 label: 'Cancel',
                 expanded: true,
                 onPressed: () =>
                     widget.controller.disconnectMachine(machine.id),
+              ),
+              ConnectionPhase.awaitingCredential => HerdrPrimaryButton(
+                label: 'Unlock',
+                expanded: true,
+                onPressed: connectionsBlocked
+                    ? null
+                    : () => _openSecurityModal(
+                        machine,
+                        openedFromMismatchError: false,
+                      ),
               ),
               ConnectionPhase.awaitingHostKey => HerdrPrimaryButton(
                 label: state.hostKeyChallenge?.isMismatch == true

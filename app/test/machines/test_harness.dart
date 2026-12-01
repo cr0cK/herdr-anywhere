@@ -64,6 +64,8 @@ final class MachineUiHarness {
       knownHostStore: knownHostRepo,
       gateway: gateway,
       machineRepository: machineRepo,
+      credentialRepository: SecureCredentialRepository(store: kvStore),
+      keyRepository: SecureKeyRepository(store: kvStore),
       storeLock: storeLock,
     );
     coordinator = MachineStorageCoordinator(
