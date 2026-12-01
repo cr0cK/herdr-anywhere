@@ -1052,6 +1052,9 @@
     display: flex;
     flex-direction: column;
   }
+  .prompt-row-wrap {
+    position: relative;
+  }
   .keys-drawer-bar {
     display: none;
     align-items: center;
@@ -1303,7 +1306,7 @@
   }
   :root[data-vp="landscape"] .cli-topbar { height: 32px; min-height: 32px; }
   :root[data-vp="landscape"] .cli-topbar .cli-btn { height: 24px; min-height: 24px; padding: 0 7px; position: relative; }
-  :root[data-vp="landscape"] .cli-topbar .cli-btn::after { content: ""; position: absolute; inset: -5px -2px -7px -2px; }
+  :root[data-vp="landscape"] .cli-topbar .cli-btn::after { content: ""; position: absolute; inset: -4.5px -2px -5.5px -2px; }
   :root[data-vp="landscape"] .cli-cell-btn { height: 100%; min-height: 0; padding: 0 8px; }
   :root[data-vp="landscape"] .host-path-btn { height: 100%; min-height: 0; padding: 0 9px; }
   :root[data-vp="landscape"] .telem-bar,
@@ -1766,6 +1769,7 @@
       </div>
 
       <div class="prompt-dock">
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -1790,6 +1794,7 @@
             <button type="button" class="enter-mode-btn" data-enter-toggle title="Toggle Enter on send">↵</button>
           </div>
           <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -1865,6 +1870,7 @@ Select an action:
           </div>
         </div>
 
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -1890,6 +1896,7 @@ Select an action:
             <button type="button" class="enter-mode-btn" data-enter-toggle title="Toggle Enter on send">↵</button>
           </div>
           <button type="button" class="cli-btn accent" data-send-btn data-send-ack>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -1940,6 +1947,7 @@ Select an action:
       </div>
 
       <div class="prompt-dock">
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar is-open" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -1965,6 +1973,7 @@ Select an action:
             <button type="button" class="enter-mode-btn" data-enter-toggle title="Toggle Enter on send">↵</button>
           </div>
           <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -2015,6 +2024,7 @@ Select an action:
       </div>
 
       <div class="prompt-dock">
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -2039,6 +2049,7 @@ Select an action:
             <button type="button" class="enter-mode-btn no-enter" data-enter-toggle title="Raw text without Enter">NO ↵</button>
           </div>
           <button type="button" class="cli-btn accent" data-send-btn data-send-ack>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -2090,6 +2101,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
       </div>
 
       <div class="prompt-dock">
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -2114,6 +2126,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <button type="button" class="enter-mode-btn" data-enter-toggle title="Toggle Enter on send">↵</button>
           </div>
           <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -2674,7 +2687,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
                 <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
               </div>
             </div>
-            <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
+            <div class="prompt-row-wrap">
+        <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
               <button type="button" class="kbtn" data-key-tap>ESC</button>
               <button type="button" class="kbtn" data-key-tap>TAB</button>
               <button type="button" class="kbtn" data-key-tap>↑</button>
@@ -2698,6 +2712,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
                 <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
               </div>
               <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+            </div>
             </div>
           </div>
         </div>
@@ -2744,6 +2759,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
       </div>
 
       <div class="prompt-dock">
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar is-open" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -2768,6 +2784,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
           </div>
           <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -2952,7 +2969,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
                 <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
               </div>
             </div>
-            <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
+            <div class="prompt-row-wrap">
+        <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
               <button type="button" class="kbtn" data-key-tap>ESC</button>
               <button type="button" class="kbtn" data-key-tap>TAB</button>
               <button type="button" class="kbtn" data-key-tap>↑</button>
@@ -2976,6 +2994,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
                 <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
               </div>
               <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+            </div>
             </div>
           </div>
         </div>
@@ -3054,6 +3073,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
                 <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
               </div>
             </div>
+            <div class="prompt-row-wrap">
             <div class="keys-drawer-bar" role="toolbar" aria-label="Left pane terminal keys">
               <button type="button" class="kbtn" data-key-tap>ESC</button>
               <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -3078,6 +3098,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
                 <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
               </div>
               <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+            </div>
             </div>
           </div>
         </div>
@@ -3125,6 +3146,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
                 <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
               </div>
             </div>
+            <div class="prompt-row-wrap">
             <div class="keys-drawer-bar is-open" role="toolbar" aria-label="Right pane terminal keys">
               <button type="button" class="kbtn" data-key-tap>ESC</button>
               <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -3149,6 +3171,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
                 <button type="button" class="enter-mode-btn no-enter" data-enter-toggle>NO ↵</button>
               </div>
               <button type="button" class="cli-btn accent" data-send-btn data-send-ack>SEND</button>
+            </div>
             </div>
           </div>
         </div>
@@ -3347,6 +3370,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
           </div>
         </div>
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -3371,6 +3395,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
           </div>
           <button type="button" class="cli-btn accent" data-send-btn data-send-ack>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -3441,6 +3466,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
           </div>
         </div>
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -3465,6 +3491,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
           </div>
           <button type="button" class="cli-btn accent" data-send-btn data-send-ack>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -3518,6 +3545,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       </div>
 
       <div class="prompt-dock">
+        <div class="prompt-row-wrap">
         <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
           <button type="button" class="kbtn" data-key-tap>ESC</button>
           <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -3542,6 +3570,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
           </div>
           <button type="button" class="cli-btn disabled" data-send-btn disabled>SEND</button>
+        </div>
         </div>
       </div>
     </div>
@@ -3592,6 +3621,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   const draftTexts = {};
   const enterModes = {};
   const pluginStates = {};
+  const expandedInlinePaneIds = {};
 
   const hashIndex = () => {
     let id = location.hash.slice(3);
@@ -3664,7 +3694,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       renamedLabels,
       draftTexts,
       enterModes,
-      pluginStates
+      pluginStates,
+      expandedInlinePaneIds
     }).replace(/</g, '\\u003c');
     pendingFocusComposer = false;
     pendingExpandPaneId = null;
@@ -3680,6 +3711,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       const stateDrafts = { ...INIT.draftTexts };
       const stateEnters = { ...INIT.enterModes };
       const statePlugins = { ...INIT.pluginStates };
+      const stateExpandedInline = { ...INIT.expandedInlinePaneIds };
       let currentTextSize = INIT.ctx?.textSize || 'M';
       let currentPluginIdx = INIT.ctx?.pluginIdx || 0;
       let pluginPollChecks = 0;
@@ -3882,12 +3914,12 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       };
 
       const PANE_META = {
-        'vrg-07': { title: 'VRG-07', kind: 'agent', agent: 'claude', status: 'BLK', chipCls: 'c-blk', dot: 'blk', ws: '1:api', wsTitle: '#1 api', host: 'mbp-m3', idx: '1/4', defaultRaw: false, blocked: true, placeholder: 'Reply to agent…', back: 'TRM-INLINE-BLOCKED', backLabel: '‹ AGENTS' },
+        'vrg-07': { title: 'VRG-07', kind: 'agent', agent: 'claude', status: 'BLK', chipCls: 'c-blk', dot: 'blk', ws: '1:api', wsTitle: '#1 api', host: 'mbp-m3', idx: '1/4', defaultRaw: false, blocked: true, choices: [1, 2, 3], placeholder: 'Reply to agent…', back: 'TRM-INLINE-BLOCKED', backLabel: '‹ AGENTS' },
         'gcp-migration': { title: 'GCP migration impacts', kind: 'agent', agent: 'codex', status: 'RUN', chipCls: 'c-run', dot: 'run', ws: '1:api', wsTitle: '#1 api', host: 'mbp-m3', idx: '2/4', defaultRaw: false, blocked: false, placeholder: 'Prompt agent…', back: 'TRM-INLINE-AGENT', backLabel: '‹ AGENTS' },
         'updates': { title: 'updates', kind: 'agent', agent: 'agy', status: 'OK', chipCls: 'c-ok', dot: 'ok', ws: '2:mob', wsTitle: '#2 mobile', host: 'mbp-m3', idx: '3/4', defaultRaw: false, blocked: false, placeholder: 'Prompt agent…', back: 'TRM-INLINE-AGENT', backLabel: '‹ AGENTS' },
         'prod-2': {
           title: '2', kind: 'agent', agent: 'codex', status: 'BLK', chipCls: 'c-blk', dot: 'blk',
-          ws: '1:prod', wsTitle: '#1 prod', host: 'linux-dev', idx: '4/4', defaultRaw: false, blocked: true,
+          ws: '1:prod', wsTitle: '#1 prod', host: 'linux-dev', idx: '4/4', defaultRaw: false, blocked: true, choices: [1, 2],
           placeholder: 'Reply to agent…', back: 'TRM-INLINE-BLOCKED', backLabel: '‹ AGENTS',
           streamHtml: '<span class="a-dim">linux-dev │ ~/release-pipeline · main · rev:109</span>\\n<span class="a6">$ herdr release --tag v0.4.0 --dry-run</span>\\n<span class="a2">[ok] checks passed (184/184)</span>\\n\\n<span class="a1 a-bold">▶ CONFIRMATION REQUIRED</span>\\n  Push annotated tag <span class="a3">v0.4.0</span> to origin?\\n  <span class="a6 a-bold">❯ 1.</span> <span class="a15">Yes, push tag</span>\\n    <span class="a-dim">2.</span> Abort release'
         },
@@ -3957,7 +3989,18 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           rawBtn.classList.toggle('accent', Boolean(m.defaultRaw));
         }
         const replyStrip = phone.querySelector('.reply-strip');
-        if (replyStrip) replyStrip.classList.toggle('is-hidden', !m.blocked);
+        if (replyStrip) {
+          replyStrip.classList.toggle('is-hidden', !m.blocked);
+          const rScroll = replyStrip.querySelector('.reply-scroll');
+          if (rScroll && m.blocked && Array.isArray(m.choices)) {
+            rScroll.innerHTML = m.choices.map((n, i) => '<button type="button" class="reply-chip' + (i === 0 ? ' hot' : '') + '" data-quick-ack="' + n + '">[' + n + ']</button>').join('') +
+              '<button type="button" class="reply-chip hot" data-quick-ack="y">[y]</button>' +
+              '<button type="button" class="reply-chip deny" data-quick-ack="n">[n]</button>' +
+              '<button type="button" class="reply-chip" data-quick-ack="Space">[Space]</button>' +
+              '<button type="button" class="reply-chip" data-quick-ack="Esc">[Esc]</button>' +
+              '<button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>';
+          }
+        }
         const ta = phone.querySelector('.composer-input');
         if (ta && !hasOwn(stateDrafts, pid)) {
           ta.value = '';
@@ -3997,6 +4040,16 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         { title: 'Stage & Format Worktree', plugin: 'herdr-git', sub: '~/dev/herdr-api-trm' }
       ];
 
+      const setSheetPluginsDisabled = (sheet, disabled) => {
+        if (!sheet) return;
+        sheet.querySelectorAll('[data-plugin-idx]').forEach((r) => {
+          r.classList.toggle('disabled', disabled);
+          r.disabled = disabled;
+          if (disabled) r.setAttribute('aria-disabled', 'true');
+          else r.removeAttribute('aria-disabled');
+        });
+      };
+
       const applyPluginBannerUi = (sheet, pState, paneId) => {
         if (!sheet || !pState) return;
         const p = PLUGINS[pState.pluginIdx] || PLUGINS[0];
@@ -4007,18 +4060,21 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           const hdr = sheet.querySelector('.cli-sec-hdr');
           if (hdr) hdr.insertAdjacentElement('afterend', b);
         }
+        const mutBlocked = Boolean((sheet.closest('[data-live-overlay]') && activeCaller && (activeCaller.offline || activeCaller.exited)) || (!sheet.closest('[data-live-overlay]') && (INIT.ctx?.offline || INIT.ctx?.exited)));
         if (pState.status === 'failed') {
           b.className = 'banner danger is-actionable';
           b.setAttribute('data-dismiss-banner', '');
           b.setAttribute('role', 'button');
           b.setAttribute('tabindex', '0');
           b.innerHTML = '<div class="banner-body"><b data-plugin-banner-title>' + escHtml(p.plugin) + ' failed · exit code 1</b><span class="banner-sub" data-plugin-banner-meta>nothing to commit, working tree clean · log: cmd_8f2a</span></div><span class="cli-cue">DISMISS ›</span>';
+          setSheetPluginsDisabled(sheet, mutBlocked);
         } else if (pState.status === 'succeeded') {
           b.className = 'banner ok is-actionable';
           b.setAttribute('data-dismiss-banner', '');
           b.setAttribute('role', 'button');
           b.setAttribute('tabindex', '0');
           b.innerHTML = '<div class="banner-body"><b data-plugin-banner-title>' + escHtml(p.title) + ' · OK</b><span class="banner-sub" data-plugin-banner-meta>plugin: ' + escHtml(p.plugin) + ' │ exit_code: 0 (log: cmd_8f2a)</span></div><span class="cli-cue">DISMISS ›</span>';
+          setSheetPluginsDisabled(sheet, mutBlocked);
         } else {
           b.className = 'banner warn';
           b.removeAttribute('data-dismiss-banner');
@@ -4028,6 +4084,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             ? 'plugin: ' + p.plugin + ' │ log: cmd_8f2a · poll ' + (pState.checks + 1) + '/10: status still running…'
             : 'plugin: ' + p.plugin + ' │ log: cmd_8f2a · checking status…';
           b.innerHTML = '<div class="banner-row"><b data-plugin-banner-title>' + escHtml(p.title) + ' · Running (log: cmd_8f2a)…</b><div class="banner-actions"><button type="button" class="cli-btn accent" data-check-status>CHECK STATUS</button></div></div><span class="banner-sub" data-plugin-banner-meta>' + escHtml(pollMeta) + '</span>';
+          setSheetPluginsDisabled(sheet, true);
         }
       };
 
@@ -4072,8 +4129,9 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         const c = INIT.ctx;
         const activeTitle = (c.paneId && stateRenamed[c.paneId]) || c.title;
         const activeRaw = (c.paneId && hasOwn(stateRaw, c.paneId)) ? stateRaw[c.paneId] : Boolean(c.rawMode);
-        const fallbackText = extractCleanStreamText(document.querySelector('.term-stream'));
-        const activeLines = c.text ? c.lines : (fallbackText ? fallbackText.split('\\n').length : c.lines);
+        if (activeRaw) applyRawState(document.querySelector('.phone'), true);
+        const liveTxt = extractCleanStreamText(document.querySelector('.term-stream'));
+        const activeLines = liveTxt ? liveTxt.split('\\n').length : c.lines;
         document.querySelectorAll('[data-ctx-title]').forEach((el) => { el.textContent = activeTitle; });
         const linesEl = document.querySelector('[data-ctx-lines]');
         if (linesEl) linesEl.textContent = activeLines + ' lines · plain text to clipboard';
@@ -4094,12 +4152,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           renRow.disabled = true;
           renRow.removeAttribute('data-goto');
         }
-        if (c.offline || c.exited) {
-          document.querySelectorAll('[data-plugin-idx]').forEach((r) => {
-            r.classList.add('disabled');
-            r.disabled = true;
-            r.removeAttribute('data-goto');
-          });
+        if (c.offline || c.exited || INIT.stateId === 'TRM-ACT-RUNNING') {
+          setSheetPluginsDisabled(document.querySelector('.cli-sheet'), true);
         }
         const renInput = document.querySelector('[data-rename-input]');
         if (renInput) renInput.value = activeTitle;
@@ -4263,7 +4317,30 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         if (hasOwn(stateRenamed, paneId)) applyRenameToDom(paneId, stateRenamed[paneId]);
         if (hasOwn(stateRaw, paneId) && stateRaw[paneId] !== defaultRaw) applyRawState(hdr, stateRaw[paneId]);
         applyTextSize(currentTextSize);
+        if (paneId) {
+          stateExpandedInline[paneId] = true;
+          parent.postMessage({ mockupSetInlineExpanded: { paneId, expanded: true } }, '*');
+        }
       };
+
+      document.querySelectorAll('[data-inline-row][data-pane-id]').forEach((row) => {
+        if (stateExpandedInline[row.dataset.paneId] === true) expandInlineRow(row);
+      });
+      document.querySelectorAll('.acc-hdr.inline-acc[data-pane-id]').forEach((acc) => {
+        const pid = acc.dataset.paneId;
+        if (pid && stateExpandedInline[pid] === false && !acc.classList.contains('is-collapsed')) {
+          acc.classList.add('is-collapsed');
+          acc.setAttribute('aria-expanded', 'false');
+          const chev = acc.querySelector('.row-chev');
+          if (chev) chev.textContent = '▾';
+          let sib = acc.nextElementSibling;
+          if (sib && sib.classList.contains('term-stream')) {
+            sib.classList.add('is-hidden');
+            sib = sib.nextElementSibling;
+            if (sib && sib.classList.contains('inline-reply-bar')) sib.classList.add('is-hidden');
+          }
+        }
+      });
 
       document.addEventListener('input', (e) => {
         const ta = e.target.closest('.composer-input');
@@ -4335,9 +4412,14 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         if (inlineAcc && !e.target.closest('.acc-expand-btn,[data-raw-toggle]')) {
           e.preventDefault();
           const wrap = inlineAcc.closest('[data-inline-wrap]');
+          const pid = inlineAcc.dataset.paneId || wrap?.dataset?.paneId || '';
           if (wrap && wrap.previousElementSibling?.hasAttribute('data-inline-row')) {
             wrap.classList.add('is-hidden');
             wrap.previousElementSibling.classList.remove('is-hidden');
+            if (pid) {
+              stateExpandedInline[pid] = false;
+              parent.postMessage({ mockupSetInlineExpanded: { paneId: pid, expanded: false } }, '*');
+            }
             return;
           }
           const nextCollapsed = !inlineAcc.classList.contains('is-collapsed');
@@ -4350,6 +4432,10 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             sib.classList.toggle('is-hidden', nextCollapsed);
             sib = sib.nextElementSibling;
             if (sib && sib.classList.contains('inline-reply-bar')) sib.classList.toggle('is-hidden', nextCollapsed);
+          }
+          if (pid) {
+            stateExpandedInline[pid] = !nextCollapsed;
+            parent.postMessage({ mockupSetInlineExpanded: { paneId: pid, expanded: !nextCollapsed } }, '*');
           }
           return;
         }
@@ -4565,7 +4651,12 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           } else {
             const pid = INIT.ctx?.paneId || 'vrg-07';
             stateRaw[pid] = next;
-            parent.postMessage({ mockupSetPaneState: { paneId: pid, rawMode: next }, mockupUpdateCtx: { rawMode: next } }, '*');
+            applyRawState(document.querySelector('.phone'), next);
+            const freshText = extractCleanStreamText(document.querySelector('.term-stream'));
+            const freshCount = freshText ? freshText.split('\\n').length : 0;
+            const linesMeta = document.querySelector('[data-ctx-lines]');
+            if (linesMeta) linesMeta.textContent = freshCount + ' lines · plain text to clipboard';
+            parent.postMessage({ mockupSetPaneState: { paneId: pid, rawMode: next }, mockupUpdateCtx: { rawMode: next, text: freshText, lines: freshCount } }, '*');
           }
           return;
         }
@@ -4625,9 +4716,11 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           return;
         }
         const pluginRow = e.target.closest('[data-plugin-idx]');
-        if (pluginRow && !pluginRow.disabled) {
+        if (pluginRow) {
           e.preventDefault();
           const sheet = pluginRow.closest('.cli-sheet');
+          const runningBanner = sheet?.querySelector('[data-plugin-banner].warn:not(.is-hidden)');
+          if (pluginRow.disabled || pluginRow.getAttribute('aria-disabled') === 'true' || runningBanner) return;
           const pid = pluginRow.closest('[data-live-overlay]') && activeCaller ? activeCaller.paneId : (INIT.ctx?.paneId || 'vrg-07');
           renderPluginRunningBanner(sheet, +pluginRow.dataset.pluginIdx, pid);
           return;
@@ -4650,7 +4743,13 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         const disBtn = e.target.closest('[data-dismiss-banner]');
         if (disBtn) {
           e.preventDefault();
-          (disBtn.classList.contains('banner') ? disBtn : disBtn.closest('.banner'))?.remove();
+          const banner = disBtn.classList.contains('banner') ? disBtn : disBtn.closest('.banner');
+          const sheet = banner?.closest('.cli-sheet');
+          banner?.remove();
+          if (sheet) {
+            const mutBlocked = Boolean((sheet.closest('[data-live-overlay]') && activeCaller && (activeCaller.offline || activeCaller.exited)) || (!sheet.closest('[data-live-overlay]') && (INIT.ctx?.offline || INIT.ctx?.exited)));
+            setSheetPluginsDisabled(sheet, mutBlocked);
+          }
           return;
         }
         const sheetCopy = e.target.closest('[data-sheet-copy]');
@@ -4669,7 +4768,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             else finish();
             return;
           }
-          const txt = INIT.ctx?.text || extractCleanStreamText(document.querySelector('.term-stream'));
+          const txt = extractCleanStreamText(document.querySelector('.term-stream'));
           const count = txt ? txt.split('\\n').length : 0;
           const finish = () => parent.postMessage({ mockupSheetCopy: { lines: count } }, '*');
           if (navigator.clipboard?.writeText && txt) navigator.clipboard.writeText(txt).then(finish, finish);
@@ -4772,7 +4871,23 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   const OVERLAYS = new Set(['TRM-ACT-SHEET', 'TRM-ACT-RUNNING', 'TRM-ACT-FAILED']);
   let returnState = null, returnVp = null;
   const go = (i, opts = {}) => {
-    if (!opts.keepReturn) { returnState = null; returnVp = null; }
+    if (!opts.keepReturn) {
+      returnState = null;
+      returnVp = null;
+      if (!opts.keepSheetCtx) {
+        sheetCtx = {
+          paneId: 'vrg-07',
+          title: renamedLabels['vrg-07'] || 'VRG-07',
+          rawMode: Boolean(rawOverrides['vrg-07']),
+          textSize: sheetCtx.textSize || 'M',
+          lines: 3,
+          text: '',
+          offline: false,
+          exited: false,
+          pluginIdx: 0
+        };
+      }
+    }
     index = Math.min(ordered.length - 1, Math.max(0, i));
     if (opts.preserveVp) vp = opts.preserveVp;
     else syncVpForState(ordered[index]);
@@ -4800,6 +4915,11 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data) return;
     if (e.data.mockupKey) return step(e.data.mockupKey);
+    if (e.data.mockupSetInlineExpanded) {
+      const ex = e.data.mockupSetInlineExpanded;
+      if (ex.paneId) expandedInlinePaneIds[ex.paneId] = Boolean(ex.expanded);
+      return;
+    }
     if (e.data.mockupSetPaneState) {
       const p = e.data.mockupSetPaneState;
       if (p.paneId) {
@@ -4817,7 +4937,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       pendingToast = `✓ Copied ${copiedLines} lines`;
       const target = returnState || 'TRM-FULL-BLOCKED';
       const ri = ordered.findIndex((s) => s.id === target);
-      if (ri >= 0) return go(ri, { preserveVp: returnVp || undefined });
+      if (ri >= 0) return go(ri, { preserveVp: returnVp || undefined, keepSheetCtx: true });
       return;
     }
     if (e.data.mockupRenameDone) {
@@ -4828,7 +4948,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       pendingToast = `✓ Renamed tab to "${lbl}"`;
       const target = returnState || 'TRM-FULL-BLOCKED';
       const ri = ordered.findIndex((s) => s.id === target);
-      if (ri >= 0) return go(ri, { preserveVp: returnVp || undefined });
+      if (ri >= 0) return go(ri, { preserveVp: returnVp || undefined, keepSheetCtx: true });
       return;
     }
     const id = e.data.mockupGoto; if (!id) return;
