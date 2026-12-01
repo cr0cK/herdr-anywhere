@@ -1929,7 +1929,7 @@
         <button class="cli-cell-btn active" data-goto="FEED-BY-WS">ALL</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
-        <button class="cli-cell-btn" data-goto="TERM-NEXT-BLK"><span class="dot blk"></span>1:prod</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:prod</button>
       </div>
       <div class="cli-topbar-pin">
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
@@ -2617,7 +2617,7 @@
         <button class="cli-cell-btn active" data-goto="FEED-BY-WS">ALL</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
-        <button class="cli-cell-btn" data-goto="TERM-NEXT-BLK"><span class="dot blk"></span>1:prod</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:prod</button>
       </div>
       <div class="cli-topbar-pin">
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
@@ -3920,8 +3920,11 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
           const saveBtn=sw.closest('.phone')?.querySelector('[data-submit-save]');
           if(saveBtn){
             saveBtn.textContent=next?'SAVE & CONNECT':'SAVE';
-            if(saveBtn.dataset.goto==='FEED-SYNCING'||saveBtn.dataset.goto==='SSH-MACHINES'){
-              saveBtn.dataset.goto=next?'FEED-SYNCING':'SSH-MACHINES';
+            if(!saveBtn.dataset.gotoOn&&(saveBtn.dataset.goto==='FEED-SYNCING'||saveBtn.dataset.goto==='SSH-TOFU-FIRST')){
+              saveBtn.dataset.gotoOn=saveBtn.dataset.goto;
+            }
+            if(saveBtn.dataset.gotoOn){
+              saveBtn.dataset.goto=next?saveBtn.dataset.gotoOn:'SSH-MACHINES';
             }
           }
           return;
