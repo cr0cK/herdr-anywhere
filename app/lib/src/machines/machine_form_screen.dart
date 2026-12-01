@@ -177,12 +177,23 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _overridePassword != null) {
       return false;
     }
+    return !_connectionEndpointChanged;
+  }
+
+  int? get _draftPort => _authMode == AuthMode.tailscaleSsh
+      ? 22
+      : int.tryParse(_portController.text.trim(), radix: 10);
+
+  bool get _connectionEndpointChanged {
+    final previous = widget.existingProfile;
+    if (previous == null) return false;
     try {
-      return parseAndValidateHost(_hostController.text).host == previous.host &&
-          int.tryParse(_portController.text.trim()) == previous.port &&
-          _usernameController.text.trim() == previous.username;
+      return _authMode != previous.authMode ||
+          _draftPort != previous.port ||
+          parseAndValidateHost(_hostController.text).host != previous.host ||
+          validateUsername(_usernameController.text) != previous.username;
     } on ModelValidationException {
-      return false;
+      return true;
     }
   }
 
@@ -228,6 +239,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _saveErrorMessage = null;
       if (endpointOrSecretEdited || nextSettingsKey != _testedSettingsKey) {
         _testResult = null;
+        _testError = null;
         _testedSettingsKey = null;
       }
     });
@@ -262,9 +274,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     String? validUsername;
     String? validSessionName;
     String? validSocketPath;
-    final port = _authMode == AuthMode.tailscaleSsh
-        ? 22
-        : int.tryParse(_portController.text.trim(), radix: 10);
+    final port = _draftPort;
     final portErr = port == null || port < 1 || port > 65535
         ? 'Port must be between 1 and 65535.'
         : null;
@@ -438,15 +448,12 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       return;
     }
 
-    final previous = widget.existingProfile;
     final suppressPassword =
-        previous != null &&
+        widget.isEditing &&
         (_pendingClearPassword ||
             _changingPassword ||
             !_rememberPassword ||
-            candidate.hostPortKey != previous.hostPortKey ||
-            candidate.username != previous.username ||
-            candidate.authMode != previous.authMode);
+            _connectionEndpointChanged);
     final TestConnectionHandle handle;
     try {
       handle = widget.controller.startTestConnection(
@@ -865,17 +872,26 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   Widget _buildPasswordFields() {
-    final showSaved = _hasStoredPassword && !_pendingClearPassword;
+    final hasPasswordToReplace =
+        _testResult?.stagedPassword != null || _overridePassword != null;
+    final String passwordStatus;
+    if (_pendingClearPassword) {
+      passwordStatus = 'Cleared — prompts on connect';
+    } else if (!_rememberPassword ||
+        (_connectionEndpointChanged && !hasPasswordToReplace)) {
+      passwordStatus = 'Will be cleared on Save — prompts on connect';
+    } else if (hasPasswordToReplace) {
+      passwordStatus = 'Will be replaced on Save';
+    } else if (_passwordQuarantined) {
+      passwordStatus = 'Saved password corrupted/quarantined';
+    } else {
+      passwordStatus = 'Saved in Keychain/Keystore';
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showSaved) ...[
-          HerdrReadOnlyBadge(
-            fieldLabel: 'SSH Password',
-            label: _passwordQuarantined
-                ? 'Saved password corrupted/quarantined'
-                : 'Saved in Keychain/Keystore',
-          ),
+        if (_hasStoredPassword) ...[
+          HerdrReadOnlyBadge(fieldLabel: 'SSH Password', label: passwordStatus),
           const SizedBox(height: HerdrSpacing.space8),
           Wrap(
             spacing: HerdrSpacing.space8,
@@ -895,7 +911,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           ),
           const SizedBox(height: HerdrSpacing.space8),
         ],
-        if (!showSaved || _changingPassword) ...[
+        if (!_hasStoredPassword || _changingPassword) ...[
           HerdrTextField(
             key: _passwordFieldKey,
             label: 'SSH Password',
@@ -903,8 +919,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             allowVisibilityToggle: true,
             enabled: !_isSaving,
             errorText: _passwordError,
-            onChanged: (_) {
+            onChanged: (value) {
               _passwordError = null;
+              if (value.isNotEmpty) _pendingClearPassword = false;
               _onConnectionSettingsChanged(endpointOrSecretEdited: true);
             },
           ),

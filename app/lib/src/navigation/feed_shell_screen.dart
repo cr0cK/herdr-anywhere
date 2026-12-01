@@ -379,9 +379,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       return;
     }
 
-    final connectionsBlocked =
-        widget.machineController.areAllConnectionsBlockedByKnownHosts;
-
     switch (result) {
       case HostSwitcherSelectScope(:final machineId):
         if (machineId != null) {
@@ -426,17 +423,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               currentTransport.phase == ConnectionPhase.error,
         );
       case HostSwitcherConnectMachine(:final machine):
-        if (connectionsBlocked) return;
         final currentMachine = widget.machineController.machineById(machine.id);
-        if (currentMachine == null) return;
+        if (currentMachine == null ||
+            widget.machineController.isConnectionBlocked(currentMachine)) {
+          return;
+        }
         widget.machineController.connectInteractive(currentMachine);
         _maybeOpenFocusedModal();
-      case HostSwitcherRetryMachine(:final machine):
-        if (connectionsBlocked) return;
-        final currentMachine = widget.machineController.machineById(machine.id);
-        if (currentMachine == null) return;
-        widget.machineController.retryInteractive(currentMachine);
-        _maybeOpenFocusedModal();
+      case HostSwitcherRetryMachine(:final machineId):
+        _retryHost(machineId);
       case HostSwitcherResyncMachine(:final machineId):
         if (widget.machineController.machineById(machineId) == null) return;
         unawaited(widget.sessionStore.resyncMachine(machineId));
@@ -465,6 +460,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       case null:
         _maybeOpenFocusedModal();
     }
+  }
+
+  void _retryHost(String machineId) {
+    final controller = widget.machineController;
+    final machine = controller.machineById(machineId);
+    if (machine == null || controller.isConnectionBlocked(machine)) return;
+    controller.retryInteractive(
+      machine,
+      bypassStoredPassphrase: needsStoredPassphraseBypass(
+        controller.stateFor(machineId),
+      ),
+    );
+    _maybeOpenFocusedModal();
   }
 
   Future<void> _openBlockedTriage() async {
@@ -2660,10 +2668,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final connectionsBlocked =
-        widget.machineController.areAllConnectionsBlockedByKnownHosts ||
-        widget.machineController.machineLoad.isBlocked;
-
     final activeHostScope = widget.sessionStore.activeHostScope;
     final scopedWorkspaceKey = widget.sessionStore.scopedWorkspaceKey;
     final activeView = widget.sessionStore.activeEntityView;
@@ -2832,7 +2836,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             context,
             hostScopeGroups: hostScopeUnfiltered,
             nonLiveHosts: nonLiveHosts,
-            connectionsBlocked: connectionsBlocked,
           )
         : const <Widget>[];
 
@@ -2855,7 +2858,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       scopedWsGroup: scopedWsGroup,
       selectedKey: selectedKey,
       stagedLeftTombstoneKey: stagedLeftTombstoneKey,
-      connectionsBlocked: connectionsBlocked,
       portraitAccordionKeys: portraitAccordionKeys,
     );
 
@@ -3273,7 +3275,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     BuildContext context, {
     required List<HostAgentGroup> hostScopeGroups,
     required List<HostAgentGroup> nonLiveHosts,
-    required bool connectionsBlocked,
   }) {
     if (nonLiveHosts.isEmpty) return const <Widget>[];
     final first = nonLiveHosts.first;
@@ -3329,7 +3330,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
 
     if (nonLiveHosts.length == 1) {
-      return [_buildSingleHostBanner(first, connectionsBlocked)];
+      return [_buildSingleHostBanner(first)];
     }
 
     // Multiple non-live hosts sharing 0 workspaces in all/ mode.
@@ -3345,8 +3346,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     ];
   }
 
-  Widget _buildSingleHostBanner(HostAgentGroup group, bool connectionsBlocked) {
+  Widget _buildSingleHostBanner(HostAgentGroup group) {
     final machine = group.machine;
+    final connectionsBlocked = widget.machineController.isConnectionBlocked(
+      machine,
+    );
     final s = group.sessionState;
     final t = widget.machineController.stateFor(machine.id);
 
@@ -3375,7 +3379,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 ? 'UNLOCK'
                 : (isMismatch ? 'REVIEW KEY CHANGE' : 'VERIFY'),
             compact: true,
-            onPressed: widget.machineController.isConnectionBlocked(machine)
+            onPressed: connectionsBlocked
                 ? null
                 : () => _openSecurityModal(
                     machine,
@@ -3433,10 +3437,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               compact: true,
               onPressed: connectionsBlocked
                   ? null
-                  : () {
-                      widget.machineController.retryInteractive(machine);
-                      _maybeOpenFocusedModal();
-                    },
+                  : () => _retryHost(machine.id),
             ),
           HerdrSecondaryButton(
             label: 'DIAG',
@@ -3491,12 +3492,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           HerdrPrimaryButton(
             label: 'RETRY NOW',
             compact: true,
-            onPressed: connectionsBlocked
-                ? null
-                : () {
-                    widget.machineController.retryInteractive(machine);
-                    _maybeOpenFocusedModal();
-                  },
+            onPressed: connectionsBlocked ? null : () => _retryHost(machine.id),
           ),
         HerdrSecondaryButton(
           label: 'DIAG',
@@ -3524,7 +3520,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required WorkspaceAgentGroup? scopedWsGroup,
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
-    required bool connectionsBlocked,
     Map<PaneKey, GlobalKey>? portraitAccordionKeys,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
@@ -3769,13 +3764,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           (s.snapshot == null || !isOnlineSyncErrWithCache);
 
       if (shouldRenderInlineHostRow) {
-        items.add(
-          _buildInlineNonLiveHostRow(
-            hostGroup,
-            t,
-            connectionsBlocked: connectionsBlocked,
-          ),
-        );
+        items.add(_buildInlineNonLiveHostRow(hostGroup, t));
       } else if (!live && !showTopHostBanner && isOnlineSyncErrWithCache) {
         items.add(
           HerdrBanner(
@@ -4021,10 +4010,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   Widget _buildInlineNonLiveHostRow(
     HostAgentGroup group,
-    MachineTransportState t, {
-    required bool connectionsBlocked,
-  }) {
+    MachineTransportState t,
+  ) {
     final machine = group.machine;
+    final connectionsBlocked = widget.machineController.isConnectionBlocked(
+      machine,
+    );
     final s = group.sessionState;
 
     if (hasHostSecurityChallenge(t)) {
@@ -4056,7 +4047,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             variant: isMismatch
                 ? HerdrInlineCliButtonVariant.dangerOutline
                 : HerdrInlineCliButtonVariant.accent,
-            onPressed: widget.machineController.isConnectionBlocked(machine)
+            onPressed: connectionsBlocked
                 ? null
                 : () => _openSecurityModal(
                     machine,
@@ -4150,12 +4141,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           HerdrInlineCliButton(
             label: 'RETRY',
             variant: HerdrInlineCliButtonVariant.accent,
-            onPressed: connectionsBlocked
-                ? null
-                : () {
-                    widget.machineController.retryInteractive(machine);
-                    _maybeOpenFocusedModal();
-                  },
+            onPressed: connectionsBlocked ? null : () => _retryHost(machine.id),
           ),
           HerdrInlineCliButton(
             label: 'DIAG',

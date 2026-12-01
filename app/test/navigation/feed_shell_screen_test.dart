@@ -203,6 +203,8 @@ final class _FeedTestHarness {
       knownHostStore: knownHostRepo,
       gateway: gateway,
       machineRepository: machineRepo,
+      credentialRepository: SecureCredentialRepository(store: kvStore),
+      keyRepository: SecureKeyRepository(store: kvStore),
       storeLock: storeLock,
     );
     coordinator = MachineStorageCoordinator(
@@ -710,7 +712,17 @@ void main() {
       late SshKeyEntry replacement;
       late SSHKeyPair replacementPair;
       late TransportPoolController pool;
+      late String socketPath;
 
+      TransportPoolController createPool() => TransportPoolController(
+        knownHostStore: pins,
+        machineRepository: hosts,
+        credentialRepository: credentials,
+        keyRepository: keys,
+        gateway: InProcessTransportGateway(
+          clientFactory: const Dartssh2ClientFactory(),
+        ),
+      );
       await tester.runAsync(() async {
         final kv = InMemorySecureKeyValueStore();
         hosts = SecureMachineRepository(store: kv);
@@ -719,9 +731,9 @@ void main() {
         keys = SecureKeyRepository(store: kv);
         final dir = await Directory.systemTemp.createTemp('aut-p4-feed-');
         addTearDown(() => dir.delete(recursive: true));
-        final path = '${dir.path}/herdr.sock';
+        socketPath = '${dir.path}/herdr.sock';
         final herdr = await startMockHerdrSocket(
-          path,
+          socketPath,
           snapshot: _sampleM1Snapshot(),
         );
         addTearDown(herdr.close);
@@ -776,7 +788,7 @@ void main() {
           authMode: keyId == null ? AuthMode.password : AuthMode.privateKey,
           rememberPassword: remember,
           keyId: keyId,
-          customSocketPath: path,
+          customSocketPath: socketPath,
           autoConnect: false,
         );
 
@@ -790,15 +802,7 @@ void main() {
         for (final host in [remembered, sessionOnly, publicKey]) {
           await hosts.save(host);
         }
-        pool = TransportPoolController(
-          knownHostStore: pins,
-          machineRepository: hosts,
-          credentialRepository: credentials,
-          keyRepository: keys,
-          gateway: InProcessTransportGateway(
-            clientFactory: const Dartssh2ClientFactory(),
-          ),
-        );
+        pool = createPool();
 
         addTearDown(pool.dispose);
       });
@@ -966,6 +970,105 @@ void main() {
         isNull,
       );
 
+      const savedName = 'Saved from form';
+      const savedUsername = 'cold-start-user';
+      unawaited(
+        Navigator.of(tester.element(find.byType(FeedShellScreen)))
+            .pushNamed('/machines/new'),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> tapForm(String label) async {
+        final target = find.text(label);
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> enterForm(String label, String value) async {
+        final input = find.descendant(
+          of: find.widgetWithText(HerdrTextField, label),
+          matching: find.byType(EditableText),
+        );
+        await tester.ensureVisible(input);
+        await tester.enterText(input, value);
+        await tester.pumpAndSettle();
+      }
+
+      await tapForm('PASSWORD');
+      await enterForm('Display Name', savedName);
+      await enterForm('Host / IP', '127.0.0.1');
+      await enterForm('Port', '${ssh.port}');
+      await enterForm('SSH Username', savedUsername);
+      await enterForm('SSH Password', password);
+      expect(
+        tester
+            .widget<HerdrSwitch>(
+              find.widgetWithText(
+                HerdrSwitch,
+                'Remember password in Keychain/Keystore',
+              ),
+            )
+            .value,
+        isTrue,
+      );
+      await tapForm('Custom Socket Path (Advanced)');
+      await enterForm('Custom Socket Path (optional override)', socketPath);
+      await tapForm('SAVE & CONNECT');
+      await waitFor(() => find.byType(MachineFormScreen).evaluate().isEmpty);
+      final saved = (await tester.runAsync(hosts.load))!.machines
+          .singleWhere((machine) => machine.name == savedName);
+      expect(saved.rememberPassword, isTrue);
+      expect(saved.autoConnect, isTrue);
+      expect(saved.port, ssh.port);
+      expect(
+        (await tester.runAsync(() => credentials.getPassword(saved.id)))
+            ?.password,
+        password,
+      );
+      await waitFor(
+        () => store.stateFor(saved.id)?.syncPhase == SessionSyncPhase.live,
+      );
+      expect(ssh.usernamesReceived, contains(savedUsername));
+      final previousPasswordAttempts = ssh.authMethodsReceived
+          .where((method) => method == 'password')
+          .length;
+      expect(previousPasswordAttempts, greaterThan(0));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(pool.dispose);
+      final coldPool = (await tester.runAsync(() async => createPool()))!;
+      addTearDown(coldPool.dispose);
+      expect(coldPool.sessionCredentialCache.isNotEmpty, isFalse);
+      await tester.pumpWidget(
+        MyApp(
+          machineRepository: hosts,
+          knownHostRepository: pins,
+          transportPool: coldPool,
+        ),
+      );
+      await waitFor(() {
+        final current = find.byType(FeedShellScreen);
+        if (current.evaluate().isEmpty) return false;
+        return tester
+                .widget<FeedShellScreen>(current)
+                .sessionStore
+                .stateFor(saved.id)
+                ?.syncPhase ==
+            SessionSyncPhase.live;
+      });
+      expect(
+        ModalRoute.of(tester.element(find.byType(FeedShellScreen)))
+            ?.settings
+            .name,
+        '/feed',
+      );
+      expect(find.text('SSH PASSWORD REQUIRED'), findsNothing);
+      expect(find.text('claude-1'), findsOneWidget);
+      expect(
+        ssh.authMethodsReceived.where((method) => method == 'password'),
+        hasLength(previousPasswordAttempts + 1),
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -1075,6 +1178,132 @@ void main() {
           expect(find.text('SSH PASSWORD REQUIRED'), findsOneWidget);
           expect(harness.sessionStore.activeHostScope, isNull);
         });
+
+        for (final authMode in [AuthMode.privateKey, AuthMode.password]) {
+          testWidgets(
+            'feed retries respect ${authMode.name} storage at $viewport',
+            (tester) async {
+              await _setViewport(tester, viewport);
+              final isKey = authMode == AuthMode.privateKey;
+              final host = _m2.copyWith(
+                authMode: authMode,
+                keyId: isKey ? () => MachineProfile.generateUuidV4() : null,
+                rememberPassword: !isKey,
+              );
+              final harness = _FeedTestHarness(machines: [_m1, host]);
+              addTearDown(harness.dispose);
+              await harness.initialize();
+              await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+              final controller = harness.machineController;
+              final storageKey = isKey ? keysStorageKey : credentialsStorageKey;
+              final error = HerdrTransportError(
+                kind: isKey
+                    ? HerdrTransportErrorKind.keyDecryptFailed
+                    : HerdrTransportErrorKind.authDenied,
+                message: 'SSH credential rejected.',
+                isRetryable: false,
+              );
+
+              void showError({int generation = 0}) {
+                harness.gateway.emitState(
+                  MachineTransportState(
+                    machineId: host.id,
+                    phase: ConnectionPhase.error,
+                    connectionGeneration: generation,
+                    error: error,
+                    keyDecryptIsWrongStoredPassphrase: isKey,
+                  ),
+                );
+              }
+
+              Future<void> tapVisible(Finder finder) async {
+                await tester.ensureVisible(finder);
+                await tester.tap(finder);
+                await tester.pumpAndSettle();
+              }
+
+              Future<void> changeStore({required bool blocked}) async {
+                if (blocked) {
+                  harness.kvStore.setRawValue(storageKey, '{');
+                } else {
+                  await harness.kvStore.delete(storageKey);
+                }
+                await controller.reloadStores(connectAuto: false);
+                await tester.pumpAndSettle();
+                expect(controller.isConnectionBlocked(host), blocked);
+              }
+
+              final retries = harness.gateway.sentCommands
+                  .whereType<RetryMachine>();
+              void expectRetry(int count) {
+                expect(retries, hasLength(count));
+                expect(retries.last.machineId, host.id);
+                expect(retries.last.bypassStoredPassphrase, isKey);
+              }
+
+              showError();
+              await tester.pumpWidget(
+                _buildThemedApp(
+                  brightness: brightness,
+                  home: FeedShellScreen(
+                    sessionStore: harness.sessionStore,
+                    machineController: controller,
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              final inline = find.widgetWithText(HerdrInlineCliButton, 'RETRY');
+              await changeStore(blocked: true);
+              expect(
+                tester.widget<HerdrInlineCliButton>(inline).onPressed,
+                isNull,
+              );
+              expect(find.text('claude-1'), findsWidgets);
+
+              await tapVisible(find.byType(HerdrHostPathButton));
+              final switcherRetry = find.descendant(
+                of: find.byType(HerdrTopSheet),
+                matching: inline,
+              );
+              expect(
+                tester.widget<HerdrInlineCliButton>(switcherRetry).onPressed,
+                isNull,
+              );
+              expect(retries, isEmpty);
+              await changeStore(blocked: false);
+              await tapVisible(switcherRetry);
+              expectRetry(1);
+              expect(find.byType(HerdrTopSheet), findsNothing);
+
+              showError();
+              await tester.pumpAndSettle();
+              await tapVisible(inline);
+              expectRetry(2);
+
+              await harness.syncMachineLive(host.id, _sampleM2Snapshot());
+              harness.sessionStore.setHostScope(host.id);
+              showError(generation: 1);
+              await tester.pumpAndSettle();
+              expect(
+                find.textContaining('OFFLINE — STALE SNAPSHOT'),
+                findsOneWidget,
+              );
+              final stale = find.widgetWithText(
+                HerdrPrimaryButton,
+                'RETRY NOW',
+              );
+              await changeStore(blocked: true);
+              expect(
+                tester.widget<HerdrPrimaryButton>(stale).onPressed,
+                isNull,
+              );
+              expectRetry(2);
+              await changeStore(blocked: false);
+              await tapVisible(stale);
+              expectRetry(3);
+            },
+          );
+        }
       }
 
       testWidgets(

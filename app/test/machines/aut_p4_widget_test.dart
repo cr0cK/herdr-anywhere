@@ -18,6 +18,7 @@ const _rememberPassphrase = 'Remember passphrase in Keychain/Keystore';
 const _password = 'test password';
 const _passphrase = 'test passphrase';
 const _hostLabel = 'Tailscale Host (MagicDNS or 100.x.y.z)';
+const _passwordWillClear = 'Will be cleared on Save — prompts on connect';
 
 Finder _field(String label) => find.descendant(
   of: find.widgetWithText(HerdrTextField, label),
@@ -26,7 +27,10 @@ Finder _field(String label) => find.descendant(
 
 Future<void> _tap(WidgetTester tester, String label) async {
   final target = find.text(label).hitTestable();
-  if (target.evaluate().isEmpty) await tester.ensureVisible(find.text(label));
+  if (target.evaluate().isEmpty) {
+    await tester.ensureVisible(find.text(label));
+    await tester.pump();
+  }
   await tester.tap(target);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
@@ -64,6 +68,40 @@ void _credential(MachineUiHarness harness, CredentialChallenge challenge) {
     ),
   );
   harness.gateway.emit(challenge);
+}
+
+Future<void> _completeProbe(
+  WidgetTester tester,
+  MachineUiHarness harness,
+  TestConnection probe,
+  ParsedSshKey key, {
+  String? stagedPassword,
+  bool? stagedRememberPassword,
+}) async {
+  harness.gateway.emit(
+    TestConnectionCompleted(
+      probeId: probe.probeId,
+      handshakeId: probe.handshakeId,
+      result: TestConnectionResult(
+        probeId: probe.probeId,
+        handshakeId: probe.handshakeId,
+        serverVersion: 'test',
+        protocolVersion: 22,
+        capabilities: null,
+        pingRtt: const Duration(milliseconds: 12),
+        bridgeTool: BridgeTool.python3,
+        resolvedSocketPath: '/tmp/herdr.sock',
+        hostPortKey: probe.profile.hostPortKey,
+        keyType: 'ssh-ed25519',
+        fingerprintSha256: key.fingerprintSha256,
+        pinStatus: TestConnectionPinStatus.stagedFirstUse,
+        stagedPassword: stagedPassword,
+        stagedRememberPassword: stagedRememberPassword,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
 }
 
 void main() {
@@ -202,6 +240,45 @@ void main() {
               hasLength(1),
             );
             expect(find.text('TEST CONNECTION'), findsOneWidget);
+            await _tap(tester, 'TEST CONNECTION');
+            final failingProbe = harness.gateway.sentCommands
+                .whereType<TestConnection>()
+                .last;
+            harness.gateway.emit(
+              TestConnectionCompleted(
+                probeId: failingProbe.probeId,
+                handshakeId: failingProbe.handshakeId,
+                error: const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.authDenied,
+                  message: 'Public key rejected by server.',
+                  isRetryable: false,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text('RETRY TEST'), findsOneWidget);
+            await _tap(tester, 'TAILSCALE');
+            expect(find.text('RETRY TEST'), findsNothing);
+            await _tap(tester, 'TEST CONNECTION');
+            final tailscaleProbe = harness.gateway.sentCommands
+                .whereType<TestConnection>()
+                .last;
+            expect(tailscaleProbe.profile.authMode, AuthMode.tailscaleSsh);
+            expect(tailscaleProbe.profile.port, 22);
+            await _completeProbe(tester, harness, tailscaleProbe, key);
+
+            await _tap(tester, 'KEY');
+            expect(
+              find.text('Connection verified (RPC + Events)'),
+              findsNothing,
+            );
+            await _tap(tester, 'TEST CONNECTION');
+            final keyProbe = harness.gateway.sentCommands
+                .whereType<TestConnection>()
+                .last;
+            expect(keyProbe.profile.authMode, AuthMode.privateKey);
+            expect(keyProbe.profile.keyId, entry.id);
+            await _completeProbe(tester, harness, keyProbe, key);
           },
         );
 
@@ -261,33 +338,13 @@ void main() {
             expect(response.secret, _password);
             expect(response.remember, isFalse);
 
-            harness.gateway.emit(
-              TestConnectionCompleted(
-                probeId: probe.probeId,
-                handshakeId: probe.handshakeId,
-                result: TestConnectionResult(
-                  probeId: probe.probeId,
-                  handshakeId: probe.handshakeId,
-                  serverVersion: 'test',
-                  protocolVersion: 22,
-                  capabilities: null,
-                  pingRtt: const Duration(milliseconds: 12),
-                  bridgeTool: BridgeTool.python3,
-                  resolvedSocketPath: '/tmp/herdr.sock',
-                  hostPortKey: probe.profile.hostPortKey,
-                  keyType: 'ssh-ed25519',
-                  fingerprintSha256: key.fingerprintSha256,
-                  pinStatus: TestConnectionPinStatus.stagedFirstUse,
-                  stagedPassword: _password,
-                  stagedRememberPassword: false,
-                ),
-              ),
-            );
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 350));
-            expect(
-              find.text('Connection verified (RPC + Events)'),
-              findsOneWidget,
+            await _completeProbe(
+              tester,
+              harness,
+              probe,
+              key,
+              stagedPassword: _password,
+              stagedRememberPassword: false,
             );
             expect(_switch(tester, _rememberPassword).value, isFalse);
             final repository = SecureCredentialRepository(
@@ -334,6 +391,18 @@ void main() {
               findsOneWidget,
             );
             await _enter(tester, 'SSH Password', 'replacement');
+            await _tap(tester, 'CANCEL CHANGE');
+            expect(_field('SSH Password'), findsNothing);
+            expect(find.text('Saved in Keychain/Keystore'), findsOneWidget);
+            await _tap(tester, 'CHANGE PASSWORD');
+            expect(
+              tester
+                  .widget<EditableText>(_field('SSH Password'))
+                  .controller
+                  .text,
+              isEmpty,
+            );
+            await _enter(tester, 'SSH Password', 'replacement');
             await _tap(tester, 'TEST CONNECTION');
             final probe = harness.gateway.sentCommands
                 .whereType<TestConnection>()
@@ -348,13 +417,32 @@ void main() {
               hasLength(1),
             );
             expect(_switch(tester, _rememberPassword).value, isFalse);
+            expect(find.text('Cleared — prompts on connect'), findsOneWidget);
+            expect(_field('SSH Password'), findsNothing);
+            await _tap(tester, 'CHANGE PASSWORD');
+            expect(_field('SSH Password'), findsOneWidget);
+            await _tap(tester, 'CANCEL CHANGE');
+            expect(_field('SSH Password'), findsNothing);
+            await _tap(tester, 'TEST CONNECTION');
+            final clearedProbe = harness.gateway.sentCommands
+                .whereType<TestConnection>()
+                .last;
             expect(
-              tester
-                  .widget<EditableText>(_field('SSH Password'))
-                  .controller
-                  .text,
-              isEmpty,
+              clearedProbe.request.suppressStoredAndCachedPassword,
+              isTrue,
             );
+            expect(clearedProbe.request.overridePassword, isNull);
+            await _completeProbe(
+              tester,
+              harness,
+              clearedProbe,
+              key,
+              stagedPassword: _password,
+              stagedRememberPassword: false,
+            );
+            expect(find.text(_passwordWillClear), findsOneWidget);
+            expect(find.text('Saved in Keychain/Keystore'), findsNothing);
+            expect((await repository.getPassword(host.id)).password, _password);
             await _tap(tester, 'SAVE');
             expect((await repository.getPassword(host.id)).password, isNull);
             await _tap(tester, 'EDIT');
@@ -362,6 +450,35 @@ void main() {
             expect(find.text('CHANGE PASSWORD'), findsNothing);
           },
         );
+
+        matrixTest('saved password badge follows endpoint and Remember edits', (
+          tester,
+        ) async {
+          final host = _profile(remember: true);
+          final repository = SecureCredentialRepository(store: harness.kvStore);
+          await harness.machineRepo.save(host);
+          await repository.setPassword(host.id, _password);
+          await start(tester);
+          await _tap(tester, 'EDIT');
+          await _tap(tester, _rememberPassword);
+          expect(find.text(_passwordWillClear), findsOneWidget);
+          expect(find.text('Saved in Keychain/Keystore'), findsNothing);
+          await _tap(tester, _rememberPassword);
+          expect(find.text('Saved in Keychain/Keystore'), findsOneWidget);
+          await _enter(tester, 'Host / IP', '192.168.1.9');
+          expect(find.text(_passwordWillClear), findsOneWidget);
+          await _enter(tester, 'Host / IP', host.host);
+          await _enter(tester, 'SSH Username', 'different-user');
+          expect(find.text(_passwordWillClear), findsOneWidget);
+          await _enter(tester, 'SSH Username', host.username);
+          await _enter(tester, 'Port', '2223');
+          expect(find.text(_passwordWillClear), findsOneWidget);
+          expect(find.text('Saved in Keychain/Keystore'), findsNothing);
+          expect(find.text('CHANGE PASSWORD'), findsOneWidget);
+          expect((await repository.getPassword(host.id)).password, _password);
+          await _tap(tester, 'SAVE');
+          expect((await repository.getPassword(host.id)).password, isNull);
+        });
 
         matrixTest(
           'corrupt passwords gate startup and saves, but allow session credentials',
@@ -374,6 +491,26 @@ void main() {
             expect(
               find.text('SAVED PASSWORDS CORRUPTED (FAIL-CLOSED)'),
               findsOneWidget,
+            );
+            harness.gateway.emitState(
+              MachineTransportState(
+                machineId: host.id,
+                phase: ConnectionPhase.error,
+                error: const HerdrTransportError(
+                  kind: HerdrTransportErrorKind.authDenied,
+                  message: 'SSH password rejected.',
+                  isRetryable: false,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              tester
+                  .widget<HerdrInlineCliButton>(
+                    find.widgetWithText(HerdrInlineCliButton, 'RETRY'),
+                  )
+                  .onPressed,
+              isNull,
             );
 
             await _tap(tester, '+ ADD');
@@ -442,6 +579,68 @@ void main() {
             );
           },
         );
+
+        matrixTest('locked key storage gates startup and row retry', (
+          tester,
+        ) async {
+          final entry = await saveKey();
+          final host = _profile(keyId: entry.id).copyWith(autoConnect: true);
+          await harness.machineRepo.save(host);
+          harness.kvStore.simulatedKeyReadErrors[keysStorageKey] =
+              PlatformException(code: 'locked');
+          await start(tester, null);
+          expect(find.byType(MachinesScreen), findsOneWidget);
+          expect(
+            ModalRoute.of(tester.element(find.byType(MachinesScreen)))
+                ?.settings
+                .name,
+            '/machines',
+          );
+          expect(
+            harness.gateway.sentCommands.whereType<ConnectMachine>(),
+            isEmpty,
+          );
+          harness.gateway.emitState(
+            MachineTransportState(
+              machineId: host.id,
+              phase: ConnectionPhase.error,
+              error: const HerdrTransportError(
+                kind: HerdrTransportErrorKind.missingKey,
+                message: 'Key unavailable.',
+                isRetryable: false,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<HerdrInlineCliButton>(
+                  find.widgetWithText(HerdrInlineCliButton, 'RETRY'),
+                )
+                .onPressed,
+            isNull,
+          );
+        });
+
+        matrixTest('clear session secrets clears RAM and hides the action', (
+          tester,
+        ) async {
+          final host = _profile(remember: true);
+          final repository = SecureCredentialRepository(store: harness.kvStore);
+          await harness.machineRepo.save(host);
+          await repository.setPassword(host.id, _password);
+          await start(tester);
+          expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+          final cache = harness.pool.sessionCredentialCache;
+          cache.setMachinePassword(host.id, _password);
+          cache.setKeyPassphrase('test-key', _passphrase);
+          cache.bypassDiskPassphrase('test-key');
+          await tester.pumpAndSettle();
+          await _tap(tester, 'CLEAR SESSION SECRETS');
+          expect(cache.isNotEmpty, isFalse);
+          expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+          expect((await repository.getPassword(host.id)).password, _password);
+        });
 
         matrixTest(
           'locked read recovers to quarantined password warning and edit badge',
@@ -590,6 +789,37 @@ void main() {
                   .last
                   .bypassStoredPassphrase,
               isTrue,
+            );
+
+            tester
+                .widget<MachineDiagnosticsScreen>(
+                  find.byType(MachineDiagnosticsScreen),
+                )
+                .controller
+                .clearFocus();
+            _credential(
+              harness,
+              CredentialChallenge(
+                correlationId: host.id,
+                handshakeId: 13,
+                requestId: 14,
+                kind: CredentialKind.keyPassphrase,
+                allowRemember: true,
+                keyId: entry.id,
+                keyName: entry.name,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text('KEY PASSPHRASE REQUIRED'), findsNothing);
+            await _tap(tester, 'Unlock');
+            expect(find.text('KEY PASSPHRASE REQUIRED'), findsOneWidget);
+            await _tap(tester, 'CANCEL');
+            expect(
+              harness.gateway.sentCommands
+                  .whereType<CancelCredential>()
+                  .last
+                  .requestId,
+              14,
             );
 
             harness.gateway.emitState(

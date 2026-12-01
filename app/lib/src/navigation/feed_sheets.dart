@@ -344,8 +344,8 @@ final class HostSwitcherConnectMachine extends HostSwitcherResult {
 }
 
 final class HostSwitcherRetryMachine extends HostSwitcherResult {
-  const HostSwitcherRetryMachine(this.machine);
-  final MachineProfile machine;
+  const HostSwitcherRetryMachine(this.machineId);
+  final String machineId;
 }
 
 final class HostSwitcherResyncMachine extends HostSwitcherResult {
@@ -734,7 +734,9 @@ Widget _buildHostRow(
       variant: HerdrInlineCliButtonVariant.accent,
       onPressed: connectionsBlocked
           ? null
-          : () => Navigator.of(sheetCtx).pop(HostSwitcherRetryMachine(machine)),
+          : () =>
+                Navigator.of(sheetCtx)
+                    .pop(HostSwitcherRetryMachine(machine.id)),
     );
   } else if (transportState.phase == ConnectionPhase.error) {
     tone = HerdrTone.danger;
@@ -747,7 +749,9 @@ Widget _buildHostRow(
       variant: HerdrInlineCliButtonVariant.accent,
       onPressed: connectionsBlocked
           ? null
-          : () => Navigator.of(sheetCtx).pop(HostSwitcherRetryMachine(machine)),
+          : () =>
+                Navigator.of(sheetCtx)
+                    .pop(HostSwitcherRetryMachine(machine.id)),
     );
   } else {
     tone = HerdrTone.neutral;
