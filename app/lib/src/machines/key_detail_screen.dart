@@ -241,7 +241,6 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
   ];
 
   Widget _metadata(SshKeyEntry key, {required bool generated}) {
-    final hosts = keyHosts(widget.controller, key.id);
     return HerdrKeyValueList(
       rows: [
         HerdrKeyValueRow(label: 'Key Type', value: keyTypeLabel(key)),
@@ -262,11 +261,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
         if (!generated)
           HerdrKeyValueRow(
             label: 'Used By',
-            value: widget.controller.machineLoad.isBlocked
-                ? 'Host store unavailable'
-                : hosts.isEmpty
-                ? 'No saved hosts'
-                : hosts.map((machine) => machine.name).join(', '),
+            value: keyUsageSummary(widget.controller, key.id),
           ),
       ],
     );

@@ -393,6 +393,22 @@ void main() {
           expect(find.text('1+ HOSTS'), findsOneWidget);
           expect(find.text('USAGE UNKNOWN'), findsOneWidget);
           expect(find.text('UNUSED'), findsNothing);
+
+          await _tap(tester, 'Possibly used key');
+          expect(find.text('Used By'), findsOneWidget);
+          expect(
+            find.text('Usage unknown (unreadable saved host records)'),
+            findsOneWidget,
+          );
+          expect(find.text('No saved hosts'), findsNothing);
+          await _tap(tester, '‹ KEYS');
+
+          await _tap(tester, 'Referenced key');
+          expect(find.text('Used By'), findsOneWidget);
+          expect(
+            find.text('Known host (plus unreadable host records)'),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         });
 

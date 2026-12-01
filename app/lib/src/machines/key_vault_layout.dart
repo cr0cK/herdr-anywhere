@@ -50,6 +50,23 @@ String keyUsageLabel(MachineShellController controller, String keyId) {
   return count == 0 ? 'UNUSED' : '$count HOST${count == 1 ? '' : 'S'}';
 }
 
+String keyUsageSummary(MachineShellController controller, String keyId) {
+  final load = controller.machineLoad;
+  if (load.isBlocked) return 'Host store unavailable';
+
+  final hosts = keyHosts(controller, keyId);
+  if (hosts.isEmpty) {
+    return load.quarantined.isEmpty
+        ? 'No saved hosts'
+        : 'Usage unknown (unreadable saved host records)';
+  }
+
+  final names = hosts.map((host) => host.name).join(', ');
+  return load.quarantined.isEmpty
+      ? names
+      : '$names (plus unreadable host records)';
+}
+
 String validatedKeyName(
   MachineShellController controller,
   String name, {
