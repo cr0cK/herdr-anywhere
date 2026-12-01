@@ -314,34 +314,28 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (machine == null) return;
 
     final state = widget.machineController.stateFor(machine.id);
-    if (state.phase == ConnectionPhase.awaitingHostKey &&
-        state.hostKeyChallenge != null) {
-      final hsId = state.hostKeyChallenge!.handshakeId;
-      if (_lastPromptedMachineId == machine.id &&
-          _lastPromptedHandshakeId == hsId) {
-        return;
-      }
-      _lastPromptedMachineId = machine.id;
-      _lastPromptedHandshakeId = hsId;
-      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
-    } else if (state.phase == ConnectionPhase.awaitingAuthCheck &&
-        state.authCheck != null) {
-      final hsId = state.authCheck!.handshakeId;
-      if (_lastPromptedMachineId == machine.id &&
-          _lastPromptedHandshakeId == hsId) {
-        return;
-      }
-      _lastPromptedMachineId = machine.id;
-      _lastPromptedHandshakeId = hsId;
-      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
+    if (state.phase == ConnectionPhase.awaitingCredential &&
+        widget.machineController.isConnectionBlocked(machine)) {
+      return;
     }
+    final handshakeId = interactiveSecurityHandshakeId(state);
+    if (handshakeId == null ||
+        (_lastPromptedMachineId == machine.id &&
+            _lastPromptedHandshakeId == handshakeId)) {
+      return;
+    }
+    _lastPromptedMachineId = machine.id;
+    _lastPromptedHandshakeId = handshakeId;
+    unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
   }
 
   Future<void> _openSecurityModal(
     MachineProfile machine, {
     required bool openedFromMismatchError,
   }) async {
-    if (_modalOpen || !mounted) return;
+    if (_modalOpen || !mounted || ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
     _modalOpen = true;
     try {
       await showMachineSecurityModal(
@@ -397,7 +391,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           if (currentMachine == null) return;
           final currentTransport = widget.machineController.stateFor(machineId);
           if (hasHostSecurityChallenge(currentTransport)) {
-            if (connectionsBlocked) {
+            if (widget.machineController.isConnectionBlocked(currentMachine)) {
               widget.onOpenHosts?.call();
             } else {
               await _openSecurityModal(
@@ -416,12 +410,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           widget.sessionStore.setHostScope(null);
         }
       case HostSwitcherOpenSecurity(:final machine):
-        if (connectionsBlocked) {
+        final currentMachine = widget.machineController.machineById(machine.id);
+        if (currentMachine == null) return;
+        if (widget.machineController.isConnectionBlocked(currentMachine)) {
           widget.onOpenHosts?.call();
           return;
         }
-        final currentMachine = widget.machineController.machineById(machine.id);
-        if (currentMachine == null) return;
         final currentTransport = widget.machineController.stateFor(
           currentMachine.id,
         );
@@ -3360,21 +3354,28 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (hasHostSecurityChallenge(t)) {
       final isMismatch = isHostMismatchChallenge(t);
       final isAuth = t.phase == ConnectionPhase.awaitingAuthCheck;
+      final isCredential = t.phase == ConnectionPhase.awaitingCredential;
       return HerdrBanner(
         tone: isMismatch ? HerdrTone.danger : HerdrTone.warn,
         title: isMismatch
             ? 'HOST KEY MISMATCH · ${machine.name}'
             : isAuth
             ? 'TAILSCALE SSH CHECK REQUIRED · ${machine.name}'
+            : isCredential
+            ? 'SSH CREDENTIALS REQUIRED · ${machine.name}'
             : 'SSH HOST KEY VERIFICATION · ${machine.name}',
-        message: s.snapshot != null
+        message: isCredential
+            ? 'Enter SSH credentials to reconnect.'
+            : s.snapshot != null
             ? 'Cached snapshot shown. Resolve security verification to reconnect.'
             : 'Verify host security challenge to establish live session.',
         actions: [
           HerdrPrimaryButton(
-            label: isMismatch ? 'REVIEW KEY CHANGE' : 'VERIFY',
+            label: isCredential
+                ? 'UNLOCK'
+                : (isMismatch ? 'REVIEW KEY CHANGE' : 'VERIFY'),
             compact: true,
-            onPressed: connectionsBlocked
+            onPressed: widget.machineController.isConnectionBlocked(machine)
                 ? null
                 : () => _openSecurityModal(
                     machine,
@@ -4029,13 +4030,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (hasHostSecurityChallenge(t)) {
       final isMismatch = isHostMismatchChallenge(t);
       final isAuth = t.phase == ConnectionPhase.awaitingAuthCheck;
+      final isCredential = t.phase == ConnectionPhase.awaitingCredential;
       final tone = isMismatch ? HerdrTone.danger : HerdrTone.warn;
       return HerdrCliRow(
         tone: tone,
         leadingChips: [
           HerdrChip(
             tone: tone,
-            label: isAuth ? 'AUTH' : (isMismatch ? 'KEY' : 'TOFU'),
+            label: isCredential
+                ? 'CRED'
+                : (isAuth ? 'AUTH' : (isMismatch ? 'KEY' : 'TOFU')),
           ),
         ],
         title: machine.name,
@@ -4043,14 +4047,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             ? 'Host key mismatch — review key change'
             : isAuth
             ? 'Tailscale SSH check approval required'
+            : isCredential
+            ? 'SSH credentials required'
             : 'Verify SSH host key (TOFU)',
         actions: [
           HerdrInlineCliButton(
-            label: isMismatch ? 'KEY' : 'VERIFY',
+            label: isCredential ? 'UNLOCK' : (isMismatch ? 'KEY' : 'VERIFY'),
             variant: isMismatch
                 ? HerdrInlineCliButtonVariant.dangerOutline
                 : HerdrInlineCliButtonVariant.accent,
-            onPressed: connectionsBlocked
+            onPressed: widget.machineController.isConnectionBlocked(machine)
                 ? null
                 : () => _openSecurityModal(
                     machine,

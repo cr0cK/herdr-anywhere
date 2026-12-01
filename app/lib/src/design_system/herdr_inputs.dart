@@ -16,6 +16,7 @@ class HerdrTextField extends StatefulWidget {
     this.readOnly = false,
     this.enabled = true,
     this.onChanged,
+    this.autofocus = false,
     this.keyboardType,
     this.textInputAction,
     this.maxLines = 1,
@@ -34,6 +35,7 @@ class HerdrTextField extends StatefulWidget {
   final bool readOnly;
   final bool enabled;
   final ValueChanged<String>? onChanged;
+  final bool autofocus;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final int maxLines;
@@ -107,6 +109,7 @@ class _HerdrTextFieldState extends State<HerdrTextField> {
             readOnly: readOnly,
             enabled: widget.enabled,
             onChanged: widget.onChanged,
+            autofocus: widget.autofocus,
             keyboardType: widget.keyboardType,
             textInputAction: widget.textInputAction,
             maxLines: widget.maxLines,
@@ -426,6 +429,7 @@ class HerdrSelectField extends StatelessWidget {
     required this.onPressed,
     this.statusLabel,
     this.statusTone = HerdrTone.neutral,
+    this.labelAction,
   });
 
   final String label;
@@ -433,13 +437,20 @@ class HerdrSelectField extends StatelessWidget {
   final VoidCallback? onPressed;
   final String? statusLabel;
   final HerdrTone statusTone;
+  final Widget? labelAction;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    return Semantics(
+    final labelText = Text(
+      label,
+      style: tokens.monoBody.copyWith(color: tokens.muted),
+    );
+    final action = labelAction;
+    final selector = Semantics(
       button: true,
       enabled: onPressed != null,
+      label: action == null ? null : label,
       child: Material(
         color: tokens.surfaceElevated,
         shape: Border.all(
@@ -460,10 +471,7 @@ class HerdrSelectField extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        label,
-                        style: tokens.monoBody.copyWith(color: tokens.muted),
-                      ),
+                      if (action == null) labelText,
                       Text(
                         value,
                         style: tokens.monoBody.copyWith(
@@ -491,6 +499,20 @@ class HerdrSelectField extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (action == null) return selector;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: labelText),
+            action,
+          ],
+        ),
+        const SizedBox(height: HerdrSpacing.space6),
+        selector,
+      ],
     );
   }
 }

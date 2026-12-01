@@ -475,6 +475,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           settings: settings,
           builder: (_) => MachineFormScreen(
             controller: controller,
+            initialKeyId: switch (settings.arguments) {
+              final String id => id,
+              _ => null,
+            },
             onOpenFeedForHost: _openFeedForHost,
             onResetToMachines: _resetToMachinesRoot,
           ),
@@ -502,6 +506,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           builder: (_) => MachineDiagnosticsScreen(
             controller: controller,
             machineId: machineId,
+            onResetToMachines: _resetToMachinesRoot,
           ),
         );
       }

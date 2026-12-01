@@ -308,6 +308,12 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             ..._publicKey(key),
             _metadata(key, generated: true),
             HerdrPrimaryButton(
+              label: 'USE IN NEW HOST',
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pushNamed('/machines/new', arguments: key.id),
+            ),
+            HerdrSecondaryButton(
               label: 'DONE',
               onPressed: () => leaveKeyPage(context, '/keys'),
             ),

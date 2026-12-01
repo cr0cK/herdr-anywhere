@@ -78,6 +78,7 @@ final class MachineShellController implements MachineProfileSource, Listenable {
   bool _isLoading = true;
   bool _machinesErrorDismissed = false;
   bool _keysErrorDismissed = false;
+  bool _credentialsErrorDismissed = false;
   final Set<String> _dismissedQuarantinedPins = <String>{};
   String? _focusedMachineId;
   bool _startupAutoConnectRequested = false;
@@ -94,6 +95,7 @@ final class MachineShellController implements MachineProfileSource, Listenable {
   bool get isLoading => _isLoading;
   bool get machinesErrorDismissed => _machinesErrorDismissed;
   bool get keysErrorDismissed => _keysErrorDismissed;
+  bool get credentialsErrorDismissed => _credentialsErrorDismissed;
   String? get focusedMachineId => _focusedMachineId;
   DateTime now() => _now();
 
@@ -181,6 +183,10 @@ final class MachineShellController implements MachineProfileSource, Listenable {
     _knownHostLoad = snapshot.knownHosts;
     _keyLoad = snapshot.keys;
     _credentialLoad = snapshot.credentials;
+    if (resetDismissals ||
+        _credentialLoad.status != AuthStoreStatus.quarantined) {
+      _credentialsErrorDismissed = false;
+    }
     _isLoading = false;
     if (resetDismissals || _keyLoad.status != AuthStoreStatus.quarantined) {
       _keysErrorDismissed = false;
@@ -336,6 +342,11 @@ final class MachineShellController implements MachineProfileSource, Listenable {
 
   void dismissKeysError() {
     _keysErrorDismissed = true;
+    _notify();
+  }
+
+  void dismissCredentialsError() {
+    _credentialsErrorDismissed = true;
     _notify();
   }
 

@@ -73,7 +73,7 @@ void main() {
           expect(find.text('NEW HOST'), findsOneWidget);
           expect(find.text('Auth Mode'), findsOneWidget);
           expect(find.text('Tailscale SSH (Keyless)'), findsOneWidget);
-          expect(find.text('V1'), findsOneWidget);
+          expect(find.text('FIXED 22'), findsOneWidget);
           expect(find.text('22'), findsOneWidget);
           expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
           expect(
@@ -442,7 +442,7 @@ void main() {
           await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').first);
           await tester.pumpAndSettle();
 
-          expect(find.text('EDIT HOST'), findsOneWidget);
+          expect(find.textContaining('EDIT: '), findsOneWidget);
           expect(find.text('Pinned Host Key'), findsOneWidget);
           expect(find.text('Trusted'), findsOneWidget);
           expect(find.textContaining(_fp1), findsOneWidget);

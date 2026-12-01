@@ -71,7 +71,7 @@ final class MockSshServer {
   final List<List<SSHUserInfoPrompt>> keyboardInteractiveRounds;
   final bool passwordChangeRequired;
   final String? partialSuccessMethod;
-  final SSHHostKey? authorizedKey;
+  SSHHostKey? authorizedKey;
   String? holdUserauthBanner;
   Duration? userauthDelay;
   MockExecHandler? onExec;
@@ -81,6 +81,7 @@ final class MockSshServer {
   int get port => _server.port;
 
   final List<String> authMethodsReceived = [];
+  final Set<String> usernamesReceived = {};
   final List<int> keyboardInteractiveResponseCounts = [];
   int verifiedPublicKeySignatures = 0;
   int connectionsAccepted = 0;
@@ -468,6 +469,7 @@ final class _MockSshConnection {
     final method = r.readString();
     _keyboardInteractiveRound = null;
     server.authMethodsReceived.add(method);
+    server.usernamesReceived.add(username);
 
     if (!_sentBanner && server.holdUserauthBanner != null) {
       _sentBanner = true;

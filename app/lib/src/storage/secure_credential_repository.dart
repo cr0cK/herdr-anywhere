@@ -67,6 +67,7 @@ final class SecureCredentialRepository
     );
     return CredentialLoadResult(
       status: ids.isEmpty ? AuthStoreStatus.ready : AuthStoreStatus.quarantined,
+      savedMachineIds: Set.unmodifiable(result.value!.passwords.keys),
       quarantinedMachineIds: Set.unmodifiable(ids),
     );
   });

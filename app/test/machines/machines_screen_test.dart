@@ -488,7 +488,7 @@ void main() {
                 matching: find.widgetWithText(OutlinedButton, 'EDIT'),
               ),
             );
-            expect(find.text('EDIT HOST'), findsOneWidget);
+            expect(find.textContaining('EDIT: '), findsOneWidget);
             await tester.tap(find.bySemanticsLabel('Back'));
             await tester.pumpAndSettle();
           }
@@ -530,7 +530,7 @@ void main() {
             ),
           );
           expect(openedConnectedTap, isFalse);
-          expect(find.text('EDIT HOST'), findsOneWidget);
+          expect(find.textContaining('EDIT: '), findsOneWidget);
         },
       );
 
@@ -1898,7 +1898,7 @@ void main() {
 
         unawaited(nav.pushNamed('/machines/${m1.id}/edit'));
         await tester.pumpAndSettle();
-        expect(find.text('EDIT HOST'), findsOneWidget);
+        expect(find.textContaining('EDIT: '), findsOneWidget);
         nav.pop();
         await tester.pumpAndSettle();
 

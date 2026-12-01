@@ -210,6 +210,7 @@ void main() {
           'empty navigation, generation, public copy and clear session secrets',
           (tester) async {
             await start(tester, '/machines');
+
             await _tap(tester, 'KEYS');
             expect(find.text('‹ HOSTS'), findsOneWidget);
             expect(find.text('SSH KEYS (0)'), findsOneWidget);
@@ -237,6 +238,7 @@ void main() {
             await _tap(tester, 'GENERATE KEY');
             expect(find.text('Passphrases do not match.'), findsOneWidget);
             await _enter(tester, 'Passphrase', '');
+
             await _tapCrypto(
               tester,
               'GENERATE KEY',
@@ -247,10 +249,11 @@ void main() {
               find.textContaining('~/.ssh/authorized_keys'),
               findsOneWidget,
             );
-            expect(find.text('USE IN NEW HOST'), findsNothing);
             expect(find.byType(HerdrTextField), findsNothing);
-            final record =
-                (await harness.coordinator.keyRepository.load()).keys.single;
+
+            final record = (await tester.runAsync(
+              harness.coordinator.keyRepository.load,
+            ))!.keys.single;
             final mono = tester.widget<HerdrMonoBox>(find.byType(HerdrMonoBox));
             expect(mono.text, record.publicKeyAuthorized);
             expect(mono.text, startsWith('ssh-ed25519 '));
@@ -259,6 +262,20 @@ void main() {
               find.textContaining('PRIVATE KEY-----', findRichText: true),
               findsNothing,
             );
+
+            await _tap(tester, 'USE IN NEW HOST');
+            expect(find.text('NEW HOST'), findsOneWidget);
+            expect(find.textContaining(record.name), findsWidgets);
+            expect(
+              tester
+                  .widget<HerdrSegmentedControl>(
+                    find.byType(HerdrSegmentedControl),
+                  )
+                  .selectedIndex,
+              AuthMode.privateKey.index,
+            );
+            await _tap(tester, '‹ HOSTS');
+            expect(find.text('KEY GENERATED & SAVED'), findsOneWidget);
 
             String? copied;
             final messenger = tester.binding.defaultBinaryMessenger;
@@ -276,6 +293,7 @@ void main() {
                 null,
               ),
             );
+
             await _tap(tester, 'COPY PUBLIC KEY');
             expect(copied, record.publicKeyAuthorized);
             await _tap(tester, 'DONE');
@@ -285,6 +303,7 @@ void main() {
             expect(find.text('UNENCRYPTED'), findsOneWidget);
             expect(find.text('UNUSED'), findsOneWidget);
             expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+
             harness.pool.sessionCredentialCache.setKeyPassphrase(
               record.id,
               _passphrase,
@@ -487,8 +506,9 @@ void main() {
               find.text('KEY: Pasted'),
             );
             expect(find.text('PASSPHRASE SAVED'), findsOneWidget);
-            final key =
-                (await harness.coordinator.keyRepository.load()).keys.single;
+            final key = (await tester.runAsync(
+              harness.coordinator.keyRepository.load,
+            ))!.keys.single;
             expect(key.origin, SshKeyOrigin.importedPaste);
             expect(key.hasStoredPassphrase, isTrue);
             expect(_field('Private Key PEM'), findsNothing);
@@ -554,7 +574,7 @@ void main() {
               findsNothing,
             );
             expect(
-              (await harness.coordinator.keyRepository.load())
+              (await tester.runAsync(harness.coordinator.keyRepository.load))!
                   .keys
                   .single
                   .origin,
@@ -626,8 +646,9 @@ void main() {
                 ),
                 within: modal,
               );
-              final record = await harness.coordinator.keyRepository
-                  .getSecretRecord(key.id);
+              final record = await tester.runAsync(
+                () => harness.coordinator.keyRepository.getSecretRecord(key.id),
+              );
               expect(
                 record!.storedPassphrase,
                 action == 'SAVE PASSPHRASE' ? null : _passphrase,
@@ -649,8 +670,9 @@ void main() {
             );
             expect(modal, findsNothing);
             expect(
-              (await harness.coordinator.keyRepository.getSecretRecord(key.id))!
-                  .storedPassphrase,
+              (await tester.runAsync(
+                () => harness.coordinator.keyRepository.getSecretRecord(key.id),
+              ))!.storedPassphrase,
               isNull,
             );
             expect(tester.takeException(), isNull);

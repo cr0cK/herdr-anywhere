@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
+import 'package:herdr_anywhere/src/storage/storage.dart' show AuthStoreStatus;
 import 'package:herdr_anywhere/src/transport/transport.dart'
     hide ProbeModalBridge;
 import 'package:material_ui/material_ui.dart';
@@ -23,12 +24,14 @@ class MachineFormScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.existingProfile,
+    this.initialKeyId,
     this.onOpenFeedForHost,
     this.onResetToMachines,
   });
 
   final MachineShellController controller;
   final MachineProfile? existingProfile;
+  final String? initialKeyId;
   final void Function(String machineId)? onOpenFeedForHost;
   final VoidCallback? onResetToMachines;
 
@@ -44,9 +47,16 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _hostController;
   late final TextEditingController _usernameController;
+  late final TextEditingController _portController;
+  final _passwordController = TextEditingController();
   late final TextEditingController _sessionNameController;
   late final TextEditingController _customSocketController;
   late bool _autoConnect;
+  late AuthMode _authMode;
+  late bool _rememberPassword;
+  String? _keyId;
+  bool _changingPassword = false;
+  bool _pendingClearPassword = false;
 
   late bool _advancedExpanded;
   int _advancedSectionEpoch = 0;
@@ -55,12 +65,18 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   final GlobalKey _nameFieldKey = GlobalKey();
   final GlobalKey _hostFieldKey = GlobalKey();
   final GlobalKey _usernameFieldKey = GlobalKey();
+  final GlobalKey _portFieldKey = GlobalKey();
+  final GlobalKey _passwordFieldKey = GlobalKey();
+  final GlobalKey _keyFieldKey = GlobalKey();
   final GlobalKey _sessionFieldKey = GlobalKey();
   final GlobalKey _socketFieldKey = GlobalKey();
 
   String? _nameError;
   String? _hostError;
   String? _usernameError;
+  String? _portError;
+  String? _passwordError;
+  String? _keyError;
   String? _sessionNameError;
   String? _customSocketError;
   String? _hostWarningHint;
@@ -70,9 +86,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   String? _testedSettingsKey;
   StreamSubscription<HostKeyChallenge>? _probeTofuSub;
   StreamSubscription<AuthCheckRequired>? _probeAuthSub;
+  StreamSubscription<CredentialChallenge>? _probeCredentialSub;
   StreamSubscription<TestConnectionSubStageChanged>? _probeSubStageSub;
   bool _probeModalOpen = false;
-  bool _probeCancelledByUser = false;
 
   TestConnectionResult? _testResult;
   HerdrTransportError? _testError;
@@ -90,6 +106,16 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     _nameController = TextEditingController(text: existing?.name ?? '');
     _hostController = TextEditingController(text: existing?.host ?? '');
     _usernameController = TextEditingController(text: existing?.username ?? '');
+    _portController = TextEditingController(text: '${existing?.port ?? 22}');
+    _authMode =
+        existing?.authMode ??
+        (widget.initialKeyId == null
+            ? AuthMode.tailscaleSsh
+            : AuthMode.privateKey);
+    _keyId = existing?.keyId ?? widget.initialKeyId;
+    _rememberPassword = existing?.authMode == AuthMode.password
+        ? existing!.rememberPassword
+        : true;
     _sessionNameController = TextEditingController(
       text: existing?.sessionName ?? '',
     );
@@ -105,10 +131,12 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
-    _abortInFlightProbe(markUserCancelled: true);
+    _releaseProbe()?.cancel();
     _nameController.dispose();
     _hostController.dispose();
     _usernameController.dispose();
+    _portController.dispose();
+    _passwordController.dispose();
     _sessionNameController.dispose();
     _customSocketController.dispose();
     super.dispose();
@@ -120,6 +148,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   }
 
   void _updateHostWarningHint(String rawHost) {
+    _hostWarningHint = null;
     if (_authMode != AuthMode.tailscaleSsh) return;
     try {
       final normalized = parseAndValidateHost(rawHost);
@@ -129,62 +158,85 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     }
   }
 
-  AuthMode get _authMode =>
-      widget.existingProfile?.authMode ?? AuthMode.tailscaleSsh;
-  int get _port => widget.existingProfile?.port ?? 22;
-  bool get _isTestBlocked {
-    final controller = widget.controller;
-    final profile = widget.existingProfile;
-    return profile != null
-        ? controller.isConnectionBlocked(profile)
-        : controller.areAllConnectionsBlockedByKnownHosts ||
-              controller.machineLoad.isBlocked;
+  bool get _isTestBlocked =>
+      widget.controller.areAllConnectionsBlockedByKnownHosts ||
+      widget.controller.machineLoad.isBlocked ||
+      (_authMode == AuthMode.privateKey &&
+          widget.controller.areKeyConnectionsBlocked) ||
+      _isSavedPasswordTestBlocked;
+
+  bool get _isSavedPasswordTestBlocked {
+    final previous = widget.existingProfile;
+    if (!widget.controller.areCredentialConnectionsBlocked ||
+        _authMode != AuthMode.password ||
+        previous == null ||
+        previous.authMode != AuthMode.password ||
+        !_rememberPassword ||
+        _pendingClearPassword ||
+        _changingPassword ||
+        _overridePassword != null) {
+      return false;
+    }
+    try {
+      return parseAndValidateHost(_hostController.text).host == previous.host &&
+          int.tryParse(_portController.text.trim()) == previous.port &&
+          _usernameController.text.trim() == previous.username;
+    } on ModelValidationException {
+      return false;
+    }
   }
 
+  bool get _passwordQuarantined =>
+      widget.controller.credentialLoad.quarantinedMachineIds.contains(_draftId);
+
+  bool get _hasStoredPassword =>
+      widget.existingProfile?.authMode == AuthMode.password &&
+      (_passwordQuarantined ||
+          widget.controller.credentialLoad.savedMachineIds.contains(_draftId));
+
+  String? get _overridePassword =>
+      _authMode == AuthMode.password &&
+          (!_hasStoredPassword || _changingPassword || _pendingClearPassword) &&
+          _passwordController.text.isNotEmpty
+      ? _passwordController.text
+      : null;
+
   static String _settingsKeyForProfile(MachineProfile p) =>
-      '${p.hostPortKey}\n${p.username}\n${p.sessionName ?? ''}\n${p.customSocketPath ?? ''}';
+      '${p.sessionName ?? ''}\n${p.customSocketPath ?? ''}';
 
   String? _currentSettingsKey() {
     try {
-      final host = parseAndValidateHost(_hostController.text)
-          .formatHostPortKey(_port);
-      final username = validateUsername(_usernameController.text);
       final session = validateSessionName(_sessionNameController.text) ?? '';
       final socket =
           validateCustomSocketPath(_customSocketController.text) ?? '';
-      return '$host\n$username\n$session\n$socket';
+      return '$session\n$socket';
     } on ModelValidationException {
       return null;
     }
   }
 
-  void _onConnectionSettingsChanged({bool clearHostHint = false}) {
+  void _onConnectionSettingsChanged({bool endpointOrSecretEdited = false}) {
     final nextSettingsKey = _currentSettingsKey();
 
-    if (_isTesting && nextSettingsKey != _probeTargetSettingsKey) {
-      // §7.2: abort in-flight probe if target connection settings change mid-test.
-      _abortInFlightProbe(markUserCancelled: true);
+    if (_isTesting &&
+        (endpointOrSecretEdited ||
+            nextSettingsKey != _probeTargetSettingsKey)) {
+      _releaseProbe()?.cancel();
     }
 
     setState(() {
-      if (clearHostHint) {
-        _hostError = null;
-        _updateHostWarningHint(_hostController.text);
-      }
       _saveErrorMessage = null;
-      if (_testResult != null && nextSettingsKey != _testedSettingsKey) {
-        // §7.2: changing connection settings immediately discards staged result.
+      if (endpointOrSecretEdited || nextSettingsKey != _testedSettingsKey) {
         _testResult = null;
         _testedSettingsKey = null;
-      }
-      if (!_isTesting && _probeTargetSettingsKey != null) {
-        _probeTargetSettingsKey = null;
       }
     });
   }
 
   void _onHostChanged(String value) {
-    _onConnectionSettingsChanged(clearHostHint: true);
+    _hostError = null;
+    _updateHostWarningHint(value);
+    _onConnectionSettingsChanged(endpointOrSecretEdited: true);
   }
 
   void _scrollToKey(GlobalKey key) {
@@ -210,6 +262,21 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     String? validUsername;
     String? validSessionName;
     String? validSocketPath;
+    final port = _authMode == AuthMode.tailscaleSsh
+        ? 22
+        : int.tryParse(_portController.text.trim(), radix: 10);
+    final portErr = port == null || port < 1 || port > 65535
+        ? 'Port must be between 1 and 65535.'
+        : null;
+    final keyErr = _authMode == AuthMode.privateKey && _keyId == null
+        ? 'Select an SSH key.'
+        : null;
+    final passwordErr =
+        _authMode == AuthMode.password &&
+            _changingPassword &&
+            _overridePassword == null
+        ? 'Enter a new password or cancel password change.'
+        : null;
 
     try {
       validName = validateName(_nameController.text);
@@ -246,6 +313,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       _nameError = nameErr;
       _hostError = hostErr;
       _usernameError = usernameErr;
+      _portError = portErr;
+      _passwordError = passwordErr;
+      _keyError = keyErr;
       _sessionNameError = sessionErr;
       _customSocketError = socketErr;
       _saveErrorMessage = null;
@@ -257,7 +327,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
     if (nameErr != null ||
         hostErr != null ||
+        portErr != null ||
         usernameErr != null ||
+        keyErr != null ||
+        passwordErr != null ||
         sessionErr != null ||
         socketErr != null ||
         validName == null ||
@@ -267,8 +340,14 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           ? _nameFieldKey
           : hostErr != null
           ? _hostFieldKey
+          : portErr != null
+          ? _portFieldKey
           : usernameErr != null
           ? _usernameFieldKey
+          : keyErr != null
+          ? _keyFieldKey
+          : passwordErr != null
+          ? _passwordFieldKey
           : sessionErr != null
           ? _sessionFieldKey
           : _socketFieldKey;
@@ -280,11 +359,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       id: _draftId,
       name: validName,
       host: validHost.host,
-      port: _port,
+      port: port!,
       username: validUsername,
       authMode: _authMode,
-      keyId: widget.existingProfile?.keyId,
-      rememberPassword: widget.existingProfile?.rememberPassword ?? true,
+      keyId: _authMode == AuthMode.privateKey ? _keyId : null,
+      rememberPassword: _rememberPassword,
       sessionName: validSessionName,
       customSocketPath: validSocketPath,
       autoConnect: _autoConnect,
@@ -293,23 +372,20 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     );
   }
 
-  void _abortInFlightProbe({required bool markUserCancelled}) {
+  TestConnectionHandle? _releaseProbe() {
     final probe = _activeProbe;
-    if (probe != null) {
-      if (markUserCancelled) {
-        _probeCancelledByUser = true;
-      }
-      probe.cancel();
-    }
     _activeProbe = null;
     _probeTargetSettingsKey = null;
     unawaited(_probeTofuSub?.cancel());
     _probeTofuSub = null;
     unawaited(_probeAuthSub?.cancel());
     _probeAuthSub = null;
+    unawaited(_probeCredentialSub?.cancel());
+    _probeCredentialSub = null;
     unawaited(_probeSubStageSub?.cancel());
     _probeSubStageSub = null;
     _probeModalOpen = false;
+    return probe;
   }
 
   void _openUnifiedProbeModal({
@@ -325,9 +401,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         controller: widget.controller,
         candidateProfile: candidate,
         bridge: bridge,
+        credentialBridge: handle.credentialBridge,
         probeFuture: handle.future,
         onCancelProbe: () {
-          _abortInFlightProbe(markUserCancelled: true);
+          if (_activeProbe != handle) return;
+          _releaseProbe()?.cancel();
           if (mounted) {
             setState(() {
               _testResult = null;
@@ -336,7 +414,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           }
         },
       ).whenComplete(() {
-        _probeModalOpen = false;
+        if (_activeProbe == handle) _probeModalOpen = false;
       }),
     );
   }
@@ -360,12 +438,31 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       return;
     }
 
-    final handle = widget.controller.startTestConnection(candidate);
+    final previous = widget.existingProfile;
+    final suppressPassword =
+        previous != null &&
+        (_pendingClearPassword ||
+            _changingPassword ||
+            !_rememberPassword ||
+            candidate.hostPortKey != previous.hostPortKey ||
+            candidate.username != previous.username ||
+            candidate.authMode != previous.authMode);
+    final TestConnectionHandle handle;
+    try {
+      handle = widget.controller.startTestConnection(
+        candidate,
+        isEditing: widget.isEditing,
+        suppressStoredAndCachedPassword: suppressPassword,
+        overridePassword: _overridePassword,
+      );
+    } on HerdrTransportError catch (error) {
+      setState(() => _testError = error);
+      return;
+    }
     final targetSettingsKey = _settingsKeyForProfile(candidate);
     setState(() {
       _activeProbe = handle;
       _probeTargetSettingsKey = targetSettingsKey;
-      _probeCancelledByUser = false;
       _probeModalOpen = false;
       _testResult = null;
       _testedSettingsKey = null;
@@ -374,6 +471,23 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     });
 
     final bridge = ProbeModalBridge();
+
+    void showSnapshot(ProbeModalSnapshot snapshot) {
+      bridge.update(snapshot);
+      _openUnifiedProbeModal(
+        candidate: candidate,
+        handle: handle,
+        bridge: bridge,
+      );
+    }
+
+    _probeCredentialSub = handle.credentialBridge.challenges.listen((
+      challenge,
+    ) {
+      if (mounted && _activeProbe == handle) {
+        showSnapshot(ProbeModalSnapshot(credential: challenge));
+      }
+    });
 
     _probeTofuSub = widget.controller.transportPool.hostKeyChallenges.listen((
       challenge,
@@ -384,12 +498,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           challenge.handshakeId != handle.handshakeId) {
         return;
       }
-      bridge.update(ProbeModalSnapshot(tofu: challenge));
-      _openUnifiedProbeModal(
-        candidate: candidate,
-        handle: handle,
-        bridge: bridge,
-      );
+      showSnapshot(ProbeModalSnapshot(tofu: challenge));
     });
 
     _probeAuthSub = widget.controller.transportPool.authCheckChallenges.listen((
@@ -401,13 +510,12 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           authChallenge.handshakeId != handle.handshakeId) {
         return;
       }
-      bridge.update(ProbeModalSnapshot(auth: authChallenge));
-      _openUnifiedProbeModal(
-        candidate: candidate,
-        handle: handle,
-        bridge: bridge,
-      );
+      showSnapshot(ProbeModalSnapshot(auth: authChallenge));
     });
+
+    if (handle.credentialBridge.currentChallenge case final challenge?) {
+      showSnapshot(ProbeModalSnapshot(credential: challenge));
+    }
 
     _probeSubStageSub = widget.controller.transportPool.probeSubStages.listen((
       event,
@@ -441,65 +549,42 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           _currentSettingsKey() != targetSettingsKey) {
         return;
       }
-      unawaited(_probeTofuSub?.cancel());
-      unawaited(_probeAuthSub?.cancel());
-      unawaited(_probeSubStageSub?.cancel());
-      _probeTofuSub = null;
-      _probeAuthSub = null;
-      _probeSubStageSub = null;
       setState(() {
-        _activeProbe = null;
-        _probeTargetSettingsKey = null;
+        _releaseProbe();
         _testResult = result;
         _testedSettingsKey = targetSettingsKey;
         _testError = null;
+        if (result.stagedRememberPassword case final remember?) {
+          _rememberPassword = remember;
+          _pendingClearPassword = false;
+        }
       });
     } on HerdrTransportError catch (e) {
-      if (!mounted || _activeProbe?.probeId != handle.probeId) return;
-      unawaited(_probeTofuSub?.cancel());
-      unawaited(_probeAuthSub?.cancel());
-      unawaited(_probeSubStageSub?.cancel());
-      _probeTofuSub = null;
-      _probeAuthSub = null;
-      _probeSubStageSub = null;
+      if (!mounted || _activeProbe != handle) return;
       setState(() {
-        _activeProbe = null;
-        _probeTargetSettingsKey = null;
-        _testResult = null;
-        _testedSettingsKey = null;
-        _testError = _probeCancelledByUser ? null : e;
+        _releaseProbe();
+        _testError = e;
       });
       if (e.kind == HerdrTransportErrorKind.knownHostStoreCorrupt ||
           e.kind == HerdrTransportErrorKind.storageUnavailable) {
         unawaited(widget.controller.refreshKnownHostsOnly());
       }
-    } catch (e) {
-      if (!mounted || _activeProbe?.probeId != handle.probeId) return;
-      unawaited(_probeTofuSub?.cancel());
-      unawaited(_probeAuthSub?.cancel());
-      unawaited(_probeSubStageSub?.cancel());
-      _probeTofuSub = null;
-      _probeAuthSub = null;
-      _probeSubStageSub = null;
+    } catch (_) {
+      if (!mounted || _activeProbe != handle) return;
       setState(() {
-        _activeProbe = null;
-        _probeTargetSettingsKey = null;
-        _testResult = null;
-        _testedSettingsKey = null;
-        _testError = _probeCancelledByUser
-            ? null
-            : HerdrTransportError(
-                kind: HerdrTransportErrorKind.sshError,
-                message: 'Connection test failed: $e',
-                isRetryable: true,
-              );
+        _releaseProbe();
+        _testError = const HerdrTransportError(
+          kind: HerdrTransportErrorKind.sshError,
+          message: 'Connection test failed.',
+          isRetryable: true,
+        );
       });
     }
   }
 
   void _onCancelTest() {
     if (!_isTesting) return;
-    _abortInFlightProbe(markUserCancelled: true);
+    _releaseProbe()?.cancel();
     setState(() {
       _testResult = null;
       _testError = null;
@@ -526,10 +611,18 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       final saveResult = await widget.controller.saveMachine(
         candidate,
         stagedTestResult: staged,
+        pendingPassword: staged?.stagedPassword ?? _overridePassword,
+        clearStoredPassword: _pendingClearPassword,
+        stagedKeyPassphrase: staged?.stagedKeyPassphrase,
+        stagedRememberKeyPassphrase: staged?.stagedRememberKeyPassphrase,
       );
       if (!mounted) return;
       if (route != null && !route.isCurrent) {
         setState(() => _isSaving = false);
+        return;
+      }
+      if (saveResult.authStoreBlocked && widget.onResetToMachines != null) {
+        widget.onResetToMachines!();
         return;
       }
       if (!widget.isEditing &&
@@ -579,11 +672,12 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _saveErrorMessage = e.message;
       });
       _scrollToKey(_saveBannerKey);
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
-        _saveErrorMessage = 'Failed to save host: $e';
+        _saveErrorMessage =
+            'Failed to save host. Check the SSH key and secure storage.';
       });
       _scrollToKey(_saveBannerKey);
     }
@@ -673,10 +767,183 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     }
   }
 
+  void _selectAuthMode(int index) {
+    final mode = AuthMode.values[index];
+    if (mode == _authMode) return;
+    _authMode = mode;
+    _passwordController.clear();
+    _changingPassword = false;
+    _portError = _passwordError = _keyError = null;
+    _updateHostWarningHint(_hostController.text);
+    _onConnectionSettingsChanged(endpointOrSecretEdited: true);
+  }
+
+  Future<void> _pickKey() async {
+    final keyId = await HerdrModalDialog.show<String>(
+      context: context,
+      builder: (context) => ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final load = widget.controller.keyLoad;
+          return HerdrModalDialog(
+            title: 'SELECT SSH KEY',
+            actions: [
+              HerdrSecondaryButton(
+                label: 'CANCEL',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+            child: switch (load.status) {
+              AuthStoreStatus.locked => const Text(
+                'Keychain / Keystore is locked.',
+              ),
+              AuthStoreStatus.corrupt => const Text('Key Vault is corrupted.'),
+              _ when load.keys.isEmpty => const Text('No saved SSH keys.'),
+              _ => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final key in load.keys)
+                    HerdrSelectField(
+                      label: key.name,
+                      value: key.fingerprintSha256,
+                      statusLabel: key.id == _keyId ? 'SELECTED' : null,
+                      onPressed: () => Navigator.of(context).pop(key.id),
+                    ),
+                ],
+              ),
+            },
+          );
+        },
+      ),
+    );
+    if (!mounted || keyId == null || keyId == _keyId) return;
+    _keyId = keyId;
+    _keyError = null;
+    _onConnectionSettingsChanged(endpointOrSecretEdited: true);
+  }
+
+  Widget _buildKeyFields() {
+    final key = widget.controller.keyLoad.keys
+        .where((key) => key.id == _keyId)
+        .firstOrNull;
+    return Column(
+      key: _keyFieldKey,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HerdrSelectField(
+          label: 'SSH Key',
+          labelAction: HerdrSecondaryButton(
+            label: 'MANAGE KEYS →',
+            onPressed: _isSaving
+                ? null
+                : () => Navigator.of(context).pushNamed('/keys'),
+          ),
+          value: key == null
+              ? (_keyId == null
+                    ? 'Select a saved key'
+                    : 'Selected key unavailable')
+              : '${key.name} · ${key.fingerprintSha256}',
+          statusLabel: key == null ? null : 'SAVED',
+          statusTone: HerdrTone.ok,
+          onPressed: _isSaving ? null : _pickKey,
+        ),
+        if (_keyError case final error?)
+          Text(error, style: TextStyle(color: context.herdrTheme.danger)),
+      ],
+    );
+  }
+
+  void _editStoredPassword({bool clear = false}) {
+    _passwordController.clear();
+    _passwordError = null;
+    _changingPassword = clear ? false : !_changingPassword;
+    if (clear) {
+      _pendingClearPassword = true;
+      _rememberPassword = false;
+    }
+    _onConnectionSettingsChanged(endpointOrSecretEdited: true);
+  }
+
+  Widget _buildPasswordFields() {
+    final showSaved = _hasStoredPassword && !_pendingClearPassword;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showSaved) ...[
+          HerdrReadOnlyBadge(
+            fieldLabel: 'SSH Password',
+            label: _passwordQuarantined
+                ? 'Saved password corrupted/quarantined'
+                : 'Saved in Keychain/Keystore',
+          ),
+          const SizedBox(height: HerdrSpacing.space8),
+          Wrap(
+            spacing: HerdrSpacing.space8,
+            runSpacing: HerdrSpacing.space8,
+            children: [
+              HerdrSecondaryButton(
+                label: _changingPassword ? 'CANCEL CHANGE' : 'CHANGE PASSWORD',
+                onPressed: _isSaving ? null : () => _editStoredPassword(),
+              ),
+              HerdrDangerOutlineButton(
+                label: 'CLEAR',
+                onPressed: _isSaving
+                    ? null
+                    : () => _editStoredPassword(clear: true),
+              ),
+            ],
+          ),
+          const SizedBox(height: HerdrSpacing.space8),
+        ],
+        if (!showSaved || _changingPassword) ...[
+          HerdrTextField(
+            key: _passwordFieldKey,
+            label: 'SSH Password',
+            controller: _passwordController,
+            allowVisibilityToggle: true,
+            enabled: !_isSaving,
+            errorText: _passwordError,
+            onChanged: (_) {
+              _passwordError = null;
+              _onConnectionSettingsChanged(endpointOrSecretEdited: true);
+            },
+          ),
+          const SizedBox(height: HerdrSpacing.space8),
+        ],
+        HerdrSwitch(
+          title: 'Remember password in Keychain/Keystore',
+          subtitle: _rememberPassword ? null : 'Ask for the password when needed and keep it in memory for this app session.',
+          value: _rememberPassword,
+          onChanged: _isSaving
+              ? null
+              : (value) => setState(() => _rememberPassword = value),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final existing = widget.existingProfile;
+    final isNewTailscaleHost =
+        !widget.isEditing && _authMode == AuthMode.tailscaleSsh;
+    const tailscaleMethod = HerdrReadOnlyBadge(
+      fieldLabel: 'Auth Method',
+      label: 'Tailscale SSH (Keyless)',
+      badgeText: 'KEYLESS',
+    );
+    final usernameField = HerdrTextField(
+      key: _usernameFieldKey,
+      label: 'SSH Username',
+      controller: _usernameController,
+      hintText: 'alexis',
+      errorText: _usernameError,
+      onChanged: (_) {
+        _usernameError = null;
+        _onConnectionSettingsChanged(endpointOrSecretEdited: true);
+      },
+    );
     final pin = existing != null
         ? widget.controller.pinForHostPortKey(existing.hostPortKey)
         : null;
@@ -691,7 +958,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       canPop: !_isSaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop && _isTesting) {
-          _abortInFlightProbe(markUserCancelled: true);
+          _releaseProbe()?.cancel();
         }
       },
       child: HerdrScaffold(
@@ -704,7 +971,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               compact: isLandscape,
               onPressed: () {
                 if (_isTesting) {
-                  _abortInFlightProbe(markUserCancelled: true);
+                  _releaseProbe()?.cancel();
                 }
                 Navigator.of(context).maybePop();
               },
@@ -713,7 +980,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           middle: Align(
             alignment: Alignment.centerLeft,
             child: HerdrTopBarCellButton(
-              label: widget.isEditing ? 'EDIT HOST' : 'NEW HOST',
+              label: existing == null ? 'NEW HOST' : 'EDIT: ${existing.name}',
               active: true,
               compact: isLandscape,
             ),
@@ -746,6 +1013,17 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 _buildTestErrorBanner(context, _testError!),
                 const SizedBox(height: HerdrSpacing.space12),
               ],
+              Text(
+                'Auth Mode',
+                style: tokens.monoBody.copyWith(color: tokens.muted),
+              ),
+              const SizedBox(height: HerdrSpacing.space6),
+              HerdrSegmentedControl(
+                labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
+                selectedIndex: _authMode.index,
+                onChanged: _isSaving ? null : _selectAuthMode,
+              ),
+              const SizedBox(height: HerdrSpacing.space12),
               HerdrTextField(
                 key: _nameFieldKey,
                 label: 'Display Name',
@@ -761,7 +1039,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               const SizedBox(height: HerdrSpacing.space12),
               HerdrTextField(
                 key: _hostFieldKey,
-                label: 'Tailscale Host (MagicDNS or 100.x.y.z)',
+                label: _authMode == AuthMode.tailscaleSsh
+                    ? 'Tailscale Host (MagicDNS or 100.x.y.z)'
+                    : 'Host / IP',
                 controller: _hostController,
                 hintText: 'mac-studio.tail91a.ts.net',
                 errorText: _hostError,
@@ -769,14 +1049,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 onChanged: _onHostChanged,
               ),
               if (_hostWarningHint != null && _hostError == null) ...[
-                const SizedBox(height: HerdrSpacing.space6),
-                Text(
-                  _hostWarningHint!,
-                  style: TextStyle(
-                    color: tokens.warn,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
+                const SizedBox(height: HerdrSpacing.space8),
+                HerdrBanner(
+                  tone: HerdrTone.warn,
+                  title: 'NON-TAILSCALE IP DETECTED',
+                  message: _hostWarningHint,
                 ),
               ],
               const SizedBox(height: HerdrSpacing.space12),
@@ -785,41 +1062,40 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 children: [
                   Expanded(
                     flex: 2,
-                    child: HerdrTextField(
-                      key: _usernameFieldKey,
-                      label: 'SSH Username',
-                      controller: _usernameController,
-                      hintText: 'alexis',
-                      errorText: _usernameError,
-                      onChanged: (_) {
-                        if (_usernameError != null) {
-                          setState(() => _usernameError = null);
-                        }
-                        _onConnectionSettingsChanged();
-                      },
-                    ),
+                    child: _authMode == AuthMode.tailscaleSsh
+                        ? const HerdrReadOnlyBadge(
+                            fieldLabel: 'Port',
+                            label: '22',
+                            badgeText: 'FIXED 22',
+                          )
+                        : HerdrTextField(
+                            key: _portFieldKey,
+                            label: 'Port',
+                            controller: _portController,
+                            keyboardType: TextInputType.number,
+                            errorText: _portError,
+                            onChanged: (_) {
+                              _portError = null;
+                              _onConnectionSettingsChanged(
+                                endpointOrSecretEdited: true,
+                              );
+                            },
+                          ),
                   ),
                   const SizedBox(width: HerdrSpacing.space10),
                   Expanded(
-                    flex: 1,
-                    child: HerdrTextField(
-                      label: 'Port (locked)',
-                      initialValue: '$_port',
-                      readOnly: true,
-                    ),
+                    flex: 3,
+                    child: isNewTailscaleHost ? tailscaleMethod : usernameField,
                   ),
                 ],
               ),
               const SizedBox(height: HerdrSpacing.space12),
-              HerdrReadOnlyBadge(
-                fieldLabel: 'Auth Mode',
-                label: switch (_authMode) {
-                  AuthMode.tailscaleSsh => 'Tailscale SSH (Keyless)',
-                  AuthMode.password => 'SSH password',
-                  AuthMode.privateKey => 'SSH private key',
-                },
-                badgeText: 'V1',
-              ),
+              switch (_authMode) {
+                AuthMode.tailscaleSsh =>
+                  isNewTailscaleHost ? usernameField : tailscaleMethod,
+                AuthMode.password => _buildPasswordFields(),
+                AuthMode.privateKey => _buildKeyFields(),
+              },
               const SizedBox(height: HerdrSpacing.space12),
               HerdrTextField(
                 key: _sessionFieldKey,
@@ -978,7 +1254,9 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                   children: [
                     Expanded(
                       child: HerdrSecondaryButton(
-                        label: 'TEST CONNECTION',
+                        label: _testError == null
+                            ? 'TEST CONNECTION'
+                            : 'RETRY TEST',
                         expanded: true,
                         onPressed: _isBusy || _isTestBlocked
                             ? null
@@ -1039,6 +1317,10 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             value: 'subscription_started (24 kinds)',
           ),
           HerdrKeyValueRow(
+            label: 'Auth Mode',
+            value: formatMachineAuthMode(_authMode),
+          ),
+          HerdrKeyValueRow(
             label: 'Host key',
             value: '${result.fingerprintSha256} ($pinNote)',
             monospaceValue: true,
@@ -1063,11 +1345,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     HerdrTransportError error,
   ) {
     final tokens = context.herdrTheme;
-    final hints = troubleshootingHintsForError(error);
+    final hints = troubleshootingHintsForError(error, authMode: _authMode);
 
     return HerdrBanner(
       tone: HerdrTone.danger,
-      title: formatTransportErrorTitle(error),
+      title: formatTransportErrorTitle(error, authMode: _authMode),
       message:
           '${redactAuthCheckUrls(error.message)} Staged TOFU trust cleared.',
       body: Column(

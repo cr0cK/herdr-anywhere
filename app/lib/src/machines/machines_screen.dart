@@ -113,27 +113,19 @@ class _MachinesScreenState extends State<MachinesScreen> {
     if (machine == null) return;
 
     final state = widget.controller.stateFor(machine.id);
-    if (state.phase == ConnectionPhase.awaitingHostKey &&
-        state.hostKeyChallenge != null) {
-      final hsId = state.hostKeyChallenge!.handshakeId;
-      if (_lastPromptedMachineId == machine.id &&
-          _lastPromptedHandshakeId == hsId) {
-        return;
-      }
-      _lastPromptedMachineId = machine.id;
-      _lastPromptedHandshakeId = hsId;
-      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
-    } else if (state.phase == ConnectionPhase.awaitingAuthCheck &&
-        state.authCheck != null) {
-      final hsId = state.authCheck!.handshakeId;
-      if (_lastPromptedMachineId == machine.id &&
-          _lastPromptedHandshakeId == hsId) {
-        return;
-      }
-      _lastPromptedMachineId = machine.id;
-      _lastPromptedHandshakeId = hsId;
-      unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
+    if (state.phase == ConnectionPhase.awaitingCredential &&
+        widget.controller.isConnectionBlocked(machine)) {
+      return;
     }
+    final handshakeId = interactiveSecurityHandshakeId(state);
+    if (handshakeId == null ||
+        (_lastPromptedMachineId == machine.id &&
+            _lastPromptedHandshakeId == handshakeId)) {
+      return;
+    }
+    _lastPromptedMachineId = machine.id;
+    _lastPromptedHandshakeId = handshakeId;
+    unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
   }
 
   Future<void> _openSecurityModal(
@@ -192,6 +184,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         builder: (_) => MachineDiagnosticsScreen(
           controller: widget.controller,
           machineId: machine.id,
+          onResetToMachines: widget.onResetToMachines,
         ),
       ),
     );
@@ -210,13 +203,41 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case ConnectionPhase.awaitingHostKey:
       case ConnectionPhase.awaitingAuthCheck:
         unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
-      case ConnectionPhase.disconnected:
       case ConnectionPhase.awaitingCredential:
+        if (!widget.controller.isConnectionBlocked(machine)) {
+          unawaited(
+            _openSecurityModal(machine, openedFromMismatchError: false),
+          );
+        }
+      case ConnectionPhase.disconnected:
       case ConnectionPhase.connecting:
       case ConnectionPhase.reconnecting:
       case ConnectionPhase.error:
         unawaited(_openDiagnostics(machine));
     }
+  }
+
+  Future<void> _confirmResetCredentialsStore() async {
+    final confirmed = await showHerdrConfirmModal(
+      context: context,
+      title: 'Reset Saved Passwords?',
+      message: 'This removes all saved SSH passwords. You can enter them again when connecting.',
+      confirmLabel: 'Reset Saved Passwords',
+    );
+    if (!mounted) return;
+    if (confirmed) {
+      setState(() => _recoveryErrorMessage = null);
+      try {
+        await widget.controller.resetCorruptedCredentialsStore();
+      } catch (_) {
+        if (mounted) {
+          setState(
+            () => _recoveryErrorMessage = 'Could not reset saved passwords.',
+          );
+        }
+      }
+    }
+    if (mounted) _maybeOpenFocusedModal();
   }
 
   Future<void> _confirmResetMachinesStore() async {
@@ -323,7 +344,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
         widget.onOpenFeed != null &&
         machines.isNotEmpty &&
         !machineLoad.isBlocked &&
-        !connectionsBlocked;
+        !connectionsBlocked &&
+        !widget.controller.areAllConfiguredHostsBlockedByAuthStores;
 
     return HerdrScaffold(
       appBar: HerdrTopBar(
@@ -379,6 +401,15 @@ class _MachinesScreenState extends State<MachinesScreen> {
                     compact: isLandscape,
                     leading: const Text('TAILSCALE SSH │ PROTOCOL 22'),
                     trailing: const Text('KEYLESS'),
+                  ),
+                if (widget.controller.hasSessionSecrets)
+                  HerdrTelemetryBar(
+                    compact: isLandscape,
+                    leading: const Text('SESSION SECRETS IN RAM'),
+                    trailing: HerdrInlineCliButton(
+                      label: 'CLEAR SESSION SECRETS',
+                      onPressed: widget.controller.clearSessionSecrets,
+                    ),
                   ),
                 Expanded(
                   child: SingleChildScrollView(
@@ -569,6 +600,58 @@ class _MachinesScreenState extends State<MachinesScreen> {
         break;
     }
 
+    switch (widget.controller.credentialLoad.status) {
+      case AuthStoreStatus.quarantined:
+        if (!widget.controller.credentialsErrorDismissed) {
+          banners.add(
+            HerdrBanner(
+              tone: HerdrTone.warn,
+              title: 'CREDENTIAL STORE WARNING (herdr_anywhere.v1.credentials)',
+              message: 'Corrupt saved passwords were quarantined. Clear an affected password in Edit Profile or enter a replacement.',
+              actions: [
+                HerdrSecondaryButton(
+                  label: 'Dismiss',
+                  compact: true,
+                  onPressed: widget.controller.dismissCredentialsError,
+                ),
+              ],
+            ),
+          );
+        }
+      case AuthStoreStatus.locked:
+        banners.add(
+          HerdrBanner(
+            tone: HerdrTone.warn,
+            title: 'SAVED PASSWORDS LOCKED (FAIL-CLOSED)',
+            message: 'Unlock secure storage to use profiles that remember passwords. Other authentication methods remain available.',
+            actions: [
+              HerdrPrimaryButton(
+                label: 'Retry Read',
+                compact: true,
+                onPressed: widget.controller.retryBlockedRead,
+              ),
+            ],
+          ),
+        );
+      case AuthStoreStatus.corrupt:
+        banners.add(
+          HerdrBanner(
+            tone: HerdrTone.danger,
+            title: 'SAVED PASSWORDS CORRUPTED (FAIL-CLOSED)',
+            message: 'Reset the unreadable credential store to reconnect profiles that remember passwords.',
+            actions: [
+              HerdrDangerButton(
+                label: 'Reset Saved Passwords',
+                compact: true,
+                onPressed: _confirmResetCredentialsStore,
+              ),
+            ],
+          ),
+        );
+      case AuthStoreStatus.ready:
+        break;
+    }
+
     if (banners.isEmpty) return const <Widget>[];
     return [
       for (var i = 0; i < banners.length; i++) ...[
@@ -670,13 +753,23 @@ class _MachinesScreenState extends State<MachinesScreen> {
               : () => widget.controller.connectInteractive(machine),
         );
       case ConnectionPhase.awaitingCredential:
+        rowTone = HerdrTone.warn;
+        statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'CRED');
+        metaLine = '${formatMachineTarget(machine)}$sessionMeta';
+        subtitleLine = 'SSH credentials required';
+        primaryAction = HerdrInlineCliButton(
+          label: 'UNLOCK',
+          variant: HerdrInlineCliButtonVariant.accent,
+          onPressed: connectionsBlocked
+              ? null
+              : () =>
+                    _openSecurityModal(machine, openedFromMismatchError: false),
+        );
       case ConnectionPhase.connecting:
         rowTone = HerdrTone.warn;
         statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'CONN');
         metaLine = '${formatMachineTarget(machine)}$sessionMeta';
-        subtitleLine = state.phase == ConnectionPhase.awaitingCredential
-            ? 'SSH credentials required'
-            : formatSubStage(state.subStage);
+        subtitleLine = formatSubStage(state.subStage);
         primaryAction = HerdrInlineCliButton(
           label: 'STOP',
           semanticLabel: 'Cancel connection to ${machine.name}',
@@ -763,7 +856,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 semanticLabel: 'Retry connection to ${machine.name}',
                 onPressed: connectionsBlocked
                     ? null
-                    : () => widget.controller.retryInteractive(machine),
+                    : () => widget.controller.retryInteractive(
+                        machine,
+                        bypassStoredPassphrase: needsStoredPassphraseBypass(
+                          state,
+                        ),
+                      ),
               );
     }
 
@@ -786,15 +884,22 @@ class _MachinesScreenState extends State<MachinesScreen> {
       tone: rowTone,
       title: machine.name,
       leadingChips: [statusChip],
-      trailingTitleChips: liveBlockedCount > 0
-          ? [
-              HerdrChip(
-                tone: HerdrTone.danger,
-                label: 'BLK',
-                value: '$liveBlockedCount',
-              ),
-            ]
-          : const <HerdrChip>[],
+      trailingTitleChips: [
+        HerdrChip(
+          tone: HerdrTone.neutral,
+          label: switch (machine.authMode) {
+            AuthMode.tailscaleSsh => 'TS',
+            AuthMode.password => 'PWD',
+            AuthMode.privateKey => 'KEY',
+          },
+        ),
+        if (liveBlockedCount > 0)
+          HerdrChip(
+            tone: HerdrTone.danger,
+            label: 'BLK',
+            value: '$liveBlockedCount',
+          ),
+      ],
       meta: metaLine,
       subtitle: subtitleLine,
       semanticLabel: [

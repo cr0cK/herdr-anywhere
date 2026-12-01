@@ -1,7 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'dart:io';
+
+import 'package:dartssh2/dartssh2.dart' show SSHKeyPair;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/main.dart';
+import 'package:herdr_anywhere/src/crypto/ssh_key_crypto_service.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/machines/machines.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
@@ -13,6 +18,9 @@ import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../machines/test_harness.dart';
+import '../support/mock_ssh_server.dart';
+import '../transport/mock_ssh_integration_test.dart'
+    show realShellExecHandler, startMockHerdrSocket;
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
@@ -686,10 +694,389 @@ SessionSnapshot _emptySnapshot() {
 }
 
 void main() {
+  testWidgets(
+    'classic SSH over a custom port reaches /feed and evicts edited endpoints',
+    (tester) async {
+      const password = 'integration password';
+      const passphrase = 'integration passphrase';
+      late SecureMachineRepository hosts;
+      late SecureKnownHostRepository pins;
+      late SecureCredentialRepository credentials;
+      late SecureKeyRepository keys;
+      late MockSshServer ssh;
+      late MachineProfile remembered;
+      late MachineProfile sessionOnly;
+      late MachineProfile publicKey;
+      late SshKeyEntry replacement;
+      late SSHKeyPair replacementPair;
+      late TransportPoolController pool;
+
+      await tester.runAsync(() async {
+        final kv = InMemorySecureKeyValueStore();
+        hosts = SecureMachineRepository(store: kv);
+        pins = SecureKnownHostRepository(store: kv);
+        credentials = SecureCredentialRepository(store: kv);
+        keys = SecureKeyRepository(store: kv);
+        final dir = await Directory.systemTemp.createTemp('aut-p4-feed-');
+        addTearDown(() => dir.delete(recursive: true));
+        final path = '${dir.path}/herdr.sock';
+        final herdr = await startMockHerdrSocket(
+          path,
+          snapshot: _sampleM1Snapshot(),
+        );
+        addTearDown(herdr.close);
+
+        Future<({SshKeyEntry entry, SSHKeyPair pair})> createKey(
+          String name,
+        ) async {
+          final parsed = await const SshKeyCryptoService().generateEd25519(
+            passphrase: passphrase,
+          );
+          final entry = SshKeyEntry(
+            id: MachineProfile.generateUuidV4(),
+            name: name,
+            keyType: parsed.keyType,
+            fingerprintSha256: parsed.fingerprintSha256,
+            publicKeyAuthorized: parsed.publicKeyAuthorized,
+            isEncrypted: true,
+            hasStoredPassphrase: false,
+            origin: SshKeyOrigin.generatedEd25519,
+            createdAt: DateTime.utc(2026, 12, 1),
+          );
+          await keys.save(
+            SshKeyRecord(entry: entry, privateKeyPem: parsed.privateKeyPem),
+          );
+          return (entry: entry, pair: parsed.keyPair);
+        }
+
+        final initial = await createKey('First Ed25519 key');
+        final next = await createKey('Replacement Ed25519 key');
+        replacement = next.entry;
+        replacementPair = next.pair;
+        ssh = MockSshServer(
+          authMethods: const ['password', 'publickey'],
+          password: password,
+          authorizedKey: initial.pair.toPublicKey(),
+          onExec: realShellExecHandler(),
+        );
+        await ssh.start();
+        addTearDown(ssh.close);
+        expect(ssh.port, isNot(22));
+
+        MachineProfile profile(
+          String name,
+          String username, {
+          bool remember = false,
+          String? keyId,
+        }) => MachineProfile.validated(
+          name: name,
+          host: '127.0.0.1',
+          port: ssh.port,
+          username: username,
+          authMode: keyId == null ? AuthMode.password : AuthMode.privateKey,
+          rememberPassword: remember,
+          keyId: keyId,
+          customSocketPath: path,
+          autoConnect: false,
+        );
+
+        remembered = profile('Remembered', 'saved-user', remember: true);
+        sessionOnly = profile('Session only', 'session-user');
+        publicKey = profile(
+          'Encrypted key',
+          'key-user',
+          keyId: initial.entry.id,
+        );
+        for (final host in [remembered, sessionOnly, publicKey]) {
+          await hosts.save(host);
+        }
+        pool = TransportPoolController(
+          knownHostStore: pins,
+          machineRepository: hosts,
+          credentialRepository: credentials,
+          keyRepository: keys,
+          gateway: InProcessTransportGateway(
+            clientFactory: const Dartssh2ClientFactory(),
+          ),
+        );
+
+        addTearDown(pool.dispose);
+      });
+
+      await _setViewport(tester, const Size(390, 780));
+      await tester.pumpWidget(
+        MyApp(
+          initialRoute: '/feed',
+          machineRepository: hosts,
+          knownHostRepository: pins,
+          transportPool: pool,
+        ),
+      );
+      Future<void> waitFor(bool Function() condition) async {
+        for (var attempt = 0; attempt < 160; attempt++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump(const Duration(milliseconds: 60));
+          if (condition()) return;
+        }
+        expect(
+          condition(),
+          isTrue,
+          reason: 'Timed out waiting for transport and /feed',
+        );
+      }
+
+      await waitFor(() => find.byType(FeedShellScreen).evaluate().isNotEmpty);
+      final feed = tester.widget<FeedShellScreen>(find.byType(FeedShellScreen));
+      final store = feed.sessionStore;
+      final controller = feed.machineController;
+      expect(
+        ModalRoute.of(tester.element(find.byType(FeedShellScreen)))
+            ?.settings
+            .name,
+        '/feed',
+      );
+
+      Future<void> connect(
+        MachineProfile profile, {
+        required String secret,
+        required String label,
+        bool start = true,
+        bool firstUse = false,
+        bool rememberPassword = false,
+      }) async {
+        store.setHostScope(profile.id);
+        if (start) controller.connectInteractive(profile);
+
+        if (firstUse) {
+          final trust = find.text('Trust & Connect');
+          await waitFor(() => trust.evaluate().isNotEmpty);
+          await tester.ensureVisible(trust);
+          await tester.tap(trust);
+        }
+
+        final field = find.byType(EditableText);
+        final unlock = find.text('UNLOCK');
+        await waitFor(
+          () => field.evaluate().isNotEmpty || unlock.evaluate().isNotEmpty,
+        );
+        if (field.evaluate().isEmpty) {
+          await tester.ensureVisible(unlock);
+          await tester.tap(unlock);
+          await waitFor(() => field.evaluate().isNotEmpty);
+        }
+        expect(tester.widget<EditableText>(field).obscureText, isTrue);
+        await tester.enterText(field, secret);
+        await tester.pump();
+        if (rememberPassword) {
+          final remember = find.widgetWithText(
+            HerdrSwitch,
+            'Remember password in Keychain/Keystore',
+          );
+          if (!tester.widget<HerdrSwitch>(remember).value) {
+            await tester.ensureVisible(remember);
+            await tester.tap(remember);
+            await tester.pump();
+          }
+        }
+        final action = find.descendant(
+          of: find.byType(HerdrModalDialog),
+          matching: find.text(label),
+        );
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+
+        await waitFor(
+          () => store.stateFor(profile.id)?.syncPhase == SessionSyncPhase.live,
+        );
+
+        await tester.pumpAndSettle();
+        expect(find.text('claude-1'), findsOneWidget);
+        expect(
+          ModalRoute.of(tester.element(find.byType(FeedShellScreen)))
+              ?.isCurrent,
+          isTrue,
+        );
+      }
+
+      Future<MachineProfile> editEndpoint(MachineProfile profile) async {
+        final pane = PaneKey(profile.id, 'pane-1');
+        store.setFocusedDetailPane(pane);
+        final save = controller.saveMachine(profile);
+        var saved = false;
+        unawaited(save.then((_) => saved = true));
+        await waitFor(() => saved);
+        expect(store.stateFor(profile.id)?.snapshot, isNull);
+        final closed = store.focusedDetailPaneKey;
+        expect(closed?.isTombstone, isTrue);
+        expect(store.closedPaneTombstones[closed]?.displayName, 'claude-1');
+        return profile;
+      }
+
+      await connect(
+        remembered,
+        secret: password,
+        label: 'CONNECT',
+        firstUse: true,
+        rememberPassword: true,
+      );
+      expect(
+        (await tester.runAsync(() => credentials.getPassword(remembered.id)))
+            ?.password,
+        password,
+      );
+
+      await connect(sessionOnly, secret: password, label: 'CONNECT');
+      expect(
+        (await tester.runAsync(() => credentials.getPassword(sessionOnly.id)))
+            ?.password,
+        isNull,
+      );
+      expect(
+        pool.sessionCredentialCache.machinePassword(sessionOnly.id),
+        password,
+      );
+      final renamed = await editEndpoint(
+        sessionOnly.copyWith(username: 'different-user'),
+      );
+      await connect(renamed, secret: password, label: 'CONNECT', start: false);
+      expect(ssh.usernamesReceived, contains('different-user'));
+
+      await connect(publicKey, secret: passphrase, label: 'UNLOCK & CONNECT');
+      expect(ssh.verifiedPublicKeySignatures, 1);
+      expect(
+        pool.sessionCredentialCache.keyPassphrase(publicKey.keyId!),
+        passphrase,
+      );
+      ssh.authorizedKey = replacementPair.toPublicKey();
+      final newKey = await editEndpoint(
+        publicKey.copyWith(keyId: () => replacement.id),
+      );
+      await connect(
+        newKey,
+        secret: passphrase,
+        label: 'UNLOCK & CONNECT',
+        start: false,
+      );
+      expect(ssh.verifiedPublicKeySignatures, 2);
+      expect(
+        (await tester.runAsync(() => keys.getSecretRecord(replacement.id)))
+            ?.storedPassphrase,
+        isNull,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   for (final brightness in Brightness.values) {
     final themeLabel = brightness.name;
 
     group('FeedShellScreen ($themeLabel theme)', () {
+      for (final viewport in const [
+        Size(390, 780),
+        Size(768, 1024),
+        Size(844, 390),
+      ]) {
+        testWidgets('credential precedence in feed and switcher at $viewport', (
+          tester,
+        ) async {
+          await _setViewport(tester, viewport);
+          final passwordHost = _m2.copyWith(
+            authMode: AuthMode.password,
+            rememberPassword: false,
+          );
+          final harness = _FeedTestHarness(machines: [_m1, passwordHost]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(passwordHost.id, _sampleM2Snapshot());
+
+          PaneKey? opened;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenAgent: (pane) => opened = pane,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          Future<void> challenge(int requestId) async {
+            final credential = CredentialChallenge(
+              correlationId: passwordHost.id,
+              handshakeId: 7,
+              requestId: requestId,
+              kind: CredentialKind.password,
+              allowRemember: false,
+            );
+            harness.gateway.emitState(
+              MachineTransportState(
+                machineId: passwordHost.id,
+                phase: ConnectionPhase.awaitingCredential,
+                connectionGeneration: 1,
+                credentialChallenge: credential,
+              ),
+            );
+            harness.gateway.emit(credential);
+            await tester.pumpAndSettle();
+          }
+
+          Future<void> tapVisible(Finder finder) async {
+            await tester.ensureVisible(finder);
+            await tester.tap(finder);
+            await tester.pumpAndSettle();
+          }
+
+          await challenge(1);
+          expect(find.text('SSH PASSWORD REQUIRED'), findsNothing);
+          expect(find.text('UNLOCK'), findsOneWidget);
+          await tapVisible(find.text('claude-1').first);
+          expect(
+            opened ?? harness.sessionStore.focusedDetailPaneKey,
+            PaneKey(_m1.id, 'pane-1'),
+          );
+          if (harness.sessionStore.focusedDetailPaneKey != null) {
+            harness.sessionStore.setFocusedDetailPane(null);
+            await tester.pumpAndSettle();
+          }
+          await tapVisible(find.text('UNLOCK'));
+          expect(find.text('SSH PASSWORD REQUIRED'), findsOneWidget);
+          await tapVisible(find.text('CANCEL'));
+
+          harness.sessionStore.setHostScope(passwordHost.id);
+          await challenge(2);
+          expect(
+            find.text('SSH CREDENTIALS REQUIRED · ${passwordHost.name}'),
+            findsOneWidget,
+          );
+          expect(find.textContaining('OFFLINE — STALE SNAPSHOT'), findsNothing);
+          expect(
+            harness.sessionStore.stateFor(passwordHost.id)?.snapshot,
+            isNotNull,
+          );
+          await tapVisible(find.text('UNLOCK'));
+          expect(find.text('SSH PASSWORD REQUIRED'), findsOneWidget);
+          await tapVisible(find.text('CANCEL'));
+
+          harness.sessionStore.setHostScope(null);
+          await challenge(3);
+          await tapVisible(find.byType(HerdrHostPathButton));
+          final sheet = find.byType(HerdrTopSheet);
+          expect(sheet, findsOneWidget);
+          await tapVisible(
+            find.descendant(of: sheet, matching: find.text('UNLOCK')),
+          );
+          expect(find.byType(HerdrTopSheet, skipOffstage: false), findsNothing);
+          expect(find.text('SSH PASSWORD REQUIRED'), findsOneWidget);
+          expect(harness.sessionStore.activeHostScope, isNull);
+        });
+      }
+
       testWidgets(
         'Portrait 390x780 FEED-BY-WS: unclipped topbar, no HOSTS button, desktop order, 50dp rows, Semantics, zero duplicate chips/focus controls, onOpenAgent',
         (tester) async {

@@ -289,10 +289,7 @@ List<HerdrChip> buildWorkspaceHeaderChips({
 
 /// Resolves whether a host currently holds an interactive security challenge.
 bool hasHostSecurityChallenge(MachineTransportState state) {
-  return (state.phase == ConnectionPhase.awaitingHostKey &&
-          state.hostKeyChallenge != null) ||
-      (state.phase == ConnectionPhase.awaitingAuthCheck &&
-          state.authCheck != null) ||
+  return interactiveSecurityHandshakeId(state) != null ||
       (state.phase == ConnectionPhase.error &&
           state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch &&
           state.mismatchDetails != null);
