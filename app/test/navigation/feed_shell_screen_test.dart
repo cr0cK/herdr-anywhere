@@ -1012,7 +1012,7 @@ void main() {
             .value,
         isTrue,
       );
-      await tapForm('Custom Socket Path (Advanced)');
+      await tapForm('ADVANCED');
       await enterForm('Custom Socket Path (optional override)', socketPath);
       await tapForm('SAVE & CONNECT');
       await waitFor(() => find.byType(MachineFormScreen).evaluate().isEmpty);
@@ -1172,7 +1172,7 @@ void main() {
           final sheet = find.byType(HerdrTopSheet);
           expect(sheet, findsOneWidget);
           await tapVisible(
-            find.descendant(of: sheet, matching: find.text('UNLOCK')),
+            find.descendant(of: sheet, matching: find.text(passwordHost.name)),
           );
           expect(find.byType(HerdrTopSheet, skipOffstage: false), findsNothing);
           expect(find.text('SSH PASSWORD REQUIRED'), findsOneWidget);
@@ -1242,12 +1242,14 @@ void main() {
               }
 
               showError();
+              var openedHostsCount = 0;
               await tester.pumpWidget(
                 _buildThemedApp(
                   brightness: brightness,
                   home: FeedShellScreen(
                     sessionStore: harness.sessionStore,
                     machineController: controller,
+                    onOpenHosts: () => openedHostsCount++,
                   ),
                 ),
               );
@@ -1261,19 +1263,20 @@ void main() {
               expect(find.text('claude-1'), findsWidgets);
 
               await tapVisible(find.byType(HerdrHostPathButton));
-              final switcherRetry = find.descendant(
-                of: find.byType(HerdrTopSheet),
-                matching: inline,
-              );
+              final switcher = find.byType(HerdrTopSheet);
               expect(
-                tester.widget<HerdrInlineCliButton>(switcherRetry).onPressed,
-                isNull,
+                find.descendant(of: switcher, matching: find.text('BLOCKED')),
+                findsOneWidget,
               );
               expect(retries, isEmpty);
-              await changeStore(blocked: false);
-              await tapVisible(switcherRetry);
-              expectRetry(1);
+              await tapVisible(
+                find.descendant(of: switcher, matching: find.text(host.name)),
+              );
+              expect(openedHostsCount, 1);
               expect(find.byType(HerdrTopSheet), findsNothing);
+              await changeStore(blocked: false);
+              await tapVisible(inline);
+              expectRetry(1);
 
               showError();
               await tester.pumpAndSettle();
@@ -1288,15 +1291,56 @@ void main() {
                 find.textContaining('OFFLINE — STALE SNAPSHOT'),
                 findsOneWidget,
               );
-              final stale = find.widgetWithText(
-                HerdrPrimaryButton,
-                'RETRY NOW',
-              );
+              final stale = find.widgetWithText(HerdrInlineCliButton, 'RETRY');
               await changeStore(blocked: true);
               expect(
-                tester.widget<HerdrPrimaryButton>(stale).onPressed,
+                tester.widget<HerdrInlineCliButton>(stale).onPressed,
                 isNull,
               );
+              // Verify blocked precedence in NAV-HOST-SWITCHER across stale, security-challenge, and disconnected phases.
+              await tapVisible(find.byType(HerdrHostPathButton));
+              await tapVisible(
+                find.descendant(of: switcher, matching: find.text(host.name)),
+              );
+              expect(openedHostsCount, 2);
+
+              harness.emitTransportPhase(
+                host.id,
+                ConnectionPhase.awaitingHostKey,
+                hostKeyChallenge: HostKeyChallenge(
+                  correlationId: host.id,
+                  handshakeId: 77,
+                  hostPortKey: host.hostPortKey,
+                  keyType: 'ssh-ed25519',
+                  fingerprintSha256: _fp1,
+                  isMismatch: false,
+                ),
+              );
+              await tester.pumpAndSettle();
+              await tapVisible(find.byType(HerdrHostPathButton));
+              expect(
+                find.descendant(of: switcher, matching: find.text('BLOCKED')),
+                findsOneWidget,
+              );
+              await tapVisible(
+                find.descendant(of: switcher, matching: find.text(host.name)),
+              );
+              expect(openedHostsCount, 3);
+
+              harness.emitTransportPhase(host.id, ConnectionPhase.disconnected);
+              await tester.pumpAndSettle();
+              await tapVisible(find.byType(HerdrHostPathButton));
+              expect(
+                find.descendant(of: switcher, matching: find.text('BLOCKED')),
+                findsOneWidget,
+              );
+              await tapVisible(
+                find.descendant(of: switcher, matching: find.text(host.name)),
+              );
+              expect(openedHostsCount, 4);
+
+              showError(generation: 1);
+              await tester.pumpAndSettle();
               expectRetry(2);
               await changeStore(blocked: false);
               await tapVisible(stale);
@@ -1347,7 +1391,7 @@ void main() {
           expect(find.text('SHELLS (1)'), findsOneWidget);
 
           final topBarRect = tester.getRect(find.byType(HerdrTopBar));
-          expect(topBarRect.height, 38);
+          expect(topBarRect.height, 40);
           expect(tester.getRect(hostTrigger).left, greaterThanOrEqualTo(0));
           expect(tester.getRect(triageTrigger).right, lessThanOrEqualTo(390));
 
@@ -1355,7 +1399,7 @@ void main() {
           final rowFinder = find.byType(HerdrAgentRow);
           expect(rowFinder, findsNWidgets(5));
           for (var i = 0; i < 5; i++) {
-            expect(tester.getSize(rowFinder.at(i)).height, 50);
+            expect(tester.getSize(rowFinder.at(i)).height, 48);
           }
 
           final names = <String>[
@@ -1445,7 +1489,7 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(tester.getSize(find.byType(HerdrTopBar)).height, 38);
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 40);
           expect(find.text('HOSTS'), findsOneWidget);
           await tester.tap(find.text('HOSTS'));
           await tester.pumpAndSettle();
@@ -1497,6 +1541,10 @@ void main() {
           expect(find.text('BLK (1)'), findsOneWidget);
           expect(find.text('RUN (1)'), findsOneWidget);
           expect(find.text('OK (1)'), findsOneWidget);
+          expect(
+            find.textContaining('herdr-api · linked worktree'),
+            findsOneWidget,
+          );
           expect(find.textContaining('rev:418'), findsOneWidget);
 
           // Filter by BLK (1); HerdrEntitySwitchBar counts stay scoped to (ws-1) ignoring status filter.
@@ -1513,8 +1561,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('codex-review'), findsOneWidget);
 
-          // Open WS-DETAIL via ⋮.
-          await tester.tap(find.text('⋮'));
+          // Open WS-DETAIL via clickable HerdrTelemetryBar.
+          expect(find.text('⋮'), findsNothing);
+          await tester.tap(
+            find.bySemanticsLabel('Workspace details for #1 api'),
+          );
           await tester.pumpAndSettle();
 
           expect(find.text('WORKSPACE #1 API │ MBP-M3'), findsOneWidget);
@@ -1539,7 +1590,9 @@ void main() {
           // Landscape 844x390 WS-DETAIL scroll safety (zero overflow) & active scroll.
           await _setViewport(tester, const Size(844, 390));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('⋮'));
+          await tester.tap(
+            find.bySemanticsLabel('Workspace details for #1 api'),
+          );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.text('WORKSPACE #1 API │ MBP-M3'), findsOneWidget);
@@ -1667,13 +1720,20 @@ void main() {
           await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
           expect(find.text('V2 PLUGINS'), findsNothing);
-          // m3 shows KEY (security precedence over STALE!).
+          // m3 shows KEY chip (security precedence over STALE!), zero inline buttons.
           final sheetScope = find.byType(HerdrTopSheet);
           expect(sheetScope, findsOneWidget);
           expect(
             find.descendant(
               of: sheetScope,
-              matching: find.widgetWithText(HerdrInlineCliButton, 'KEY'),
+              matching: find.byType(HerdrInlineCliButton),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: sheetScope,
+              matching: find.widgetWithText(HerdrChip, 'KEY'),
             ),
             findsOneWidget,
           );
@@ -1705,13 +1765,13 @@ void main() {
           await tester.pumpAndSettle();
           expect(openedPluginMachine, _m1.id);
 
-          // Tap KEY on m3 in NAV-HOST-SWITCHER -> sheet pops first, security modal opens, and cancels back to /feed in-place!
+          // Tap m3 row in NAV-HOST-SWITCHER -> sheet pops first, security modal opens, and cancels back to /feed in-place!
           await tester.tap(find.byType(HerdrHostPathButton));
           await tester.pumpAndSettle();
           await tester.tap(
             find.descendant(
               of: find.byType(HerdrTopSheet),
-              matching: find.widgetWithText(HerdrInlineCliButton, 'KEY'),
+              matching: find.text(_m3.name),
             ),
           );
           await tester.pumpAndSettle();
@@ -1797,7 +1857,7 @@ void main() {
           expect(find.text('SYNCING LIVE SESSION · mbp-m3…'), findsOneWidget);
           expect(find.text('!0'), findsOneWidget);
           expect(find.text('claude-1'), findsOneWidget);
-          await tester.tap(find.text('DIAG').first);
+          await tester.tap(find.text('DETAILS ›').first);
           await tester.pumpAndSettle();
           expect(diagMachine?.id, _m1.id);
           harness.holdSnapshotMachines.remove(_m1.id);
@@ -1828,7 +1888,7 @@ void main() {
             find.textContaining('OFFLINE — STALE SNAPSHOT'),
             findsOneWidget,
           );
-          expect(find.text('RETRY NOW'), findsOneWidget);
+          expect(find.text('RETRY'), findsOneWidget);
 
           // 8. Reconnecting host enters hostKeyMismatch -> security precedence replaces RETRY NOW with REVIEW KEY CHANGE!
           harness.emitTransportPhase(
@@ -1903,18 +1963,30 @@ void main() {
           expect(find.text('BLOCKED TRIAGE'), findsOneWidget);
           expect(find.text('NEEDS ATTENTION (2)'), findsOneWidget);
           expect(find.text('OFFLINE / STALE (1)'), findsOneWidget);
+          expect(find.text('JUMP'), findsNothing);
+          expect(find.text('VIEW'), findsNothing);
 
-          // Jump to codex-deploy on m2 -> clears conflicting scope on m1.
-          await tester.tap(find.text('JUMP').last);
+          // Tap codex-deploy row on m2 directly -> clears conflicting scope on m1.
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.text('codex-deploy'),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(jumpedTo, PaneKey(_m2.id, 'pane-m2-1'));
           expect(harness.sessionStore.activeHostScope, isNull);
           expect(harness.sessionStore.scopedWorkspaceKey, isNull);
 
-          // Re-open triage and tap VIEW on stale build-rig -> scopes to m3 FEED-STALE.
+          // Re-open triage and tap stale build-rig row directly -> scopes to m3 FEED-STALE.
           await tester.tap(find.text('!2'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('VIEW'));
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.text('build-rig'),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(harness.sessionStore.activeHostScope, _m3.id);
           expect(
@@ -1944,7 +2016,7 @@ void main() {
                     Center(child: Text('CUSTOM_SLOT:${args.pane.paneId}')),
                 paneHeaderActionsBuilder: (ctx, args) => [
                   HerdrInlineCliButton(
-                    label: 'READ',
+                    label: 'INFO',
                     minHeight: 22,
                     onPressed: () {},
                   ),
@@ -1982,7 +2054,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('‹ RAIL'), findsOneWidget);
           expect(find.text('HOSTS'), findsOneWidget);
-          expect(find.text('READ'), findsOneWidget);
+          expect(find.text('INFO'), findsOneWidget);
           expect(find.byType(HerdrWorkspaceHeader), findsNothing);
           expect(find.text('CUSTOM_SLOT:pane-1'), findsOneWidget);
 
@@ -2015,7 +2087,7 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(tester.getSize(find.byType(HerdrTopBar)).height, 38);
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 40);
           expect(find.text('!1 TRIAGE'), findsOneWidget);
           expect(find.text('HOSTS'), findsOneWidget);
           expect(find.byType(HerdrDisabledButton), findsOneWidget);
@@ -2028,13 +2100,13 @@ void main() {
           await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
           await tester.pumpAndSettle();
 
-          // Verify 340dp rail, 36dp entity switch bar & stage headers delta === 0, and peek bar visible.
+          // Verify 340dp rail, 40dp entity switch bar & stage headers delta === 0, 36dp workspace header, and peek bar visible.
           final switchBar = find.byType(HerdrEntitySwitchBar).first;
           final wsHdr = find.byType(HerdrWorkspaceHeader).first;
           final stageHdr = find.byType(FeedStageHeader).first;
-          expect(tester.getSize(switchBar).height, 36);
-          expect(tester.getSize(wsHdr).height, greaterThanOrEqualTo(44));
-          expect(tester.getSize(stageHdr).height, 36);
+          expect(tester.getSize(switchBar).height, 40);
+          expect(tester.getSize(wsHdr).height, 36);
+          expect(tester.getSize(stageHdr).height, 40);
           expect(
             tester.getRect(switchBar).top,
             equals(tester.getRect(stageHdr).top),
@@ -2066,11 +2138,11 @@ void main() {
           expect(find.text('HOSTS'), findsOneWidget);
           expect(find.text('SWAP RIGHT PANE (MAX 2):'), findsOneWidget);
 
-          // Stage headers in TAB-DUAL-TERM are 36dp.
+          // Stage headers in TAB-DUAL-TERM are 40dp.
           final dualHeaders = find.byType(FeedStageHeader);
           expect(dualHeaders, findsNWidgets(2));
-          expect(tester.getSize(dualHeaders.at(0)).height, 36);
-          expect(tester.getSize(dualHeaders.at(1)).height, 36);
+          expect(tester.getSize(dualHeaders.at(0)).height, 40);
+          expect(tester.getSize(dualHeaders.at(1)).height, 40);
 
           // Swap right pane using .pane-swap-bar (`pane-5` shell `[free]`/`zsh` is cross-entity swapped!).
           await tester.tap(
@@ -2206,16 +2278,25 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('SESSION SYNC FAILED · build-rig'), findsOneWidget);
-          expect(find.text('RESYNC'), findsOneWidget);
-          await tester.tap(find.text('DIAG'));
+          expect(find.text('DETAILS ›'), findsOneWidget);
+          await tester.tap(find.text('DETAILS ›'));
           await tester.pumpAndSettle();
           expect(diagTarget?.id, _m3.id);
 
-          // Now sync m3 live with worktree == null and inspect WS-DETAIL.
+          // Now sync m3 live with worktree == null, scope into 1:ci-runner, and inspect WS-DETAIL.
           await harness.syncMachineLive(_m3.id, _sampleM3StaleSnapshot());
           await tester.pumpAndSettle();
 
-          await tester.tap(find.text('⋮'));
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('1:ci-runner'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.bySemanticsLabel(RegExp(r'^Workspace details for')),
+          );
           await tester.pumpAndSettle();
           expect(
             find.text('WORKSPACE #1 CI-RUNNER │ BUILD-RIG'),
@@ -2259,10 +2340,15 @@ void main() {
           await tester.tap(find.text('SPLIT 2'));
           await tester.pumpAndSettle();
 
-          // Open NAV-TRIAGE and JUMP to codex-deploy on m2 -> replaces right pane.
+          // Open NAV-TRIAGE and tap codex-deploy row on m2 directly -> replaces right pane.
           await tester.tap(find.text('!2'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('JUMP').last);
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.text('codex-deploy'),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(
             harness.sessionStore.dualRightPaneKey,
@@ -2422,7 +2508,9 @@ void main() {
               (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
             ),
           );
-          final headerBtnRectBefore = tester.getRect(find.text('⋮'));
+          final headerBtnRectBefore = tester.getRect(
+            find.bySemanticsLabel(RegExp(r'^Workspace details for')),
+          );
           final bannerRectBefore = tester.getRect(find.text('BLK (1)'));
           final syncBannerScrollable = find.descendant(
             of: find.ancestor(
@@ -2455,7 +2543,12 @@ void main() {
             tester.state<ScrollableState>(railFeedScrollable).position.pixels,
             equals(listStartOffset),
           );
-          expect(tester.getRect(find.text('⋮')), equals(headerBtnRectBefore));
+          expect(
+            tester.getRect(
+              find.bySemanticsLabel(RegExp(r'^Workspace details for')),
+            ),
+            equals(headerBtnRectBefore),
+          );
           expect(
             tester.getRect(find.text('BLK (1)')),
             equals(bannerRectBefore),
@@ -2476,7 +2569,12 @@ void main() {
             tester.state<ScrollableState>(syncBannerScrollable).position.pixels,
             equals(bannerAfterOffset),
           );
-          expect(tester.getRect(find.text('⋮')), equals(headerBtnRectBefore));
+          expect(
+            tester.getRect(
+              find.bySemanticsLabel(RegExp(r'^Workspace details for')),
+            ),
+            equals(headerBtnRectBefore),
+          );
           expect(
             tester.getRect(find.text('BLK (1)')),
             equals(bannerRectBefore),
@@ -2588,10 +2686,12 @@ void main() {
           expect(splitCustomScroll.primary, isFalse);
           harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.blocked);
           await tester.pumpAndSettle();
-          expect(
-            tester.state<ScrollableState>(railFeedScrollable).position.pixels,
-            equals(0.0),
-          );
+          final blkPos = tester
+              .state<ScrollableState>(railFeedScrollable)
+              .position;
+          final blkClampedOffset = blkPos.pixels;
+          expect(blkClampedOffset, equals(blkPos.maxScrollExtent));
+          expect(blkClampedOffset, lessThan(pinnedOffsetAt250));
           await _setViewport(tester, const Size(600, 142));
           await tester.pumpAndSettle();
           harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.all);
@@ -2600,7 +2700,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             tester.state<ScrollableState>(railFeedScrollable).position.pixels,
-            equals(0.0),
+            equals(blkClampedOffset),
           );
 
           // Restore live m1, return to 844x390, trigger blocked storage -> verify banner across 844x390, 600x250, 600x180, 600x72, and 1024x768.
@@ -2869,7 +2969,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('SESSION SYNC FAILED · mbp-m3'), findsOneWidget);
           expect(find.text('RESYNC'), findsOneWidget);
-          await tester.tap(find.text('DIAG'));
+          await tester.tap(find.text('SESSION SYNC FAILED · mbp-m3'));
           await tester.pumpAndSettle();
           expect(diagTarget?.id, _m1.id);
 
@@ -3163,12 +3263,17 @@ void main() {
             PaneKey(_m1.id, 'p-a2'),
           );
 
-          // 2. Open NAV-TRIAGE in dual mode, resize to portrait 390x780 while sheet open, tap JUMP -> routes to onOpenAgent.
+          // 2. Open NAV-TRIAGE in dual mode, resize to portrait 390x780 while sheet open, tap row directly -> routes to onOpenAgent.
           await tester.tap(find.text('!1'));
           await tester.pumpAndSettle();
           await _setViewport(tester, const Size(390, 780));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('JUMP'));
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.text('alpha-1'),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(openedOnPortrait, PaneKey(_m1.id, 'p-a1'));
 
@@ -3446,7 +3551,12 @@ void main() {
           await harness.machineRepo.delete(_m2.id);
           await harness.machineController.reloadStores();
           await tester.pumpAndSettle();
-          await tester.tap(find.text('JUMP').last);
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.text('a-3'),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(find.text('‹ RAIL'), findsNothing);
           expect(harness.sessionStore.dualRightPaneKey, isNull);
@@ -4518,13 +4628,13 @@ void main() {
           expect(find.textContaining('0/0'), findsOneWidget);
           expect(find.text('OK'), findsOneWidget);
 
-          // Open HerdrTopSheet (WS-DETAIL), then rotate Portrait (38dp) -> Landscape (32dp) -> scrim/sheet top updates cleanly without gap!
+          // Open HerdrTopSheet (WS-DETAIL), then rotate Portrait (40dp) -> Landscape (32dp) -> scrim/sheet top updates cleanly without gap!
           await tester.tap(find.text('1:api'));
           await tester.pumpAndSettle();
           final sheetTopBefore = tester
               .getTopLeft(find.byType(HerdrTopSheet))
               .dy;
-          expect(sheetTopBefore, 38.0);
+          expect(sheetTopBefore, 40.0);
           await _setViewport(tester, const Size(844, 390));
           await tester.pumpAndSettle();
           final sheetTopAfter = tester
@@ -5334,6 +5444,514 @@ void main() {
           );
         },
       );
+
+      testWidgets(
+        'NAV-P6 Acceptance: framed cards, 2-slot headers, stale idl row, 3-tier heights, scoped copy, non-actionable multi-host 0-WS, enabled switcher RESYNC, AUTH STORAGE BLOCKED',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 780));
+          final pwMachine = MachineProfile(
+            id: _m1.id,
+            name: _m1.name,
+            host: _m1.host,
+            port: 22,
+            username: 'alexis',
+            authMode: AuthMode.password,
+            rememberPassword: true,
+            sessionName: 'default',
+            autoConnect: false,
+            createdAt: DateTime.utc(2026, 11, 24),
+          );
+          final pwM2 = MachineProfile(
+            id: _m2.id,
+            name: _m2.name,
+            host: _m2.host,
+            port: 22,
+            username: 'alexis',
+            authMode: AuthMode.password,
+            rememberPassword: true,
+            autoConnect: false,
+            createdAt: DateTime.utc(2026, 11, 24),
+          );
+          final harness = _FeedTestHarness(machines: [pwMachine, pwM2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+
+          final snapM1 = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            focusedWorkspaceId: 'ws-1',
+            focusedTabId: 'tab-1',
+            focusedPaneId: 'pane-1',
+            workspaces: [
+              ..._sampleM1Snapshot().workspaces,
+              _ws(
+                id: 'ws-3',
+                number: 3,
+                label: 'scratch',
+                activeTabId: 'tab-3',
+                status: AgentStatus.idle,
+              ),
+            ],
+            tabs: [
+              ..._sampleM1Snapshot().tabs,
+              _tab(
+                id: 'tab-3',
+                wsId: 'ws-3',
+                number: 1,
+                label: 'notes',
+                paneCount: 1,
+              ),
+            ],
+            panes: [
+              ..._sampleM1Snapshot().panes,
+              _pane(
+                id: 'pane-6',
+                wsId: 'ws-3',
+                tabId: 'tab-3',
+                label: 'claude-notes',
+                status: AgentStatus.idle,
+                revision: 99,
+              ),
+            ],
+            layouts: const [],
+            agents: [
+              ..._sampleM1Snapshot().agents,
+              _agent(
+                paneId: 'pane-6',
+                wsId: 'ws-3',
+                tabId: 'tab-3',
+                name: 'claude-notes',
+                status: AgentStatus.idle,
+              ),
+            ],
+          );
+          await harness.syncMachineLive(pwMachine.id, snapM1);
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+          harness.emitTransportPhase(
+            _m2.id,
+            ConnectionPhase.disconnected,
+            error: const HerdrTransportError(
+              kind: HerdrTransportErrorKind.timeout,
+              message: 'offline',
+              isRetryable: true,
+            ),
+          );
+
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          // Framed HerdrWorkspaceGroup + 2-slot 36dp HerdrWorkspaceHeader without ⋮ or header STALE chip;
+          // stale agent row keeps STALE chip + ▾, zero DIAG/READ strings anywhere.
+          expect(find.byType(HerdrWorkspaceGroup), findsNWidgets(4));
+          for (final element in find.byType(HerdrWorkspaceHeader).evaluate()) {
+            expect(element.size!.height, equals(36.0));
+          }
+          expect(
+            find.descendant(
+              of: find.byType(HerdrWorkspaceHeader),
+              matching: find.text('STALE'),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(HerdrAgentRow),
+              matching: find.text('STALE'),
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('⋮'), findsNothing);
+          expect(find.textContaining('DIAG'), findsNothing);
+          expect(find.text('READ'), findsNothing);
+          expect(find.text('READ ›'), findsNothing);
+
+          // Scope to pwMachine, then check all 3 workspace telemetry strings & heights in Portrait and Landscape.
+          harness.sessionStore.setHostScope(pwMachine.id);
+          await tester.pumpAndSettle();
+
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('1:api'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text('herdr-api · linked worktree (herdr-api-nav)'),
+            findsOneWidget,
+          );
+          expect(
+            tester.getSize(find.byType(HerdrTelemetryBar).first).height,
+            equals(32.0),
+          );
+
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopBar),
+              matching: find.text('2:mobile'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('herdr-anywhere · main checkout'), findsOneWidget);
+
+          final ws3Chip = find.descendant(
+            of: find.byType(HerdrTopBar),
+            matching: find.text('3:scratch'),
+          );
+          await tester.ensureVisible(ws3Chip);
+          await tester.pumpAndSettle();
+          await tester.tap(ws3Chip);
+          await tester.pumpAndSettle();
+          expect(find.text('#3 scratch'), findsOneWidget);
+
+          // Landscape 844x390 telemetry bar (26dp), filter strip (32dp), workspace header (32dp) & LAND-TERM-FULL without ⤡.
+          final ws1Chip = find.descendant(
+            of: find.byType(HerdrTopBar),
+            matching: find.text('1:api'),
+          );
+          await tester.ensureVisible(ws1Chip);
+          await tester.pumpAndSettle();
+          await tester.tap(ws1Chip);
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getSize(find.byType(HerdrTelemetryBar).first).height,
+            equals(26.0),
+          );
+          harness.sessionStore.setScopedWorkspace(null);
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(find.byType(HerdrWorkspaceHeader).first).height,
+            equals(32.0),
+          );
+
+          // Portrait 390x780 inline accordion (40dp, tap header collapses, borderless ⤢) + Fullscreen swipe-bar clamped arrows (no ⤡).
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('claude-1'));
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(find.byType(FeedAccordionHeader).first).height,
+            equals(40.0),
+          );
+          expect(find.text('[▾]'), findsNothing);
+          expect(
+            find.descendant(
+              of: find.byType(FeedAccordionHeader),
+              matching: find.text('BLK'),
+            ),
+            findsNothing,
+          );
+          expect(find.text('⤢'), findsOneWidget);
+          await tester.tap(find.text('⤢'));
+          await tester.pumpAndSettle();
+          expect(find.text('⤡'), findsNothing);
+          final swipeBarRect = tester.getRect(
+            find.byType(FeedFullscreenSwipeBar),
+          );
+          expect(swipeBarRect.height, equals(32.0));
+          final prevBtnFinder = find.bySemanticsLabel('Previous session');
+          expect(prevBtnFinder, findsOneWidget);
+          final prevBtnRect = tester.getRect(prevBtnFinder);
+          expect(prevBtnRect.width, equals(48.0));
+          expect(prevBtnRect.top, greaterThanOrEqualTo(swipeBarRect.top));
+          expect(prevBtnRect.bottom, lessThanOrEqualTo(swipeBarRect.bottom));
+
+          // Landscape Fullscreen / Split at 844x390 has no ⤡ exit button.
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(find.text('⤡'), findsNothing);
+
+          // Return to list in Portrait, then verify Portrait-Tablet 768x1024 uses 36dp workspace headers + 40dp topbar.
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('‹ AGENTS'));
+          await tester.pumpAndSettle();
+          await _setViewport(tester, const Size(768, 1024));
+          await tester.pumpAndSettle();
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, equals(40.0));
+          expect(
+            tester.getSize(find.byType(HerdrWorkspaceHeader).first).height,
+            equals(36.0),
+          );
+
+          // Mid-session known_hosts block keeps connected RESYNC enabled in NAV-HOST-SWITCHER;
+          // mid-session AUTH STORAGE BLOCKED surfaces global AUTH STORAGE BLOCKED + OPEN HOSTS banner.
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
+          await harness.machineController.reloadStores();
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.pumpAndSettle();
+          final sentBeforeResync = harness.gateway.sentCommands.length;
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.text('RESYNC'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            harness.gateway.sentCommands
+                .skip(sentBeforeResync)
+                .whereType<FetchSessionSnapshot>(),
+            isNotEmpty,
+          );
+
+          await harness.kvStore.write(
+            knownHostsStorageKey,
+            _encodeKnownHosts(const []),
+          );
+          await harness.kvStore.write(credentialsStorageKey, '{corrupt');
+          await harness.machineController.reloadStores();
+          await tester.pumpAndSettle();
+          expect(find.text('AUTH STORAGE BLOCKED'), findsOneWidget);
+          expect(find.text('OPEN HOSTS'), findsWidgets);
+
+          // Multi-host 0-workspace ALL HOSTS shared banner is non-actionable.
+          final emptyHarness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(emptyHarness.dispose);
+          await emptyHarness.initialize();
+          emptyHarness.holdSnapshotMachines.addAll([_m1.id, _m2.id]);
+          emptyHarness.emitConnectedSyncing(_m1.id);
+          emptyHarness.emitConnectedSyncing(_m2.id);
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                key: const ValueKey<String>('empty-multi-host'),
+                sessionStore: emptyHarness.sessionStore,
+                machineController: emptyHarness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('ALL HOSTS SYNCING'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(HerdrBanner),
+              matching: find.text('DETAILS ›'),
+            ),
+            findsNothing,
+          );
+          expect(find.text('RESYNC'), findsNothing);
+          expect(find.text('RETRY'), findsNothing);
+        },
+      );
     });
   }
+
+  testWidgets(
+    'NAV-P6 MyApp routes: single-mounted FeedShellScreen reuse, ?from=feed backLabel, and areAllConfiguredHostsBlockedByAuthStores gate',
+    (tester) async {
+      await _setViewport(tester, const Size(1024, 768));
+
+      // 1) All configured hosts blocked by auth storage -> startup stays on /machines even after adding another profile via FORM-NEW.
+      final blockedPw = MachineProfile(
+        id: _m1.id,
+        name: _m1.name,
+        host: _m1.host,
+        port: 22,
+        username: 'alexis',
+        authMode: AuthMode.password,
+        rememberPassword: true,
+        autoConnect: false,
+        createdAt: DateTime.utc(2026, 11, 24),
+      );
+      final blockedHarness = MachineUiHarness(
+        initialKv: {
+          machinesStorageKey: _encodeMachines([blockedPw]),
+          credentialsStorageKey: '{corrupt',
+        },
+      );
+      addTearDown(blockedHarness.dispose);
+      await tester.pumpWidget(
+        MyApp(
+          key: const ValueKey<String>('blocked-app'),
+          machineRepository: blockedHarness.machineRepo,
+          knownHostRepository: blockedHarness.knownHostRepo,
+          transportPool: blockedHarness.pool,
+          storeLock: blockedHarness.storeLock,
+          now: blockedHarness.nowFn,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(MachinesScreen), findsOneWidget);
+      expect(find.byType(FeedShellScreen), findsNothing);
+
+      // 2) Healthy configured hosts -> starts on /feed, preserves single FeedShellScreenState AND host scope across /machines ‹ FEED, Host Details FEED ›, and FORM-NEW SAVE & CONNECT.
+      final healthyHarness = _FeedTestHarness(machines: [_m1, _m2]);
+      addTearDown(healthyHarness.dispose);
+      await tester.pumpWidget(
+        MyApp(
+          key: const ValueKey<String>('healthy-app'),
+          machineRepository: healthyHarness.machineRepo,
+          knownHostRepository: healthyHarness.knownHostRepo,
+          transportPool: healthyHarness.pool,
+          storeLock: healthyHarness.storeLock,
+          now: healthyHarness.nowFn,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await healthyHarness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+      await healthyHarness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+      await tester.pumpAndSettle();
+
+      final feedFinder = find.byType(FeedShellScreen);
+      expect(feedFinder, findsOneWidget);
+      final initialFeedState = tester.state<State<FeedShellScreen>>(feedFinder);
+
+      // Scope to _m2, push /machines via HOSTS, tap ‹ FEED -> keeps initialFeedState AND _m2 scope!
+      await tester.tap(find.byType(HerdrHostPathButton));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(HerdrTopSheet),
+          matching: find.text('linux-dev'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('linux-dev'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('claude-1'), findsNothing);
+
+      await tester.tap(find.text('HOSTS'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MachinesScreen), findsOneWidget);
+
+      await tester.tap(find.text('‹ FEED'));
+      await tester.pumpAndSettle();
+      expect(feedFinder, findsOneWidget);
+      expect(
+        identical(
+          tester.state<State<FeedShellScreen>>(feedFinder),
+          initialFeedState,
+        ),
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('linux-dev'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('claude-1'), findsNothing);
+
+      // Push /machines, open _m1 Host Details, tap FEED › (default _openFeedForHost) -> reuses initialFeedState & scopes to _m1!
+      await tester.tap(find.text('HOSTS'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('mbp-m3'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+      await tester.tap(find.text('FEED ›'));
+      await tester.pumpAndSettle();
+      expect(feedFinder, findsOneWidget);
+      expect(
+        identical(
+          tester.state<State<FeedShellScreen>>(feedFinder),
+          initialFeedState,
+        ),
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('mbp-m3'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('claude-1'), findsWidgets);
+
+      // Push /machines -> + ADD HOST -> FORM-NEW SAVE & CONNECT -> reuses initialFeedState & scopes to new host!
+      await tester.tap(find.text('HOSTS'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ ADD'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MachineFormScreen), findsOneWidget);
+      await tester.enterText(
+        find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'Display Name'),
+          matching: find.byType(TextFormField),
+        ),
+        'gpu-node',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'Tailscale Host'),
+          matching: find.byType(TextFormField),
+        ),
+        'gpu-node.tail91a.ts.net',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'SSH Username'),
+          matching: find.byType(TextFormField),
+        ),
+        'alexis',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
+      await tester.pumpAndSettle();
+      expect(feedFinder, findsOneWidget);
+      expect(
+        identical(
+          tester.state<State<FeedShellScreen>>(feedFinder),
+          initialFeedState,
+        ),
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('gpu-node'),
+        ),
+        findsOneWidget,
+      );
+
+      // Simulate offline/error to tap FEED-STALE banner -> Host Details (?from=feed) shows ‹ FEED back label.
+      healthyHarness.emitTransportPhase(
+        _m1.id,
+        ConnectionPhase.disconnected,
+        error: const HerdrTransportError(
+          kind: HerdrTransportErrorKind.timeout,
+          message: 'offline',
+          isRetryable: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Switch host scope back to mbp-m3 so FEED-STALE banner renders.
+      await tester.tap(find.byType(HerdrHostPathButton));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(HerdrTopSheet),
+          matching: find.text('mbp-m3'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('OFFLINE — STALE SNAPSHOT'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+      expect(find.text('‹ FEED'), findsOneWidget);
+    },
+  );
 }

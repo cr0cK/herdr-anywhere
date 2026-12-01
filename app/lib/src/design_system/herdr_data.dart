@@ -8,13 +8,18 @@ class HerdrMonoBox extends StatelessWidget {
   const HerdrMonoBox({
     super.key,
     required this.text,
-    this.padding = const EdgeInsets.all(HerdrSpacing.space10),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: HerdrSpacing.space12,
+      vertical: HerdrSpacing.space10,
+    ),
     this.style,
+    this.danger = false,
   });
 
   final String text;
   final EdgeInsetsGeometry padding;
   final TextStyle? style;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,7 @@ class HerdrMonoBox extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: tokens.bg,
-        border: Border.all(color: tokens.border),
+        border: Border.all(color: danger ? tokens.danger : tokens.borderStrong),
         borderRadius: BorderRadius.circular(tokens.radiusControl),
       ),
       padding: padding,
@@ -50,13 +55,13 @@ class HerdrKeyValueRow {
 
 /// Aligned label/value list for diagnostics, probe summaries, and `WS-DETAIL`.
 ///
-/// Uses `tokens.surface` on both key and value columns with a `1px`
-/// `tokens.border` vertical divider per `NAV.md` §4.1.
+/// Uses `tokens.surfaceElevated` on the key column and `tokens.surface` on the
+/// value column separated by a `1px` `tokens.border` divider per `NAV.md` §4.1.
 class HerdrKeyValueList extends StatelessWidget {
   const HerdrKeyValueList({
     super.key,
     required this.rows,
-    this.labelWidth = 118,
+    this.labelWidth = 112,
     this.rowSpacing = HerdrSpacing.space6,
     this.showRowDividers = true,
   });
@@ -88,18 +93,18 @@ class HerdrKeyValueList extends StatelessWidget {
                 children: [
                   Container(
                     width: labelWidth,
-                    color: tokens.surface,
+                    color: tokens.surfaceElevated,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: HerdrSpacing.space10,
-                      vertical: HerdrSpacing.space6,
+                      horizontal: HerdrSpacing.space12,
+                      vertical: HerdrSpacing.space8,
                     ),
                     alignment: Alignment.centerLeft,
                     child: Text(
                       rows[i].label,
                       style: tokens.monoBody.copyWith(
                         color: tokens.muted,
-                        fontSize: 11.5,
-                        height: 1.3,
+                        fontSize: 11,
+                        height: 1.35,
                       ),
                     ),
                   ),
@@ -108,8 +113,8 @@ class HerdrKeyValueList extends StatelessWidget {
                     child: Container(
                       color: tokens.surface,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: HerdrSpacing.space10,
-                        vertical: HerdrSpacing.space6,
+                        horizontal: HerdrSpacing.space12,
+                        vertical: HerdrSpacing.space8,
                       ),
                       alignment: Alignment.centerLeft,
                       child:

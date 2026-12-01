@@ -214,10 +214,10 @@ void main() {
             ),
           );
 
-          Future<void> tapEdge(Finder finder) async {
+          Future<void> tapEdge(Finder finder, {double minHeight = 40}) async {
             final rect = tester.getRect(finder);
             expect(rect.width, greaterThanOrEqualTo(48));
-            expect(rect.height, greaterThanOrEqualTo(48));
+            expect(rect.height, greaterThanOrEqualTo(minHeight));
             await tester.tapAt(rect.bottomRight - const Offset(2, 2));
             await tester.pumpAndSettle();
           }
@@ -250,7 +250,7 @@ void main() {
             tester.widget<Text>(find.text('PASTE PEM')).style!.color,
             tokens.accent,
           );
-          await tapEdge(inkWith('IMPORT FILE'));
+          await tapEdge(inkWith('IMPORT FILE'), minHeight: 48);
           expect(selected, 1);
           expect(
             tester.widget<Text>(find.text('IMPORT FILE')).style!.color,
@@ -267,12 +267,12 @@ void main() {
             (decoration.border! as Border).bottom,
             BorderSide(color: tokens.accent, width: 2),
           );
-          await tapEdge(inkWith('PASTE PEM'));
+          await tapEdge(inkWith('PASTE PEM'), minHeight: 48);
           expect(selected, 0);
 
           expect(find.byType(HerdrStatusPill), findsOneWidget);
           expect(find.text('▾'), findsOneWidget);
-          await tapEdge(inkWith('id_ed25519'));
+          await tapEdge(inkWith('id_ed25519'), minHeight: 48);
           expect(selectTaps, 1);
 
           EditableText editable() =>
@@ -606,15 +606,17 @@ void main() {
             ),
           );
 
-          // Verify >= 48x48dp on actual interactive widgets.
-          for (final key in [
-            'btn-primary',
-            'btn-primary-compact',
-            'btn-secondary',
-            'btn-danger',
-            'btn-danger-outline',
-            'btn-icon',
+          // Verify 3-tier heights (40dp standard, 32dp compact, 48dp icon) and >= 48dp width.
+          for (final spec in <(String, double)>[
+            ('btn-primary', 40),
+            ('btn-primary-compact', 32),
+            ('btn-secondary', 32),
+            ('btn-danger', 32),
+            ('btn-danger-outline', 32),
+            ('btn-icon', 48),
           ]) {
+            final key = spec.$1;
+            final expectedH = spec.$2;
             final buttonWidgetFinder = find
                 .descendant(
                   of: find.byKey(Key(key)),
@@ -631,8 +633,8 @@ void main() {
             );
             expect(
               size.height,
-              greaterThanOrEqualTo(48),
-              reason: '$key height < 48 in $mode',
+              expectedH,
+              reason: '$key height != $expectedH in $mode',
             );
           }
 
@@ -775,7 +777,7 @@ void main() {
       );
 
       testWidgets(
-        'Desktop platform density still preserves >=48x48dp compact button targets',
+        'Desktop platform density preserves 32dp compact buttons and 48dp icon targets',
         (tester) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.linux;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -819,13 +821,15 @@ void main() {
             ),
           );
 
-          for (final key in [
-            'desk-primary',
-            'desk-secondary',
-            'desk-danger',
-            'desk-outline',
-            'desk-icon',
+          for (final spec in <(String, double)>[
+            ('desk-primary', 32),
+            ('desk-secondary', 32),
+            ('desk-danger', 32),
+            ('desk-outline', 32),
+            ('desk-icon', 48),
           ]) {
+            final key = spec.$1;
+            final expectedH = spec.$2;
             final buttonWidgetFinder = find
                 .descendant(
                   of: find.byKey(Key(key)),
@@ -836,7 +840,7 @@ void main() {
                 .first;
             final size = tester.getSize(buttonWidgetFinder);
             expect(size.width, greaterThanOrEqualTo(48));
-            expect(size.height, greaterThanOrEqualTo(48));
+            expect(size.height, expectedH);
           }
         },
       );
@@ -918,31 +922,40 @@ void main() {
           expect(find.text('Tailscale SSH (Keyless)'), findsOneWidget);
           expect(find.text('V1'), findsOneWidget);
 
-          // Switch touch target >= 48x48dp and single focus stop.
+          // HerdrSwitch touch target >= 48x48dp in Portrait/Tablet, sharp 0px ON/OFF track.
           final switchRowInkWell = find.descendant(
             of: find.byKey(const Key('auto-connect-switch')),
             matching: find.byType(InkWell),
           );
-          final switchWidget = find.descendant(
-            of: find.byKey(const Key('auto-connect-switch')),
-            matching: find.byType(Switch),
-          );
+          expect(find.byType(Switch), findsNothing);
           expect(
             tester.getSize(switchRowInkWell).height,
             greaterThanOrEqualTo(48),
           );
-          expect(tester.getSize(switchWidget).height, greaterThanOrEqualTo(48));
-          expect(tester.getSize(switchWidget).width, greaterThanOrEqualTo(48));
           expect(
-            tester.widget<InkWell>(switchRowInkWell).canRequestFocus,
-            isFalse,
+            tester.getSize(find.byKey(const Key('auto-connect-switch'))).width,
+            greaterThanOrEqualTo(48),
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('auto-connect-switch')),
+              matching: find.text('OFF'),
+            ),
+            findsOneWidget,
           );
 
           await tester.tap(switchRowInkWell);
           await tester.pump();
           expect(switchValue, isTrue);
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('auto-connect-switch')),
+              matching: find.text('ON'),
+            ),
+            findsOneWidget,
+          );
 
-          // Collapsible section header >= 48x48dp, preserves field state & validation.
+          // Collapsible section header = 40dp Portrait/Tablet, preserves field state & validation.
           expect(find.text('Custom Socket Path'), findsNothing);
           final headerInkWell = find.descendant(
             of: find.byKey(const Key('advanced-section')),
@@ -950,7 +963,7 @@ void main() {
           );
           final headerSize = tester.getSize(headerInkWell);
           expect(headerSize.width, greaterThanOrEqualTo(48));
-          expect(headerSize.height, greaterThanOrEqualTo(48));
+          expect(headerSize.height, 40);
 
           // Expand, edit invalid value, collapse, confirm Form.validate fails & text persists.
           await tester.tap(headerInkWell);
@@ -1047,7 +1060,7 @@ void main() {
           for (final key in ['act-1', 'act-2', 'act-3', 'act-4']) {
             final size = tester.getSize(find.byKey(Key(key)));
             expect(size.width, greaterThanOrEqualTo(48));
-            expect(size.height, greaterThanOrEqualTo(48));
+            expect(size.height, greaterThanOrEqualTo(32));
           }
 
           final dialog = tester.widget<Dialog>(find.byType(Dialog));
@@ -1070,7 +1083,6 @@ void main() {
         (tester) async {
           final semanticsHandle = tester.ensureSemantics();
           var wsTapped = false;
-          var wsDetailsTapped = false;
           var agentTapped = false;
           var inlineTapped = false;
           var topBarTriageTapped = false;
@@ -1126,44 +1138,42 @@ void main() {
                         key: Key('sec-hdr-2'),
                         title: 'Workspace Actions',
                       ),
-                      HerdrWorkspaceHeader(
-                        key: const Key('ws-hdr'),
-                        title: '#1 api',
-                        tone: HerdrTone.danger,
-                        subtitle: 'herdr-api · worktree: feat/nav',
-                        trailingChips: const [
-                          HerdrChip(label: 'HOST', value: 'mbp-m3'),
-                          HerdrChip(label: 'WT'),
-                        ],
-                        semanticLabel: 'Workspace #1 api, status blocked',
-                        onTap: () => wsTapped = true,
-                        onDetails: () => wsDetailsTapped = true,
-                      ),
-                      HerdrAgentRow(
-                        key: const Key('agent-row-selected'),
-                        tone: HerdrTone.danger,
-                        name: 'claude-1',
-                        selected: true,
-                        chips: const [
-                          HerdrChip(
-                            key: Key('chip-danger-on-sel'),
+                      HerdrWorkspaceGroup(
+                        header: HerdrWorkspaceHeader(
+                          key: const Key('ws-hdr'),
+                          title: '#1 api',
+                          contextText: 'mbp-m3 · feat/nav',
+                          semanticLabel: 'Workspace #1 api, status blocked',
+                          onTap: () => wsTapped = true,
+                        ),
+                        children: [
+                          HerdrAgentRow(
+                            key: const Key('agent-row-selected'),
                             tone: HerdrTone.danger,
-                            label: 'BLK',
-                          ),
-                          HerdrChip(
-                            tone: HerdrTone.ok,
-                            label: 'CI',
-                            value: 'ok',
-                          ),
-                          HerdrChip(
-                            tone: HerdrTone.accent,
-                            label: 'PR',
-                            value: '#42',
+                            name: 'claude-1',
+                            selected: true,
+                            chips: const [
+                              HerdrChip(
+                                key: Key('chip-danger-on-sel'),
+                                tone: HerdrTone.danger,
+                                label: 'BLK',
+                              ),
+                              HerdrChip(
+                                tone: HerdrTone.ok,
+                                label: 'CI',
+                                value: 'ok',
+                              ),
+                              HerdrChip(
+                                tone: HerdrTone.accent,
+                                label: 'PR',
+                                value: '#42',
+                              ),
+                            ],
+                            subtitle: 'Allow Claude: cargo test --workspace?',
+                            semanticLabel: 'Agent claude-1, status blocked',
+                            onTap: () => agentTapped = true,
                           ),
                         ],
-                        subtitle: 'Allow Claude: cargo test --workspace?',
-                        semanticLabel: 'Agent claude-1, status blocked',
-                        onTap: () => agentTapped = true,
                       ),
                       HerdrCliRow(
                         key: const Key('cli-row-host'),
@@ -1180,7 +1190,7 @@ void main() {
                         actions: [
                           HerdrInlineCliButton(
                             key: const Key('inline-diag'),
-                            label: 'DIAG',
+                            label: 'DETAILS',
                             onPressed: () => inlineTapped = true,
                           ),
                           HerdrInlineCliButton(
@@ -1227,25 +1237,26 @@ void main() {
           // Native scrollbars hidden globally by HerdrScrollBehavior.
           expect(find.byType(Scrollbar), findsNothing);
 
-          // Uniform header heights (delta === 0) & topbar 38dp.
-          expect(tester.getSize(find.byType(HerdrTopBar)).height, 38);
+          // Uniform 3-tier heights: topbar 40dp, section header 40dp, telem/peek 32dp,
+          // ws-hdr 36dp, agent-row 48dp, cli-row >= 48dp.
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 40);
           final sec1 = tester.getSize(find.byKey(const Key('sec-hdr-1')));
           final sec2 = tester.getSize(find.byKey(const Key('sec-hdr-2')));
-          expect(sec1.height, 32);
+          expect(sec1.height, 40);
           expect((sec1.height - sec2.height).abs(), 0);
-          expect(tester.getSize(find.byKey(const Key('telem-bar'))).height, 28);
+          expect(tester.getSize(find.byKey(const Key('telem-bar'))).height, 32);
           expect(tester.getSize(find.byKey(const Key('peek-bar'))).height, 32);
-          expect(tester.getSize(find.byKey(const Key('ws-hdr'))).height, 44);
+          expect(tester.getSize(find.byKey(const Key('ws-hdr'))).height, 36);
           expect(
             tester.getSize(find.byKey(const Key('agent-row-selected'))).height,
-            50,
+            48,
           );
           expect(
             tester.getSize(find.byKey(const Key('cli-row-host'))).height,
-            greaterThanOrEqualTo(56),
+            greaterThanOrEqualTo(48),
           );
 
-          // Inline host-row CLI buttons: >= 36dp tall, >= 44dp wide, edge-tappable.
+          // Inline host-row CLI buttons: >= 36dp default tall, >= 44dp wide, edge-tappable.
           final inlineDiag = find.descendant(
             of: find.byKey(const Key('inline-diag')),
             matching: find.byType(OutlinedButton),
@@ -1260,12 +1271,12 @@ void main() {
           await tester.pump();
           expect(inlineTapped, isTrue);
 
-          // Disabled dashed button >= 48x48dp & distinct from solid secondary borderStrong.
+          // Disabled dashed button >= 48dp wide x 40dp tall & distinct from solid secondary borderStrong.
           final disabledSize = tester.getSize(
             find.byKey(const Key('btn-disabled-dashed')),
           );
           expect(disabledSize.width, greaterThanOrEqualTo(48));
-          expect(disabledSize.height, greaterThanOrEqualTo(48));
+          expect(disabledSize.height, 40);
           final secondaryBtn = tester.widget<OutlinedButton>(
             find.descendant(
               of: find.byKey(const Key('btn-secondary-solid')),
@@ -1290,10 +1301,6 @@ void main() {
           expect(topbarTriageFinder, findsOneWidget);
           expect(wsHdrFinder, findsOneWidget);
           expect(agentRowFinder, findsOneWidget);
-          expect(
-            find.bySemanticsLabel('Workspace details for #1 api'),
-            findsOneWidget,
-          );
 
           tester.semantics.tap(
             find.semantics.byLabel('Blocked agents attention: 2 blocked'),
@@ -1349,14 +1356,10 @@ void main() {
           // Interactive callbacks work cleanly.
           await tester.tap(find.byKey(const Key('topbar-triage')));
           await tester.tap(find.text('#1 api'));
-          await tester.tap(
-            find.bySemanticsLabel('Workspace details for #1 api'),
-          );
           await tester.tap(find.byKey(const Key('agent-row-selected')));
           await tester.tap(find.byKey(const Key('peek-bar')));
           expect(topBarTriageTapped, isTrue);
           expect(wsTapped, isTrue);
-          expect(wsDetailsTapped, isTrue);
           expect(agentTapped, isTrue);
           expect(peekTapped, isTrue);
         },
@@ -1376,15 +1379,9 @@ void main() {
                       const HerdrWorkspaceHeader(
                         key: Key('rail-ws-hdr'),
                         title: '#1 super-long-workspace-title',
-                        tone: HerdrTone.warn,
+                        contextText:
+                            'very-long-hostname-identifier · feature/very-long',
                         compact: true,
-                        trailingChips: [
-                          HerdrChip(
-                            label: 'HOST',
-                            value: 'very-long-hostname-identifier',
-                          ),
-                          HerdrChip(label: 'WT', value: 'feature/very-long'),
-                        ],
                       ),
                       HerdrAgentRow(
                         key: const Key('rail-agent-row'),
@@ -2016,14 +2013,9 @@ void main() {
               home: HerdrScaffold(
                 appBar: HerdrTopBar(
                   leading: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Center(
-                        child: HerdrHostPathButton(
-                          hostName: 'super-long-host-name-exceeding-76dp',
-                          onPressed: () => pathTapped = true,
-                        ),
-                      ),
+                    HerdrHostPathButton(
+                      hostName: 'super-long-host-name-exceeding-76dp',
+                      onPressed: () => pathTapped = true,
                     ),
                   ],
                   middle: const SizedBox.shrink(),
@@ -2099,8 +2091,8 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(find.byType(HerdrAgentIcon), findsNWidgets(4));
-          expect(tester.getSize(find.byType(HerdrHostPathButton)).height, 24);
-          expect(tester.getSize(find.byType(HerdrEntitySwitchBar)).height, 32);
+          expect(tester.getSize(find.byType(HerdrHostPathButton)).height, 40);
+          expect(tester.getSize(find.byType(HerdrEntitySwitchBar)).height, 40);
 
           // Both switch segments remain interactive even at (0).
           await tester.tap(find.text('SHELLS (0)'));
@@ -2111,11 +2103,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(pathTapped, isTrue);
 
-          // Open HerdrTopSheet: starts flush at top = 38dp (gap === 0), 2px bottom danger rule.
+          // Open HerdrTopSheet: starts flush at top = 40dp (gap === 0), 2px bottom danger rule.
           await tester.tap(find.text('!1'));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrTopSheet), findsOneWidget);
-          expect(tester.getRect(find.byType(HerdrTopSheet)).top, 38.0);
+          expect(tester.getRect(find.byType(HerdrTopSheet)).top, 40.0);
           expect(tester.getRect(find.byType(HerdrTopSheet)).width, 390.0);
           expect(find.text('WORKTREE & SESSION'), findsOneWidget);
           expect(find.text('herdr-anywhere'), findsOneWidget);
@@ -2137,6 +2129,233 @@ void main() {
           await tester.tapAt(const Offset(100, 120));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrTopSheet), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'NAV-P6 primitives: Landscape 32dp/40dp/44dp density, 48dp segmented/select across viewports, HerdrFooterBar, HerdrFormSection, HerdrActionCue, and 1.6x modal scroll',
+        (tester) async {
+          tester.view.physicalSize = const Size(844, 390);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          var bannerTapped = false;
+          var closeTapped = false;
+          var cancelTapped = false;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Builder(
+                builder: (ctx) => HerdrScaffold(
+                  appBar: HerdrTopBar(
+                    compact: true,
+                    leading: [
+                      HerdrHostPathButton(
+                        hostName: 'all',
+                        compact: true,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                  body: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        HerdrSectionHeader(
+                          title: 'SHEET HEADER',
+                          compact: true,
+                          onClose: () => closeTapped = true,
+                        ),
+                        HerdrBanner(
+                          tone: HerdrTone.warn,
+                          title: 'SYNCING SNAPSHOT',
+                          message: 'Refreshing workspace state',
+                          onTap: () => bannerTapped = true,
+                          trailing: const HerdrActionCue(
+                            label: 'DETAILS ›',
+                            accent: true,
+                          ),
+                        ),
+                        HerdrFormSection(
+                          title: 'CONNECTION',
+                          children: [
+                            HerdrSegmentedControl(
+                              labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
+                              selectedIndex: 2,
+                              onChanged: (_) {},
+                            ),
+                            HerdrSelectField(
+                              label: 'Key',
+                              value: 'ed25519-main',
+                              onPressed: () {},
+                            ),
+                            const HerdrTextField(
+                              key: Key('p6-passphrase'),
+                              label: 'Passphrase',
+                              required: true,
+                              trailingTag: 'FIXED',
+                              allowVisibilityToggle: true,
+                            ),
+                            HerdrSwitch(
+                              key: const Key('p6-switch'),
+                              title: 'Auto-connect',
+                              value: true,
+                              onChanged: (_) {},
+                            ),
+                            const HerdrCollapsibleSection(
+                              key: Key('p6-collapsible'),
+                              title: 'ADVANCED',
+                              subtitle: 'Custom socket path',
+                              child: Text('Body'),
+                            ),
+                          ],
+                        ),
+                        const HerdrCliRow(
+                          key: Key('p6-cli-row'),
+                          tone: HerdrTone.ok,
+                          leadingDot: true,
+                          title: '3-line overflow safety host',
+                          meta: 'user@host.tailnet.ts.net:22 │ herdr 0.9.0',
+                          subtitle: 'Secondary diagnostic line that could wrap cleanly in narrow rails',
+                        ),
+                        HerdrFooterBar(
+                          maxContentWidth: 532,
+                          safeAreaBottom: false,
+                          actions: [
+                            HerdrSecondaryButton(
+                              key: const Key('p6-footer-1'),
+                              label: 'A1',
+                              onPressed: () {},
+                            ),
+                            HerdrSecondaryButton(
+                              key: const Key('p6-footer-2'),
+                              label: 'A2',
+                              onPressed: () {},
+                            ),
+                            HerdrPrimaryButton(
+                              key: const Key('p6-footer-3'),
+                              label: 'ODD FULL WIDTH',
+                              onPressed: () {
+                                HerdrModalDialog.show<void>(
+                                  context: ctx,
+                                  builder: (_) => HerdrModalDialog(
+                                    title: 'Trust Host Fingerprint?',
+                                    actions: [
+                                      HerdrSecondaryButton(
+                                        label: 'CANCEL',
+                                        onPressed: () {
+                                          cancelTapped = true;
+                                          Navigator.of(ctx).pop();
+                                        },
+                                      ),
+                                      HerdrPrimaryButton(
+                                        label: 'VERIFY AND TRUST NEW KEY',
+                                        onPressed: () {},
+                                      ),
+                                    ],
+                                    child: const Text('SHA256:abcdef123456'),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Landscape 3-tier heights: buttons 32dp, single-line text field 32dp,
+          // SHOW/HIDE 48x32dp, collapsible 32dp, switch 40dp, HerdrCliRow >= 44dp,
+          // HerdrSegmentedControl & HerdrSelectField stay 48dp.
+          expect(
+            tester.getSize(find.byKey(const Key('p6-footer-1'))).height,
+            32,
+          );
+          final passFieldRect = tester.getSize(
+            find.descendant(
+              of: find.byKey(const Key('p6-passphrase')),
+              matching: find.byType(TextFormField),
+            ),
+          );
+          expect(passFieldRect.height, 32);
+          final showBtnSize = tester.getSize(
+            find.descendant(
+              of: find.byKey(const Key('p6-passphrase')),
+              matching: find.widgetWithText(TextButton, 'SHOW'),
+            ),
+          );
+          expect(showBtnSize.width, greaterThanOrEqualTo(48));
+          expect(showBtnSize.height, 32);
+          expect(tester.getSize(find.byKey(const Key('p6-switch'))).height, 40);
+          expect(
+            tester
+                .getSize(
+                  find.descendant(
+                    of: find.byKey(const Key('p6-collapsible')),
+                    matching: find.byType(InkWell),
+                  ),
+                )
+                .height,
+            32,
+          );
+          expect(
+            tester.getSize(find.byKey(const Key('p6-cli-row'))).height,
+            greaterThanOrEqualTo(44),
+          );
+          expect(
+            tester.getSize(find.byType(HerdrSegmentedControl)).height,
+            greaterThanOrEqualTo(48),
+          );
+          expect(
+            tester.getSize(find.byType(HerdrSelectField)).height,
+            greaterThanOrEqualTo(48),
+          );
+
+          // HerdrFooterBar odd trailing button spans full constrained row width (<= 532dp).
+          final footer1Rect = tester.getRect(
+            find.byKey(const Key('p6-footer-1')),
+          );
+          final footer2Rect = tester.getRect(
+            find.byKey(const Key('p6-footer-2')),
+          );
+          final footer3Rect = tester.getRect(
+            find.byKey(const Key('p6-footer-3')),
+          );
+          expect(footer3Rect.left, footer1Rect.left);
+          expect(footer3Rect.right, footer2Rect.right);
+          expect(footer3Rect.width, lessThanOrEqualTo(532));
+
+          // Actionable banner + HerdrActionCue + flush section close button.
+          await tester.tap(find.text('DETAILS ›'));
+          await tester.tap(find.text('×'));
+          expect(bannerTapped, isTrue);
+          expect(closeTapped, isTrue);
+
+          // Modal 1.6x scaled text wrapping + unified scroll keeps CANCEL reachable.
+          tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.ensureVisible(find.byKey(const Key('p6-footer-3')));
+          await tester.tap(find.byKey(const Key('p6-footer-3')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.scrollUntilVisible(
+            find.text('CANCEL'),
+            60,
+            scrollable: find.descendant(
+              of: find.byType(HerdrModalDialog),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.tap(find.text('CANCEL'));
+          await tester.pumpAndSettle();
+          expect(cancelTapped, isTrue);
+          expect(find.byType(HerdrModalDialog), findsNothing);
         },
       );
     });

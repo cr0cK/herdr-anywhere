@@ -1375,7 +1375,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required ResolvedFeedAgent? fullscreenAgent,
     required ClosedPaneTombstone? fullscreenTombstone,
   }) {
-    final tokens = context.herdrTheme;
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final liveBlockedCount = widget.sessionStore.liveBlockedCount;
 
@@ -1428,19 +1427,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     return HerdrTopBar(
       compact: isLandscape,
       leading: [
-        Container(
-          decoration: BoxDecoration(
-            border: Border(right: BorderSide(color: tokens.border)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space6),
-          child: Center(
-            child: HerdrHostPathButton(
-              hostName: hostName,
-              active: _hostSwitcherOpen,
-              compact: isLandscape,
-              onPressed: _openHostSwitcher,
-            ),
-          ),
+        HerdrHostPathButton(
+          hostName: hostName,
+          active: _hostSwitcherOpen,
+          compact: isLandscape,
+          onPressed: _openHostSwitcher,
         ),
       ],
       middle: _buildWorkspaceRibbon(
@@ -1599,6 +1590,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              HerdrChip(
+                tone: focusedAgent.isStale
+                    ? HerdrTone.neutral
+                    : toneForAgentStatus(focusedAgent.pane.agentStatus),
+                label: shortStatusLabel(focusedAgent.pane.agentStatus),
+              ),
+              const SizedBox(width: HerdrSpacing.space6),
               if (focusedAgent.agentGlyph != null) ...[
                 HerdrAgentIcon(
                   glyph: focusedAgent.agentGlyph!,
@@ -1642,18 +1640,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 const SizedBox(width: HerdrSpacing.space6),
                 action,
               ],
-              const SizedBox(width: HerdrSpacing.space6),
-              HerdrInlineCliButton(
-                label: '⤡',
-                semanticLabel: 'Exit full-screen terminal',
-                minHeight: 22,
-                minWidth: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                onPressed: () => setState(() {
-                  _landscapeFullTerm = false;
-                  _openedFromFullscreen = false;
-                }),
-              ),
             ],
           ),
         ),
@@ -1722,7 +1708,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required ResolvedFeedAgent? rightAgent,
     required ClosedPaneTombstone? rightTombstone,
   }) {
-    final tokens = context.herdrTheme;
     final activeHostScope = widget.sessionStore.activeHostScope;
     final activeMachine = activeHostScope != null
         ? widget.machineController.machineById(activeHostScope)
@@ -1759,18 +1744,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             _exitTabletDualMode();
           },
         ),
-        Container(
-          decoration: BoxDecoration(
-            border: Border(right: BorderSide(color: tokens.border)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space6),
-          child: Center(
-            child: HerdrHostPathButton(
-              hostName: hostName,
-              active: _hostSwitcherOpen,
-              onPressed: _openHostSwitcher,
-            ),
-          ),
+        HerdrHostPathButton(
+          hostName: hostName,
+          active: _hostSwitcherOpen,
+          onPressed: _openHostSwitcher,
         ),
       ],
       middle: _buildWorkspaceRibbon(
@@ -1916,9 +1893,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required ResolvedFeedAgent? fullscreenAgent,
     required ClosedPaneTombstone? fullscreenTombstone,
   }) {
+    final machinesBlocked = widget.machineController.machineLoad.isBlocked;
+    final knownHostsBlocked =
+        widget.machineController.areAllConnectionsBlockedByKnownHosts;
+    final authStoresBlocked =
+        widget.machineController.areAllConfiguredHostsBlockedByAuthStores;
     final connectionsBlocked =
-        widget.machineController.areAllConnectionsBlockedByKnownHosts ||
-        widget.machineController.machineLoad.isBlocked;
+        knownHostsBlocked || machinesBlocked || authStoresBlocked;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     final Widget content;
@@ -2020,7 +2001,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             : HerdrInlineCliButton(
                 label: '⤢',
                 semanticLabel: 'Expand terminal full width',
-                minHeight: 22,
+                minHeight: 24,
                 minWidth: 28,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 onPressed: () {
@@ -2047,7 +2028,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             ? HerdrInlineCliButton(
                 label: 'SPLIT 2',
                 semanticLabel: 'Open dual pane terminal split',
-                minHeight: 22,
+                minHeight: 28,
                 minWidth: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 7),
                 onPressed: () =>
@@ -2056,7 +2037,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             : const HerdrDisabledButton(
                 label: 'SPLIT 2',
                 compact: true,
-                minHeight: 22,
+                minHeight: 28,
                 minWidth: 44,
               );
       }
@@ -2175,10 +2156,23 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       return content;
     }
 
+    final String blockedTitle;
+    final String blockedMessage;
+    if (machinesBlocked) {
+      blockedTitle = 'MACHINES STORAGE BLOCKED';
+      blockedMessage = 'Host profile storage is unavailable or corrupted. Open Hosts to resolve.';
+    } else if (knownHostsBlocked) {
+      blockedTitle = 'KNOWN HOSTS STORAGE BLOCKED';
+      blockedMessage = 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.';
+    } else {
+      blockedTitle = 'AUTH STORAGE BLOCKED';
+      blockedMessage = 'Credential or SSH key storage is unavailable or corrupted for configured hosts. Open Hosts to resolve.';
+    }
+
     final banner = HerdrBanner(
       tone: HerdrTone.danger,
-      title: 'KNOWN HOSTS STORAGE BLOCKED',
-      message: 'Connections and retries are paused (fail-closed) until secure host key storage is unlocked or reset.',
+      title: blockedTitle,
+      message: blockedMessage,
       actions: [
         HerdrDangerButton(
           label: 'OPEN HOSTS',
@@ -2261,7 +2255,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   layoutControl: HerdrInlineCliButton(
                     label: '⤢',
                     semanticLabel: 'Focus left pane',
-                    minHeight: 22,
+                    minHeight: 28,
                     minWidth: 28,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     onPressed: () {
@@ -2310,7 +2304,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   layoutControl: HerdrInlineCliButton(
                     label: '×',
                     semanticLabel: 'Close right pane',
-                    minHeight: 22,
+                    minHeight: 28,
                     minWidth: 28,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     onPressed: () {
@@ -2591,8 +2585,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (tombstone != null && agent == null) {
       final headerHeight = switch (headerVariant) {
         FeedStageHeaderVariant.landscapeSplit => 32.0,
-        FeedStageHeaderVariant.tabletMasterDetail => 36.0,
-        FeedStageHeaderVariant.tabletDual => 36.0,
+        FeedStageHeaderVariant.tabletMasterDetail => 40.0,
+        FeedStageHeaderVariant.tabletDual => 40.0,
       };
       return FeedTombstoneStage(
         tombstone: tombstone,
@@ -2772,15 +2766,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     final isSingleHostScoped =
         activeHostScope != null || hostScopeUnfiltered.length == 1;
+    final hasAnyCachedWorkspaces =
+        totalHostScopeEntityWorkspaces > 0 &&
+        nonLiveHosts.any((g) => g.sessionState.snapshot != null);
     final allNonLiveShared =
         !isSingleHostScoped &&
         !hasAnyLiveHost &&
-        totalHostScopeEntityWorkspaces == 0 &&
         nonLiveHosts.isNotEmpty &&
         nonLiveHosts.length == hostScopeUnfiltered.length &&
-        (_allSyncing(nonLiveHosts) ||
-            _allSyncError(nonLiveHosts) ||
-            _allStale(nonLiveHosts));
+        ((totalHostScopeEntityWorkspaces == 0 &&
+                (_allSyncing(nonLiveHosts) ||
+                    _allSyncError(nonLiveHosts) ||
+                    _allStale(nonLiveHosts))) ||
+            hasAnyCachedWorkspaces);
 
     final bool showTopHostBanner =
         (isSingleHostScoped && nonLiveHosts.isNotEmpty) || allNonLiveShared;
@@ -2804,10 +2802,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         !hasScopedTombstones &&
         !hasOtherEntityWorkspaces;
 
-    final showHostChipOnWorkspace =
-        activeHostScope == null && widget.machineController.machines.length > 1;
     final showEntitySwitch = hostScopeUnfiltered.isNotEmpty;
-    final entitySwitchHeight = mode == FeedLayoutMode.tablet ? 36.0 : 32.0;
+    final entitySwitchHeight = isLandscape ? 32.0 : 40.0;
 
     final pinnedChrome = <Widget>[
       if (showEntitySwitch)
@@ -2815,7 +2811,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           leftLabel: 'AGENTS (${entityCounts.agents})',
           rightLabel: 'SHELLS (${entityCounts.shells})',
           leftActive: activeView == FeedEntityView.agents,
-          height: entitySwitchHeight,
+          compact: isLandscape,
           leftSemanticLabel: 'Agents (${entityCounts.agents})',
           rightSemanticLabel: 'Shells (${entityCounts.shells})',
           onSelectLeft: () => onSelectEntityView(FeedEntityView.agents),
@@ -2834,7 +2830,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final bannerWidgets = showTopHostBanner
         ? _buildTopNonLiveBanner(
             context,
-            hostScopeGroups: hostScopeUnfiltered,
+            isLandscape: isLandscape,
             nonLiveHosts: nonLiveHosts,
           )
         : const <Widget>[];
@@ -2848,13 +2844,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       hostScopeUnfiltered: hostScopeUnfiltered,
       scopedGroups: scopedEntityGroups,
       nonLiveHosts: nonLiveHosts,
+      isSingleHostScoped: isSingleHostScoped,
       showTopHostBanner: showTopHostBanner,
       showEmptyEntityCta: showEmptyEntityCta,
       otherView: otherView,
       otherEntityCount: otherEntityCount,
       onSwitchToOtherEntity: () => onSelectEntityView(otherView),
       showEmptyLive: showEmptyLive,
-      showHostChipOnWorkspace: showHostChipOnWorkspace,
       scopedWsGroup: scopedWsGroup,
       selectedKey: selectedKey,
       stagedLeftTombstoneKey: stagedLeftTombstoneKey,
@@ -2938,8 +2934,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             (showEntitySwitch ? entitySwitchHeight : 0.0) +
             (scopedWsGroup != null
                 ? (showFilterStrip
-                      ? (isLandscape ? 54.0 : 64.0)
-                      : (isLandscape ? 22.0 : 28.0))
+                      ? (isLandscape ? 58.0 : 72.0)
+                      : (isLandscape ? 26.0 : 32.0))
                 : 0.0);
         final minListHeight =
             (hostScopeUnfiltered.isEmpty || showEmptyLive || showEmptyEntityCta)
@@ -3116,11 +3112,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final tokens = context.herdrTheme;
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final ws = wsGroup.workspace;
-    final wsSub = PanePresentation.workspaceSubtitle(
+    final leadText = PanePresentation.scopedWorkspaceTelemetryLabel(
       ws,
       cachedBranch: wsGroup.cachedBranch,
     );
-    final leadText = wsSub ?? '#${ws.number} ${ws.label}';
 
     var blk = 0;
     var run = 0;
@@ -3142,29 +3137,32 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     return [
       HerdrTelemetryBar(
         compact: isLandscape,
+        semanticLabel: 'Workspace details for #${ws.number} ${ws.label}',
+        onTap: () => _openWorkspaceDetail(
+          workspaceKey: WorkspaceKey(
+            hostGroup.machine.id,
+            wsGroup.workspace.workspaceId,
+          ),
+        ),
         leading: Text(
           leadText,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(color: tokens.fg, fontWeight: FontWeight.w600),
         ),
-        trailing: HerdrInlineCliButton(
-          label: '⋮',
-          semanticLabel: 'Workspace details for #${ws.number} ${ws.label}',
-          minHeight: 20,
-          minWidth: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          onPressed: () => _openWorkspaceDetail(
-            workspaceKey: WorkspaceKey(
-              hostGroup.machine.id,
-              wsGroup.workspace.workspaceId,
-            ),
+        trailing: Text(
+          '›',
+          style: tokens.monoBody.copyWith(
+            color: tokens.muted,
+            fontSize: 13,
+            height: 1.0,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
       if (activeView == FeedEntityView.agents)
         Container(
-          height: isLandscape ? 32 : 36,
+          height: isLandscape ? 32 : 40,
           decoration: BoxDecoration(
             color: tokens.surfaceElevated,
             border: Border(bottom: BorderSide(color: tokens.border)),
@@ -3273,86 +3271,102 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   List<Widget> _buildTopNonLiveBanner(
     BuildContext context, {
-    required List<HostAgentGroup> hostScopeGroups,
+    required bool isLandscape,
     required List<HostAgentGroup> nonLiveHosts,
   }) {
     if (nonLiveHosts.isEmpty) return const <Widget>[];
     final first = nonLiveHosts.first;
-    if (_allSyncing(nonLiveHosts)) {
-      final hasPrior = nonLiveHosts.any((g) => g.sessionState.snapshot != null);
+    final inlineBtnH = isLandscape ? 28.0 : 32.0;
+
+    if (nonLiveHosts.length > 1) {
+      if (_allSyncing(nonLiveHosts)) {
+        final hasPrior = nonLiveHosts.any(
+          (g) => g.sessionState.snapshot != null,
+        );
+        return [
+          HerdrBanner(
+            tone: HerdrTone.warn,
+            title: 'ALL HOSTS SYNCING',
+            message: hasPrior
+                ? 'Channel 2 ready (256-event ring buffer armed). Retaining prior snapshots until commit…'
+                : 'Channel 2 ready (256-event ring buffer armed). Fetching initial session snapshots…',
+          ),
+        ];
+      }
+      if (_allSyncError(nonLiveHosts)) {
+        return [
+          HerdrBanner(
+            tone: HerdrTone.danger,
+            title: 'SESSION SYNC FAILED',
+            message: _formatSyncErrorMessage(first.sessionState.syncError),
+          ),
+        ];
+      }
+      final anyStale = nonLiveHosts.any((g) => g.sessionState.snapshot != null);
       return [
         HerdrBanner(
           tone: HerdrTone.warn,
-          title: nonLiveHosts.length == 1
-              ? 'SYNCING LIVE SESSION · ${first.machine.name}…'
-              : 'SYNCING LIVE SESSION…',
+          title: anyStale
+              ? 'ALL HOSTS OFFLINE — STALE SNAPSHOT'
+              : 'HOSTS DISCONNECTED',
+          message: anyStale
+              ? 'Reconnecting offline hosts. Terminal input disabled.'
+              : 'Connect or inspect a host below to resume live agent feeds.',
+        ),
+      ];
+    }
+
+    if (_allSyncing(nonLiveHosts)) {
+      final hasPrior = first.sessionState.snapshot != null;
+      return [
+        HerdrBanner(
+          tone: HerdrTone.warn,
+          title: 'SYNCING LIVE SESSION · ${first.machine.name}…',
           message: hasPrior
               ? 'Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…'
               : 'Channel 2 ready (256-event ring buffer armed). Fetching initial session snapshot…',
-          actions: [
-            if (nonLiveHosts.length == 1)
-              HerdrSecondaryButton(
-                label: 'DIAG',
-                compact: true,
-                onPressed: () => widget.onOpenDiagnostics?.call(first.machine),
-              ),
-          ],
+          onTap: () => widget.onOpenDiagnostics?.call(first.machine),
+          trailing: const HerdrActionCue(label: 'DETAILS ›', accent: true),
         ),
       ];
     }
 
     if (_allSyncError(nonLiveHosts)) {
+      final hasCache = first.sessionState.snapshot != null;
       return [
         HerdrBanner(
           tone: HerdrTone.danger,
-          title: nonLiveHosts.length == 1
-              ? 'SESSION SYNC FAILED · ${first.machine.name}'
-              : 'SESSION SYNC FAILED',
+          title: 'SESSION SYNC FAILED · ${first.machine.name}',
           message: _formatSyncErrorMessage(first.sessionState.syncError),
-          actions: [
-            if (nonLiveHosts.length == 1)
-              HerdrPrimaryButton(
-                label: 'RESYNC',
-                compact: true,
-                onPressed: () => unawaited(
-                  widget.sessionStore.resyncMachine(first.machine.id),
-                ),
-              ),
-            if (nonLiveHosts.length == 1)
-              HerdrSecondaryButton(
-                label: 'DIAG',
-                compact: true,
-                onPressed: () => widget.onOpenDiagnostics?.call(first.machine),
-              ),
-          ],
+          onTap: () => widget.onOpenDiagnostics?.call(first.machine),
+          trailing: hasCache
+              ? HerdrInlineCliButton(
+                  label: 'RESYNC',
+                  variant: HerdrInlineCliButtonVariant.accent,
+                  minHeight: inlineBtnH,
+                  onPressed: () => unawaited(
+                    widget.sessionStore.resyncMachine(first.machine.id),
+                  ),
+                )
+              : const HerdrActionCue(label: 'DETAILS ›', accent: true),
         ),
       ];
     }
 
-    if (nonLiveHosts.length == 1) {
-      return [_buildSingleHostBanner(first)];
-    }
-
-    // Multiple non-live hosts sharing 0 workspaces in all/ mode.
-    final anyStale = nonLiveHosts.any((g) => g.sessionState.snapshot != null);
-    return [
-      HerdrBanner(
-        tone: HerdrTone.warn,
-        title: anyStale ? 'OFFLINE — STALE SNAPSHOT' : 'HOSTS DISCONNECTED',
-        message: anyStale
-            ? 'Reconnecting offline hosts. Terminal input disabled.'
-            : 'Connect or inspect a host below to resume live agent feeds.',
-      ),
-    ];
+    return [_buildSingleHostBanner(first, isLandscape: isLandscape)];
   }
 
-  Widget _buildSingleHostBanner(HostAgentGroup group) {
+  Widget _buildSingleHostBanner(
+    HostAgentGroup group, {
+    required bool isLandscape,
+  }) {
     final machine = group.machine;
     final connectionsBlocked = widget.machineController.isConnectionBlocked(
       machine,
     );
     final s = group.sessionState;
     final t = widget.machineController.stateFor(machine.id);
+    final inlineBtnH = isLandscape ? 28.0 : 32.0;
 
     // Security phase precedence over stale (`NAV.md` §4.2).
     if (hasHostSecurityChallenge(t)) {
@@ -3373,25 +3387,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             : s.snapshot != null
             ? 'Cached snapshot shown. Resolve security verification to reconnect.'
             : 'Verify host security challenge to establish live session.',
-        actions: [
-          HerdrPrimaryButton(
-            label: isCredential
-                ? 'UNLOCK'
-                : (isMismatch ? 'REVIEW KEY CHANGE' : 'VERIFY'),
-            compact: true,
-            onPressed: connectionsBlocked
-                ? null
-                : () => _openSecurityModal(
-                    machine,
-                    openedFromMismatchError: t.phase == ConnectionPhase.error,
-                  ),
-          ),
-          HerdrSecondaryButton(
-            label: 'DIAG',
-            compact: true,
-            onPressed: () => widget.onOpenDiagnostics?.call(machine),
-          ),
-        ],
+        onTap: () => widget.onOpenDiagnostics?.call(machine),
+        trailing: HerdrInlineCliButton(
+          label: isCredential
+              ? 'UNLOCK'
+              : (isMismatch ? 'REVIEW KEY CHANGE' : 'VERIFY'),
+          variant: isMismatch
+              ? HerdrInlineCliButtonVariant.dangerOutline
+              : HerdrInlineCliButtonVariant.accent,
+          minHeight: inlineBtnH,
+          onPressed: connectionsBlocked
+              ? null
+              : () => _openSecurityModal(
+                  machine,
+                  openedFromMismatchError: t.phase == ConnectionPhase.error,
+                ),
+        ),
       );
     }
 
@@ -3412,39 +3423,34 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         tone: HerdrTone.warn,
         title: 'OFFLINE — STALE SNAPSHOT · ${machine.name}$timeSuffix',
         message: detail,
-        actions: [
-          if (t.phase == ConnectionPhase.connecting)
-            HerdrSecondaryButton(
-              label: 'STOP',
-              compact: true,
-              onPressed: () =>
-                  widget.machineController.disconnectMachine(machine.id),
-            )
-          else if (t.phase == ConnectionPhase.disconnected)
-            HerdrPrimaryButton(
-              label: 'CONNECT',
-              compact: true,
-              onPressed: connectionsBlocked
-                  ? null
-                  : () {
-                      widget.machineController.connectInteractive(machine);
-                      _maybeOpenFocusedModal();
-                    },
-            )
-          else
-            HerdrPrimaryButton(
-              label: 'RETRY NOW',
-              compact: true,
-              onPressed: connectionsBlocked
-                  ? null
-                  : () => _retryHost(machine.id),
-            ),
-          HerdrSecondaryButton(
-            label: 'DIAG',
-            compact: true,
-            onPressed: () => widget.onOpenDiagnostics?.call(machine),
-          ),
-        ],
+        onTap: () => widget.onOpenDiagnostics?.call(machine),
+        trailing: t.phase == ConnectionPhase.connecting
+            ? HerdrInlineCliButton(
+                label: 'STOP',
+                minHeight: inlineBtnH,
+                onPressed: () =>
+                    widget.machineController.disconnectMachine(machine.id),
+              )
+            : t.phase == ConnectionPhase.disconnected
+            ? HerdrInlineCliButton(
+                label: 'CONNECT',
+                variant: HerdrInlineCliButtonVariant.accent,
+                minHeight: inlineBtnH,
+                onPressed: connectionsBlocked
+                    ? null
+                    : () {
+                        widget.machineController.connectInteractive(machine);
+                        _maybeOpenFocusedModal();
+                      },
+              )
+            : HerdrInlineCliButton(
+                label: 'RETRY',
+                variant: HerdrInlineCliButtonVariant.accent,
+                minHeight: inlineBtnH,
+                onPressed: connectionsBlocked
+                    ? null
+                    : () => _retryHost(machine.id),
+              ),
       );
     }
 
@@ -3469,37 +3475,34 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       tone: isError ? HerdrTone.danger : HerdrTone.warn,
       title: title,
       message: message,
-      actions: [
-        if (t.phase == ConnectionPhase.connecting)
-          HerdrSecondaryButton(
-            label: 'STOP',
-            compact: true,
-            onPressed: () =>
-                widget.machineController.disconnectMachine(machine.id),
-          )
-        else if (t.phase == ConnectionPhase.disconnected)
-          HerdrPrimaryButton(
-            label: 'CONNECT',
-            compact: true,
-            onPressed: connectionsBlocked
-                ? null
-                : () {
-                    widget.machineController.connectInteractive(machine);
-                    _maybeOpenFocusedModal();
-                  },
-          )
-        else
-          HerdrPrimaryButton(
-            label: 'RETRY NOW',
-            compact: true,
-            onPressed: connectionsBlocked ? null : () => _retryHost(machine.id),
-          ),
-        HerdrSecondaryButton(
-          label: 'DIAG',
-          compact: true,
-          onPressed: () => widget.onOpenDiagnostics?.call(machine),
-        ),
-      ],
+      onTap: () => widget.onOpenDiagnostics?.call(machine),
+      trailing: t.phase == ConnectionPhase.connecting
+          ? HerdrInlineCliButton(
+              label: 'STOP',
+              minHeight: inlineBtnH,
+              onPressed: () =>
+                  widget.machineController.disconnectMachine(machine.id),
+            )
+          : t.phase == ConnectionPhase.disconnected
+          ? HerdrInlineCliButton(
+              label: 'CONNECT',
+              variant: HerdrInlineCliButtonVariant.accent,
+              minHeight: inlineBtnH,
+              onPressed: connectionsBlocked
+                  ? null
+                  : () {
+                      widget.machineController.connectInteractive(machine);
+                      _maybeOpenFocusedModal();
+                    },
+            )
+          : HerdrInlineCliButton(
+              label: 'RETRY',
+              variant: HerdrInlineCliButtonVariant.accent,
+              minHeight: inlineBtnH,
+              onPressed: connectionsBlocked
+                  ? null
+                  : () => _retryHost(machine.id),
+            ),
     );
   }
 
@@ -3510,13 +3513,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required List<HostAgentGroup> hostScopeUnfiltered,
     required List<HostAgentGroup> scopedGroups,
     required List<HostAgentGroup> nonLiveHosts,
+    required bool isSingleHostScoped,
     required bool showTopHostBanner,
     required bool showEmptyEntityCta,
     required FeedEntityView otherView,
     required int otherEntityCount,
     required VoidCallback onSwitchToOtherEntity,
     required bool showEmptyLive,
-    required bool showHostChipOnWorkspace,
     required WorkspaceAgentGroup? scopedWsGroup,
     required PaneKey? selectedKey,
     required PaneKey? stagedLeftTombstoneKey,
@@ -3746,47 +3749,70 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
 
     final activeFilter = widget.sessionStore.agentStatusFilter;
+    final activeHostScope = widget.sessionStore.activeHostScope;
     final isScopedWs = scopedWsGroup != null;
     final renderedInlineHostRows = <String>{};
+    final inlineBtnH = isLandscape ? 28.0 : 32.0;
 
     void maybeAddInlineNonLiveRow(HostAgentGroup hostGroup) {
       if (!renderedInlineHostRows.add(hostGroup.machine.id)) return;
       final t = widget.machineController.stateFor(hostGroup.machine.id);
       final s = hostGroup.sessionState;
       final live = isHostLive(t, s);
+      if (live) return;
+
       final isOnlineSyncErrWithCache =
           t.phase == ConnectionPhase.connected &&
           s.syncPhase == SessionSyncPhase.syncError &&
           s.snapshot != null;
-      final shouldRenderInlineHostRow =
-          !live &&
-          (!showTopHostBanner || nonLiveHosts.length > 1) &&
-          (s.snapshot == null || !isOnlineSyncErrWithCache);
+      final isFirstSyncErr =
+          isSingleHostScoped &&
+          t.phase == ConnectionPhase.connected &&
+          s.syncPhase == SessionSyncPhase.syncError &&
+          s.snapshot == null;
 
-      if (shouldRenderInlineHostRow) {
-        items.add(_buildInlineNonLiveHostRow(hostGroup, t));
-      } else if (!live && !showTopHostBanner && isOnlineSyncErrWithCache) {
+      if (isFirstSyncErr) {
+        items.add(
+          HerdrCliRow(
+            tone: HerdrTone.danger,
+            compact: isLandscape,
+            leadingChips: const [
+              HerdrChip(tone: HerdrTone.danger, label: 'SYNC ERR'),
+            ],
+            title: hostGroup.machine.name,
+            meta: 'Channel 2 armed · awaiting Resync (SSH kept alive)',
+            trailing: const HerdrActionCue(label: 'RESYNC ›', accent: true),
+            onTap: () => unawaited(
+              widget.sessionStore.resyncMachine(hostGroup.machine.id),
+            ),
+          ),
+        );
+        return;
+      }
+
+      if (!showTopHostBanner && isOnlineSyncErrWithCache) {
         items.add(
           HerdrBanner(
             tone: HerdrTone.danger,
             title: 'SESSION SYNC FAILED · ${hostGroup.machine.name}',
             message: _formatSyncErrorMessage(s.syncError),
-            actions: [
-              HerdrPrimaryButton(
-                label: 'RESYNC',
-                compact: true,
-                onPressed: () => unawaited(
-                  widget.sessionStore.resyncMachine(hostGroup.machine.id),
-                ),
+            onTap: () => widget.onOpenDiagnostics?.call(hostGroup.machine),
+            trailing: HerdrInlineCliButton(
+              label: 'RESYNC',
+              variant: HerdrInlineCliButtonVariant.accent,
+              minHeight: inlineBtnH,
+              onPressed: () => unawaited(
+                widget.sessionStore.resyncMachine(hostGroup.machine.id),
               ),
-              HerdrSecondaryButton(
-                label: 'DIAG',
-                compact: true,
-                onPressed: () =>
-                    widget.onOpenDiagnostics?.call(hostGroup.machine),
-              ),
-            ],
+            ),
           ),
+        );
+        return;
+      }
+
+      if (!showTopHostBanner || nonLiveHosts.length > 1) {
+        items.add(
+          _buildInlineNonLiveHostRow(hostGroup, t, compact: isLandscape),
         );
       }
     }
@@ -3819,40 +3845,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 rawEntries.map((e) => e.pane.agentStatus),
               )
             : AgentStatus.idle;
-        final wsTone = live
-            ? toneForAgentStatus(wsAggregate)
-            : HerdrTone.neutral;
-
-        if (!isScopedWs) {
-          items.add(
-            HerdrWorkspaceHeader(
-              title: '#${ws.number} ${ws.label}',
-              tone: wsTone,
-              subtitle: PanePresentation.workspaceSubtitle(
-                ws,
-                cachedBranch: wsGroup.cachedBranch,
-              ),
-              trailingChips: buildWorkspaceHeaderChips(
-                machine: hostGroup.machine,
-                workspace: ws,
-                showHostChip: showHostChipOnWorkspace,
-                isStale: isHostStale,
-              ),
-              compact: isLandscape,
-              semanticLabel:
-                  'Workspace #${ws.number} ${ws.label}, ${hostGroup.machine.name}, ${semanticStatusWord(wsAggregate, isStale: isHostStale)}',
-              onTap: () => widget.sessionStore.setScopedWorkspace(
-                WorkspaceKey(hostGroup.machine.id, ws.workspaceId),
-              ),
-              onDetails: () => _openWorkspaceDetail(
-                workspaceKey: WorkspaceKey(
-                  hostGroup.machine.id,
-                  ws.workspaceId,
-                ),
-              ),
-            ),
-          );
-        }
 
         final visibleEntries =
             (isScopedWs && activeView == FeedEntityView.agents)
@@ -3861,6 +3853,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   .toList(growable: false)
             : rawEntries;
 
+        final wsChildren = <Widget>[];
         for (final entry in visibleEntries) {
           final paneKey = PaneKey(hostGroup.machine.id, entry.pane.paneId);
           if (widget.sessionStore.closedPaneTombstones.containsKey(paneKey)) {
@@ -3897,7 +3890,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               paneKey,
               GlobalKey.new,
             );
-            items.add(
+            wsChildren.add(
               KeyedSubtree(
                 key: accKey,
                 child: AnimatedSize(
@@ -3931,7 +3924,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                         isMultiOpen: true,
                         onFold: () => widget.sessionStore.foldPane(paneKey),
                       ),
-                      const FeedMultiOpenScrollHint(),
                     ],
                   ),
                 ),
@@ -3960,9 +3952,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           final glyph = agentGlyphFor(entry.pane, entry.agent);
           final kindLabel = glyph != null ? ', ${glyph.name} agent' : ', shell';
 
-          items.add(
+          wsChildren.add(
             HerdrAgentRow(
-              tone: toneForAgentStatus(status),
+              tone: isHostStale
+                  ? HerdrTone.neutral
+                  : toneForAgentStatus(status),
               name: name,
               leadingGlyph: glyph,
               chips: buildAgentRowChips(entry.pane, entry.agent, isHostStale),
@@ -3970,6 +3964,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               monospaceSubtitle: isScopedWs,
               selected: isSelected,
               showChevron: mode == FeedLayoutMode.singleColumn,
+              chevron: '▾',
               compact: isLandscape,
               semanticLabel:
                   '$name$kindLabel, ${semanticStatusWord(status, isStale: isHostStale)}${subtitle != null ? ', $subtitle' : ''}',
@@ -3985,6 +3980,53 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   widget.sessionStore.setFocusedDetailPane(paneKey);
                 }
               },
+            ),
+          );
+        }
+
+        final hPad = isLandscape ? HerdrSpacing.space6 : HerdrSpacing.space8;
+        if (!isScopedWs) {
+          final topGap = items.isEmpty || items.last is! Padding
+              ? (isLandscape ? HerdrSpacing.space8 : HerdrSpacing.space10)
+              : 0.0;
+          final bottomGap = isLandscape
+              ? HerdrSpacing.space8
+              : HerdrSpacing.space10;
+          items.add(
+            Padding(
+              padding: EdgeInsets.fromLTRB(hPad, topGap, hPad, bottomGap),
+              child: HerdrWorkspaceGroup(
+                header: HerdrWorkspaceHeader(
+                  title: '#${ws.number} ${ws.label}',
+                  contextText: PanePresentation.workspaceHeaderContext(
+                    ws,
+                    allScope: activeHostScope == null,
+                    hostShort: hostGroup.machine.name,
+                    cachedBranch: wsGroup.cachedBranch,
+                  ),
+                  compact: isLandscape,
+                  semanticLabel:
+                      'Workspace #${ws.number} ${ws.label}, ${hostGroup.machine.name}, ${semanticStatusWord(wsAggregate, isStale: isHostStale)}',
+                  onTap: () => _openWorkspaceDetail(
+                    workspaceKey: WorkspaceKey(
+                      hostGroup.machine.id,
+                      ws.workspaceId,
+                    ),
+                  ),
+                ),
+                children: wsChildren,
+              ),
+            ),
+          );
+        } else if (wsChildren.isNotEmpty) {
+          final vPad = isLandscape ? HerdrSpacing.space8 : HerdrSpacing.space10;
+          items.add(
+            Padding(
+              padding: EdgeInsets.fromLTRB(hPad, vPad, hPad, vPad),
+              child: HerdrWorkspaceGroup(
+                header: const SizedBox.shrink(),
+                children: wsChildren,
+              ),
             ),
           );
         }
@@ -4010,13 +4052,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   Widget _buildInlineNonLiveHostRow(
     HostAgentGroup group,
-    MachineTransportState t,
-  ) {
+    MachineTransportState t, {
+    required bool compact,
+  }) {
     final machine = group.machine;
     final connectionsBlocked = widget.machineController.isConnectionBlocked(
       machine,
     );
     final s = group.sessionState;
+    final inlineBtnH = compact ? 28.0 : 32.0;
 
     if (hasHostSecurityChallenge(t)) {
       final isMismatch = isHostMismatchChallenge(t);
@@ -4025,6 +4069,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       final tone = isMismatch ? HerdrTone.danger : HerdrTone.warn;
       return HerdrCliRow(
         tone: tone,
+        compact: compact,
         leadingChips: [
           HerdrChip(
             tone: tone,
@@ -4041,24 +4086,20 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             : isCredential
             ? 'SSH credentials required'
             : 'Verify SSH host key (TOFU)',
-        actions: [
-          HerdrInlineCliButton(
-            label: isCredential ? 'UNLOCK' : (isMismatch ? 'KEY' : 'VERIFY'),
-            variant: isMismatch
-                ? HerdrInlineCliButtonVariant.dangerOutline
-                : HerdrInlineCliButtonVariant.accent,
-            onPressed: connectionsBlocked
-                ? null
-                : () => _openSecurityModal(
-                    machine,
-                    openedFromMismatchError: t.phase == ConnectionPhase.error,
-                  ),
-          ),
-          HerdrInlineCliButton(
-            label: 'DIAG',
-            onPressed: () => widget.onOpenDiagnostics?.call(machine),
-          ),
-        ],
+        onTap: () => widget.onOpenDiagnostics?.call(machine),
+        trailing: HerdrInlineCliButton(
+          label: isCredential ? 'UNLOCK' : (isMismatch ? 'REVIEW' : 'VERIFY'),
+          variant: isMismatch
+              ? HerdrInlineCliButtonVariant.dangerOutline
+              : HerdrInlineCliButtonVariant.accent,
+          minHeight: inlineBtnH,
+          onPressed: connectionsBlocked
+              ? null
+              : () => _openSecurityModal(
+                  machine,
+                  openedFromMismatchError: t.phase == ConnectionPhase.error,
+                ),
+        ),
       );
     }
 
@@ -4066,15 +4107,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         s.syncPhase == SessionSyncPhase.syncing) {
       return HerdrCliRow(
         tone: HerdrTone.warn,
+        compact: compact,
         leadingChips: const [HerdrChip(tone: HerdrTone.warn, label: 'SYNC')],
         title: machine.name,
         meta: 'Syncing live session snapshot…',
-        actions: [
-          HerdrInlineCliButton(
-            label: 'DIAG',
-            onPressed: () => widget.onOpenDiagnostics?.call(machine),
-          ),
-        ],
+        onTap: () => widget.onOpenDiagnostics?.call(machine),
+        trailing: const HerdrActionCue(label: 'DETAILS ›', accent: true),
       );
     }
 
@@ -4082,43 +4120,37 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         s.syncPhase == SessionSyncPhase.syncError) {
       return HerdrCliRow(
         tone: HerdrTone.danger,
+        compact: compact,
         leadingChips: const [
           HerdrChip(tone: HerdrTone.danger, label: 'SYNC ERR'),
         ],
         title: machine.name,
         meta: 'Channel 2 armed · awaiting Resync (SSH kept alive)',
-        actions: [
-          HerdrInlineCliButton(
-            label: 'RESYNC',
-            variant: HerdrInlineCliButtonVariant.accent,
-            onPressed: () =>
-                unawaited(widget.sessionStore.resyncMachine(machine.id)),
-          ),
-          HerdrInlineCliButton(
-            label: 'DIAG',
-            onPressed: () => widget.onOpenDiagnostics?.call(machine),
-          ),
-        ],
+        onTap: () => widget.onOpenDiagnostics?.call(machine),
+        trailing: HerdrInlineCliButton(
+          label: 'RESYNC',
+          variant: HerdrInlineCliButtonVariant.accent,
+          minHeight: inlineBtnH,
+          onPressed: () =>
+              unawaited(widget.sessionStore.resyncMachine(machine.id)),
+        ),
       );
     }
 
     if (t.phase == ConnectionPhase.connecting) {
       return HerdrCliRow(
         tone: HerdrTone.warn,
+        compact: compact,
         leadingChips: const [HerdrChip(tone: HerdrTone.warn, label: 'CONN')],
         title: machine.name,
         meta: formatSubStage(t.subStage),
-        actions: [
-          HerdrInlineCliButton(
-            label: 'STOP',
-            onPressed: () =>
-                widget.machineController.disconnectMachine(machine.id),
-          ),
-          HerdrInlineCliButton(
-            label: 'DIAG',
-            onPressed: () => widget.onOpenDiagnostics?.call(machine),
-          ),
-        ],
+        onTap: () => widget.onOpenDiagnostics?.call(machine),
+        trailing: HerdrInlineCliButton(
+          label: 'STOP',
+          minHeight: inlineBtnH,
+          onPressed: () =>
+              widget.machineController.disconnectMachine(machine.id),
+        ),
       );
     }
 
@@ -4128,6 +4160,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       final tone = isErr ? HerdrTone.danger : HerdrTone.warn;
       return HerdrCliRow(
         tone: tone,
+        compact: compact,
         leadingChips: [
           if (s.freshness == SessionFreshness.stale)
             const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
@@ -4137,17 +4170,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         meta: redactAuthCheckUrls(
           t.error?.message ?? (isErr ? 'Connection error' : 'Reconnecting…'),
         ),
-        actions: [
-          HerdrInlineCliButton(
-            label: 'RETRY',
-            variant: HerdrInlineCliButtonVariant.accent,
-            onPressed: connectionsBlocked ? null : () => _retryHost(machine.id),
-          ),
-          HerdrInlineCliButton(
-            label: 'DIAG',
-            onPressed: () => widget.onOpenDiagnostics?.call(machine),
-          ),
-        ],
+        onTap: () => widget.onOpenDiagnostics?.call(machine),
+        trailing: HerdrInlineCliButton(
+          label: 'RETRY',
+          variant: HerdrInlineCliButtonVariant.accent,
+          minHeight: inlineBtnH,
+          onPressed: connectionsBlocked ? null : () => _retryHost(machine.id),
+        ),
       );
     }
 
@@ -4156,6 +4185,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       tone: s.freshness == SessionFreshness.stale
           ? HerdrTone.warn
           : HerdrTone.neutral,
+      compact: compact,
       leadingChips: [
         HerdrChip(
           tone: HerdrTone.neutral,
@@ -4166,22 +4196,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       meta: s.freshness == SessionFreshness.stale
           ? 'Offline — cached snapshot shown'
           : 'Disconnected',
-      actions: [
-        HerdrInlineCliButton(
-          label: 'CONNECT',
-          variant: HerdrInlineCliButtonVariant.accent,
-          onPressed: connectionsBlocked
-              ? null
-              : () {
-                  widget.machineController.connectInteractive(machine);
-                  _maybeOpenFocusedModal();
-                },
-        ),
-        HerdrInlineCliButton(
-          label: 'DIAG',
-          onPressed: () => widget.onOpenDiagnostics?.call(machine),
-        ),
-      ],
+      onTap: () => widget.onOpenDiagnostics?.call(machine),
+      trailing: HerdrInlineCliButton(
+        label: 'CONNECT',
+        variant: HerdrInlineCliButtonVariant.accent,
+        minHeight: inlineBtnH,
+        onPressed: connectionsBlocked
+            ? null
+            : () {
+                widget.machineController.connectInteractive(machine);
+                _maybeOpenFocusedModal();
+              },
+      ),
     );
   }
 

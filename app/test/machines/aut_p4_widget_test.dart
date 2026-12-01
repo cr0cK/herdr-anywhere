@@ -17,7 +17,7 @@ const _rememberPassword = 'Remember password in Keychain/Keystore';
 const _rememberPassphrase = 'Remember passphrase in Keychain/Keystore';
 const _password = 'test password';
 const _passphrase = 'test passphrase';
-const _hostLabel = 'Tailscale Host (MagicDNS or 100.x.y.z)';
+const _hostLabel = 'Tailscale Host';
 const _passwordWillClear = 'Will be cleared on Save — prompts on connect';
 
 Finder _field(String label) => find.descendant(
@@ -101,7 +101,7 @@ Future<void> _completeProbe(
     ),
   );
   await tester.pumpAndSettle();
-  expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+  expect(find.text('TEST OK · test (Protocol 22)'), findsOneWidget);
 }
 
 void main() {
@@ -167,7 +167,7 @@ void main() {
           'form modes, custom port, key selector and auth probe error',
           (tester) async {
             await start(tester, '/machines/new');
-            expect(find.text('FIXED 22'), findsOneWidget);
+            expect(find.text('FIXED'), findsNWidgets(2));
             await _enter(tester, _hostLabel, '192.168.1.8');
             expect(find.text(tailscaleHostWarningHint), findsOneWidget);
             await _tap(tester, 'KEY');
@@ -268,10 +268,7 @@ void main() {
             await _completeProbe(tester, harness, tailscaleProbe, key);
 
             await _tap(tester, 'KEY');
-            expect(
-              find.text('Connection verified (RPC + Events)'),
-              findsNothing,
-            );
+            expect(find.text('TEST OK · test (Protocol 22)'), findsNothing);
             await _tap(tester, 'TEST CONNECTION');
             final keyProbe = harness.gateway.sentCommands
                 .whereType<TestConnection>()
@@ -357,10 +354,7 @@ void main() {
             expect((await harness.knownHostRepo.load()).pins, isEmpty);
             await _tap(tester, _rememberPassword);
             expect(_switch(tester, _rememberPassword).value, isTrue);
-            expect(
-              find.text('Connection verified (RPC + Events)'),
-              findsOneWidget,
-            );
+            expect(find.text('TEST OK · test (Protocol 22)'), findsOneWidget);
             await _tap(tester, 'SAVE & CONNECT');
             expect(
               (await repository.getPassword(probe.profile.id)).password,
@@ -380,7 +374,8 @@ void main() {
             await harness.machineRepo.save(host);
             await repository.setPassword(host.id, _password);
             await start(tester);
-            await _tap(tester, 'EDIT');
+            await _tap(tester, host.name);
+            await _tap(tester, 'EDIT PROFILE');
             expect(find.text('Saved in Keychain/Keystore'), findsOneWidget);
             expect(_field('SSH Password'), findsNothing);
             expect(find.text(_password), findsNothing);
@@ -445,7 +440,7 @@ void main() {
             expect((await repository.getPassword(host.id)).password, _password);
             await _tap(tester, 'SAVE');
             expect((await repository.getPassword(host.id)).password, isNull);
-            await _tap(tester, 'EDIT');
+            await _tap(tester, 'EDIT PROFILE');
             expect(_field('SSH Password'), findsOneWidget);
             expect(find.text('CHANGE PASSWORD'), findsNothing);
           },
@@ -459,7 +454,8 @@ void main() {
           await harness.machineRepo.save(host);
           await repository.setPassword(host.id, _password);
           await start(tester);
-          await _tap(tester, 'EDIT');
+          await _tap(tester, host.name);
+          await _tap(tester, 'EDIT PROFILE');
           await _tap(tester, 'CLEAR');
           await _tap(tester, _rememberPassword);
           expect(_switch(tester, _rememberPassword).value, isTrue);
@@ -486,7 +482,8 @@ void main() {
           await harness.machineRepo.save(host);
           await repository.setPassword(host.id, _password);
           await start(tester);
-          await _tap(tester, 'EDIT');
+          await _tap(tester, host.name);
+          await _tap(tester, 'EDIT PROFILE');
           await _tap(tester, 'CLEAR');
           await _tap(tester, _rememberPassword);
           await _tap(tester, 'CHANGE PASSWORD');
@@ -508,7 +505,7 @@ void main() {
           );
           expect(find.text('Will be replaced on Save'), findsOneWidget);
           await _tap(tester, 'CANCEL CHANGE');
-          expect(find.text('Connection verified (RPC + Events)'), findsNothing);
+          expect(find.text('TEST OK · test (Protocol 22)'), findsNothing);
           expect(find.text('Cleared — prompts on connect'), findsOneWidget);
           await _tap(tester, 'SAVE');
           expect((await repository.getPassword(host.id)).password, isNull);
@@ -524,7 +521,8 @@ void main() {
             await harness.machineRepo.save(host);
             await repository.setPassword(host.id, _password);
             await start(tester);
-            await _tap(tester, 'EDIT');
+            await _tap(tester, host.name);
+            await _tap(tester, 'EDIT PROFILE');
             await _tap(tester, 'CLEAR');
             await _tap(tester, _rememberPassword);
             await _tap(tester, 'TEST CONNECTION');
@@ -562,15 +560,8 @@ void main() {
               stagedRememberPassword: response.remember,
             );
             expect(find.text('Will be replaced on Save'), findsOneWidget);
-            await _enter(
-              tester,
-              'Herdr Session Name (optional)',
-              'new-session',
-            );
-            expect(
-              find.text('Connection verified (RPC + Events)'),
-              findsNothing,
-            );
+            await _enter(tester, 'Herdr Session (Optional)', 'new-session');
+            expect(find.text('TEST OK · test (Protocol 22)'), findsNothing);
             expect(find.text('Cleared — prompts on connect'), findsOneWidget);
             await _tap(tester, 'SAVE');
             expect((await repository.getPassword(host.id)).password, isNull);
@@ -585,7 +576,8 @@ void main() {
           await harness.machineRepo.save(host);
           await repository.setPassword(host.id, _password);
           await start(tester);
-          await _tap(tester, 'EDIT');
+          await _tap(tester, host.name);
+          await _tap(tester, 'EDIT PROFILE');
           await _tap(tester, _rememberPassword);
           expect(find.text(_passwordWillClear), findsOneWidget);
           expect(find.text('Saved in Keychain/Keystore'), findsNothing);
@@ -630,14 +622,17 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
+            await _tap(tester, host.name);
             expect(
               tester
-                  .widget<HerdrInlineCliButton>(
-                    find.widgetWithText(HerdrInlineCliButton, 'RETRY'),
+                  .widget<FilledButton>(
+                    find.widgetWithText(FilledButton, 'RETRY'),
                   )
                   .onPressed,
               isNull,
             );
+            await _tap(tester, '‹ HOSTS');
+            await tester.pumpAndSettle();
 
             await _tap(tester, '+ ADD');
             await _tap(tester, 'PASSWORD');
@@ -676,6 +671,10 @@ void main() {
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
             expect(find.text('SSH PASSWORD REQUIRED'), findsNothing);
+            await tester.ensureVisible(find.text(sessionHost.name).last);
+            await tester.tap(find.text(sessionHost.name).last);
+            await tester.pumpAndSettle();
+            expect(find.text('SSH PASSWORD REQUIRED'), findsNothing);
             await _tap(tester, 'UNLOCK');
             expect(_switch(tester, _rememberPassword).onChanged, isNull);
             expect(
@@ -696,6 +695,8 @@ void main() {
             );
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
+            await _tap(tester, '‹ HOSTS');
+            await tester.pumpAndSettle();
             await _tap(tester, 'Reset Saved Passwords');
             await _tap(tester, 'Reset Saved Passwords');
             expect(await harness.kvStore.read(credentialsStorageKey), isNull);
@@ -706,7 +707,7 @@ void main() {
           },
         );
 
-        matrixTest('locked key storage gates startup and row retry', (
+        matrixTest('locked key storage gates startup and details retry', (
           tester,
         ) async {
           final entry = await saveKey();
@@ -738,10 +739,11 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          await _tap(tester, host.name);
           expect(
             tester
-                .widget<HerdrInlineCliButton>(
-                  find.widgetWithText(HerdrInlineCliButton, 'RETRY'),
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'RETRY'),
                 )
                 .onPressed,
             isNull,
@@ -796,12 +798,14 @@ void main() {
             expect(warning, findsOneWidget);
             await _tap(tester, 'Dismiss');
             expect(warning, findsNothing);
-            await _tap(tester, 'EDIT');
+            await _tap(tester, host.name);
+            await _tap(tester, 'EDIT PROFILE');
             expect(
               find.text('Saved password corrupted/quarantined'),
               findsOneWidget,
             );
             expect(_field('SSH Password'), findsNothing);
+            await _tap(tester, '‹ HOSTS');
             await _tap(tester, '‹ HOSTS');
             expect(warning, findsNothing);
           },
@@ -835,6 +839,8 @@ void main() {
             await tester.pump(const Duration(milliseconds: 350));
             expect(find.text('KEY PASSPHRASE REQUIRED'), findsNothing);
             await _tap(tester, host.name);
+            expect(find.text('KEY PASSPHRASE REQUIRED'), findsNothing);
+            await _tap(tester, 'UNLOCK');
             expect(find.text('KEY PASSPHRASE REQUIRED'), findsOneWidget);
             expect(_switch(tester, _rememberPassphrase).onChanged, isNotNull);
             await _enter(tester, 'Passphrase', 'wrong');
@@ -891,24 +897,13 @@ void main() {
             harness.gateway.emitState(error);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
-            await _tap(tester, 'RETRY');
-            expect(
-              harness.gateway.sentCommands
-                  .whereType<RetryMachine>()
-                  .last
-                  .bypassStoredPassphrase,
-              isTrue,
-            );
-            harness.gateway.emitState(error);
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 350));
-            await _tap(tester, host.name);
             expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
             expect(find.text('Public Key (${entry.name})'), findsOneWidget);
             expect(find.textContaining('192.168.1.8:2222'), findsWidgets);
-            expect(find.text('Open Key Vault'), findsOneWidget);
+            expect(find.text('OPEN KEY VAULT'), findsOneWidget);
+            expect(find.widgetWithText(FilledButton, 'RETRY'), findsNothing);
             expect(find.textContaining('Tailscale'), findsNothing);
-            await _tap(tester, 'Unlock');
+            await _tap(tester, 'UNLOCK');
             expect(
               harness.gateway.sentCommands
                   .whereType<RetryMachine>()
@@ -937,7 +932,7 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(find.text('KEY PASSPHRASE REQUIRED'), findsNothing);
-            await _tap(tester, 'Unlock');
+            await _tap(tester, 'UNLOCK');
             expect(find.text('KEY PASSPHRASE REQUIRED'), findsOneWidget);
             await _tap(tester, 'CANCEL');
             expect(
@@ -962,7 +957,7 @@ void main() {
             expect(find.text('Endpoint'), findsOneWidget);
             expect(find.text('Public Key (${entry.name})'), findsOneWidget);
             expect(find.textContaining('Tailscale'), findsNothing);
-            await _tap(tester, 'Forget Host Key');
+            await _tap(tester, 'FORGET KEY');
             expect(
               find.text('Forget Host Key for "${host.hostPortKey}"?'),
               findsOneWidget,

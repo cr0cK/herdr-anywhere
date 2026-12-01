@@ -117,14 +117,8 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
                 title: 'WORKSPACE CLOSED',
                 variant: HerdrSectionHeaderVariant.sheetTitle,
                 compact: isLandscape,
-                trailing: HerdrInlineCliButton(
-                  label: '×',
-                  semanticLabel: 'Close workspace details',
-                  minHeight: 22,
-                  minWidth: 28,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  onPressed: () => Navigator.of(sheetCtx).pop(),
-                ),
+                onClose: () => Navigator.of(sheetCtx).pop(),
+                closeSemanticLabel: 'Close workspace details',
               ),
               body: Padding(
                 padding: const EdgeInsets.all(HerdrSpacing.space12),
@@ -157,21 +151,14 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
               title: 'WORKSPACE #${ws.number} ${ws.label} │ ${machine.name}',
               variant: HerdrSectionHeaderVariant.sheetTitle,
               compact: isLandscape,
-              trailing: HerdrInlineCliButton(
-                label: '×',
-                semanticLabel: 'Close workspace details',
-                minHeight: 22,
-                minWidth: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                onPressed: () => Navigator.of(sheetCtx).pop(),
-              ),
+              onClose: () => Navigator.of(sheetCtx).pop(),
+              closeSemanticLabel: 'Close workspace details',
             ),
             body: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 HerdrKeyValueList(
-                  labelWidth: 106,
                   rows: [
                     for (final row in detailRows)
                       HerdrKeyValueRow(
@@ -199,7 +186,9 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
                 else
                   for (final entry in wsGroup.agents)
                     HerdrAgentRow(
-                      tone: toneForAgentStatus(entry.pane.agentStatus),
+                      tone: isStale
+                          ? HerdrTone.neutral
+                          : toneForAgentStatus(entry.pane.agentStatus),
                       leadingGlyph: agentGlyphFor(entry.pane, entry.agent),
                       name: PanePresentation.displayName(
                         entry.pane,
@@ -238,7 +227,9 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
                 else
                   for (final entry in wsGroup.shells)
                     HerdrAgentRow(
-                      tone: toneForAgentStatus(entry.pane.agentStatus),
+                      tone: isStale
+                          ? HerdrTone.neutral
+                          : toneForAgentStatus(entry.pane.agentStatus),
                       name: PanePresentation.displayName(
                         entry.pane,
                         null,
@@ -270,39 +261,23 @@ Future<WorkspaceDetailResult?> showWorkspaceDetailSheet({
                       Row(
                         children: [
                           Expanded(
-                            child: HerdrDisabledButton(
-                              label: '+ NEW AGENT',
-                              compact: true,
-                              minHeight: 36,
-                            ),
+                            child: HerdrDisabledButton(label: '+ NEW AGENT'),
                           ),
-                          SizedBox(width: HerdrSpacing.space6),
+                          SizedBox(width: HerdrSpacing.space8),
                           Expanded(
-                            child: HerdrDisabledButton(
-                              label: 'RENAME WS',
-                              compact: true,
-                              minHeight: 36,
-                            ),
+                            child: HerdrDisabledButton(label: 'RENAME WS'),
                           ),
                         ],
                       ),
-                      SizedBox(height: HerdrSpacing.space6),
+                      SizedBox(height: HerdrSpacing.space8),
                       Row(
                         children: [
                           Expanded(
-                            child: HerdrDisabledButton(
-                              label: 'WORKTREES…',
-                              compact: true,
-                              minHeight: 36,
-                            ),
+                            child: HerdrDisabledButton(label: 'WORKTREES…'),
                           ),
-                          SizedBox(width: HerdrSpacing.space6),
+                          SizedBox(width: HerdrSpacing.space8),
                           Expanded(
-                            child: HerdrDisabledButton(
-                              label: 'CLOSE WS',
-                              compact: true,
-                              minHeight: 36,
-                            ),
+                            child: HerdrDisabledButton(label: 'CLOSE WS'),
                           ),
                         ],
                       ),
@@ -468,14 +443,8 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
               title: 'HOSTS & MENU │ $liveCount LIVE',
               variant: HerdrSectionHeaderVariant.sheetTitle,
               compact: isLandscape,
-              trailing: HerdrInlineCliButton(
-                label: '×',
-                semanticLabel: 'Close host switcher',
-                minHeight: 22,
-                minWidth: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                onPressed: () => Navigator.of(sheetCtx).pop(),
-              ),
+              onClose: () => Navigator.of(sheetCtx).pop(),
+              closeSemanticLabel: 'Close host switcher',
             ),
             body: Column(
               mainAxisSize: MainAxisSize.min,
@@ -486,6 +455,7 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
                     tone: sessionStore.activeHostScope == null
                         ? HerdrTone.accent
                         : HerdrTone.neutral,
+                    compact: isLandscape,
                     selected: sessionStore.activeHostScope == null,
                     leadingChips: const [
                       HerdrChip(tone: HerdrTone.accent, label: 'ALL'),
@@ -495,7 +465,15 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
                         '$totalBlocked blocked · $totalWorking working · $totalWorkspaces workspaces',
                     trailing: sessionStore.activeHostScope == null
                         ? const HerdrChip(tone: HerdrTone.ok, label: 'ACTIVE')
-                        : null,
+                        : Text(
+                            '▸',
+                            style: tokens.monoBody.copyWith(
+                              color: tokens.muted,
+                              fontSize: 13,
+                              height: 1.0,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                     onTap: () =>
                         Navigator.of(sheetCtx)
                             .pop(const HostSwitcherSelectScope(null)),
@@ -503,18 +481,21 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
                 for (final g in groups)
                   _buildHostRow(
                     sheetCtx,
+                    tokens: tokens,
                     group: g,
                     transportState: machineController.stateFor(g.machine.id),
                     isSelected: sessionStore.activeHostScope == g.machine.id,
                     connectionsBlocked: machineController.isConnectionBlocked(
                       g.machine,
                     ),
+                    compact: isLandscape,
                   ),
                 if (pluginMatches.isNotEmpty) ...[
                   HerdrSectionHeader(title: 'V2 PLUGINS', compact: isLandscape),
                   for (final match in pluginMatches)
                     HerdrCliRow(
                       tone: HerdrTone.ok,
+                      compact: isLandscape,
                       title: match.extension.displayName,
                       trailingTitleChips: [
                         HerdrChip(
@@ -529,6 +510,15 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
                           ),
                       ],
                       meta: 'Registered V2 PluginExtension · enabled',
+                      trailing: Text(
+                        '▸',
+                        style: tokens.monoBody.copyWith(
+                          color: tokens.muted,
+                          fontSize: 13,
+                          height: 1.0,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       onTap: () => Navigator.of(sheetCtx).pop(
                         HostSwitcherOpenPlugin(
                           machineId: match.machine.id,
@@ -540,43 +530,27 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
                 ],
               ],
             ),
-            footer: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HerdrSpacing.space10,
-                vertical: HerdrSpacing.space8,
-              ),
-              decoration: BoxDecoration(
-                color: tokens.surface,
-                border: Border(top: BorderSide(color: tokens.border)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: HerdrSecondaryButton(
-                      label: 'MANAGE HOSTS',
-                      compact: true,
-                      onPressed: () =>
-                          Navigator.of(sheetCtx)
-                              .pop(const HostSwitcherOpenHosts()),
-                    ),
-                  ),
-                  const SizedBox(width: HerdrSpacing.space8),
-                  if (eligibleResyncIds.isNotEmpty)
-                    HerdrPrimaryButton(
-                      label: 'RESYNC',
-                      compact: true,
-                      onPressed: () =>
-                          Navigator.of(sheetCtx)
-                              .pop(HostSwitcherResyncScope(eligibleResyncIds)),
-                    )
-                  else
-                    const HerdrDisabledButton(
-                      label: 'RESYNC',
-                      compact: true,
-                      minHeight: 48,
-                    ),
-                ],
-              ),
+            footer: HerdrFooterBar(
+              safeAreaBottom: false,
+              compact: isLandscape,
+              actions: [
+                HerdrSecondaryButton(
+                  label: 'MANAGE HOSTS',
+                  expanded: true,
+                  onPressed: () =>
+                      Navigator.of(sheetCtx).pop(const HostSwitcherOpenHosts()),
+                ),
+                if (eligibleResyncIds.isNotEmpty)
+                  HerdrPrimaryButton(
+                    label: 'RESYNC',
+                    expanded: true,
+                    onPressed: () =>
+                        Navigator.of(sheetCtx)
+                            .pop(HostSwitcherResyncScope(eligibleResyncIds)),
+                  )
+                else
+                  const HerdrDisabledButton(label: 'RESYNC', expanded: true),
+              ],
             ),
           );
         },
@@ -587,13 +561,44 @@ Future<HostSwitcherResult?> showHostSwitcherSheet({
 
 Widget _buildHostRow(
   BuildContext sheetCtx, {
+  required HerdrThemeTokens tokens,
   required HostAgentGroup group,
   required MachineTransportState transportState,
   required bool isSelected,
   required bool connectionsBlocked,
+  required bool compact,
 }) {
   final machine = group.machine;
   final sessionState = group.sessionState;
+
+  Widget chevron(HerdrTone tone) => SizedBox(
+    width: 14,
+    child: Text(
+      '▸',
+      textAlign: TextAlign.center,
+      style: tokens.monoBody.copyWith(
+        color: tone == HerdrTone.danger ? tokens.accent : tokens.muted,
+        fontSize: 13,
+        height: 1.0,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+
+  // Blocked-store precedence before phase/freshness (`NAV.md` §4.2).
+  if (connectionsBlocked) {
+    return HerdrCliRow(
+      tone: HerdrTone.danger,
+      compact: compact,
+      selected: isSelected,
+      leadingChips: const [HerdrChip(tone: HerdrTone.danger, label: 'BLOCKED')],
+      title: machine.name,
+      meta: 'Blocked by secure storage — tap to open Hosts',
+      trailing: chevron(HerdrTone.danger),
+      onTap: () => Navigator.of(sheetCtx).pop(const HostSwitcherOpenHosts()),
+    );
+  }
+
   final hasSecurity = hasHostSecurityChallenge(transportState);
   final isMismatch = isHostMismatchChallenge(transportState);
 
@@ -613,33 +618,21 @@ Widget _buildHostRow(
         : isCredential
         ? 'SSH credentials required'
         : 'Verify SSH host key (TOFU)';
-    final action = connectionsBlocked
-        ? const HostSwitcherOpenHosts()
-        : HostSwitcherOpenSecurity(
-            machine: machine,
-            openedFromMismatchError:
-                transportState.phase == ConnectionPhase.error,
-          );
     return HerdrCliRow(
       tone: tone,
+      compact: compact,
       selected: isSelected,
       leadingChips: [HerdrChip(tone: tone, label: chipLabel)],
       title: machine.name,
       meta: meta,
-      onTap: () => Navigator.of(sheetCtx).pop(action),
-      actions: [
-        HerdrInlineCliButton(
-          label: connectionsBlocked
-              ? 'HOSTS'
-              : isCredential
-              ? 'UNLOCK'
-              : (isMismatch ? 'KEY' : 'RESOLVE'),
-          variant: isMismatch
-              ? HerdrInlineCliButtonVariant.dangerOutline
-              : HerdrInlineCliButtonVariant.accent,
-          onPressed: () => Navigator.of(sheetCtx).pop(action),
+      trailing: chevron(tone),
+      onTap: () => Navigator.of(sheetCtx).pop(
+        HostSwitcherOpenSecurity(
+          machine: machine,
+          openedFromMismatchError:
+              transportState.phase == ConnectionPhase.error,
         ),
-      ],
+      ),
     );
   }
 
@@ -657,86 +650,46 @@ Widget _buildHostRow(
     }
     return HerdrCliRow(
       tone: HerdrTone.ok,
+      compact: compact,
       selected: isSelected,
       leadingChips: const [HerdrChip(tone: HerdrTone.ok, label: 'LIVE')],
       title: machine.name,
       meta:
           '$blocked blocked · $working working · ${group.workspaces.length} ws',
+      trailing: chevron(HerdrTone.ok),
       onTap: () =>
           Navigator.of(sheetCtx).pop(HostSwitcherSelectScope(machine.id)),
-      actions: [
-        HerdrInlineCliButton(
-          label: 'DIAG',
-          onPressed: () =>
-              Navigator.of(sheetCtx).pop(HostSwitcherOpenDiagnostics(machine)),
-        ),
-      ],
     );
   }
 
   final HerdrTone tone;
   final String chipLabel;
   final String meta;
-  final Widget? primaryAction;
 
   if (transportState.phase == ConnectionPhase.connected &&
       sessionState.syncPhase == SessionSyncPhase.syncing) {
     tone = HerdrTone.warn;
     chipLabel = 'SYNC';
     meta = 'Syncing live session snapshot…';
-    primaryAction = null;
   } else if (transportState.phase == ConnectionPhase.connected &&
       sessionState.syncPhase == SessionSyncPhase.syncError) {
     tone = HerdrTone.danger;
     chipLabel = 'SYNC ERR';
     meta = 'Channel 2 open · awaiting Resync';
-    primaryAction = HerdrInlineCliButton(
-      label: 'RESYNC',
-      variant: HerdrInlineCliButtonVariant.accent,
-      onPressed: () =>
-          Navigator.of(sheetCtx).pop(HostSwitcherResyncMachine(machine.id)),
-    );
   } else if (sessionState.freshness == SessionFreshness.stale) {
     final pill = statusPillForState(transportState);
-    return HerdrCliRow(
-      tone: HerdrTone.warn,
-      selected: isSelected,
-      leadingChips: const [HerdrChip(tone: HerdrTone.neutral, label: 'STALE')],
-      title: machine.name,
-      meta: 'Cached (${group.workspaces.length} ws) · ${pill.label}',
-      onTap: () =>
-          Navigator.of(sheetCtx).pop(HostSwitcherSelectScope(machine.id)),
-      actions: [
-        HerdrInlineCliButton(
-          label: 'DIAG',
-          onPressed: () =>
-              Navigator.of(sheetCtx).pop(HostSwitcherOpenDiagnostics(machine)),
-        ),
-      ],
-    );
+    tone = HerdrTone.warn;
+    chipLabel = 'STALE';
+    meta = 'Cached (${group.workspaces.length} ws) · ${pill.label}';
   } else if (transportState.phase == ConnectionPhase.connecting) {
     tone = HerdrTone.warn;
     chipLabel = 'CONN';
     meta = formatSubStage(transportState.subStage);
-    primaryAction = HerdrInlineCliButton(
-      label: 'STOP',
-      onPressed: () =>
-          Navigator.of(sheetCtx).pop(HostSwitcherDisconnectMachine(machine.id)),
-    );
   } else if (transportState.phase == ConnectionPhase.reconnecting) {
     tone = HerdrTone.warn;
     chipLabel = 'RETRY';
     meta = redactAuthCheckUrls(
       transportState.error?.message ?? 'Reconnecting…',
-    );
-    primaryAction = HerdrInlineCliButton(
-      label: 'RETRY',
-      variant: HerdrInlineCliButtonVariant.accent,
-      onPressed: connectionsBlocked
-          ? null
-          : () =>
-                Navigator.of(sheetCtx)
-                    .pop(HostSwitcherRetryMachine(machine.id)),
     );
   } else if (transportState.phase == ConnectionPhase.error) {
     tone = HerdrTone.danger;
@@ -744,45 +697,22 @@ Widget _buildHostRow(
     meta = redactAuthCheckUrls(
       transportState.error?.message ?? 'Connection error',
     );
-    primaryAction = HerdrInlineCliButton(
-      label: 'RETRY',
-      variant: HerdrInlineCliButtonVariant.accent,
-      onPressed: connectionsBlocked
-          ? null
-          : () =>
-                Navigator.of(sheetCtx)
-                    .pop(HostSwitcherRetryMachine(machine.id)),
-    );
   } else {
     tone = HerdrTone.neutral;
     chipLabel = 'OFF';
     meta = 'Disconnected';
-    primaryAction = HerdrInlineCliButton(
-      label: 'CONN',
-      variant: HerdrInlineCliButtonVariant.accent,
-      onPressed: connectionsBlocked
-          ? null
-          : () =>
-                Navigator.of(sheetCtx).pop(HostSwitcherConnectMachine(machine)),
-    );
   }
 
   return HerdrCliRow(
     tone: tone,
+    compact: compact,
     selected: isSelected,
     leadingChips: [HerdrChip(tone: tone, label: chipLabel)],
     title: machine.name,
     meta: meta,
+    trailing: chevron(tone),
     onTap: () =>
         Navigator.of(sheetCtx).pop(HostSwitcherSelectScope(machine.id)),
-    actions: [
-      ?primaryAction,
-      HerdrInlineCliButton(
-        label: 'DIAG',
-        onPressed: () =>
-            Navigator.of(sheetCtx).pop(HostSwitcherOpenDiagnostics(machine)),
-      ),
-    ],
   );
 }
 
@@ -828,14 +758,8 @@ Future<BlockedTriageResult?> showBlockedTriageSheet({
               tone: HerdrTone.danger,
               variant: HerdrSectionHeaderVariant.sheetTitle,
               compact: isLandscape,
-              trailing: HerdrInlineCliButton(
-                label: '×',
-                semanticLabel: 'Close blocked triage',
-                minHeight: 22,
-                minWidth: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                onPressed: () => Navigator.of(sheetCtx).pop(),
-              ),
+              onClose: () => Navigator.of(sheetCtx).pop(),
+              closeSemanticLabel: 'Close blocked triage',
             ),
             body: Column(
               mainAxisSize: MainAxisSize.min,
@@ -916,13 +840,6 @@ Widget _buildTriageLiveRow(
     monospaceSubtitle: true,
     compact: compact,
     semanticLabel: '$name, blocked, ${item.machine.name}, $wsLabel',
-    trailing: HerdrInlineCliButton(
-      label: 'JUMP',
-      variant: HerdrInlineCliButtonVariant.accent,
-      minHeight: 28,
-      semanticLabel: 'Jump to $name on ${item.machine.name}',
-      onPressed: () => Navigator.of(sheetCtx).pop(BlockedTriageJump(item)),
-    ),
     onTap: () => Navigator.of(sheetCtx).pop(BlockedTriageJump(item)),
   );
 }
@@ -950,13 +867,6 @@ Widget _buildTriageStaleRow(
     monospaceSubtitle: true,
     compact: compact,
     semanticLabel: '$name, stale, ${item.machine.name}, $wsLabel',
-    trailing: HerdrInlineCliButton(
-      label: 'VIEW',
-      minHeight: 28,
-      semanticLabel: 'View stale host ${item.machine.name}',
-      onPressed: () =>
-          Navigator.of(sheetCtx).pop(BlockedTriageViewStale(item.machine.id)),
-    ),
     onTap: () =>
         Navigator.of(sheetCtx).pop(BlockedTriageViewStale(item.machine.id)),
   );

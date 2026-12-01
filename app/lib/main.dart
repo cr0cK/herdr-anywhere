@@ -269,10 +269,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   void _openFeedRoot() {
+    final nav = _navigatorKey.currentState;
+    if (nav != null && _routeObserver.isFeedAtRoot) {
+      nav.popUntil((route) => route.isFirst);
+      return;
+    }
     _scheduleSingleRootNavigation('/feed');
   }
 
   void _openFeedForHost(String machineId) {
+    final nav = _navigatorKey.currentState;
+    if (nav != null && _routeObserver.isFeedAtRoot) {
+      _sessionStore?.setHostScope(machineId);
+      nav.popUntil((route) => route.isFirst);
+      return;
+    }
     final encodedId = Uri.encodeQueryComponent(machineId);
     _scheduleSingleRootNavigation('/feed?host=$encodedId');
   }
@@ -287,7 +298,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   void _openDiagnosticsFromFeed(MachineProfile machine) {
     final encodedId = Uri.encodeComponent(machine.id);
-    _navigatorKey.currentState?.pushNamed('/machines/$encodedId/diagnostics');
+    _navigatorKey.currentState?.pushNamed(
+      '/machines/$encodedId/diagnostics?from=feed',
+    );
   }
 
   void _scheduleSingleRootNavigation(String routeName) {
@@ -470,7 +483,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
     final controller = _controller;
     if (controller != null) {
-      if (name == '/machines/new') {
+      final path = uri?.path ?? name;
+      if (path == '/machines/new') {
         return MaterialPageRoute<bool>(
           settings: settings,
           builder: (_) => MachineFormScreen(
@@ -484,7 +498,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ),
         );
       }
-      final editMatch = RegExp(r'^/machines/([^/]+)/edit$').firstMatch(name);
+      final editMatch = RegExp(r'^/machines/([^/]+)/edit$').firstMatch(path);
       if (editMatch != null) {
         final machineId = Uri.decodeComponent(editMatch.group(1)!);
         return MaterialPageRoute<bool>(
@@ -498,14 +512,19 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         );
       }
       final diagMatch = RegExp(r'^/machines/([^/]+)/diagnostics$')
-          .firstMatch(name);
+          .firstMatch(path);
       if (diagMatch != null) {
         final machineId = Uri.decodeComponent(diagMatch.group(1)!);
+        final backLabel = uri?.queryParameters['from'] == 'feed'
+            ? '‹ FEED'
+            : '‹ HOSTS';
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => MachineDiagnosticsScreen(
             controller: controller,
             machineId: machineId,
+            backLabel: backLabel,
+            onOpenFeedForHost: controller.onOpenConnectedMachine,
             onResetToMachines: _resetToMachinesRoot,
           ),
         );
@@ -604,24 +623,54 @@ class _RouteTrackerObserver extends NavigatorObserver {
   _RouteTrackerObserver(this.onRouteChanged);
 
   final void Function(String? name) onRouteChanged;
+  final List<Route<dynamic>> _stack = <Route<dynamic>>[];
+
+  bool get isFeedAtRoot {
+    if (_stack.isEmpty) return false;
+    final rootName = _stack.first.settings.name;
+    if (rootName == null) return false;
+    return Uri.tryParse(rootName)?.path == '/feed';
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stack.add(route);
     onRouteChanged(route.settings.name);
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    onRouteChanged(previousRoute?.settings.name);
+    _stack.remove(route);
+    onRouteChanged(
+      previousRoute?.settings.name ??
+          (_stack.isEmpty ? null : _stack.last.settings.name),
+    );
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    onRouteChanged(newRoute?.settings.name);
+    final idx = oldRoute == null ? -1 : _stack.indexOf(oldRoute);
+    if (idx >= 0) {
+      if (newRoute != null) {
+        _stack[idx] = newRoute;
+      } else {
+        _stack.removeAt(idx);
+      }
+    } else if (newRoute != null) {
+      _stack.add(newRoute);
+    }
+    onRouteChanged(
+      newRoute?.settings.name ??
+          (_stack.isEmpty ? null : _stack.last.settings.name),
+    );
   }
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    onRouteChanged(previousRoute?.settings.name);
+    _stack.remove(route);
+    onRouteChanged(
+      previousRoute?.settings.name ??
+          (_stack.isEmpty ? null : _stack.last.settings.name),
+    );
   }
 }

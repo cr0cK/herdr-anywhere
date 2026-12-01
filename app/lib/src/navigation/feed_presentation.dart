@@ -271,22 +271,6 @@ List<HerdrChip> buildStageMetadataChips(
   ]);
 }
 
-/// Builds `HerdrChip` list for a workspace header (`HOST`, `WT`, `STALE`).
-List<HerdrChip> buildWorkspaceHeaderChips({
-  required MachineProfile machine,
-  required WorkspaceInfo workspace,
-  required bool showHostChip,
-  required bool isStale,
-}) {
-  return List<HerdrChip>.unmodifiable([
-    if (showHostChip)
-      HerdrChip(tone: HerdrTone.neutral, label: 'HOST', value: machine.name),
-    if (workspace.worktree?.isLinkedWorktree == true)
-      const HerdrChip(tone: HerdrTone.neutral, label: 'WT'),
-    if (isStale) const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
-  ]);
-}
-
 /// Resolves whether a host currently holds an interactive security challenge.
 bool hasHostSecurityChallenge(MachineTransportState state) {
   return interactiveSecurityHandshakeId(state) != null ||

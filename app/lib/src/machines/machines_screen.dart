@@ -41,9 +41,6 @@ class MachinesScreen extends StatefulWidget {
 }
 
 class _MachinesScreenState extends State<MachinesScreen> {
-  bool _modalOpen = false;
-  int? _lastPromptedHandshakeId;
-  String? _lastPromptedMachineId;
   String? _recoveryErrorMessage;
   Timer? _countdownTimer;
 
@@ -82,7 +79,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
     if (!mounted) return;
     _syncCountdownTimer();
     setState(() {});
-    _maybeOpenFocusedModal();
   }
 
   void _syncCountdownTimer() {
@@ -101,53 +97,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
     }
   }
 
-  void _maybeOpenFocusedModal() {
-    if (_modalOpen) return;
-    final focusedId = widget.controller.focusedMachineId;
-    if (focusedId == null) return;
-
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return;
-
-    final machine = widget.controller.machineById(focusedId);
-    if (machine == null) return;
-
-    final state = widget.controller.stateFor(machine.id);
-    if (state.phase == ConnectionPhase.awaitingCredential &&
-        widget.controller.isConnectionBlocked(machine)) {
-      return;
-    }
-    final handshakeId = interactiveSecurityHandshakeId(state);
-    if (handshakeId == null ||
-        (_lastPromptedMachineId == machine.id &&
-            _lastPromptedHandshakeId == handshakeId)) {
-      return;
-    }
-    _lastPromptedMachineId = machine.id;
-    _lastPromptedHandshakeId = handshakeId;
-    unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
-  }
-
-  Future<void> _openSecurityModal(
-    MachineProfile machine, {
-    required bool openedFromMismatchError,
-  }) async {
-    if (_modalOpen || !mounted) return;
-    _modalOpen = true;
-    try {
-      await showMachineSecurityModal(
-        context: context,
-        controller: widget.controller,
-        machine: machine,
-        openedFromMismatchError: openedFromMismatchError,
-      );
-    } finally {
-      _modalOpen = false;
-      _lastPromptedMachineId = null;
-      _lastPromptedHandshakeId = null;
-    }
-  }
-
   Future<void> _openAddMachine() async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -159,22 +108,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
         ),
       ),
     );
-    if (mounted) _maybeOpenFocusedModal();
-  }
-
-  Future<void> _openEditMachine(MachineProfile machine) async {
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        settings: RouteSettings(name: '/machines/${machine.id}/edit'),
-        builder: (_) => MachineFormScreen(
-          controller: widget.controller,
-          existingProfile: machine,
-          onOpenFeedForHost: widget.onOpenFeedForHost,
-          onResetToMachines: widget.onResetToMachines,
-        ),
-      ),
-    );
-    if (mounted) _maybeOpenFocusedModal();
   }
 
   Future<void> _openDiagnostics(MachineProfile machine) async {
@@ -184,37 +117,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
         builder: (_) => MachineDiagnosticsScreen(
           controller: widget.controller,
           machineId: machine.id,
+          backLabel: '‹ HOSTS',
+          onOpenFeedForHost: widget.controller.onOpenConnectedMachine,
           onResetToMachines: widget.onResetToMachines,
         ),
       ),
     );
-    if (mounted) _maybeOpenFocusedModal();
-  }
-
-  void _onTapCard(MachineProfile machine, MachineTransportState state) {
-    switch (state.phase) {
-      case ConnectionPhase.connected:
-        final hook = widget.controller.onOpenConnectedMachine;
-        if (hook != null) {
-          hook(machine);
-        } else {
-          unawaited(_openDiagnostics(machine));
-        }
-      case ConnectionPhase.awaitingHostKey:
-      case ConnectionPhase.awaitingAuthCheck:
-        unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
-      case ConnectionPhase.awaitingCredential:
-        if (!widget.controller.isConnectionBlocked(machine)) {
-          unawaited(
-            _openSecurityModal(machine, openedFromMismatchError: false),
-          );
-        }
-      case ConnectionPhase.disconnected:
-      case ConnectionPhase.connecting:
-      case ConnectionPhase.reconnecting:
-      case ConnectionPhase.error:
-        unawaited(_openDiagnostics(machine));
-    }
   }
 
   Future<void> _confirmResetCredentialsStore() async {
@@ -237,7 +145,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
         }
       }
     }
-    if (mounted) _maybeOpenFocusedModal();
   }
 
   Future<void> _confirmResetMachinesStore() async {
@@ -247,11 +154,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       message: 'This permanently wipes the unreadable herdr_anywhere.v1.machines blob so you can add machines again. Pinned host keys are unaffected unless cleared separately.',
       confirmLabel: 'Reset Store',
     );
-    if (!mounted) return;
-    if (!confirmed) {
-      _maybeOpenFocusedModal();
-      return;
-    }
+    if (!mounted || !confirmed) return;
     setState(() => _recoveryErrorMessage = null);
     try {
       await widget.controller.resetCorruptedMachines();
@@ -261,8 +164,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
         _recoveryErrorMessage =
             'Failed to reset machines store: ${redactAuthCheckUrls('$e')}';
       });
-    } finally {
-      if (mounted) _maybeOpenFocusedModal();
     }
   }
 
@@ -274,11 +175,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
           'This removes the unreadable known_hosts entry for $hostPortKey and disconnects any active session for that host so the next connection runs clean TOFU verification.',
       confirmLabel: 'Clear Corrupt Pin',
     );
-    if (!mounted) return;
-    if (!confirmed) {
-      _maybeOpenFocusedModal();
-      return;
-    }
+    if (!mounted || !confirmed) return;
     setState(() => _recoveryErrorMessage = null);
     try {
       await widget.controller.clearCorruptPin(hostPortKey);
@@ -289,8 +186,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
             'Failed to clear corrupt pin for $hostPortKey: ${redactAuthCheckUrls('$e')}';
       });
       await widget.controller.refreshKnownHostsOnly();
-    } finally {
-      if (mounted) _maybeOpenFocusedModal();
     }
   }
 
@@ -301,11 +196,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       message: 'This permanently wipes the unreadable herdr_anywhere.v1.known_hosts blob and disconnects active sessions. All hosts will require TOFU verification again on next connect.',
       confirmLabel: 'Reset Known Hosts',
     );
-    if (!mounted) return;
-    if (!confirmed) {
-      _maybeOpenFocusedModal();
-      return;
-    }
+    if (!mounted || !confirmed) return;
     setState(() => _recoveryErrorMessage = null);
     try {
       await widget.controller.resetCorruptedKnownHosts();
@@ -316,8 +207,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
             'Failed to reset known_hosts store: ${redactAuthCheckUrls('$e')}';
       });
       await widget.controller.refreshKnownHostsOnly();
-    } finally {
-      if (mounted) _maybeOpenFocusedModal();
     }
   }
 
@@ -379,16 +268,19 @@ class _MachinesScreenState extends State<MachinesScreen> {
           HerdrTopBarCellButton(
             label: 'KEYS',
             compact: isLandscape,
-            showRightBorder: true,
+            showRightBorder: !showEmpty,
             onPressed: () => Navigator.of(context).pushNamed('/keys'),
           ),
-          HerdrTopBarCellButton(
-            label: showEmpty ? '+ ADD HOST' : '+ ADD',
-            tone: HerdrTone.accent,
-            semanticLabel: 'Add Host',
-            compact: isLandscape,
-            onPressed: widget.controller.canAddMachine ? _openAddMachine : null,
-          ),
+          if (!showEmpty)
+            HerdrTopBarCellButton(
+              label: '+ ADD',
+              tone: HerdrTone.accent,
+              semanticLabel: 'Add Host',
+              compact: isLandscape,
+              onPressed: widget.controller.canAddMachine
+                  ? _openAddMachine
+                  : null,
+            ),
         ],
       ),
       body: widget.controller.isLoading
@@ -399,8 +291,10 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 if (showEmpty)
                   HerdrTelemetryBar(
                     compact: isLandscape,
-                    leading: const Text('TAILSCALE SSH │ PROTOCOL 22'),
-                    trailing: const Text('KEYLESS'),
+                    leading: const Text(
+                      'TAILSCALE SSH · PASSWORD · KEY │ PROTOCOL 22',
+                    ),
+                    trailing: const Text('MULTI-AUTH'),
                   ),
                 if (widget.controller.hasSessionSecrets)
                   HerdrTelemetryBar(
@@ -465,8 +359,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                               context,
                               machine: machine,
                               state: widget.controller.stateFor(machine.id),
-                              connectionsBlocked: widget.controller
-                                  .isConnectionBlocked(machine),
+                              isLandscape: isLandscape,
                             ),
                       ],
                     ),
@@ -664,13 +557,16 @@ class _MachinesScreenState extends State<MachinesScreen> {
   Widget _buildEmptyState(BuildContext context) {
     final tokens = context.herdrTheme;
     return HerdrCard(
-      padding: const EdgeInsets.all(HerdrSpacing.space16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: HerdrSpacing.space16,
+        vertical: 18,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           const HerdrChip(tone: HerdrTone.neutral, label: 'NO HOSTS'),
-          const SizedBox(height: HerdrSpacing.space10),
+          const SizedBox(height: HerdrSpacing.space12),
           Text(
             'Connect a Herdr host',
             style: tokens.monoBody.copyWith(
@@ -680,16 +576,16 @@ class _MachinesScreenState extends State<MachinesScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: HerdrSpacing.space8),
+          const SizedBox(height: HerdrSpacing.space12),
           Text(
-            'Add a machine reachable on your active Tailscale tailnet (tailscale up --ssh). No extra host daemon or SSH private keys needed.',
+            'Add a machine using Tailscale SSH (keyless), SSH password, or an imported Ed25519 key in Key Vault. No extra host daemon needed.',
             style: TextStyle(color: tokens.muted, fontSize: 12.5, height: 1.45),
           ),
-          const SizedBox(height: HerdrSpacing.space14),
+          const SizedBox(height: HerdrSpacing.space12),
           HerdrPrimaryButton(
-            label: '+ ADD TAILSCALE HOST',
+            label: '+ ADD HOST',
             expanded: true,
-            onPressed: _openAddMachine,
+            onPressed: widget.controller.canAddMachine ? _openAddMachine : null,
           ),
         ],
       ),
@@ -700,8 +596,9 @@ class _MachinesScreenState extends State<MachinesScreen> {
     BuildContext context, {
     required MachineProfile machine,
     required MachineTransportState state,
-    required bool connectionsBlocked,
+    required bool isLandscape,
   }) {
+    final tokens = context.herdrTheme;
     final hasSession =
         machine.sessionName != null && machine.sessionName!.isNotEmpty;
     final hasCustomSocket =
@@ -718,7 +615,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
     final HerdrChip statusChip;
     final String metaLine;
     final String? subtitleLine;
-    final Widget primaryAction;
 
     switch (state.phase) {
       case ConnectionPhase.connected:
@@ -732,11 +628,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
         metaLine =
             '${formatMachineTarget(machine)}$sessionMeta │ herdr ${state.serverVersion ?? '0.9.0'} • $socketLabel';
         subtitleLine = null;
-        primaryAction = HerdrInlineCliButton(
-          label: 'DIAG',
-          semanticLabel: 'Diagnostics for ${machine.name}',
-          onPressed: () => _openDiagnostics(machine),
-        );
       case ConnectionPhase.disconnected:
         rowTone = HerdrTone.neutral;
         statusChip = const HerdrChip(tone: HerdrTone.neutral, label: 'OFF');
@@ -744,37 +635,16 @@ class _MachinesScreenState extends State<MachinesScreen> {
         subtitleLine = state.diagnosticsNote == 'hostKeyRejected'
             ? 'Host key verification cancelled'
             : 'Disconnected';
-        primaryAction = HerdrInlineCliButton(
-          label: 'CONN',
-          variant: HerdrInlineCliButtonVariant.accent,
-          semanticLabel: 'Connect ${machine.name}',
-          onPressed: connectionsBlocked
-              ? null
-              : () => widget.controller.connectInteractive(machine),
-        );
       case ConnectionPhase.awaitingCredential:
         rowTone = HerdrTone.warn;
         statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'CRED');
         metaLine = '${formatMachineTarget(machine)}$sessionMeta';
         subtitleLine = 'SSH credentials required';
-        primaryAction = HerdrInlineCliButton(
-          label: 'UNLOCK',
-          variant: HerdrInlineCliButtonVariant.accent,
-          onPressed: connectionsBlocked
-              ? null
-              : () =>
-                    _openSecurityModal(machine, openedFromMismatchError: false),
-        );
       case ConnectionPhase.connecting:
         rowTone = HerdrTone.warn;
         statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'CONN');
         metaLine = '${formatMachineTarget(machine)}$sessionMeta';
         subtitleLine = formatSubStage(state.subStage);
-        primaryAction = HerdrInlineCliButton(
-          label: 'STOP',
-          semanticLabel: 'Cancel connection to ${machine.name}',
-          onPressed: () => widget.controller.disconnectMachine(machine.id),
-        );
       case ConnectionPhase.reconnecting:
         rowTone = HerdrTone.warn;
         statusChip = HerdrChip(
@@ -785,14 +655,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
         metaLine = '${formatMachineTarget(machine)}$sessionMeta';
         subtitleLine =
             '${redactAuthCheckUrls(state.error?.message ?? 'Transient failure')}${formatRetryCountdown(state.nextRetryAt, widget.controller.now())}';
-        primaryAction = HerdrInlineCliButton(
-          label: 'RETRY',
-          variant: HerdrInlineCliButtonVariant.accent,
-          semanticLabel: 'Retry connection to ${machine.name}',
-          onPressed: connectionsBlocked
-              ? null
-              : () => widget.controller.retryInteractive(machine),
-        );
       case ConnectionPhase.awaitingHostKey:
         final isMismatch = state.hostKeyChallenge?.isMismatch == true;
         rowTone = isMismatch ? HerdrTone.danger : HerdrTone.warn;
@@ -804,33 +666,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
         subtitleLine = isMismatch
             ? 'Host key mismatch requires review'
             : 'Verify SSH host key (TOFU)';
-        primaryAction = isMismatch
-            ? HerdrInlineCliButton(
-                label: 'KEY',
-                variant: HerdrInlineCliButtonVariant.dangerOutline,
-                semanticLabel: 'Inspect host key mismatch for ${machine.name}',
-                onPressed: () =>
-                    _openSecurityModal(machine, openedFromMismatchError: false),
-              )
-            : HerdrInlineCliButton(
-                label: 'VERIFY',
-                variant: HerdrInlineCliButtonVariant.accent,
-                semanticLabel: 'Verify host key for ${machine.name}',
-                onPressed: () =>
-                    _openSecurityModal(machine, openedFromMismatchError: false),
-              );
       case ConnectionPhase.awaitingAuthCheck:
         rowTone = HerdrTone.warn;
         statusChip = const HerdrChip(tone: HerdrTone.warn, label: 'AUTH');
         metaLine = '${formatMachineTarget(machine)}$sessionMeta';
         subtitleLine = 'Tailscale SSH check approval required';
-        primaryAction = HerdrInlineCliButton(
-          label: 'VERIFY',
-          variant: HerdrInlineCliButtonVariant.accent,
-          semanticLabel: 'Verify Tailscale SSH check for ${machine.name}',
-          onPressed: () =>
-              _openSecurityModal(machine, openedFromMismatchError: false),
-        );
       case ConnectionPhase.error:
         final isMismatch =
             state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch;
@@ -842,27 +682,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
         subtitleLine = isMismatch
             ? 'Auto-retry paused — inspect key change'
             : redactAuthCheckUrls(state.error?.message ?? 'Connection error');
-        primaryAction = isMismatch
-            ? HerdrInlineCliButton(
-                label: 'KEY',
-                variant: HerdrInlineCliButtonVariant.dangerOutline,
-                semanticLabel: 'Review host key mismatch for ${machine.name}',
-                onPressed: () =>
-                    _openSecurityModal(machine, openedFromMismatchError: true),
-              )
-            : HerdrInlineCliButton(
-                label: 'RETRY',
-                variant: HerdrInlineCliButtonVariant.accent,
-                semanticLabel: 'Retry connection to ${machine.name}',
-                onPressed: connectionsBlocked
-                    ? null
-                    : () => widget.controller.retryInteractive(
-                        machine,
-                        bypassStoredPassphrase: needsStoredPassphraseBypass(
-                          state,
-                        ),
-                      ),
-              );
     }
 
     final sessionState = widget.sessionStore?.stateFor(machine.id);
@@ -883,6 +702,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
     return HerdrCliRow(
       tone: rowTone,
       title: machine.name,
+      compact: isLandscape,
       leadingChips: [statusChip],
       trailingTitleChips: [
         HerdrChip(
@@ -912,15 +732,20 @@ class _MachinesScreenState extends State<MachinesScreen> {
             subtitleLine.toLowerCase() != statusLabel.toLowerCase())
           subtitleLine,
       ].join(', '),
-      onTap: () => _onTapCard(machine, state),
-      actions: [
-        primaryAction,
-        HerdrInlineCliButton(
-          label: 'EDIT',
-          semanticLabel: 'Edit ${machine.name}',
-          onPressed: () => _openEditMachine(machine),
+      onTap: () => unawaited(_openDiagnostics(machine)),
+      trailing: SizedBox(
+        width: 14,
+        child: Text(
+          '▸',
+          textAlign: TextAlign.center,
+          style: tokens.monoBody.copyWith(
+            color: rowTone == HerdrTone.danger ? tokens.accent : tokens.muted,
+            fontSize: 13,
+            height: 1.0,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      ],
+      ),
     );
   }
 }

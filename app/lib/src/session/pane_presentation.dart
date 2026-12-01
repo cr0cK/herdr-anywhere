@@ -131,6 +131,76 @@ abstract final class PanePresentation {
     return '${wt.repoName}$branchSuffix';
   }
 
+  /// Derives `<branchOrCheckout>` strictly from [WorkspaceInfo] + optional
+  /// cached `WorktreeInfo.branch` (`NAV.md` §3).
+  static String? workspaceBranchOrCheckout(
+    WorkspaceInfo workspace, {
+    String? cachedBranch,
+  }) {
+    final trimmedBranch = cachedBranch?.trim();
+    if (trimmedBranch != null && trimmedBranch.isNotEmpty) {
+      return trimmedBranch;
+    }
+    final wt = workspace.worktree;
+    if (wt != null && (wt.isLinkedWorktree || wt.checkoutPath != wt.repoRoot)) {
+      final base = basename(wt.checkoutPath).trim();
+      if (base.isNotEmpty) return base;
+    }
+    return null;
+  }
+
+  /// Derives the 2-slot `HerdrWorkspaceHeader` trailing context (`NAV.md` §3).
+  ///
+  /// Uses `contextTail = branchOrCheckout ?? worktree?.repoName`. In `all/` scope,
+  /// renders `$hostShort · $contextTail` (or `$hostShort` with no trailing
+  /// separator when `contextTail == null`). In host-scoped mode, returns
+  /// `contextTail` when non-null.
+  static String? workspaceHeaderContext(
+    WorkspaceInfo workspace, {
+    required bool allScope,
+    String? hostShort,
+    String? cachedBranch,
+  }) {
+    final branchOrCheckout = workspaceBranchOrCheckout(
+      workspace,
+      cachedBranch: cachedBranch,
+    );
+    final repoName = workspace.worktree?.repoName.trim();
+    final contextTail =
+        branchOrCheckout ??
+        (repoName != null && repoName.isNotEmpty ? repoName : null);
+    if (allScope) {
+      final host = hostShort?.trim() ?? '';
+      if (host.isNotEmpty) {
+        return contextTail != null ? '$host · $contextTail' : host;
+      }
+    }
+    return contextTail;
+  }
+
+  /// Derives the deterministic `FEED-SCOPED-WS` telemetry bar label (`NAV.md` §3).
+  static String scopedWorkspaceTelemetryLabel(
+    WorkspaceInfo workspace, {
+    String? cachedBranch,
+  }) {
+    final wt = workspace.worktree;
+    if (wt == null) {
+      return '#${workspace.number} ${workspace.label}';
+    }
+    final branchOrCheckout = workspaceBranchOrCheckout(
+      workspace,
+      cachedBranch: cachedBranch,
+    );
+    if (wt.isLinkedWorktree) {
+      return branchOrCheckout != null
+          ? '${wt.repoName} · linked worktree ($branchOrCheckout)'
+          : '${wt.repoName} · linked worktree';
+    }
+    return branchOrCheckout != null
+        ? '${wt.repoName} · main checkout ($branchOrCheckout)'
+        : '${wt.repoName} · main checkout';
+  }
+
   /// Derives the deterministic `HerdrAgentRow` subtitle strictly from `SessionSnapshot` (`NAV.md` §3):
   /// `terminalTitleStripped` (if distinct from display name) -> `title` (if distinct) ->
   /// compact `foregroundCwd ?? cwd` -> `null`.
