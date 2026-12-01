@@ -194,6 +194,8 @@
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
+    position: relative;
+    z-index: 2;
   }
   .phone:has(> .overlay-scrim.top) > .cli-topbar {
     position: relative;
@@ -516,9 +518,9 @@
   .phone.is-land-full .land-split-el { display: none; }
   .phone.is-land-full .rail-col { display: none; }
   .phone.is-land-full .stage-col > .acc-hdr { display: none; }
-  .cli-topbar-scroll.split-bar { justify-content: space-between; align-items: center; padding: 0 8px; gap: 6px; }
-  .topbar-cluster { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-  .topbar-cluster.fixed { flex-shrink: 0; gap: 5px; }
+  .cli-topbar-scroll.split-bar { justify-content: space-between; align-items: center; padding: 0 8px; gap: 6px; overflow: visible; }
+  .topbar-cluster { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+  .topbar-cluster.fixed { flex-shrink: 0; gap: 5px; overflow: visible; }
 
   .dot { width: 6px; height: 6px; display: inline-block; flex-shrink: 0; }
   .dot.blk { background: var(--danger); }
@@ -1300,7 +1302,8 @@
     max-height: calc(100vh - 20px);
   }
   :root[data-vp="landscape"] .cli-topbar { height: 32px; min-height: 32px; }
-  :root[data-vp="landscape"] .cli-topbar .cli-btn { height: 24px; min-height: 24px; padding: 0 7px; }
+  :root[data-vp="landscape"] .cli-topbar .cli-btn { height: 24px; min-height: 24px; padding: 0 7px; position: relative; }
+  :root[data-vp="landscape"] .cli-topbar .cli-btn::after { content: ""; position: absolute; inset: -5px -2px -7px -2px; }
   :root[data-vp="landscape"] .cli-cell-btn { height: 100%; min-height: 0; padding: 0 8px; }
   :root[data-vp="landscape"] .host-path-btn { height: 100%; min-height: 0; padding: 0 9px; }
   :root[data-vp="landscape"] .telem-bar,
@@ -1334,7 +1337,16 @@
   :root[data-vp="landscape"] .cli-toggle-row { height: 40px; min-height: 40px; padding: 0 10px; }
   :root[data-vp="landscape"] .inline-reply-bar,
   :root[data-vp="landscape"] .reply-strip { height: 30px; min-height: 30px; }
-  :root[data-vp="landscape"] .keys-drawer-bar { height: 30px; min-height: 30px; }
+  :root[data-vp="landscape"] .prompt-dock { position: relative; z-index: 3; }
+  :root[data-vp="landscape"] .keys-drawer-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    z-index: 5;
+    height: 30px;
+    min-height: 30px;
+  }
   :root[data-vp="landscape"] .kbtn { height: 24px; min-height: 24px; min-width: 40px; padding: 0 6px; }
   :root[data-vp="landscape"] .prompt-row { min-height: 36px; padding: 4px 8px; }
   :root[data-vp="landscape"] .prompt-row .cli-btn { height: 28px; min-height: 28px; padding: 0 8px; }
@@ -1748,7 +1760,7 @@
   <span class="a2">✓</span> quick_reply_detector_test.dart (28/28 passed)
   <span class="a2">✓</span> herdr_ansi_palette_test.dart (32/32 passed)
   <span class="a3">▶</span> Checking <span class="a11">pane.read(recent_unwrapped, lines: 200)</span>…
-  <span class="a-dim">   scroll paused above tail · new output arriving</span></div>
+  <span class="a2">✓</span> terminal_viewport_test.dart (36/36 passed)</div>
 
         <button type="button" class="tail-chip" data-tail-resume>↓ BOTTOM <span class="tail-new">NEW</span></button>
       </div>
@@ -3572,6 +3584,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let theme = 'dark', flow = false, vp = 'phone', vpManual = false, collapsed = false;
   let pendingFocusComposer = false;
+  let pendingExpandPaneId = null;
   let pendingToast = null;
   let sheetCtx = { paneId: 'vrg-07', title: 'VRG-07', rawMode: false, textSize: 'M', lines: 14, text: '', offline: false, exited: false, pluginIdx: 0 };
   const renamedLabels = {};
@@ -3644,6 +3657,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
     const initCtx = JSON.stringify({
       stateId: s.id,
       focusComposer: pendingFocusComposer,
+      expandPaneId: pendingExpandPaneId,
       toast: pendingToast,
       ctx: sheetCtx,
       rawOverrides,
@@ -3653,6 +3667,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       pluginStates
     }).replace(/</g, '\\u003c');
     pendingFocusComposer = false;
+    pendingExpandPaneId = null;
     pendingToast = null;
     frame.srcdoc = `<!DOCTYPE html><html data-theme="${theme}" data-vp="${vp}"><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>${productCss}
       ${flow ? '[data-goto],[data-act-open]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto],[data-inline-row],[data-act-open]{cursor:pointer}</style></head>
@@ -3866,6 +3881,98 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         }
       };
 
+      const PANE_META = {
+        'vrg-07': { title: 'VRG-07', kind: 'agent', agent: 'claude', status: 'BLK', chipCls: 'c-blk', dot: 'blk', ws: '1:api', wsTitle: '#1 api', host: 'mbp-m3', idx: '1/4', defaultRaw: false, blocked: true, placeholder: 'Reply to agent…', back: 'TRM-INLINE-BLOCKED', backLabel: '‹ AGENTS' },
+        'gcp-migration': { title: 'GCP migration impacts', kind: 'agent', agent: 'codex', status: 'RUN', chipCls: 'c-run', dot: 'run', ws: '1:api', wsTitle: '#1 api', host: 'mbp-m3', idx: '2/4', defaultRaw: false, blocked: false, placeholder: 'Prompt agent…', back: 'TRM-INLINE-AGENT', backLabel: '‹ AGENTS' },
+        'updates': { title: 'updates', kind: 'agent', agent: 'agy', status: 'OK', chipCls: 'c-ok', dot: 'ok', ws: '2:mob', wsTitle: '#2 mobile', host: 'mbp-m3', idx: '3/4', defaultRaw: false, blocked: false, placeholder: 'Prompt agent…', back: 'TRM-INLINE-AGENT', backLabel: '‹ AGENTS' },
+        'prod-2': {
+          title: '2', kind: 'agent', agent: 'codex', status: 'BLK', chipCls: 'c-blk', dot: 'blk',
+          ws: '1:prod', wsTitle: '#1 prod', host: 'linux-dev', idx: '4/4', defaultRaw: false, blocked: true,
+          placeholder: 'Reply to agent…', back: 'TRM-INLINE-BLOCKED', backLabel: '‹ AGENTS',
+          streamHtml: '<span class="a-dim">linux-dev │ ~/release-pipeline · main · rev:109</span>\\n<span class="a6">$ herdr release --tag v0.4.0 --dry-run</span>\\n<span class="a2">[ok] checks passed (184/184)</span>\\n\\n<span class="a1 a-bold">▶ CONFIRMATION REQUIRED</span>\\n  Push annotated tag <span class="a3">v0.4.0</span> to origin?\\n  <span class="a6 a-bold">❯ 1.</span> <span class="a15">Yes, push tag</span>\\n    <span class="a-dim">2.</span> Abort release'
+        },
+        'tests': {
+          title: 'tests', kind: 'shell', status: 'OK', chipCls: 'c-ok', dot: 'ok',
+          ws: '1:api', wsTitle: '#1 api', host: 'mbp-m3', idx: '1/4', defaultRaw: true, blocked: false,
+          placeholder: 'Send command…', back: 'TRM-INLINE-SHELL', backLabel: '‹ SHELLS',
+          streamHtml: '<span class="a-dim">~/dev/herdr-api-trm · feat/trm</span>\\n<span class="a6">$ flutter test --reporter=compact</span>\\n<span class="a2">00:03 +42: All tests passed!</span>'
+        },
+        'free': { title: '[free]', kind: 'shell', status: 'IDL', chipCls: 'c-neu', dot: 'idl', ws: '1:api', wsTitle: '#1 api', host: 'mbp-m3', idx: '2/4', defaultRaw: true, blocked: false, placeholder: 'Send command…', back: 'TRM-INLINE-SHELL', backLabel: '‹ SHELLS' },
+        'shell-1': {
+          title: '1', kind: 'shell', status: 'IDL', chipCls: 'c-neu', dot: 'idl',
+          ws: '2:mob', wsTitle: '#2 mobile', host: 'mbp-m3', idx: '3/4', defaultRaw: true, blocked: false,
+          placeholder: 'Send command…', back: 'TRM-INLINE-SHELL', backLabel: '‹ SHELLS',
+          streamHtml: '<span class="a-dim">~/dev/herdr-anywhere/app · main</span>\\n<span class="a6">% ls</span>\\nlib  test  pubspec.yaml'
+        }
+      };
+
+      const applyFullscreenPane = (pid) => {
+        if (!pid || !PANE_META[pid]) return;
+        const phone = document.querySelector('.phone');
+        if (!phone || phone.dataset.paneId === pid) return;
+        const m = PANE_META[pid];
+        phone.dataset.paneId = pid;
+        const backBtn = phone.querySelector('.cli-topbar-pin:first-child [data-goto]');
+        if (backBtn) { backBtn.dataset.goto = m.back; backBtn.textContent = m.backLabel; }
+        const wsCell = phone.querySelector('.cli-topbar-scroll .cli-cell-btn');
+        if (wsCell) wsCell.innerHTML = '<span class="dot ' + m.dot + '"></span>' + escHtml(m.ws);
+        const accHdr = phone.querySelector('.acc-hdr');
+        if (accHdr) {
+          const chip = accHdr.querySelector(':scope > .chip');
+          if (chip) { chip.className = 'chip ' + m.chipCls; const ck = chip.querySelector('.ck'); if (ck) ck.textContent = m.status; }
+          const ttlWrap = accHdr.querySelector('.acc-hdr-title');
+          if (ttlWrap) {
+            const ico = ttlWrap.querySelector('.agent-ico');
+            if (m.kind === 'shell') { if (ico) ico.remove(); }
+            else {
+              if (!ico) {
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('class', 'agent-ico');
+                svg.setAttribute('viewBox', '0 0 16 16');
+                svg.setAttribute('role', 'img');
+                svg.setAttribute('aria-label', m.agent);
+                svg.innerHTML = '<title>' + m.agent + '</title><use href="#ico-' + m.agent + '"/>';
+                ttlWrap.prepend(svg);
+              } else {
+                ico.setAttribute('aria-label', m.agent);
+                ico.innerHTML = '<title>' + m.agent + '</title><use href="#ico-' + m.agent + '"/>';
+              }
+            }
+            const nm = ttlWrap.querySelector('.cli-row-name');
+            if (nm) nm.textContent = m.title;
+          }
+        }
+        const swipeMeta = phone.querySelector('.swipe-meta');
+        if (swipeMeta) swipeMeta.innerHTML = escHtml(m.host) + ' · ' + escHtml(m.wsTitle) + ' · <span class="hi">' + escHtml(m.idx) + '</span> · ⇄ 2-finger swipe';
+        const stream = phone.querySelector('.term-stream');
+        if (stream && m.streamHtml) {
+          rawOriginals.delete(stream);
+          rawMatrices.delete(stream);
+          stream.classList.toggle('term-raw', Boolean(m.defaultRaw));
+          stream.innerHTML = m.streamHtml;
+        }
+        const rawBtn = phone.querySelector('.acc-hdr [data-raw-toggle]');
+        if (rawBtn) {
+          rawBtn.setAttribute('aria-pressed', String(Boolean(m.defaultRaw)));
+          rawBtn.classList.toggle('accent', Boolean(m.defaultRaw));
+        }
+        const replyStrip = phone.querySelector('.reply-strip');
+        if (replyStrip) replyStrip.classList.toggle('is-hidden', !m.blocked);
+        const ta = phone.querySelector('.composer-input');
+        if (ta && !hasOwn(stateDrafts, pid)) {
+          ta.value = '';
+          ta.placeholder = m.placeholder;
+          syncComposerRows(ta);
+        }
+        const enterBtn = phone.querySelector('[data-enter-toggle]');
+        if (enterBtn && !hasOwn(stateEnters, pid)) {
+          enterBtn.classList.remove('no-enter');
+          enterBtn.textContent = '↵';
+        }
+        applyPaneStateToScope(phone, Boolean(m.defaultRaw));
+      };
+
+      if (INIT.expandPaneId) applyFullscreenPane(INIT.expandPaneId);
       if (INIT.toast) showToast(INIT.toast);
       applyTextSize(currentTextSize);
       document.querySelectorAll('[data-pane-id]').forEach((el) => {
@@ -4108,6 +4215,9 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       const expandInlineRow = (inlineRow) => {
         const targetId = inlineRow.dataset.inlineRow;
         const paneId = inlineRow.dataset.paneId || '';
+        const meta = PANE_META[paneId];
+        const defaultRaw = Boolean(meta?.defaultRaw);
+        const isRaw = hasOwn(stateRaw, paneId) ? stateRaw[paneId] : defaultRaw;
         const wrap = inlineRow.nextElementSibling?.hasAttribute('data-inline-wrap') ? inlineRow.nextElementSibling : null;
         if (wrap) { wrap.classList.remove('is-hidden'); inlineRow.classList.add('is-hidden'); return; }
         const holder = document.createElement('div');
@@ -4127,14 +4237,15 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         if (top) ttl.innerHTML = top.innerHTML;
         const rawB = document.createElement('button');
         rawB.type = 'button';
-        rawB.className = 'cli-btn';
-        rawB.setAttribute('aria-pressed', 'false');
+        rawB.className = 'cli-btn' + (isRaw ? ' accent' : '');
+        rawB.setAttribute('aria-pressed', String(isRaw));
         rawB.setAttribute('data-raw-toggle', '');
         rawB.textContent = 'RAW';
         const exp = document.createElement('button');
         exp.type = 'button';
         exp.className = 'acc-expand-btn';
         exp.setAttribute('data-goto', targetId);
+        if (paneId) exp.setAttribute('data-pane-id', paneId);
         exp.setAttribute('aria-label', 'Open fullscreen');
         exp.title = 'Open fullscreen';
         exp.textContent = '⤢';
@@ -4143,13 +4254,14 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         chev.textContent = '▴';
         hdr.append(ttl, rawB, exp, chev);
         const term = document.createElement('div');
-        term.className = 'term-stream inline-cap-trm';
+        term.className = 'term-stream inline-cap-trm' + (isRaw ? ' term-raw' : '');
         if (paneId) term.setAttribute('data-pane-id', paneId);
         term.textContent = inlineRow.dataset.inlineSample || 'pane.read · live output';
         holder.append(hdr, term);
         inlineRow.insertAdjacentElement('afterend', holder);
         inlineRow.classList.add('is-hidden');
-        applyPaneStateToScope(hdr);
+        if (hasOwn(stateRenamed, paneId)) applyRenameToDom(paneId, stateRenamed[paneId]);
+        if (hasOwn(stateRaw, paneId) && stateRaw[paneId] !== defaultRaw) applyRawState(hdr, stateRaw[paneId]);
         applyTextSize(currentTextSize);
       };
 
@@ -4442,6 +4554,13 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           if (rawSw.closest('[data-live-overlay]') && activeCaller) {
             stateRaw[activeCaller.paneId] = next;
             applyRawState(activeCaller.scope, next);
+            const freshText = extractCleanStreamText(resolveStreamForScope(activeCaller.scope));
+            const freshCount = freshText ? freshText.split('\\n').length : 0;
+            activeCaller.rawMode = next;
+            activeCaller.cleanText = freshText;
+            activeCaller.lines = freshCount;
+            const linesMeta = document.querySelector('[data-live-overlay] [data-ctx-lines]');
+            if (linesMeta) linesMeta.textContent = freshCount + ' lines · plain text to clipboard';
             parent.postMessage({ mockupSetPaneState: { paneId: activeCaller.paneId, rawMode: next }, mockupUpdateCtx: { rawMode: next } }, '*');
           } else {
             const pid = INIT.ctx?.paneId || 'vrg-07';
@@ -4538,8 +4657,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         if (sheetCopy) {
           e.preventDefault();
           if (sheetCopy.closest('[data-live-overlay]') && activeCaller) {
-            const txt = activeCaller.cleanText || '';
-            const count = activeCaller.lines || 0;
+            const txt = extractCleanStreamText(resolveStreamForScope(activeCaller.scope));
+            const count = txt ? txt.split('\\n').length : 0;
             const finish = () => {
               clearPluginPoll();
               sheetCopy.closest('[data-live-overlay]')?.remove();
@@ -4614,8 +4733,9 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         const t = e.target.closest('[data-goto]');
         if (t) {
           e.preventDefault();
-          const scope = t.closest('.pane-col,.stage-col,.phone');
-          const paneId = scope?.dataset?.paneId || 'vrg-07';
+          const scope = t.closest('.acc-hdr.inline-acc,[data-inline-wrap],.pane-col,.stage-col,.phone');
+          const paneId = t.dataset.paneId || scope?.dataset?.paneId || 'vrg-07';
+          const expandPaneId = (t.classList.contains('acc-expand-btn') || t.classList.contains('reply-expand')) ? paneId : null;
           const scopeTitle = scope?.querySelector('.acc-hdr .cli-row-name, .cli-topbar-scroll .cli-row-name')?.textContent?.trim();
           const scopeStream = resolveStreamForScope(scope);
           const rawToggle = scope?.querySelector('.acc-hdr [data-raw-toggle], .cli-topbar [data-raw-toggle]');
@@ -4625,6 +4745,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             mockupClose: !!t.closest('.cli-sheet > .cli-sec-hdr:first-child'),
             modalCancel: t.hasAttribute('data-modal-cancel'),
             focusComposer: t.hasAttribute('data-focus-composer'),
+            expandPaneId,
             callerCtx: t.dataset.goto === 'TRM-ACT-SHEET' ? {
               paneId,
               title: scopeTitle || 'VRG-07',
@@ -4712,6 +4833,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
     }
     const id = e.data.mockupGoto; if (!id) return;
     if (e.data.focusComposer) pendingFocusComposer = true;
+    if (e.data.expandPaneId) pendingExpandPaneId = e.data.expandPaneId;
     if (e.data.callerCtx) sheetCtx = { ...sheetCtx, ...e.data.callerCtx };
     const cur = ordered[index];
     if ((e.data.mockupClose && OVERLAYS.has(cur.id) && returnState) || (e.data.modalCancel && returnState)) {
