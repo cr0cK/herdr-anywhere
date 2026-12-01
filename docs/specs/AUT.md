@@ -1,6 +1,6 @@
 ---
 code: AUT
-status: active
+status: done
 version: v0.3
 created: 2026-11-30
 builds-on: SSH
