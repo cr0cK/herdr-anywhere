@@ -77,6 +77,7 @@ final class MachineShellController implements MachineProfileSource, Listenable {
   );
   bool _isLoading = true;
   bool _machinesErrorDismissed = false;
+  bool _keysErrorDismissed = false;
   final Set<String> _dismissedQuarantinedPins = <String>{};
   String? _focusedMachineId;
   bool _startupAutoConnectRequested = false;
@@ -92,6 +93,7 @@ final class MachineShellController implements MachineProfileSource, Listenable {
   List<MachineProfile> get machines => _machineLoad.machines;
   bool get isLoading => _isLoading;
   bool get machinesErrorDismissed => _machinesErrorDismissed;
+  bool get keysErrorDismissed => _keysErrorDismissed;
   String? get focusedMachineId => _focusedMachineId;
   DateTime now() => _now();
 
@@ -180,6 +182,9 @@ final class MachineShellController implements MachineProfileSource, Listenable {
     _keyLoad = snapshot.keys;
     _credentialLoad = snapshot.credentials;
     _isLoading = false;
+    if (resetDismissals || _keyLoad.status != AuthStoreStatus.quarantined) {
+      _keysErrorDismissed = false;
+    }
     if (resetDismissals) {
       _machinesErrorDismissed = false;
       _dismissedQuarantinedPins.clear();
@@ -326,6 +331,11 @@ final class MachineShellController implements MachineProfileSource, Listenable {
 
   void dismissMachinesError() {
     _machinesErrorDismissed = true;
+    _notify();
+  }
+
+  void dismissKeysError() {
+    _keysErrorDismissed = true;
     _notify();
   }
 

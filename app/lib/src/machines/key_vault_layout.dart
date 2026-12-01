@@ -40,6 +40,16 @@ List<MachineProfile> keyHosts(
   String keyId,
 ) => controller.machines.where((host) => host.keyId == keyId).toList();
 
+String keyUsageLabel(MachineShellController controller, String keyId) {
+  final load = controller.machineLoad;
+  if (load.isBlocked) return 'HOSTS UNAVAILABLE';
+  final count = keyHosts(controller, keyId).length;
+  if (load.quarantined.isNotEmpty) {
+    return count == 0 ? 'USAGE UNKNOWN' : '$count+ HOSTS';
+  }
+  return count == 0 ? 'UNUSED' : '$count HOST${count == 1 ? '' : 'S'}';
+}
+
 String validatedKeyName(
   MachineShellController controller,
   String name, {

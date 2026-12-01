@@ -119,6 +119,8 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
         builder: (context) => HerdrModalDialog(
           title: 'DELETE SSH KEY?',
           destructive: true,
+          badgeLabel: 'IRREVERSIBLE',
+          badgeTone: HerdrTone.danger,
           actions: [
             HerdrSecondaryButton(
               label: 'CANCEL',
@@ -129,23 +131,38 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
               onPressed: () => Navigator.pop(context, true),
             ),
           ],
-          child: Text('Permanently delete "${key.name}" from the key vault?'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: HerdrSpacing.space8,
+            children: [
+              Text(
+                'Permanently remove ${key.name} from the Key Vault? '
+                'No saved host profiles reference this key.',
+              ),
+              HerdrMonoBox(text: key.fingerprintSha256),
+            ],
+          ),
         ),
       );
       if (!mounted || confirmed != true) return;
       await widget.controller.deleteKey(key.id);
       if (mounted) leaveKeyPage(context, '/keys');
     } on KeyInUseException catch (error) {
-      final names = {
-        ...error.referencingProfiles.map((machine) => machine.name),
-        ...error.quarantinedNames,
-      };
       if (mounted) {
+        final referencedMessage =
+            '${key.name} is currently referenced by saved host profiles. '
+            'Reassign or remove those hosts first:';
         await _showDeletionBlocked(
-          error.hasQuarantinedReferences
-              ? 'An unreadable saved host may reference this key.'
-              : 'Remove this key from the saved hosts before deleting it.',
-          names: names,
+          [
+            if (error.hasQuarantinedReferences)
+              'An unreadable saved host may reference this key.',
+            if (error.referencingProfiles.isNotEmpty) referencedMessage,
+          ].join('\n'),
+          hosts: [
+            for (final host in error.referencingProfiles)
+              '${host.name} (${host.username}@${host.hostPortKey})',
+            ...error.quarantinedNames,
+          ],
         );
       }
     } on StorageCorruptException {
@@ -174,28 +191,33 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
 
   Future<void> _showDeletionBlocked(
     String message, {
-    Set<String> names = const {},
+    List<String> hosts = const [],
   }) async {
     final manage = await HerdrModalDialog.show<bool>(
       context: context,
       builder: (context) => HerdrModalDialog(
         title: 'KEY IN USE — CANNOT DELETE',
-        badgeTone: HerdrTone.warn,
+        destructive: true,
+        badgeTone: HerdrTone.danger,
         badgeLabel: 'BLOCKED',
         actions: [
           HerdrSecondaryButton(
-            label: 'MANAGE HOSTS',
-            onPressed: () => Navigator.pop(context, true),
-          ),
-          HerdrPrimaryButton(
             label: 'OK',
             onPressed: () => Navigator.pop(context, false),
           ),
+          HerdrPrimaryButton(
+            label: 'MANAGE HOSTS',
+            onPressed: () => Navigator.pop(context, true),
+          ),
         ],
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: HerdrSpacing.space8,
-          children: [Text(message), for (final name in names) Text(name)],
+          children: [
+            Text(message),
+            if (hosts.isNotEmpty)
+              HerdrMonoBox(text: hosts.map((host) => '• $host').join('\n')),
+          ],
         ),
       ),
     );

@@ -15,7 +15,6 @@ class KeysListScreen extends StatefulWidget {
 }
 
 class _KeysListScreenState extends State<KeysListScreen> {
-  KeyLoadResult? _dismissedWarning;
   bool _busy = false;
   String? _error;
 
@@ -132,7 +131,7 @@ class _KeysListScreenState extends State<KeysListScreen> {
             ),
           if (canUseKeys &&
               load.status == AuthStoreStatus.quarantined &&
-              !identical(load, _dismissedWarning))
+              !controller.keysErrorDismissed)
             HerdrBanner(
               tone: HerdrTone.warn,
               title: 'KEY VAULT WARNING (KEYS-ERROR)',
@@ -142,7 +141,7 @@ class _KeysListScreenState extends State<KeysListScreen> {
               actions: [
                 HerdrSecondaryButton(
                   label: 'DISMISS',
-                  onPressed: () => setState(() => _dismissedWarning = load),
+                  onPressed: controller.dismissKeysError,
                 ),
               ],
             ),
@@ -184,42 +183,32 @@ class _KeysListScreenState extends State<KeysListScreen> {
                 ),
               ),
             for (final key in load.keys)
-              Builder(
-                builder: (context) {
-                  final count = keyHosts(controller, key.id).length;
-                  return HerdrCliRow(
-                    title: key.name,
-                    tone: HerdrTone.neutral,
-                    leadingChips: [
-                      HerdrChip(
-                        label: keyTypeLabel(key),
-                        tone: key.keyType == 'ssh-ed25519'
-                            ? HerdrTone.accent
-                            : HerdrTone.neutral,
-                      ),
-                    ],
-                    trailingTitleChips: [
-                      HerdrChip(
-                        label: keyPolicyLabel(key),
-                        tone: switch (key) {
-                          SshKeyEntry(isEncrypted: false) => HerdrTone.neutral,
-                          SshKeyEntry(hasStoredPassphrase: true) =>
-                            HerdrTone.ok,
-                          _ => HerdrTone.warn,
-                        },
-                      ),
-                      HerdrChip(
-                        label: count == 0
-                            ? 'UNUSED'
-                            : '$count HOST${count == 1 ? '' : 'S'}',
-                      ),
-                    ],
-                    meta: key.fingerprintSha256,
-                    subtitle: keyOriginLabel(key),
-                    trailing: const Text('›'),
-                    onTap: () => open(keyDetailRoute(key.id)),
-                  );
-                },
+              HerdrCliRow(
+                title: key.name,
+                tone: HerdrTone.neutral,
+                leadingChips: [
+                  HerdrChip(
+                    label: keyTypeLabel(key),
+                    tone: key.keyType == 'ssh-ed25519'
+                        ? HerdrTone.accent
+                        : HerdrTone.neutral,
+                  ),
+                ],
+                trailingTitleChips: [
+                  HerdrChip(
+                    label: keyPolicyLabel(key),
+                    tone: switch (key) {
+                      SshKeyEntry(isEncrypted: false) => HerdrTone.neutral,
+                      SshKeyEntry(hasStoredPassphrase: true) => HerdrTone.ok,
+                      _ => HerdrTone.warn,
+                    },
+                  ),
+                  HerdrChip(label: keyUsageLabel(controller, key.id)),
+                ],
+                meta: key.fingerprintSha256,
+                subtitle: keyOriginLabel(key),
+                trailing: const Text('›'),
+                onTap: () => open(keyDetailRoute(key.id)),
               ),
           ],
         ],

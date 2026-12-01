@@ -7,6 +7,7 @@ import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/crypto/ssh_key_crypto_service.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/machines/key_file_picker.dart';
+import 'package:herdr_anywhere/src/machines/keys_list_screen.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
 import 'package:material_ui/material_ui.dart';
@@ -301,25 +302,97 @@ void main() {
           },
         );
 
-        vaultTest('quarantined records warn and remain stored after dismiss', (
+        vaultTest(
+          'quarantine dismissal survives reload and navigation and resets on recovery',
+          (tester) async {
+            final key = seedKey('Valid key', plain);
+            final readyVault = harness.kvStore.rawValue(keysStorageKey)!;
+            final raw = jsonDecode(readyVault) as Map<String, dynamic>;
+            (raw['keys'] as List).add({'unreadable': true});
+            final quarantinedVault = jsonEncode(raw);
+            harness.kvStore.setRawValue(keysStorageKey, quarantinedVault);
+            await start(tester, '/machines');
+            await _tap(tester, 'KEYS');
+            final controller = tester
+                .widget<KeysListScreen>(find.byType(KeysListScreen))
+                .controller;
+            final warning = find.text('KEY VAULT WARNING (KEYS-ERROR)');
+            expect(warning, findsOneWidget);
+            expect(find.text(key.name), findsOneWidget);
+            expect(find.text('RESET KEY VAULT'), findsNothing);
+            await _tap(tester, 'DISMISS');
+            expect(warning, findsNothing);
+            expect(
+              (await harness.coordinator.keyRepository.load()).quarantinedCount,
+              1,
+            );
+            await controller.reloadStores();
+            await tester.pumpAndSettle();
+            expect(warning, findsNothing);
+            await _tap(tester, '‹ HOSTS');
+            await _tap(tester, 'KEYS');
+            expect(warning, findsNothing);
+
+            await controller.initialize();
+            await tester.pumpAndSettle();
+            expect(warning, findsOneWidget);
+            await _tap(tester, 'DISMISS');
+            harness.kvStore.setRawValue(keysStorageKey, readyVault);
+            await controller.reloadStores();
+            expect(controller.keysErrorDismissed, isFalse);
+            harness.kvStore.setRawValue(keysStorageKey, quarantinedVault);
+            await controller.reloadStores();
+            await tester.pumpAndSettle();
+            expect(warning, findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        vaultTest('key usage stays unknown when saved hosts are unreadable', (
           tester,
         ) async {
-          final key = seedKey('Valid key', plain);
-          final raw = jsonDecode(
-            harness.kvStore.rawValue(keysStorageKey)!,
-          ) as Map<String, dynamic>;
-          (raw['keys'] as List).add({'unreadable': true});
-          harness.kvStore.setRawValue(keysStorageKey, jsonEncode(raw));
+          final referencedKey = seedKey('Referenced key', plain);
+          seedKey('Possibly used key', plain);
+          harness.kvStore.setRawValue(machinesStorageKey, 'corrupt');
           await start(tester, '/keys');
-          expect(find.text('KEY VAULT WARNING (KEYS-ERROR)'), findsOneWidget);
-          expect(find.text(key.name), findsOneWidget);
-          expect(find.text('RESET KEY VAULT'), findsNothing);
-          await _tap(tester, 'DISMISS');
-          expect(find.text('KEY VAULT WARNING (KEYS-ERROR)'), findsNothing);
-          expect(
-            (await harness.coordinator.keyRepository.load()).quarantinedCount,
-            1,
+          final controller = tester
+              .widget<KeysListScreen>(find.byType(KeysListScreen))
+              .controller;
+          expect(find.text('HOSTS UNAVAILABLE'), findsNWidgets(2));
+          expect(find.text('UNUSED'), findsNothing);
+
+          harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
+              PlatformException(code: 'keystore locked');
+          await controller.reloadStores();
+          await tester.pumpAndSettle();
+          expect(controller.machineLoad.status, MachineStoreStatus.locked);
+          expect(find.text('HOSTS UNAVAILABLE'), findsNWidgets(2));
+          expect(find.text('UNUSED'), findsNothing);
+
+          final host = MachineProfile(
+            id: MachineProfile.generateUuidV4(),
+            name: 'Known host',
+            host: 'build.example.com',
+            username: 'dev',
+            authMode: AuthMode.privateKey,
+            keyId: referencedKey.id,
+            autoConnect: false,
+            createdAt: DateTime.utc(2026),
           );
+          harness.kvStore.simulatedKeyReadErrors.clear();
+          harness.kvStore.setRawValue(
+            machinesStorageKey,
+            jsonEncode({
+              'schemaVersion': 1,
+              'machines': [host.toJson()],
+              'quarantined': ['unreadable host'],
+            }),
+          );
+          await controller.reloadStores();
+          await tester.pumpAndSettle();
+          expect(find.text('1+ HOSTS'), findsOneWidget);
+          expect(find.text('USAGE UNKNOWN'), findsOneWidget);
+          expect(find.text('UNUSED'), findsNothing);
           expect(tester.takeException(), isNull);
         });
 
@@ -577,6 +650,19 @@ void main() {
             await _tap(tester, 'DELETE KEY');
             expect(find.text('DELETE SSH KEY?'), findsOneWidget);
             expect(tester.widget<HerdrModalDialog>(modal).dismissible, isFalse);
+            expect(tester.widget<HerdrModalDialog>(modal).destructive, isTrue);
+            expect(find.text('IRREVERSIBLE'), findsOneWidget);
+            expect(
+              tester
+                  .widget<HerdrMonoBox>(
+                    find.descendant(
+                      of: modal,
+                      matching: find.byType(HerdrMonoBox),
+                    ),
+                  )
+                  .text,
+              key.fingerprintSha256,
+            );
             await _tap(tester, 'CANCEL', within: modal);
             expect(
               (await harness.coordinator.keyRepository.load()).keys,
@@ -598,7 +684,10 @@ void main() {
             await _tap(tester, 'DELETE KEY', within: modal);
             expect(find.text('KEY IN USE — CANNOT DELETE'), findsOneWidget);
             expect(
-              find.descendant(of: modal, matching: find.text(host.name)),
+              find.descendant(
+                of: modal,
+                matching: find.text('• ${host.name} (dev@dev.example.com:22)'),
+              ),
               findsOneWidget,
             );
             await _tap(tester, 'OK', within: modal);
@@ -622,6 +711,7 @@ void main() {
               id: MachineProfile.generateUuidV4(),
               name: 'Build host',
               host: 'build.example.com',
+              port: 2222,
               username: 'dev',
               authMode: AuthMode.privateKey,
               keyId: key.id,
@@ -636,11 +726,22 @@ void main() {
             final modal = find.byType(HerdrModalDialog);
             await _tap(tester, 'DELETE KEY');
             expect(find.text('KEY IN USE — CANNOT DELETE'), findsOneWidget);
+            expect(find.text('BLOCKED'), findsOneWidget);
             expect(
-              find.descendant(of: modal, matching: find.text(host.name)),
-              findsOneWidget,
+              tester
+                  .widget<HerdrMonoBox>(
+                    find.descendant(
+                      of: modal,
+                      matching: find.byType(HerdrMonoBox),
+                    ),
+                  )
+                  .text,
+              '• Build host (dev@build.example.com:2222)',
             );
-            expect(tester.widget<HerdrModalDialog>(modal).dismissible, isFalse);
+            final dialog = tester.widget<HerdrModalDialog>(modal);
+            expect(dialog.dismissible, isFalse);
+            expect(dialog.destructive, isTrue);
+            expect(dialog.badgeTone, HerdrTone.danger);
             await _tap(tester, 'OK', within: modal);
             harness.kvStore.setRawValue(
               machinesStorageKey,
@@ -657,7 +758,7 @@ void main() {
             expect(
               find.descendant(
                 of: modal,
-                matching: find.text('Quarantined host'),
+                matching: find.text('• Quarantined host'),
               ),
               findsOneWidget,
             );
@@ -671,6 +772,10 @@ void main() {
             );
             expect(
               find.descendant(of: modal, matching: find.text('DELETE KEY')),
+              findsNothing,
+            );
+            expect(
+              find.descendant(of: modal, matching: find.byType(HerdrMonoBox)),
               findsNothing,
             );
             await _tap(tester, 'OK', within: modal);
