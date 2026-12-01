@@ -86,16 +86,7 @@ final class SecureKeyRepository implements TransportKeyRepository {
       _mutex.run(() async {
         final data = await _envelope.requireReadable();
         final entry = record.entry;
-        if (data.records.values.any(
-          (existing) =>
-              existing.entry.id != entry.id &&
-              existing.entry.name.toLowerCase() == entry.name.toLowerCase(),
-        )) {
-          throw const ModelValidationException(
-            'name',
-            'An SSH key already uses this name.',
-          );
-        }
+        _requireUniqueName(data, entry);
         if (!verifyKey) {
           _validateRecord(record, _crypto);
         } else if (entry.isEncrypted && !entry.hasStoredPassphrase) {
@@ -118,6 +109,36 @@ final class SecureKeyRepository implements TransportKeyRepository {
         data.quarantined.removeWhere((row) => _quarantinedId(row) == entry.id);
         await _envelope.write(data.toJson());
       });
+
+  Future<void> rename(String keyId, String name) => _mutex.run(() async {
+    final data = await _envelope.requireReadable();
+    final record = data.records[keyId];
+    if (record == null) {
+      throw const ModelValidationException('keyId', 'SSH key is unavailable.');
+    }
+    final entry = record.entry.copyWith(name: name);
+    _requireUniqueName(data, entry);
+    data.records[keyId] = SshKeyRecord(
+      entry: entry,
+      privateKeyPem: record.privateKeyPem,
+      storedPassphrase: record.storedPassphrase,
+    );
+    await _envelope.write(data.toJson());
+  });
+
+  static void _requireUniqueName(_Keys data, SshKeyEntry entry) {
+    final name = entry.name.toLowerCase();
+    if (data.records.values.any(
+      (record) =>
+          record.entry.id != entry.id &&
+          record.entry.name.toLowerCase() == name,
+    )) {
+      throw const ModelValidationException(
+        'name',
+        'An SSH key already uses this name.',
+      );
+    }
+  }
 
   @override
   Future<SshKeyRecord?> getSecretRecord(String keyId) => _mutex.run(() async {

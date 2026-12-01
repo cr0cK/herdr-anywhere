@@ -145,7 +145,7 @@ class HerdrSecondaryButton extends StatelessWidget {
           tokens: tokens,
           backgroundColor: tokens.surfaceElevated,
           foregroundColor: tokens.fg,
-          borderColor: tokens.borderStrong,
+          borderColor: tokens.accent,
           compact: compact,
         ),
         child: _buttonChild(label, icon),

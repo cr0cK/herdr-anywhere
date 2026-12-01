@@ -6,6 +6,11 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import 'src/design_system/design_system.dart';
+import 'src/machines/key_detail_screen.dart';
+import 'src/machines/key_file_picker.dart';
+import 'src/machines/key_generate_screen.dart';
+import 'src/machines/key_import_screen.dart';
+import 'src/machines/keys_list_screen.dart';
 import 'src/machines/machines.dart';
 import 'src/models/models.dart';
 import 'src/navigation/navigation.dart';
@@ -42,7 +47,7 @@ void main() {
 
 /// Root application shell configured with [ThemeMode.system],
 /// [HerdrThemeTokens], lifecycle forwarding, session sync bootstrap, and adaptive
-/// `/feed` + `/machines` routing.
+/// `/feed`, `/machines`, and `/keys` routing.
 class MyApp extends StatefulWidget {
   const MyApp({
     super.key,
@@ -59,6 +64,7 @@ class MyApp extends StatefulWidget {
     this.paneHeaderActionsBuilder,
     this.pluginRegistry = const PluginExtensionRegistry.empty(),
     this.initialRoute,
+    this.keyFilePicker = const FileSelectorKeyFilePicker(),
   });
 
   final MachineRepository? machineRepository;
@@ -76,6 +82,7 @@ class MyApp extends StatefulWidget {
   final PluginExtensionRegistry pluginRegistry;
   @visibleForTesting
   final String? initialRoute;
+  final KeyFilePicker keyFilePicker;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -425,6 +432,38 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         builder: (_) => ValueListenableBuilder<int>(
           valueListenable: _bootstrapVersion,
           builder: (context, _, _) => _buildMachinesHome(),
+        ),
+      );
+    }
+
+    if (uri != null &&
+        uri.pathSegments.isNotEmpty &&
+        uri.pathSegments.first == 'keys' &&
+        uri.pathSegments.length <= 2) {
+      return _buildRoute<void>(
+        settings: settings,
+        zeroTransition: zeroTransition,
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _bootstrapVersion,
+          builder: (context, _, _) {
+            final controller = _controller;
+            if (controller == null) return _buildBootstrapPlaceholder();
+            return switch (uri.pathSegments) {
+              ['keys'] => KeysListScreen(controller: controller),
+              ['keys', 'generate'] => KeyGenerateScreen(controller: controller),
+              ['keys', 'import'] => KeyImportScreen(
+                controller: controller,
+                picker: widget.keyFilePicker,
+                startWithFile: uri.queryParameters['mode'] == 'file',
+              ),
+              ['keys', final id] => KeyDetailScreen(
+                controller: controller,
+                keyId: id,
+                justGenerated: settings.arguments == true,
+              ),
+              _ => _buildBootstrapPlaceholder(),
+            };
+          },
         ),
       );
     }

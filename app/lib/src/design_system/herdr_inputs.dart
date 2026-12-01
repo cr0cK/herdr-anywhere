@@ -5,7 +5,7 @@ import 'herdr_theme.dart';
 
 /// Labeled `0px` CLI form field with token-styled border, read-only state, and
 /// error text.
-class HerdrTextField extends StatelessWidget {
+class HerdrTextField extends StatefulWidget {
   const HerdrTextField({
     super.key,
     required this.label,
@@ -20,9 +20,11 @@ class HerdrTextField extends StatelessWidget {
     this.textInputAction,
     this.maxLines = 1,
     this.obscureText = false,
+    this.allowVisibilityToggle = false,
+    this.sensitive = false,
     this.autovalidateMode,
     this.validator,
-  });
+  }) : assert(!allowVisibilityToggle || maxLines == 1);
 
   final String label;
   final TextEditingController? controller;
@@ -36,12 +38,34 @@ class HerdrTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final int maxLines;
   final bool obscureText;
+  final bool allowVisibilityToggle;
+  final bool sensitive;
   final AutovalidateMode? autovalidateMode;
   final FormFieldValidator<String>? validator;
 
   @override
+  State<HerdrTextField> createState() => _HerdrTextFieldState();
+}
+
+class _HerdrTextFieldState extends State<HerdrTextField> {
+  bool _visible = false;
+
+  @override
+  void didUpdateWidget(covariant HerdrTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.allowVisibilityToggle != widget.allowVisibilityToggle) {
+      _visible = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final toggle = widget.allowVisibilityToggle;
+    final sensitive = widget.sensitive || toggle || widget.obscureText;
+    final errorText = widget.errorText;
+    final readOnly = widget.readOnly;
     final radius = BorderRadius.circular(tokens.radiusControl);
     final standardBorder = OutlineInputBorder(
       borderRadius: radius,
@@ -65,7 +89,7 @@ class HerdrTextField extends StatelessWidget {
       children: [
         ExcludeSemantics(
           child: Text(
-            label,
+            widget.label,
             style: tokens.monoBody.copyWith(
               color: tokens.muted,
               fontSize: 11,
@@ -76,19 +100,22 @@ class HerdrTextField extends StatelessWidget {
         ),
         const SizedBox(height: HerdrSpacing.space6),
         Semantics(
-          label: label,
+          label: widget.label,
           child: TextFormField(
-            controller: controller,
-            initialValue: initialValue,
+            controller: widget.controller,
+            initialValue: widget.initialValue,
             readOnly: readOnly,
-            enabled: enabled,
-            onChanged: onChanged,
-            keyboardType: keyboardType,
-            textInputAction: textInputAction,
-            maxLines: maxLines,
-            obscureText: obscureText,
-            autovalidateMode: autovalidateMode,
-            validator: validator,
+            enabled: widget.enabled,
+            onChanged: widget.onChanged,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            maxLines: widget.maxLines,
+            obscureText: toggle ? !_visible : widget.obscureText,
+            autocorrect: !sensitive,
+            enableSuggestions: !sensitive,
+            enableIMEPersonalizedLearning: !sensitive,
+            autovalidateMode: widget.autovalidateMode,
+            validator: widget.validator,
             style: tokens.monoBody.copyWith(
               color: readOnly ? tokens.muted : tokens.fg,
               fontSize: 12.5,
@@ -97,7 +124,7 @@ class HerdrTextField extends StatelessWidget {
             decoration: InputDecoration(
               filled: true,
               fillColor: readOnly ? tokens.surfaceElevated : tokens.surface,
-              hintText: hintText,
+              hintText: widget.hintText,
               hintStyle: tokens.monoBody.copyWith(
                 color: tokens.muted,
                 fontSize: 12.5,
@@ -115,6 +142,24 @@ class HerdrTextField extends StatelessWidget {
                 vertical: HerdrSpacing.space12,
               ),
               constraints: const BoxConstraints(minHeight: 48),
+              suffixIcon: toggle
+                  ? TextButton(
+                      onPressed: widget.enabled
+                          ? () => setState(() => _visible = !_visible)
+                          : null,
+                      style: TextButton.styleFrom(
+                        foregroundColor: tokens.accent,
+                        textStyle: tokens.monoBody,
+                        minimumSize: const Size(48, 48),
+                        shape: const RoundedRectangleBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: HerdrSpacing.space8,
+                        ),
+                        visualDensity: VisualDensity.standard,
+                      ),
+                      child: Text(_visible ? 'HIDE' : 'SHOW'),
+                    )
+                  : null,
               enabledBorder: errorText != null ? errorBorder : standardBorder,
               disabledBorder: standardBorder,
               focusedBorder: focusedBorder,
@@ -285,6 +330,163 @@ class HerdrSwitch extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Framed, equal-width options with a bottom rule on the selected segment.
+class HerdrSegmentedControl extends StatelessWidget {
+  const HerdrSegmentedControl({
+    super.key,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onChanged,
+    this.minHeight = 48,
+  }) : assert(selectedIndex >= 0),
+       assert(minHeight >= 48);
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int>? onChanged;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    assert(selectedIndex < labels.length);
+    final tokens = context.herdrTheme;
+    return Material(
+      color: tokens.surface,
+      shape: Border.all(color: tokens.borderStrong),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < labels.length; index++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: index == selectedIndex,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      color: index == selectedIndex
+                          ? tokens.surfaceElevated
+                          : tokens.surface,
+                      border: Border(
+                        left: index == 0
+                            ? BorderSide.none
+                            : BorderSide(color: tokens.border),
+                        bottom: index == selectedIndex
+                            ? BorderSide(color: tokens.accent, width: 2)
+                            : BorderSide.none,
+                      ),
+                    ),
+                    child: InkWell(
+                      onTap: onChanged == null ? null : () => onChanged!(index),
+                      child: Container(
+                        constraints: BoxConstraints(
+                          minWidth: 48,
+                          minHeight: minHeight,
+                        ),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(HerdrSpacing.space8),
+                        child: Text(
+                          labels[index],
+                          textAlign: TextAlign.center,
+                          style: tokens.monoBody.copyWith(
+                            color: onChanged == null
+                                ? tokens.muted
+                                : index == selectedIndex
+                                ? tokens.accent
+                                : tokens.fg,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable field summary for a choice made in a separate picker.
+class HerdrSelectField extends StatelessWidget {
+  const HerdrSelectField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onPressed,
+    this.statusLabel,
+    this.statusTone = HerdrTone.neutral,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback? onPressed;
+  final String? statusLabel;
+  final HerdrTone statusTone;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      child: Material(
+        color: tokens.surfaceElevated,
+        shape: Border.all(
+          color: onPressed == null ? tokens.borderStrong : tokens.accent,
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            padding: const EdgeInsets.symmetric(
+              horizontal: HerdrSpacing.space10,
+              vertical: HerdrSpacing.space6,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: tokens.monoBody.copyWith(color: tokens.muted),
+                      ),
+                      Text(
+                        value,
+                        style: tokens.monoBody.copyWith(
+                          color: onPressed == null ? tokens.muted : tokens.fg,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (statusLabel case final status?) ...[
+                  const SizedBox(width: HerdrSpacing.space8),
+                  Flexible(
+                    child: HerdrStatusPill(tone: statusTone, label: status),
+                  ),
+                ],
+                const SizedBox(width: HerdrSpacing.space8),
+                ExcludeSemantics(
+                  child: Text(
+                    '▾',
+                    style: tokens.monoBody.copyWith(color: tokens.muted),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

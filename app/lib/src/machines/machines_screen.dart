@@ -355,6 +355,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
                   : null,
             ),
           HerdrTopBarCellButton(
+            label: 'KEYS',
+            compact: isLandscape,
+            showRightBorder: true,
+            onPressed: () => Navigator.of(context).pushNamed('/keys'),
+          ),
+          HerdrTopBarCellButton(
             label: showEmpty ? '+ ADD HOST' : '+ ADD',
             tone: HerdrTone.accent,
             semanticLabel: 'Add Host',

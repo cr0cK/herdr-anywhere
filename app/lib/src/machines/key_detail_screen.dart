@@ -1,0 +1,400 @@
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:material_ui/material_ui.dart';
+
+import '../design_system/design_system.dart';
+import '../models/models.dart';
+import '../storage/storage.dart';
+import 'key_vault_layout.dart';
+import 'machine_shell_controller.dart';
+
+class KeyDetailScreen extends StatefulWidget {
+  const KeyDetailScreen({
+    super.key,
+    required this.controller,
+    required this.keyId,
+    this.justGenerated = false,
+  });
+
+  final MachineShellController controller;
+  final String keyId;
+  final bool justGenerated;
+
+  @override
+  State<KeyDetailScreen> createState() => _KeyDetailScreenState();
+}
+
+class _KeyDetailScreenState extends State<KeyDetailScreen> {
+  String? _draftName;
+  String? _nameError;
+  String? _error;
+  bool _busy = false;
+  bool _publicKeyCopied = false;
+
+  Future<void> _rename(SshKeyEntry key) async {
+    if (_busy) return;
+    setState(() {
+      _nameError = null;
+      _error = null;
+      _busy = true;
+    });
+    try {
+      final name = validatedKeyName(
+        widget.controller,
+        _draftName ?? key.name,
+        currentKeyId: key.id,
+      );
+      await widget.controller.renameKey(key.id, name);
+      _draftName = null;
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _nameError = error.message);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = keyErrorMessage(error, 'Could not rename the SSH key.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copy(SshKeyEntry key) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: key.publicKeyAuthorized));
+      if (mounted) setState(() => _publicKeyCopied = true);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not copy the public key.');
+    }
+  }
+
+  Future<void> _forgetPassphrase(SshKeyEntry key) async {
+    if (_busy) return;
+    setState(() {
+      _error = null;
+      _busy = true;
+    });
+    try {
+      await widget.controller.updatePassphrasePolicy(key.id, remember: false);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = keyErrorMessage(
+            error,
+            'Could not forget the passphrase.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _promptPassphrase(SshKeyEntry key) =>
+      HerdrModalDialog.show<void>(
+        context: context,
+        builder: (_) => _PassphraseDialog(
+          title: key.hasStoredPassphrase
+              ? 'CHANGE SAVED PASSPHRASE'
+              : 'SAVE KEY PASSPHRASE',
+          onSave: (secret) => widget.controller.updatePassphrasePolicy(
+            key.id,
+            remember: true,
+            passphrase: secret,
+          ),
+        ),
+      );
+
+  Future<void> _delete(SshKeyEntry key) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.controller.checkKeyDeletion(key.id);
+      if (!mounted) return;
+      final confirmed = await HerdrModalDialog.show<bool>(
+        context: context,
+        builder: (context) => HerdrModalDialog(
+          title: 'DELETE SSH KEY?',
+          destructive: true,
+          actions: [
+            HerdrSecondaryButton(
+              label: 'CANCEL',
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            HerdrDangerButton(
+              label: 'DELETE KEY',
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          ],
+          child: Text('Permanently delete "${key.name}" from the key vault?'),
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      await widget.controller.deleteKey(key.id);
+      if (mounted) leaveKeyPage(context, '/keys');
+    } on KeyInUseException catch (error) {
+      final names = {
+        ...error.referencingProfiles.map((machine) => machine.name),
+        ...error.quarantinedNames,
+      };
+      if (mounted) {
+        await _showDeletionBlocked(
+          error.hasQuarantinedReferences
+              ? 'An unreadable saved host may reference this key.'
+              : 'Remove this key from the saved hosts before deleting it.',
+          names: names,
+        );
+      }
+    } on StorageCorruptException {
+      if (mounted) {
+        await _showDeletionBlocked(
+          'The saved hosts cannot be read. Repair the host store before deleting keys.',
+        );
+      }
+    } on StorageUnavailableException {
+      if (mounted) {
+        await _showDeletionBlocked(
+          'The saved hosts are locked. Unlock the host store before deleting keys.',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = keyErrorMessage(error, 'Could not delete the SSH key.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _showDeletionBlocked(
+    String message, {
+    Set<String> names = const {},
+  }) async {
+    final manage = await HerdrModalDialog.show<bool>(
+      context: context,
+      builder: (context) => HerdrModalDialog(
+        title: 'KEY IN USE — CANNOT DELETE',
+        badgeTone: HerdrTone.warn,
+        badgeLabel: 'BLOCKED',
+        actions: [
+          HerdrSecondaryButton(
+            label: 'MANAGE HOSTS',
+            onPressed: () => Navigator.pop(context, true),
+          ),
+          HerdrPrimaryButton(
+            label: 'OK',
+            onPressed: () => Navigator.pop(context, false),
+          ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: HerdrSpacing.space8,
+          children: [Text(message), for (final name in names) Text(name)],
+        ),
+      ),
+    );
+    if (manage == true && mounted) {
+      final navigator = Navigator.of(context);
+      var foundHosts = false;
+      navigator.popUntil((route) {
+        foundHosts = route.settings.name == '/machines';
+        return foundHosts || route.isFirst;
+      });
+      if (!foundHosts) navigator.pushReplacementNamed('/machines');
+    }
+  }
+
+  List<Widget> _publicKey(SshKeyEntry key) => [
+    const Text('Public Key (authorized_keys)'),
+    HerdrMonoBox(text: key.publicKeyAuthorized),
+    HerdrSecondaryButton(label: 'COPY PUBLIC KEY', onPressed: () => _copy(key)),
+    if (_publicKeyCopied)
+      Semantics(liveRegion: true, child: const Text('Public key copied.')),
+  ];
+
+  Widget _metadata(SshKeyEntry key, {required bool generated}) {
+    final hosts = keyHosts(widget.controller, key.id);
+    return HerdrKeyValueList(
+      rows: [
+        HerdrKeyValueRow(label: 'Key Type', value: keyTypeLabel(key)),
+        if (!generated) ...[
+          HerdrKeyValueRow(label: 'Origin', value: keyOriginLabel(key)),
+          HerdrKeyValueRow(
+            label: 'Created',
+            value: key.createdAt.toIso8601String(),
+            monospaceValue: true,
+          ),
+        ],
+        HerdrKeyValueRow(
+          label: 'Fingerprint',
+          value: key.fingerprintSha256,
+          monospaceValue: true,
+        ),
+        HerdrKeyValueRow(label: 'Passphrase', value: keyPolicyLabel(key)),
+        if (!generated)
+          HerdrKeyValueRow(
+            label: 'Used By',
+            value: widget.controller.machineLoad.isBlocked
+                ? 'Host store unavailable'
+                : hosts.isEmpty
+                ? 'No saved hosts'
+                : hosts.map((machine) => machine.name).join(', '),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final controller = widget.controller;
+      final load = controller.keyLoad;
+      final key = load.keys.where((key) => key.id == widget.keyId).firstOrNull;
+      if (key == null) {
+        return KeyVaultPage(
+          title: 'SSH KEY',
+          children: [
+            if (controller.isLoading)
+              const Center(child: CircularProgressIndicator())
+            else
+              KeyVaultError(switch (load.status) {
+                AuthStoreStatus.corrupt => 'The SSH key vault is corrupted.',
+                AuthStoreStatus.locked => 'Keychain / Keystore is locked.',
+                _ => 'This SSH key is unavailable.',
+              }),
+          ],
+        );
+      }
+
+      final generated =
+          widget.justGenerated && key.origin == SshKeyOrigin.generatedEd25519;
+      return KeyVaultPage(
+        title: 'KEY: ${key.name}',
+        children: [
+          if (_error case final error?) KeyVaultError(error),
+          if (generated) ...[
+            const HerdrBanner(
+              tone: HerdrTone.ok,
+              title: 'KEY GENERATED & SAVED',
+              message: 'Your Ed25519 key is stored in the Keychain / Keystore.',
+            ),
+            const Text(
+              'Add the public key to ~/.ssh/authorized_keys on your server.',
+            ),
+            ..._publicKey(key),
+            _metadata(key, generated: true),
+            HerdrPrimaryButton(
+              label: 'DONE',
+              onPressed: () => leaveKeyPage(context, '/keys'),
+            ),
+          ] else ...[
+            _metadata(key, generated: false),
+            HerdrTextField(
+              key: ValueKey(key.name),
+              label: 'Key Name',
+              initialValue: _draftName ?? key.name,
+              onChanged: (value) => _draftName = value,
+              errorText: _nameError,
+              enabled: !_busy,
+            ),
+            HerdrSecondaryButton(
+              label: 'RENAME',
+              onPressed: _busy ? null : () => _rename(key),
+            ),
+            ..._publicKey(key),
+            if (key.isEncrypted) ...[
+              const Text('Passphrase Policy'),
+              if (key.hasStoredPassphrase)
+                HerdrSecondaryButton(
+                  label: 'FORGET SAVED PASSPHRASE',
+                  onPressed: _busy ? null : () => _forgetPassphrase(key),
+                ),
+              HerdrSecondaryButton(
+                label: key.hasStoredPassphrase
+                    ? 'CHANGE SAVED PASSPHRASE'
+                    : 'SAVE PASSPHRASE',
+                onPressed: _busy ? null : () => _promptPassphrase(key),
+              ),
+            ],
+            HerdrDangerOutlineButton(
+              label: 'DELETE KEY',
+              onPressed: _busy ? null : () => _delete(key),
+            ),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+class _PassphraseDialog extends StatefulWidget {
+  const _PassphraseDialog({required this.title, required this.onSave});
+  final String title;
+  final Future<void> Function(String) onSave;
+
+  @override
+  State<_PassphraseDialog> createState() => _PassphraseDialogState();
+}
+
+class _PassphraseDialogState extends State<_PassphraseDialog> {
+  final _passphrase = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _passphrase.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    setState(() {
+      _error = null;
+      _busy = true;
+    });
+    try {
+      await widget.onSave(_passphrase.text);
+      if (!mounted) return;
+      _passphrase.clear();
+      Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = keyErrorMessage(error, 'Could not save the passphrase.');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => HerdrModalDialog(
+    title: widget.title,
+    badgeTone: HerdrTone.neutral,
+    badgeLabel: 'KEYCHAIN',
+    actions: [
+      HerdrSecondaryButton(
+        label: 'CANCEL',
+        onPressed: _busy ? null : () => Navigator.of(context).pop(),
+      ),
+      HerdrPrimaryButton(
+        label: 'VERIFY & SAVE',
+        onPressed: _busy ? null : _save,
+      ),
+    ],
+    child: HerdrTextField(
+      label: 'Key Passphrase',
+      controller: _passphrase,
+      allowVisibilityToggle: true,
+      errorText: _error,
+      enabled: !_busy,
+    ),
+  );
+}

@@ -4,6 +4,9 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show Listenable;
+
+import 'package:herdr_anywhere/src/crypto/ssh_key_crypto_service.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -16,7 +19,7 @@ typedef LaunchExternalUrl = Future<bool> Function(Uri uri);
 /// Coordinates Machine Management UI state, storage banners, and transport pool
 /// lifecycle across `Machines`, `Add/Edit Machine`, `Security Modals`, and
 /// `Diagnostics`.
-final class MachineShellController implements MachineProfileSource {
+final class MachineShellController implements MachineProfileSource, Listenable {
   MachineShellController({
     required this.machineRepository,
     required this.knownHostRepository,
@@ -40,6 +43,8 @@ final class MachineShellController implements MachineProfileSource {
     _authSub = transportPool.authCheckChallenges.listen((_) {
       _notify();
     });
+    _sessionSecretsSub = coordinator.sessionCredentialCache.availabilityChanges
+        .listen((_) => _notify());
   }
 
   final MachineRepository machineRepository;
@@ -55,6 +60,7 @@ final class MachineShellController implements MachineProfileSource {
   StreamSubscription<HostKeyChallenge>? _challengeSub;
   StreamSubscription<AuthCheckRequired>? _authSub;
   StreamSubscription<void>? _credentialCommitSub;
+  StreamSubscription<void>? _sessionSecretsSub;
 
   final List<void Function()> _listeners = <void Function()>[];
   bool _disposed = false;
@@ -95,6 +101,7 @@ final class MachineShellController implements MachineProfileSource {
       _knownHostLoad.isWholeBlobCorrupt || _knownHostLoad.isLocked;
 
   bool get areKeyConnectionsBlocked => _keyLoad.status.isBlocked;
+  bool get hasSessionSecrets => coordinator.sessionCredentialCache.isNotEmpty;
   bool get areCredentialConnectionsBlocked => _credentialLoad.status.isBlocked;
 
   bool isProfileBlockedByAuthStores(MachineProfile machine) =>
@@ -595,6 +602,45 @@ final class MachineShellController implements MachineProfileSource {
     return result;
   }
 
+  Future<SshKeyEntry> saveNewKey({
+    required String name,
+    required ParsedSshKey key,
+    required SshKeyOrigin origin,
+    String? storedPassphrase,
+  }) async {
+    final entry = SshKeyEntry(
+      id: MachineProfile.generateUuidV4(),
+      name: name,
+      keyType: key.keyType,
+      fingerprintSha256: key.fingerprintSha256,
+      publicKeyAuthorized: key.publicKeyAuthorized,
+      isEncrypted: key.isEncrypted,
+      hasStoredPassphrase: storedPassphrase != null,
+      origin: origin,
+      createdAt: now(),
+    );
+    final record = SshKeyRecord(
+      entry: entry,
+      privateKeyPem: key.privateKeyPem,
+      storedPassphrase: storedPassphrase,
+    );
+    await coordinator.coordinatorLock.run(
+      () => coordinator.keyRepository.save(record),
+    );
+    await reloadStores();
+    return entry;
+  }
+
+  Future<void> renameKey(String keyId, String name) async {
+    await coordinator.coordinatorLock.run(
+      () => coordinator.keyRepository.rename(keyId, name),
+    );
+    await reloadStores();
+  }
+
+  Future<void> checkKeyDeletion(String keyId) =>
+      coordinator.checkKeyDeletion(keyId);
+
   Future<bool> deleteKey(String keyId) async {
     final deleted = await coordinator.deleteKey(keyId);
     await reloadStores();
@@ -681,6 +727,7 @@ final class MachineShellController implements MachineProfileSource {
     await _challengeSub?.cancel();
     await _authSub?.cancel();
     await _credentialCommitSub?.cancel();
+    await _sessionSecretsSub?.cancel();
     _listeners.clear();
   }
 }

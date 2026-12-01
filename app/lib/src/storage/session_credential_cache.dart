@@ -1,10 +1,15 @@
 /// Session-only secrets owned by the UI-isolate transport pool.
 library;
 
+import 'dart:async';
+
 final class SessionCredentialCache {
   final _machinePasswords = <String, String>{};
   final _keyPassphrases = <String, String>{};
   final _bypassDiskPassphraseForKeyIds = <String>{};
+  final _availability = StreamController<void>.broadcast();
+
+  Stream<void> get availabilityChanges => _availability.stream;
 
   bool get isNotEmpty =>
       _machinePasswords.isNotEmpty ||
@@ -18,39 +23,45 @@ final class SessionCredentialCache {
   bool bypassesDiskPassphrase(String keyId) =>
       _bypassDiskPassphraseForKeyIds.contains(keyId);
 
-  void setMachinePassword(String machineId, String password) {
+  void setMachinePassword(String machineId, String password) => _update(() {
     _machinePasswords[machineId] = password;
-  }
+  });
 
-  void setKeyPassphrase(String keyId, String passphrase) {
+  void setKeyPassphrase(String keyId, String passphrase) => _update(() {
     _keyPassphrases[keyId] = passphrase;
-  }
+  });
 
-  void bypassDiskPassphrase(String keyId) {
+  void bypassDiskPassphrase(String keyId) => _update(() {
     _bypassDiskPassphraseForKeyIds.add(keyId);
-  }
+  });
 
-  void clearMachinePassword(String machineId) {
+  void clearMachinePassword(String machineId) => _update(() {
     _machinePasswords.remove(machineId);
-  }
+  });
 
-  void clearKeyPassphrase(String keyId) {
+  void clearKeyPassphrase(String keyId) => _update(() {
     _keyPassphrases.remove(keyId);
-  }
+  });
 
-  void clearDiskPassphraseBypass(String keyId) {
+  void clearDiskPassphraseBypass(String keyId) => _update(() {
     _bypassDiskPassphraseForKeyIds.remove(keyId);
-  }
+  });
 
-  void clearMachinePasswords() => _machinePasswords.clear();
+  void clearMachinePasswords() => _update(_machinePasswords.clear);
 
-  void clearKeyPassphrases() {
+  void clearKeyPassphrases() => _update(() {
     _keyPassphrases.clear();
     _bypassDiskPassphraseForKeyIds.clear();
-  }
+  });
 
   void clear() {
     clearMachinePasswords();
     clearKeyPassphrases();
+  }
+
+  void _update(void Function() update) {
+    final wasNotEmpty = isNotEmpty;
+    update();
+    if (wasNotEmpty != isNotEmpty) _availability.add(null);
   }
 }
