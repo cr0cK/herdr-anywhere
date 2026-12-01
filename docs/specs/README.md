@@ -41,3 +41,7 @@ recorded as stamps in its tracking issue.
 - `AUT` (`2026-11-30`): Classic OpenSSH (`sshd`) authentication — password, reusable private key
   vault (PEM paste, file import, in-app Ed25519 generation + passphrase), and custom SSH ports
   ([#29](https://github.com/cr0cK/herdr-anywhere/issues/29)).
+- `TRM` (`2026-11-30`): Interactive mobile terminal & user input — isolate ANSI SGR parser,
+  readable/raw dual modes (binary `RAW` toggle) with pagination & tail-lock, quick-reply chips,
+  composer dock, `[KEYS ▸]` drawer, and `[ACT ▸]` sheet (`tab.rename`, `plugin.action.invoke`,
+  copy loaded output, text size) ([#31](https://github.com/cr0cK/herdr-anywhere/issues/31)).
