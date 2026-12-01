@@ -212,6 +212,12 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       ? _passwordController.text
       : null;
 
+  // Keep the clear intent available if the user cancels a typed replacement.
+  bool get _effectivePendingClear =>
+      _pendingClearPassword &&
+      _overridePassword == null &&
+      _testResult?.stagedPassword == null;
+
   static String _settingsKeyForProfile(MachineProfile p) =>
       '${p.sessionName ?? ''}\n${p.customSocketPath ?? ''}';
 
@@ -450,7 +456,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
     final suppressPassword =
         widget.isEditing &&
-        (_pendingClearPassword ||
+        (_effectivePendingClear ||
             _changingPassword ||
             !_rememberPassword ||
             _connectionEndpointChanged);
@@ -619,7 +625,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         candidate,
         stagedTestResult: staged,
         pendingPassword: staged?.stagedPassword ?? _overridePassword,
-        clearStoredPassword: _pendingClearPassword,
+        clearStoredPassword: _effectivePendingClear,
         stagedKeyPassphrase: staged?.stagedKeyPassphrase,
         stagedRememberKeyPassphrase: staged?.stagedRememberKeyPassphrase,
       );
@@ -875,7 +881,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     final hasPasswordToReplace =
         _testResult?.stagedPassword != null || _overridePassword != null;
     final String passwordStatus;
-    if (_pendingClearPassword) {
+    if (_effectivePendingClear) {
       passwordStatus = 'Cleared — prompts on connect';
     } else if (!_rememberPassword ||
         (_connectionEndpointChanged && !hasPasswordToReplace)) {
@@ -919,9 +925,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             allowVisibilityToggle: true,
             enabled: !_isSaving,
             errorText: _passwordError,
-            onChanged: (value) {
+            onChanged: (_) {
               _passwordError = null;
-              if (value.isNotEmpty) _pendingClearPassword = false;
               _onConnectionSettingsChanged(endpointOrSecretEdited: true);
             },
           ),

@@ -451,6 +451,33 @@ void main() {
           },
         );
 
+        matrixTest('canceling a replacement keeps the pending password clear', (
+          tester,
+        ) async {
+          final host = _profile(remember: true);
+          final repository = SecureCredentialRepository(store: harness.kvStore);
+          await harness.machineRepo.save(host);
+          await repository.setPassword(host.id, _password);
+          await start(tester);
+          await _tap(tester, 'EDIT');
+          await _tap(tester, 'CLEAR');
+          await _tap(tester, _rememberPassword);
+          expect(_switch(tester, _rememberPassword).value, isTrue);
+          await _tap(tester, 'CHANGE PASSWORD');
+          await _enter(tester, 'SSH Password', 'temp');
+          expect(find.text('Will be replaced on Save'), findsOneWidget);
+          await _tap(tester, 'CANCEL CHANGE');
+          expect(_field('SSH Password'), findsNothing);
+          expect(find.text('Cleared — prompts on connect'), findsOneWidget);
+          expect((await repository.getPassword(host.id)).password, _password);
+          await _tap(tester, 'SAVE');
+          expect((await repository.getPassword(host.id)).password, isNull);
+          expect(
+            (await harness.machineRepo.load()).machines.single.rememberPassword,
+            isTrue,
+          );
+        });
+
         matrixTest('saved password badge follows endpoint and Remember edits', (
           tester,
         ) async {
