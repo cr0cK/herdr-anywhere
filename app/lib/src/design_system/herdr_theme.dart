@@ -460,6 +460,12 @@ abstract final class HerdrTheme {
   }
 }
 
+/// Whether the viewport matches Herdr's Landscape density tier (`NAV.md` §4.0).
+bool isHerdrLandscape(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width >= 600 && size.height < 500;
+}
+
 /// Typed `BuildContext` lookup for [HerdrThemeTokens].
 extension HerdrThemeContext on BuildContext {
   HerdrThemeTokens get herdrTheme {

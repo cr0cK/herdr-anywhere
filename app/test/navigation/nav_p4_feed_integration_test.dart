@@ -480,7 +480,7 @@ void main() {
           expect(find.text('REFRESH'), findsNothing);
           expect(find.text('MULTI'), findsNothing);
           expect(find.text('FOLD ALL'), findsNothing);
-          expect(find.text('▾'), findsOneWidget);
+          expect(find.text('▴'), findsOneWidget);
           expect(find.text('⤢'), findsOneWidget);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
           expect(
@@ -505,10 +505,10 @@ void main() {
           await tester.tap(find.text('⤢'));
           await tester.pumpAndSettle();
           expect(find.text('‹ AGENTS'), findsOneWidget);
-          expect(find.text('⤡'), findsOneWidget);
+          expect(find.text('⤡'), findsNothing);
           expect(find.textContaining('1/3'), findsOneWidget);
 
-          // NAV-PANE-PREVIEW-ERROR keeps existing lines and offers RETRY.
+          // NAV-PANE-PREVIEW-ERROR keeps existing lines and offers RETRY ›.
           failNextRead = true;
           harness.gateway.emit(
             const EventReceived(
@@ -527,12 +527,12 @@ void main() {
           await tester.pump(const Duration(milliseconds: 550));
           await tester.pumpAndSettle();
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
-          expect(find.text('RETRY'), findsOneWidget);
+          expect(find.text('RETRY ›'), findsOneWidget);
 
           failNextRead = false;
-          await tester.tap(find.text('RETRY'));
+          await tester.tap(find.text('RETRY ›'));
           await tester.pumpAndSettle();
-          expect(find.text('RETRY'), findsNothing);
+          expect(find.text('RETRY ›'), findsNothing);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
 
           // Tap › on FeedFullscreenSwipeBar -> steps sequentially to pane-2 (2/3).
@@ -542,7 +542,7 @@ void main() {
           expect(find.textContaining('2/3'), findsOneWidget);
 
           // Drag-down >= 48dp on Fullscreen accordion header exits Vue 2 back to Vue 1,
-          // then tapping ▾ on pane-1 folds back cleanly.
+          // then tapping ▴ on pane-1 folds back cleanly.
           await tester.drag(
             find.byType(FeedAccordionHeader),
             const Offset(0, 80),
@@ -550,7 +550,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('‹ AGENTS'), findsNothing);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
-          await tester.tap(find.text('▾'));
+          await tester.tap(find.text('▴'));
           await tester.pumpAndSettle();
           expect(find.byType(FeedAccordionHeader), findsNothing);
 
@@ -773,12 +773,12 @@ void main() {
             isTrue,
           );
 
-          // Cross-host swap via NAV-TRIAGE JUMP to gamma (m2): closes m1 stream cleanly.
+          // Cross-host swap via direct-tap NAV-TRIAGE row to gamma (m2): closes m1 stream cleanly.
           harness.openStreamCommands.clear();
           harness.closeStreamCommands.clear();
           await tester.tap(find.bySemanticsLabel(RegExp(r'^Blocked triage')));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('JUMP').first);
+          await tester.tap(find.text('gamma').last);
           await tester.pumpAndSettle();
 
           expect(
@@ -1138,15 +1138,19 @@ void main() {
         );
 
         // Fold inline accordion, then switch from m1 to m2 via NAV-HOST-SWITCHER -> /machines.
-        await tester.tap(find.text('▾'));
+        await tester.tap(find.text('▴'));
         await tester.pumpAndSettle();
         await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
         await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel('Connect Linux Box'));
+        await tester.tap(find.text('Linux Box'));
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(OutlinedButton, 'DIAG'), findsNWidgets(2));
+        await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
+        await tester.pumpAndSettle();
+        expect(find.text('Protocol & Server'), findsOneWidget);
+        await tester.tap(find.text('‹ HOSTS'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('‹ FEED'));
         await tester.pumpAndSettle();
 
@@ -1191,9 +1195,9 @@ void main() {
         expect(find.textContaining('hello from p2'), findsOneWidget);
 
         // Folding p2 inline while scoped to Linux Box folds only m2's pane while preserving m1's state.
-        await tester.tap(find.text('▾'));
+        await tester.tap(find.text('▴'));
         await tester.pumpAndSettle();
-        expect(find.text('▾'), findsNothing);
+        expect(find.text('▴'), findsNothing);
         expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
         expect(find.text('PANE CLOSED ON HOST'), findsNothing);
 
@@ -1434,8 +1438,8 @@ void main() {
           isTrue,
         );
 
-        // Fold inline accordion, then open Hosts -> tap Solo Host.
-        await tester.tap(find.text('▾'));
+        // Fold inline accordion, then open Hosts -> Solo Host -> FEED › hook & delete.
+        await tester.tap(find.text('▴'));
         await tester.pumpAndSettle();
         await tester.tap(find.byType(HerdrHostPathButton));
         await tester.pumpAndSettle();
@@ -1444,15 +1448,17 @@ void main() {
 
         await tester.tap(find.text('Solo Host'));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('FEED ›'));
+        await tester.pumpAndSettle();
         expect(customOpened, [m1.id]);
 
         // Deleting last host resets root stack cleanly to /machines (`canPop == false`).
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT'));
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(
-          find.widgetWithText(OutlinedButton, 'Delete Machine'),
+          find.widgetWithText(OutlinedButton, 'DELETE MACHINE'),
         );
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
+        await tester.tap(find.widgetWithText(OutlinedButton, 'DELETE MACHINE'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
         await tester.pumpAndSettle();
@@ -1516,7 +1522,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Starts empty on /machines. Add new autoConnect host -> /feed?host=<id>.
-        await tester.tap(find.bySemanticsLabel('Add Host'));
+        await tester.tap(find.text('+ ADD HOST'));
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'Alpha Box');
@@ -1564,11 +1570,15 @@ void main() {
         expect(find.text('HOSTS (2)'), findsOneWidget);
         expect(find.text('Manual Box'), findsOneWidget);
 
-        // Edit existing host -> stays on /machines.
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').first);
+        // Edit existing host -> stays on /machines after backing out of Details.
+        await tester.tap(find.text('Alpha Box'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
         expect(find.text('HOSTS (2)'), findsOneWidget);
 

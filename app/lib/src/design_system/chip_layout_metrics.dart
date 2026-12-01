@@ -40,11 +40,11 @@ EdgeInsets herdrButtonPadding({required bool compact}) {
   return compact
       ? const EdgeInsets.symmetric(
           horizontal: HerdrSpacing.space12,
-          vertical: HerdrSpacing.space8,
+          vertical: HerdrSpacing.space6,
         )
       : const EdgeInsets.symmetric(
           horizontal: HerdrSpacing.space14,
-          vertical: HerdrSpacing.space10,
+          vertical: HerdrSpacing.space8,
         );
 }
 

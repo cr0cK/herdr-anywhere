@@ -51,7 +51,7 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> trailing;
   final bool compact;
 
-  double get _height => compact ? 32 : 38;
+  double get _height => compact ? 32 : 40;
 
   @override
   Size get preferredSize => Size.fromHeight(_height);
@@ -75,11 +75,19 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
             height: _height,
             child: LayoutBuilder(
               builder: (context, constraints) {
+                final hasLeadingRightBorder =
+                    leading.isNotEmpty &&
+                    (leading.last is HerdrHostPathButton ||
+                        (leading.last is HerdrTopBarCellButton &&
+                            (leading.last as HerdrTopBarCellButton)
+                                .showRightBorder));
                 final leadingWidget = leading.isEmpty
                     ? null
                     : Container(
                         decoration: BoxDecoration(
-                          border: (middle != null || trailing.isNotEmpty)
+                          border:
+                              (middle != null || trailing.isNotEmpty) &&
+                                  !hasLeadingRightBorder
                               ? Border(right: BorderSide(color: tokens.border))
                               : null,
                         ),
@@ -135,7 +143,7 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Compact telemetry / scope info strip (`28dp` Portrait/Tablet, `22dp` Landscape).
+/// Compact telemetry / scope info strip (`32dp` Portrait/Tablet, `26dp` Landscape).
 class HerdrTelemetryBar extends StatelessWidget {
   const HerdrTelemetryBar({
     super.key,
@@ -144,6 +152,8 @@ class HerdrTelemetryBar extends StatelessWidget {
     this.compact = false,
     this.topBorder = false,
     this.bottomBorder = true,
+    this.onTap,
+    this.semanticLabel,
   });
 
   final Widget leading;
@@ -151,22 +161,22 @@ class HerdrTelemetryBar extends StatelessWidget {
   final bool compact;
   final bool topBorder;
   final bool bottomBorder;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    return Container(
-      height: compact ? 22 : 28,
-      padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space8),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        border: Border(
-          top: topBorder ? BorderSide(color: tokens.border) : BorderSide.none,
-          bottom: bottomBorder
-              ? BorderSide(color: tokens.border)
-              : BorderSide.none,
-        ),
-      ),
+    final barBorder = Border(
+      top: topBorder ? BorderSide(color: tokens.border) : BorderSide.none,
+      bottom: bottomBorder ? BorderSide(color: tokens.border) : BorderSide.none,
+    );
+    final inner = Container(
+      height: compact ? 26 : 32,
+      padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space10),
+      decoration: onTap == null
+          ? BoxDecoration(color: tokens.surface, border: barBorder)
+          : BoxDecoration(border: barBorder),
       child: DefaultTextStyle(
         style: tokens.monoBody.copyWith(
           color: tokens.muted,
@@ -185,6 +195,23 @@ class HerdrTelemetryBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (onTap == null) return inner;
+    final interactive = Material(
+      color: tokens.surface,
+      child: InkWell(
+        excludeFromSemantics: semanticLabel != null,
+        onTap: onTap,
+        child: inner,
+      ),
+    );
+    if (semanticLabel == null) return interactive;
+    return Semantics(
+      button: true,
+      enabled: true,
+      label: semanticLabel,
+      onTap: onTap,
+      child: ExcludeSemantics(child: interactive),
     );
   }
 }

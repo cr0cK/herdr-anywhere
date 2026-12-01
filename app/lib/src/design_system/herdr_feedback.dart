@@ -166,7 +166,34 @@ class HerdrStatusPill extends StatelessWidget {
   }
 }
 
-/// Bordered `0px` CLI notice banner (`1px` semantic border + subtle fill).
+/// Subtle borderless monospace action cue (`DETAILS ›`, `RESYNC ›`, `RETRY ›`)
+/// used inside clickable banners and recovery rows (`NAV.md` §3 & §4.0).
+class HerdrActionCue extends StatelessWidget {
+  const HerdrActionCue({super.key, required this.label, this.accent = false});
+
+  final String label;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    return Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: tokens.monoBody.copyWith(
+        color: accent ? tokens.accent : tokens.fg,
+        fontSize: 11,
+        height: 1.0,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.44,
+      ),
+    );
+  }
+}
+
+/// Bordered `0px` CLI notice banner (`3px` semantic left border + `1px` bottom
+/// border) supporting actionable `onTap` + horizontal trailing slot.
 class HerdrBanner extends StatelessWidget {
   const HerdrBanner({
     super.key,
@@ -175,6 +202,9 @@ class HerdrBanner extends StatelessWidget {
     this.message,
     this.body,
     this.actions = const <Widget>[],
+    this.trailing,
+    this.onTap,
+    this.semanticLabel,
   });
 
   final HerdrTone tone;
@@ -182,53 +212,98 @@ class HerdrBanner extends StatelessWidget {
   final String? message;
   final Widget? body;
   final List<Widget> actions;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final palette = tokens.tonePalette(tone);
 
-    return Container(
-      padding: const EdgeInsets.all(HerdrSpacing.space12),
+    final mainColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: tokens.monoBody.copyWith(
+            color: palette.foreground,
+            fontSize: 11.5,
+            height: 1.25,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (message != null && message!.isNotEmpty) ...[
+          const SizedBox(height: HerdrSpacing.space4),
+          Text(
+            message!,
+            style: TextStyle(color: tokens.fg, fontSize: 12, height: 1.35),
+          ),
+        ],
+        if (body != null) ...[
+          const SizedBox(height: HerdrSpacing.space8),
+          body!,
+        ],
+        if (actions.isNotEmpty) ...[
+          const SizedBox(height: HerdrSpacing.space8),
+          Wrap(
+            spacing: HerdrSpacing.space8,
+            runSpacing: HerdrSpacing.space8,
+            children: actions,
+          ),
+        ],
+      ],
+    );
+
+    final innerContent = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: HerdrSpacing.space10,
+        vertical: HerdrSpacing.space8,
+      ),
+      child: trailing == null
+          ? mainColumn
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: mainColumn),
+                const SizedBox(width: HerdrSpacing.space10),
+                trailing!,
+              ],
+            ),
+    );
+
+    final interactive = onTap == null
+        ? innerContent
+        : Material(
+            color: Colors.transparent,
+            child: InkWell(
+              excludeFromSemantics: semanticLabel != null,
+              onTap: onTap,
+              child: innerContent,
+            ),
+          );
+
+    final box = Container(
       decoration: BoxDecoration(
         color: palette.background,
-        border: Border.all(color: palette.border),
-        borderRadius: BorderRadius.circular(tokens.radiusCard),
+        border: Border(
+          left: BorderSide(color: palette.border, width: 3),
+          bottom: BorderSide(color: tokens.border),
+        ),
+        borderRadius: BorderRadius.circular(tokens.radiusBanner),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: tokens.monoBody.copyWith(
-              color: palette.foreground,
-              fontSize: 12.5,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (message != null && message!.isNotEmpty) ...[
-            const SizedBox(height: HerdrSpacing.space6),
-            Text(
-              message!,
-              style: TextStyle(color: tokens.fg, fontSize: 12.5, height: 1.4),
-            ),
-          ],
-          if (body != null) ...[
-            const SizedBox(height: HerdrSpacing.space8),
-            body!,
-          ],
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: HerdrSpacing.space10),
-            Wrap(
-              spacing: HerdrSpacing.space8,
-              runSpacing: HerdrSpacing.space8,
-              children: actions,
-            ),
-          ],
-        ],
-      ),
+      child: interactive,
+    );
+
+    if (onTap == null && semanticLabel == null) return box;
+    if (semanticLabel == null) return box;
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label: semanticLabel,
+      onTap: onTap,
+      child: ExcludeSemantics(child: box),
     );
   }
 }

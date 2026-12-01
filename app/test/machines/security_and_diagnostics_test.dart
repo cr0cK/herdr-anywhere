@@ -104,20 +104,26 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+          await tester.tap(find.text('Workstation Linux'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
           await tester.pumpAndSettle();
 
           expect(find.text('Trust "Workstation Linux"?'), findsOneWidget);
           expect(find.text('New SSH Host Key'), findsOneWidget);
           expect(find.text(_fp2), findsOneWidget);
 
-          expectAtLeast48DpHitBox(
-            tester,
-            find.widgetWithText(FilledButton, 'Trust & Connect'),
+          expect(
+            tester
+                .getSize(find.widgetWithText(FilledButton, 'Trust & Connect'))
+                .height,
+            greaterThanOrEqualTo(40),
           );
-          expectAtLeast48DpHitBox(
-            tester,
-            find.widgetWithText(OutlinedButton, 'Cancel'),
+          expect(
+            tester
+                .getSize(find.widgetWithText(OutlinedButton, 'Cancel'))
+                .height,
+            greaterThanOrEqualTo(40),
           );
 
           // Barrier scrim tap & system back do NOT dismiss TOFU-FIRST-USE.
@@ -128,21 +134,21 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Trust "Workstation Linux"?'), findsOneWidget);
 
-          // Trust & Connect persists pin and returns to Machines (not Diagnostics).
+          // Trust & Connect persists pin and settles on Host Details.
           await tester.tap(
             find.widgetWithText(FilledButton, 'Trust & Connect'),
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('HOSTS (1)'), findsOneWidget);
-          expect(find.text('LIVE'), findsOneWidget);
+          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('PING NOW'), findsOneWidget);
           final pin = await harness.knownHostRepo.getPin(m1.hostPortKey);
           expect(pin?.fingerprintSha256, _fp2);
         },
       );
 
       testWidgets(
-        'TOFU-MISMATCH lists shared profiles, supports Cancel -> DIAG-ERROR -> Review Key Change -> Replace & Invalidate',
+        'TOFU-MISMATCH lists shared profiles, supports Cancel -> DIAG-ERROR -> REVIEW KEY CHANGE -> Replace & Invalidate',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -239,7 +245,9 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'CONN').first);
+          await tester.tap(find.text('Build Rig'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
           await tester.pumpAndSettle();
 
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
@@ -254,22 +262,19 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
 
-          // Cancel keeps existing pin and transitions to error(hostKeyMismatch).
+          // Cancel keeps existing pin and transitions to error(hostKeyMismatch) on Host Details.
           await tester.tap(
             find.widgetWithText(FilledButton, 'Cancel (Keep Existing Pin)'),
           );
           await tester.pumpAndSettle();
-          expect(find.text('KEY'), findsWidgets);
           expect(
             (await harness.knownHostRepo.getPin(m1.hostPortKey))
                 ?.fingerprintSha256,
             _fp1,
           );
 
-          // Open Diagnostics -> DIAG-ERROR shows hostKeyMismatch hints referencing tailscale status & /etc/ssh,
-          // and Review Key Change once in body (never in HerdrTopBar).
-          await tester.tap(find.text('Build Rig').first);
-          await tester.pumpAndSettle();
+          // Host Details -> DIAG-ERROR shows hostKeyMismatch hints referencing tailscale status & /etc/ssh,
+          // and REVIEW KEY CHANGE once in footer (never in HerdrTopBar).
           expect(
             find.text('Fatal: Host key mismatch (hostKeyMismatch)'),
             findsOneWidget,
@@ -277,23 +282,23 @@ void main() {
           expect(find.textContaining('tailscale status'), findsOneWidget);
           expect(find.textContaining('/etc/ssh'), findsOneWidget);
           expect(
-            find.widgetWithText(FilledButton, 'Review Key Change'),
+            find.widgetWithText(FilledButton, 'REVIEW KEY CHANGE'),
             findsOneWidget,
           );
           expect(
             find.descendant(
               of: find.byType(HerdrTopBar),
-              matching: find.text('Review Key Change'),
+              matching: find.text('REVIEW KEY CHANGE'),
             ),
             findsNothing,
           );
 
-          // Reopen TOFU-MISMATCH via Review Key Change and replace pin.
+          // Reopen TOFU-MISMATCH via REVIEW KEY CHANGE and replace pin.
           await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'Review Key Change'),
+            find.widgetWithText(FilledButton, 'REVIEW KEY CHANGE'),
           );
           await tester.tap(
-            find.widgetWithText(FilledButton, 'Review Key Change'),
+            find.widgetWithText(FilledButton, 'REVIEW KEY CHANGE'),
           );
           await tester.pumpAndSettle();
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
@@ -400,7 +405,9 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+          await tester.tap(find.text('Workstation Linux'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
           await tester.pumpAndSettle();
 
           expect(
@@ -718,24 +725,32 @@ void main() {
           await tester.pumpAndSettle();
 
           // Open DIAG-CONNECTED.
-          await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
+          await tester.tap(find.text('MacBook Pro M3'));
           await tester.pumpAndSettle();
 
-          expectAtLeast48DpHitBox(
-            tester,
-            find.widgetWithText(FilledButton, 'Ping Now'),
+          expect(
+            tester
+                .getSize(find.widgetWithText(FilledButton, 'PING NOW'))
+                .height,
+            40,
           );
-          expectAtLeast48DpHitBox(
-            tester,
-            find.widgetWithText(OutlinedButton, 'Edit Profile'),
+          expect(
+            tester
+                .getSize(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'))
+                .height,
+            40,
           );
-          expectAtLeast48DpHitBox(
-            tester,
-            find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+          expect(
+            tester
+                .getSize(find.widgetWithText(OutlinedButton, 'FORGET KEY'))
+                .height,
+            32,
           );
-          expectAtLeast48DpHitBox(
-            tester,
-            find.widgetWithText(OutlinedButton, 'Disconnect'),
+          expect(
+            tester
+                .getSize(find.widgetWithText(OutlinedButton, 'DISCONNECT'))
+                .height,
+            40,
           );
 
           expect(find.text('Protocol & Server'), findsOneWidget);
@@ -747,23 +762,24 @@ void main() {
           );
           expect(find.text('14 ms'), findsOneWidget);
 
-          // Ping Now succeeds.
+          // PING NOW succeeds.
           await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'Ping Now'),
+            find.widgetWithText(FilledButton, 'PING NOW'),
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+          await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
           await tester.pumpAndSettle();
           expect(find.text('Protocol & Server'), findsOneWidget);
 
-          // Ping Now RPC rejection redacts any auth check URL token.
+          // PING NOW RPC rejection redacts any auth check URL token.
           pingFail = true;
           await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'Ping Now'),
+            find.widgetWithText(FilledButton, 'PING NOW'),
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+          await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
           await tester.pumpAndSettle();
           expect(find.textContaining('Ping failed:'), findsOneWidget);
-          expect(find.text('Connected'), findsOneWidget);
+          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('FEED ›'), findsOneWidget);
 
           // Also verify HerdrRpcError branch redacts auth tokens.
           harness.gateway.onCommand = (cmd, gw) {
@@ -794,20 +810,18 @@ void main() {
             }
           };
           await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'Ping Now'),
+            find.widgetWithText(FilledButton, 'PING NOW'),
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+          await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
           await tester.pumpAndSettle();
           expect(find.textContaining('/a/[REDACTED]'), findsOneWidget);
           expect(find.textContaining('tokensecret999'), findsNothing);
 
-          // Forget Host Key shows FORGET-KEY-CONFIRM listing shared profiles and disconnects in place.
+          // FORGET KEY shows FORGET-KEY-CONFIRM listing shared profiles and disconnects in place.
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+            find.widgetWithText(OutlinedButton, 'FORGET KEY'),
           );
-          await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Forget Host Key'),
-          );
+          await tester.tap(find.widgetWithText(OutlinedButton, 'FORGET KEY'));
           await tester.pumpAndSettle();
           expect(
             find.text('Forget Host Key for "${m1.hostPortKey}"?'),
@@ -836,7 +850,7 @@ void main() {
           );
           expect(await harness.knownHostRepo.getPin(m1.hostPortKey), isNull);
 
-          // Return to Machines, open Quarantined Host Diagnostics -> DIAG-ERROR redacts URL and enables Forget Host Key.
+          // Return to Machines, open Quarantined Host Diagnostics -> DIAG-ERROR redacts URL and enables FORGET KEY.
           await tester.tap(find.bySemanticsLabel('Back'));
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text('Quarantined Host'));
@@ -846,15 +860,13 @@ void main() {
           expect(find.textContaining('/a/[REDACTED]'), findsOneWidget);
           expect(find.textContaining('secret12345'), findsNothing);
           expect(
-            find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+            find.widgetWithText(OutlinedButton, 'FORGET KEY'),
             findsOneWidget,
           );
           await tester.ensureVisible(
-            find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+            find.widgetWithText(OutlinedButton, 'FORGET KEY'),
           );
-          await tester.tap(
-            find.widgetWithText(OutlinedButton, 'Forget Host Key'),
-          );
+          await tester.tap(find.widgetWithText(OutlinedButton, 'FORGET KEY'));
           await tester.pumpAndSettle();
           await tester.tap(
             find.widgetWithText(FilledButton, 'Forget & Disconnect'),
@@ -922,7 +934,9 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+          await tester.tap(find.text('Socket Drop Host'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
           await tester.pumpAndSettle();
           expect(
             find.text('Tailnet Re-authentication Required'),
@@ -955,7 +969,7 @@ void main() {
           );
           expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
           expect(find.text('Disconnected'), findsWidgets);
-          expect(find.widgetWithText(FilledButton, 'CONN'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, 'CONNECT'), findsOneWidget);
         },
       );
 
@@ -1010,7 +1024,9 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+          await tester.tap(find.text('Auth Verify Host'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
           await tester.pumpAndSettle();
           await tester.tap(
             find.widgetWithText(FilledButton, "I've Authenticated"),
@@ -1044,7 +1060,8 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
-          expect(find.text('LIVE'), findsOneWidget);
+          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, 'PING NOW'), findsOneWidget);
         },
       );
 
@@ -1104,7 +1121,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Host'));
+          await tester.tap(find.text('+ ADD HOST'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1202,7 +1219,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Host'));
+          await tester.tap(find.text('+ ADD HOST'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1316,7 +1333,7 @@ void main() {
           };
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
-          await tester.tap(find.bySemanticsLabel('Add Host'));
+          await tester.tap(find.text('+ ADD HOST'));
           await tester.pumpAndSettle();
 
           final fields = find.byType(TextFormField);
@@ -1371,10 +1388,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(Dialog), findsNothing);
-          expect(
-            find.text('Connection verified (RPC + Events)'),
-            findsOneWidget,
-          );
+          expect(find.text('TEST OK · 0.9.0 (Protocol 22)'), findsOneWidget);
         },
       );
     });
@@ -1417,19 +1431,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
+    await tester.tap(find.text('Direct Mac'));
     await tester.pumpAndSettle();
     expect(find.text('Protocol & Server'), findsOneWidget);
 
     await tester.ensureVisible(
-      find.widgetWithText(OutlinedButton, 'Disconnect'),
+      find.widgetWithText(OutlinedButton, 'DISCONNECT'),
     );
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Disconnect'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'DISCONNECT'));
     await tester.pumpAndSettle();
 
     expect(find.text('Target Summary'), findsOneWidget);
     expect(find.text('Disconnected'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Connect'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'CONNECT'), findsOneWidget);
   });
 
   testWidgets(
@@ -1455,9 +1469,9 @@ void main() {
       expect(find.text('Target Summary'), findsOneWidget);
 
       await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Edit Profile'),
+        find.widgetWithText(OutlinedButton, 'EDIT PROFILE'),
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit Profile'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
       await tester.pumpAndSettle();
       expect(find.textContaining('EDIT: '), findsOneWidget);
 
@@ -1483,9 +1497,9 @@ void main() {
       // Unlock storage and Delete -> pops Edit and Diagnostics once back to empty Machines list.
       harness.kvStore.simulatedKeyReadErrors.clear();
       await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Delete Machine'),
+        find.widgetWithText(OutlinedButton, 'DELETE MACHINE'),
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'DELETE MACHINE'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await tester.pumpAndSettle();
@@ -1545,12 +1559,15 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+      await tester.tap(find.text('Fast Resolve'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
       await tester.pumpAndSettle();
 
       expect(find.text('Updating connection…'), findsNothing);
       expect(find.byType(Dialog), findsNothing);
-      expect(find.text('LIVE'), findsWidgets);
+      expect(find.text('Protocol & Server'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'PING NOW'), findsOneWidget);
     },
   );
 
@@ -1610,7 +1627,7 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Add Host'));
+      await tester.tap(find.text('+ ADD HOST'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -1632,7 +1649,7 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, 'Trust & Connect'));
       await tester.pumpAndSettle();
-      expect(find.text('Connection verified (RPC + Events)'), findsOneWidget);
+      expect(find.text('TEST OK · 0.9.0 (Protocol 22)'), findsOneWidget);
     },
   );
 
@@ -1665,7 +1682,7 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Add Host'));
+      await tester.tap(find.text('+ ADD HOST'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -1730,7 +1747,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(Dialog), findsNothing);
-      expect(find.text('Connection verified (RPC + Events)'), findsNothing);
+      expect(find.text('TEST OK · 0.9.0 (Protocol 22)'), findsNothing);
       expect(
         harness.gateway.sentCommands.whereType<RespondHostKey>().length,
         1,
@@ -1792,7 +1809,9 @@ void main() {
       await tester.pumpWidget(harness.buildApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+      await tester.tap(find.text('Auth Reconnect Host'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, "I've Authenticated"));
       await tester.pump();
@@ -1894,11 +1913,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
+      await tester.tap(find.text('Diag Focus'));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Ping Now'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Ping Now'));
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'PING NOW'));
+      await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
       await tester.pumpAndSettle();
       expect(
         harness.gateway.sentCommands
@@ -1908,7 +1927,7 @@ void main() {
         isTrue,
       );
 
-      // Move to disconnected, start interactive Connect, open Forget Host Key confirm,
+      // Move to disconnected, start interactive CONNECT, open FORGET KEY confirm,
       // emit awaitingHostKey while covered, cancel confirmation -> TOFU modal surfaces.
       harness.gateway.emitState(
         MachineTransportState(
@@ -1919,12 +1938,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
       await tester.pump();
       await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+        find.widgetWithText(OutlinedButton, 'FORGET KEY'),
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Forget Host Key'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'FORGET KEY'));
       await tester.pumpAndSettle();
 
       harness.gateway.emitState(
@@ -1954,7 +1973,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Trust "Diag Focus"?'), findsOneWidget);
 
-      // Dismiss TOFU via Cancel -> return to disconnected -> Connect -> Forget Host Key and CONFIRM ->
+      // Dismiss TOFU via Cancel -> return to disconnected -> CONNECT -> FORGET KEY and CONFIRM ->
       // stale focused auth challenge under confirmation must NOT reopen after Forget.
       await tester.tap(
         find.descendant(
@@ -1971,13 +1990,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Connect'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'CONNECT'));
+      await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
       await tester.pump();
       await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Forget Host Key'),
+        find.widgetWithText(OutlinedButton, 'FORGET KEY'),
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Forget Host Key'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'FORGET KEY'));
       await tester.pumpAndSettle();
 
       harness.gateway.emitState(
@@ -2007,7 +2026,7 @@ void main() {
   );
 
   testWidgets(
-    'MachineDiagnosticsScreen uses 32dp topbar in 844x390 landscape',
+    'MachineDiagnosticsScreen uses 32dp topbar/footer in 844x390 landscape, shows KEY VAULT + FEED when privateKey connected, and suppresses auto-pop on entry',
     (WidgetTester tester) async {
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(844, 390);
@@ -2016,14 +2035,25 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final m1 = _machine(
+      final m1 = MachineProfile(
         id: '11111111-1111-4111-8111-111111111111',
         name: 'Diag Land',
         host: 'diag-land.tail91a.ts.net',
+        port: 22,
+        username: 'alexis',
+        authMode: AuthMode.privateKey,
+        keyId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        autoConnect: false,
+        createdAt: DateTime.utc(2026, 11, 22),
+      );
+      final m2 = _machine(
+        id: '22222222-2222-4222-8222-222222222222',
+        name: 'Preexisting Challenge',
+        host: 'pre.tail91a.ts.net',
       );
       final harness = MachineUiHarness(
         initialKv: {
-          machinesStorageKey: _encodeMachines([m1]),
+          machinesStorageKey: _encodeMachines([m1, m2]),
         },
       );
       addTearDown(harness.dispose);
@@ -2036,13 +2066,47 @@ void main() {
           phase: ConnectionPhase.connected,
         ),
       );
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m2.id,
+          phase: ConnectionPhase.awaitingHostKey,
+          intent: ConnectionIntent.manualActive,
+          hostKeyChallenge: HostKeyChallenge(
+            correlationId: m2.id,
+            handshakeId: 88,
+            hostPortKey: m2.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
+      await tester.tap(find.text('Diag Land'));
       await tester.pumpAndSettle();
 
-      expect(find.text('DIAG: Diag Land'), findsOneWidget);
+      expect(find.text('Diag Land'), findsOneWidget);
+      expect(find.text('‹ HOSTS'), findsOneWidget);
+      expect(find.text('KEY VAULT'), findsOneWidget);
+      expect(find.text('FEED ›'), findsOneWidget);
       expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
+      expect(
+        tester.getSize(find.widgetWithText(FilledButton, 'PING NOW')).height,
+        32.0,
+      );
+
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+
+      // Opening Host Details with a pre-existing challenge does NOT auto-pop modal,
+      // and omits KEY VAULT / FEED › when disconnected/pending.
+      await tester.tap(find.text('Preexisting Challenge'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HerdrModalDialog), findsNothing);
+      expect(find.text('KEY VAULT'), findsNothing);
+      expect(find.text('FEED ›'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'VERIFY'), findsOneWidget);
     },
   );
 }

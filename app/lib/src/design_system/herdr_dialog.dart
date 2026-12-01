@@ -63,6 +63,9 @@ class HerdrModalDialog extends StatelessWidget {
         ? textScaler.scale(16.0)
         : 16.0;
 
+    final isLandscape = isHerdrLandscape(context);
+    final defaultBtnMinH = isLandscape ? 32.0 : 40.0;
+
     double estimateChromeHeight(double dialogWidth) {
       final innerW = dialogWidth - HerdrSpacing.space14 * 2;
       final safeInnerW = innerW > 80 ? innerW : 80.0;
@@ -123,15 +126,20 @@ class HerdrModalDialog extends StatelessWidget {
                 _ => null,
               };
           if (meta == null) {
-            final fallback = textScaler.scale(48.0) * 2;
-            return 48.0 > fallback ? 48.0 : fallback;
+            final fallback = textScaler.scale(defaultBtnMinH) * 2;
+            return defaultBtnMinH > fallback ? defaultBtnMinH : fallback;
           }
-          final pad = herdrButtonPadding(compact: meta.compact);
+          final effectiveCompact = meta.compact || isLandscape;
+          final btnFloor = effectiveCompact ? 32.0 : defaultBtnMinH;
+          final pad = herdrButtonPadding(compact: effectiveCompact);
           final iconReserve = meta.hasIcon
               ? (resolvedIconSize + HerdrSpacing.space6)
               : 0.0;
           final labelMaxW = colW - pad.horizontal - iconReserve;
-          final btnStyle = herdrButtonTextStyle(tokens, compact: meta.compact);
+          final btnStyle = herdrButtonTextStyle(
+            tokens,
+            compact: effectiveCompact,
+          );
           final p = TextPainter(
             text: TextSpan(text: meta.label, style: btnStyle),
             textDirection: dir,
@@ -142,7 +150,7 @@ class HerdrModalDialog extends StatelessWidget {
               : p.height;
           final h = contentH + pad.vertical + 2.0;
           p.dispose();
-          return 48.0 > h ? 48.0 : h;
+          return btnFloor > h ? btnFloor : h;
         }
 
         final rowCount = (actions.length + 1) ~/ 2;
@@ -443,7 +451,7 @@ class HerdrTopSheet extends StatelessWidget {
   }) {
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width >= 600 && size.height < 500;
-    final resolvedTopBarHeight = topBarHeight ?? (isLandscape ? 32.0 : 38.0);
+    final resolvedTopBarHeight = topBarHeight ?? (isLandscape ? 32.0 : 40.0);
     final safeTop = MediaQuery.paddingOf(context).top;
     final topOffset = safeTop + resolvedTopBarHeight;
     final isWide = size.width >= 600;
