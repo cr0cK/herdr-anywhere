@@ -903,19 +903,6 @@
   }
   .prompt-row .cli-btn { height: 32px; min-height: 32px; }
 
-  .scroll-hint {
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg);
-    border-top: 1px dashed var(--border);
-    border-bottom: 1px dashed var(--border);
-    font: 500 10px/1 "JetBrains Mono", ui-monospace, monospace;
-    color: var(--muted);
-    flex-shrink: 0;
-  }
-
   /* Overlays: Top-anchored [ACT ▸] sheet & centered RENAME MODAL */
   .overlay-scrim {
     position: absolute;
@@ -1180,8 +1167,6 @@
   <span class="a-dim">   standalone \r progress rewrite verified (18/18)</span></div>
       </div>
 
-      <div class="scroll-hint">── inline READ (40 lines) · tap ⤢ for 200-line history &amp; input ──</div>
-
       <div class="ws-hdr">
         <div class="ws-hdr-main" data-goto="TRM-FULL-READ">
           <div class="ws-hdr-title">
@@ -1287,8 +1272,6 @@
         </div>
       </div>
 
-      <div class="scroll-hint">── scroll list for sibling agents &amp; workspaces ──</div>
-
       <button type="button" class="cli-row agent-row st-run" data-goto="TRM-INLINE-READ">
         <div class="cli-row-main">
           <div class="cli-row-top">
@@ -1393,8 +1376,6 @@
 <span class="a6">└────────────────┴──────────┴──────────┴───────────────────────┘</span>
 <span class="a-dim">← horizontal pan available │ q:quit  r:rerun  /:filter</span></div>
       </div>
-
-      <div class="scroll-hint">── inline Shell RAW (2D pan, zero input bar) · tap ⤢ for [KEYS ▸] ──</div>
 
       <div class="ws-hdr">
         <div class="ws-hdr-main" data-goto="TRM-FULL-RAW">
