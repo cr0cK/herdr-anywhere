@@ -67,10 +67,16 @@ final class DeleteMachineResult {
 
 /// A valid or quarantined machine prevents deletion of a referenced key.
 final class KeyInUseException implements Exception {
-  KeyInUseException(Iterable<MachineProfile> referencingProfiles)
-    : referencingProfiles = List.unmodifiable(referencingProfiles);
+  KeyInUseException(
+    Iterable<MachineProfile> referencingProfiles, {
+    this.hasQuarantinedReferences = false,
+    Iterable<String> quarantinedNames = const [],
+  }) : referencingProfiles = List.unmodifiable(referencingProfiles),
+       quarantinedNames = List.unmodifiable(quarantinedNames);
 
   final List<MachineProfile> referencingProfiles;
+  final bool hasQuarantinedReferences;
+  final List<String> quarantinedNames;
 
   @override
   String toString() => 'An SSH key may still be referenced by a machine.';
@@ -638,20 +644,48 @@ final class MachineStorageCoordinator {
     });
   }
 
+  /// Checks whether to show the delete confirmation. The write repeats the
+  /// check under the same lock in case the machine store changed meanwhile.
+  Future<void> checkKeyDeletion(String keyId) =>
+      coordinatorLock.run(() => _requireKeyUnused(keyId));
+
   Future<bool> deleteKey(String keyId) => coordinatorLock.run(() async {
+    await _requireKeyUnused(keyId);
+    final deleted = await keyRepository.delete(keyId);
+    _keyPolicyCommitted(keyId);
+    return deleted;
+  });
+
+  Future<void> _requireKeyUnused(String keyId) async {
     final machines = await _requireMachines();
     final referencingProfiles = machines.machines.where(
       (machine) =>
           machine.authMode == AuthMode.privateKey && machine.keyId == keyId,
     );
-    if (referencingProfiles.isNotEmpty ||
-        machines.quarantined.any((row) => _mayReferenceKey(row, keyId))) {
-      throw KeyInUseException(referencingProfiles);
+    final quarantined = machines.quarantined.where(
+      (row) => _mayReferenceKey(row, keyId),
+    );
+    if (referencingProfiles.isNotEmpty || quarantined.isNotEmpty) {
+      throw KeyInUseException(
+        referencingProfiles,
+        hasQuarantinedReferences: quarantined.isNotEmpty,
+        quarantinedNames: quarantined
+            .whereType<Map<String, Object?>>()
+            .map((row) => row['name'])
+            .whereType<String>()
+            .where((name) {
+              try {
+                validateName(name);
+                return true;
+              } on ModelValidationException {
+                return false;
+              }
+            })
+            .map((name) => name.trim())
+            .toSet(),
+      );
     }
-    final deleted = await keyRepository.delete(keyId);
-    _keyPolicyCommitted(keyId);
-    return deleted;
-  });
+  }
 
   Future<void> updatePassphrasePolicy(
     String keyId, {

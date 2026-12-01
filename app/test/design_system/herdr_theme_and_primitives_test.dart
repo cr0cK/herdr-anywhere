@@ -165,6 +165,129 @@ void main() {
     final tokens = entry.value.tokens;
 
     group('Design system primitives ($mode theme)', () {
+      for (final size in const [
+        Size(390, 780),
+        Size(768, 1024),
+        Size(844, 390),
+      ]) {
+        testWidgets('vault controls use tokens and accept edge taps at $size', (
+          tester,
+        ) async {
+          await tester.binding.setSurfaceSize(size);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          var selected = 0;
+          var selectTaps = 0;
+          var buttonTaps = 0;
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              theme,
+              StatefulBuilder(
+                builder: (context, setState) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    HerdrSecondaryButton(
+                      label: 'Enabled',
+                      onPressed: () => buttonTaps++,
+                    ),
+                    const HerdrSecondaryButton(
+                      label: 'Disabled',
+                      onPressed: null,
+                    ),
+                    HerdrSegmentedControl(
+                      labels: const ['PASTE PEM', 'IMPORT FILE'],
+                      selectedIndex: selected,
+                      onChanged: (value) => setState(() => selected = value),
+                    ),
+                    HerdrSelectField(
+                      label: 'Key file',
+                      value: 'id_ed25519',
+                      statusLabel: 'UTF-8',
+                      onPressed: () => selectTaps++,
+                    ),
+                    const HerdrTextField(
+                      label: 'Passphrase',
+                      allowVisibilityToggle: true,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+
+          Future<void> tapEdge(Finder finder) async {
+            final rect = tester.getRect(finder);
+            expect(rect.width, greaterThanOrEqualTo(48));
+            expect(rect.height, greaterThanOrEqualTo(48));
+            await tester.tapAt(rect.bottomRight - const Offset(2, 2));
+            await tester.pumpAndSettle();
+          }
+
+          final enabled = find.widgetWithText(OutlinedButton, 'Enabled');
+          final disabled = find.widgetWithText(OutlinedButton, 'Disabled');
+          expect(
+            tester
+                .widget<OutlinedButton>(enabled)
+                .style!
+                .side!
+                .resolve({})!
+                .color,
+            tokens.accent,
+          );
+          expect(
+            tester.widget<OutlinedButton>(disabled).style!.side!.resolve({
+              WidgetState.disabled,
+            })!.color,
+            tokens.borderStrong,
+          );
+          await tapEdge(enabled);
+          expect(buttonTaps, 1);
+
+          Finder inkWith(String label) => find.ancestor(
+            of: find.text(label),
+            matching: find.byType(InkWell),
+          );
+          expect(
+            tester.widget<Text>(find.text('PASTE PEM')).style!.color,
+            tokens.accent,
+          );
+          await tapEdge(inkWith('IMPORT FILE'));
+          expect(selected, 1);
+          expect(
+            tester.widget<Text>(find.text('IMPORT FILE')).style!.color,
+            tokens.accent,
+          );
+          final activeInk = find.ancestor(
+            of: find.text('IMPORT FILE'),
+            matching: find.byType(Ink),
+          );
+          final decoration =
+              tester.widget<Ink>(activeInk).decoration! as BoxDecoration;
+          expect(decoration.color, tokens.surfaceElevated);
+          expect(
+            (decoration.border! as Border).bottom,
+            BorderSide(color: tokens.accent, width: 2),
+          );
+          await tapEdge(inkWith('PASTE PEM'));
+          expect(selected, 0);
+
+          expect(find.byType(HerdrStatusPill), findsOneWidget);
+          expect(find.text('▾'), findsOneWidget);
+          await tapEdge(inkWith('id_ed25519'));
+          expect(selectTaps, 1);
+
+          EditableText editable() =>
+              tester.widget<EditableText>(find.byType(EditableText));
+          expect(editable().obscureText, isTrue);
+          expect(editable().autocorrect, isFalse);
+          expect(editable().enableSuggestions, isFalse);
+          await tapEdge(find.widgetWithText(TextButton, 'SHOW'));
+          expect(editable().obscureText, isFalse);
+          await tapEdge(find.widgetWithText(TextButton, 'HIDE'));
+          expect(editable().obscureText, isTrue);
+          expect(tester.takeException(), isNull);
+        });
+      }
+
       testWidgets(
         'HerdrScaffold and HerdrAppBar render token colors and actions',
         (tester) async {
@@ -1150,7 +1273,7 @@ void main() {
             ),
           );
           expect(
-            secondaryBtn.style!.side!.resolve({})!.color,
+            secondaryBtn.style!.side!.resolve({WidgetState.disabled})!.color,
             tokens.borderStrong,
           );
 
