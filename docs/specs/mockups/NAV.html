@@ -679,6 +679,10 @@
     outline: 2px solid var(--accent);
     outline-offset: -2px;
   }
+  .cli-select {
+    height: 48px;
+    min-height: 48px;
+  }
 
   .seg-bar {
     display: grid;
@@ -1169,6 +1173,14 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    max-height: 92%;
+    overflow-y: auto;
+  }
+  .cli-modal .cli-btn {
+    height: auto;
+    min-height: 40px;
+    padding: 8px 12px;
+    white-space: normal;
   }
   .cli-modal.danger { border-top-color: var(--danger); }
   .cli-modal-hdr {
@@ -1256,6 +1268,8 @@
   :root[data-vp="landscape"] .banner.is-actionable .cli-btn { height: 28px; min-height: 28px; padding: 0 8px; }
   :root[data-vp="landscape"] .cli-btn { height: 32px; min-height: 32px; padding: 0 10px; }
   :root[data-vp="landscape"] .cli-input { height: 32px; min-height: 32px; padding: 0 10px; }
+  :root[data-vp="landscape"] .cli-select { height: 48px; min-height: 48px; padding: 0 10px; }
+  :root[data-vp="landscape"] .cli-modal .cli-btn { height: auto; min-height: 32px; padding: 6px 10px; }
   :root[data-vp="landscape"] summary.cli-collapsible-hdr { height: 32px; min-height: 32px; padding: 0 10px; }
   :root[data-vp="landscape"] .cli-toggle-row { height: 40px; min-height: 40px; padding: 0 10px; }
   :root[data-vp="landscape"] .cli-form { max-width: 560px; width: 100%; margin: 0 auto; }
@@ -1551,7 +1565,7 @@
             </div>
             <div class="cli-field is-hidden" data-auth-panel="key">
               <label for="f-key"><span>SSH Key Vault</span></label>
-              <select id="f-key" class="cli-input">
+              <select id="f-key" class="cli-input cli-select">
                 <option selected>id_ed25519 (vault)</option>
                 <option>work-deploy (vault)</option>
               </select>
@@ -1593,7 +1607,7 @@
 
     <div class="cli-footer-bar constrained">
       <div class="cli-action-grid">
-        <button class="cli-btn" data-goto="SSH-FORM-TEST-OK">TEST CONNECTION</button>
+        <button class="cli-btn" data-goto="SSH-TOFU-FIRST" data-probe-tofu="1">TEST CONNECTION</button>
         <button class="cli-btn accent" data-goto="SSH-TOFU-FIRST" data-submit-save>SAVE &amp; CONNECT</button>
       </div>
     </div>
@@ -1653,7 +1667,7 @@
             </div>
             <div class="cli-field is-hidden" data-auth-panel="key">
               <label for="f-key-ok"><span>SSH Key Vault</span></label>
-              <select id="f-key-ok" class="cli-input">
+              <select id="f-key-ok" class="cli-input cli-select">
                 <option selected>id_ed25519 (vault)</option>
                 <option>work-deploy (vault)</option>
               </select>
@@ -1929,7 +1943,7 @@
         <button class="cli-cell-btn active" data-goto="FEED-BY-WS">ALL</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
-        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:prod</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS" data-ws-scope="1:prod"><span class="dot blk"></span>1:prod</button>
       </div>
       <div class="cli-topbar-pin">
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
@@ -2617,7 +2631,7 @@
         <button class="cli-cell-btn active" data-goto="FEED-BY-WS">ALL</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:api</button>
         <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot run"></span>2:mob</button>
-        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:prod</button>
+        <button class="cli-cell-btn" data-goto="FEED-SCOPED-WS" data-ws-scope="1:prod"><span class="dot blk"></span>1:prod</button>
       </div>
       <div class="cli-topbar-pin">
         <button class="cli-cell-btn danger" data-goto="NAV-TRIAGE">!2</button>
@@ -3781,6 +3795,9 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
       diagPinRetained: s.id === 'SSH-DIAG-DISC' ? diagPinRetained : null,
       diagHostPhase: s.id === 'SSH-DIAG-DISC' ? diagHostPhase : null,
       scopedHost: s.id === 'FEED-SCOPED-HOST' ? scopedHostName : null,
+      scopedWs: s.id === 'FEED-SCOPED-WS' ? scopedWsName : null,
+      formAutoConnect: (s.id === 'SSH-FORM' || s.id === 'SSH-FORM-TEST-OK') ? formAutoConnect : null,
+      formEditReturn: (s.id === 'SSH-FORM' || s.id === 'SSH-FORM-TEST-OK') ? formBackState : null,
       restoreListView: FEED_LIST_STATES.has(s.id) ? pendingRestoreListView : null
     };
     pendingRestoreListView = null;
@@ -3837,8 +3854,39 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
           const ribbon=document.querySelector('.cli-topbar-scroll');
           const sw=document.querySelector('.switch-bar .cli-cell-btn.active');
           if(sw)sw.textContent='AGENTS (1)';
-          if(ribbon)ribbon.innerHTML='<button class="cli-cell-btn active" data-goto="FEED-SCOPED-HOST">ALL</button><button class="cli-cell-btn" data-goto="FEED-SCOPED-WS"><span class="dot blk"></span>1:prod</button>';
+          if(ribbon)ribbon.innerHTML='<button class="cli-cell-btn active" data-goto="FEED-SCOPED-HOST">ALL</button><button class="cli-cell-btn" data-goto="FEED-SCOPED-WS" data-ws-scope="1:prod"><span class="dot blk"></span>1:prod</button>';
           if(feed)feed.innerHTML='<div class="ws-group"><div class="ws-hdr" data-goto="WS-DETAIL"><span class="ws-hdr-name">#1 prod</span><span class="ws-hdr-ctx">main</span><span class="row-chev term-dim">›</span></div><div class="cli-row agent-row" data-inline-row="TERM-NEXT-BLK" data-inline-sample="▶ CONFIRMATION REQUIRED\\nPush annotated tag v0.2.0 to origin? [1] Yes  [2] Abort"><div class="cli-row-main"><div class="cli-row-top"><span class="dot blk"></span><svg class="agent-ico" viewBox="0 0 16 16" role="img" aria-label="codex"><title>codex</title><use href="#ico-codex"/></svg><span class="cli-row-name">2</span><span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span><span class="chip c-neu"><span class="ck">CONFIRM</span><span class="cv">tag</span></span></div><div class="cli-row-sub">Push annotated tag v0.2.0 to origin?</div></div><span class="row-chev term-acc">▾</span></div></div>';
+        }
+      }
+      if(__CTX__.scopedWs==='1:prod'){
+        document.querySelectorAll('.host-path-btn .host-name').forEach((el)=>{el.textContent='linux-dev';});
+        const ribbon=document.querySelector('.cli-topbar-scroll');
+        if(ribbon)ribbon.innerHTML='<button class="cli-cell-btn" data-goto="FEED-SCOPED-HOST" data-host-short="linux-dev">ALL</button><button class="cli-cell-btn active" data-goto="FEED-SCOPED-WS" data-ws-scope="1:prod"><span class="dot blk"></span>1:prod</button>';
+        const swA=document.querySelector('.switch-bar .cli-cell-btn.active');
+        const swS=document.querySelector('.switch-bar .cli-cell-btn:not(.active)');
+        if(swA)swA.textContent='AGENTS (1)';
+        if(swS)swS.textContent='SHELLS (0)';
+        const telem=document.querySelector('.telem-text');
+        if(telem)telem.innerHTML='<span class="hi">herdr-cli</span> · main checkout (main)';
+        const strip=document.querySelector('.sub-strip');
+        if(strip)strip.innerHTML='<button type="button" class="cli-cell-btn active" data-filter="all">ALL (1)</button><button type="button" class="cli-cell-btn" data-filter="blk">BLK (1)</button><button type="button" class="cli-cell-btn" data-filter="run">RUN (0)</button><button type="button" class="cli-cell-btn" data-filter="ok">OK (0)</button>';
+        const list=document.querySelector('.cli-scroll');
+        if(list)list.innerHTML='<div class="cli-row agent-row" data-status="blk" data-inline-row="TERM-NEXT-BLK" data-inline-sample="▶ CONFIRMATION REQUIRED\\nPush annotated tag v0.2.0 to origin? [1] Yes  [2] Abort"><div class="cli-row-main"><div class="cli-row-top"><span class="dot blk"></span><svg class="agent-ico" viewBox="0 0 16 16" role="img" aria-label="codex"><title>codex</title><use href="#ico-codex"/></svg><span class="cli-row-name">2</span><span class="chip c-ok"><span class="ck">CI</span><span class="cv">ok</span></span><span class="chip c-neu"><span class="ck">CONFIRM</span><span class="cv">tag</span></span></div><div class="cli-row-meta">~/release-pipeline │ approval:tag</div></div><span class="row-chev term-acc">▾</span></div>';
+      }
+      if(__CTX__.formAutoConnect!==null){
+        const sw=document.querySelector('.cli-toggle-row[role="switch"]');
+        const st=sw?.querySelector('.cli-toggle-state');
+        const saveBtn=document.querySelector('[data-submit-save]');
+        const on=Boolean(__CTX__.formAutoConnect);
+        if(sw)sw.setAttribute('aria-checked',String(on));
+        if(st)st.textContent=on?'ON':'OFF';
+        if(saveBtn){
+          if(!saveBtn.dataset.gotoOn&&(saveBtn.dataset.goto==='FEED-SYNCING'||saveBtn.dataset.goto==='SSH-TOFU-FIRST')){
+            saveBtn.dataset.gotoOn=saveBtn.dataset.goto;
+          }
+          saveBtn.textContent=on?'SAVE & CONNECT':'SAVE';
+          if(!on){saveBtn.dataset.goto=__CTX__.formEditReturn||'SSH-MACHINES';}
+          else if(saveBtn.dataset.gotoOn){saveBtn.dataset.goto=saveBtn.dataset.gotoOn;}
         }
       }
       const expandInlineRow=(inlineRow)=>{
@@ -3924,9 +3972,10 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
               saveBtn.dataset.gotoOn=saveBtn.dataset.goto;
             }
             if(saveBtn.dataset.gotoOn){
-              saveBtn.dataset.goto=next?saveBtn.dataset.gotoOn:'SSH-MACHINES';
+              saveBtn.dataset.goto=next?saveBtn.dataset.gotoOn:(__CTX__.formEditReturn||'SSH-MACHINES');
             }
           }
+          parent.postMessage({formAutoConnectSet:next},'*');
           return;
         }
         const authSeg=e.target.closest('[data-auth-seg]');
@@ -4016,6 +4065,8 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
             mockupClose:!!t.closest('.cli-sheet > .cli-sec-hdr:first-child'),
             hostCtx,
             hostPhase:t.dataset.hostPhase||null,
+            wsScope:t.dataset.wsScope||null,
+            probeTofu:t.hasAttribute('data-probe-tofu'),
             keepPin:t.hasAttribute('data-disconnect-keep-pin'),
             forgetConfirm:t.hasAttribute('data-forget-confirm'),
             machinesBack:t.hasAttribute('data-machines-back'),
@@ -4053,14 +4104,16 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
   let hostCtx = null, diagBackState = null, diagBackVp = null, diagPinRetained = null, diagHostPhase = null;
   let machinesBackState = null, machinesBackVp = null;
   let modalReturnState = null, modalReturnVp = null, modalAcceptState = null;
-  let fsBackState = null, fsBackVp = null, fsSavedListView = null, pendingRestoreListView = null, scopedHostName = null;
+  let fsBackState = null, fsBackVp = null, fsSavedListView = null, pendingRestoreListView = null, scopedHostName = null, scopedWsName = null;
+  let formAutoConnect = true, formBackState = null, formBackVp = null;
   const go = (i, opts = {}) => {
     if (!opts.keepReturn) { returnState = null; returnVp = null; }
     if (!opts.keepFlow) {
       hostCtx = null; diagBackState = null; diagBackVp = null; diagPinRetained = null; diagHostPhase = null;
       machinesBackState = null; machinesBackVp = null;
       modalReturnState = null; modalReturnVp = null; modalAcceptState = null;
-      fsBackState = null; fsBackVp = null; fsSavedListView = null; pendingRestoreListView = null; scopedHostName = null;
+      fsBackState = null; fsBackVp = null; fsSavedListView = null; pendingRestoreListView = null; scopedHostName = null; scopedWsName = null;
+      formAutoConnect = true; formBackState = null; formBackVp = null;
     }
     index = Math.min(ordered.length - 1, Math.max(0, i));
     if (opts.preserveVp) vp = opts.preserveVp;
@@ -4089,6 +4142,7 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
   addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data) return;
     if (e.data.mockupKey) return step(e.data.mockupKey);
+    if (typeof e.data.formAutoConnectSet === 'boolean') { formAutoConnect = e.data.formAutoConnectSet; return; }
     const id = e.data.mockupGoto; if (!id) return;
     const cur = ordered[index];
     const goId = (targetId, opts = {}) => {
@@ -4097,6 +4151,9 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
       return go(idx, opts);
     };
     if (e.data.hostCtx) hostCtx = e.data.hostCtx;
+    if (id === 'FEED-SCOPED-HOST' && e.data.hostCtx?.short) scopedHostName = e.data.hostCtx.short;
+    if (e.data.wsScope !== undefined && e.data.wsScope !== null) scopedWsName = e.data.wsScope;
+    else if (id === 'FEED-SCOPED-WS' && !e.data.wsScope) scopedWsName = null;
     if (e.data.keepPin) { diagPinRetained = true; diagHostPhase = null; }
     else if (e.data.forgetConfirm) { diagPinRetained = false; diagHostPhase = null; }
     else if (e.data.hostPhase) { diagHostPhase = e.data.hostPhase; diagPinRetained = null; }
@@ -4118,8 +4175,8 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
     if (e.data.diagBack && diagBackState) {
       return goId(diagBackState, { preserveVp: diagBackVp, keepFlow: true });
     }
-    if (e.data.formBack && modalReturnState && DIAG_STATES.has(modalReturnState)) {
-      return goId(modalReturnState, { preserveVp: modalReturnVp, keepFlow: true });
+    if (e.data.formBack && formBackState) {
+      return goId(formBackState, { preserveVp: formBackVp, keepFlow: true });
     }
     if (e.data.fullscreenBack && fsBackState) {
       pendingRestoreListView = fsSavedListView;
@@ -4151,20 +4208,22 @@ test session::tests::sync_boundary_ok ... <span class="term-ok">ok</span>
     if (SECURITY_MODALS.has(id) && !SECURITY_MODALS.has(cur.id)) {
       modalReturnState = OVERLAYS.has(cur.id) ? (returnState || 'FEED-BY-WS') : cur.id;
       modalReturnVp = OVERLAYS.has(cur.id) ? returnVp : vp;
-      modalAcceptState = (cur.id === 'SSH-FORM' || cur.id === 'SSH-FORM-TEST-OK')
-        ? 'FEED-SYNCING'
-        : DIAG_STATES.has(cur.id)
-          ? 'SSH-DIAG-OK'
-          : OVERLAYS.has(cur.id)
-            ? (returnState || 'FEED-BY-WS')
-            : cur.id;
+      modalAcceptState = e.data.probeTofu
+        ? 'SSH-FORM-TEST-OK'
+        : (cur.id === 'SSH-FORM' || cur.id === 'SSH-FORM-TEST-OK')
+          ? 'FEED-SYNCING'
+          : DIAG_STATES.has(cur.id)
+            ? 'SSH-DIAG-OK'
+            : OVERLAYS.has(cur.id)
+              ? (returnState || 'FEED-BY-WS')
+              : cur.id;
       return goId(id, { keepFlow: true });
     }
     if (SECURITY_MODALS.has(id) && SECURITY_MODALS.has(cur.id)) {
       return goId(id, { keepFlow: true });
     }
     if ((id === 'SSH-FORM' || id === 'SSH-FORM-TEST-OK') && DIAG_STATES.has(cur.id)) {
-      modalReturnState = cur.id; modalReturnVp = vp;
+      formBackState = cur.id; formBackVp = vp;
       return goId(id, { keepFlow: true });
     }
     if (FULLSCREEN_STATES.has(id)) {
