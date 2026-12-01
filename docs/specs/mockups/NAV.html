@@ -223,7 +223,7 @@
   .cli-cell-btn.primary { background: var(--accent); color: var(--accent-fg); }
   .cli-cell-btn.danger { background: var(--danger-bg); color: var(--danger); border-left: 1px solid var(--border); }
   .cli-cell-btn.warn { background: var(--warn-bg); color: var(--warn); }
-  .cli-cell-btn.disabled { opacity: 0.45; cursor: not-allowed; }
+  .cli-cell-btn.disabled { color: var(--muted); cursor: not-allowed; }
   .cli-topbar-pin.host-pin {
     padding: 0;
     border-right: 0;
@@ -523,7 +523,7 @@
   .cli-btn {
     appearance: none;
     -webkit-appearance: none;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--accent);
     background: var(--surface-2);
     color: var(--fg);
     padding: 0 12px;
@@ -762,7 +762,7 @@
   .cli-collapsible-body {
     border-top: 1px solid var(--border);
     padding: 12px;
-    background: var(--surface-2);
+    background: var(--bg);
   }
 
   .cli-toggle-row {
@@ -838,6 +838,9 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
+  .cli-action-grid:not(.cols-auto):not(.compact) > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .cli-action-grid.cols-1 { grid-template-columns: 1fr; }
   .cli-action-grid.cols-auto { grid-template-columns: 1fr auto; }
   .cli-action-grid.inline-pad { padding: 12px 14px; }
@@ -845,6 +848,30 @@
   .cli-action-grid.modal-sep {
     border-top: 1px solid var(--border);
     padding-top: 12px;
+  }
+  .cli-card {
+    margin: 12px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cli-card-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cli-card-title {
+    font: 600 13px/1.25 "Inter", system-ui, sans-serif;
+    color: var(--fg);
+  }
+  .cli-card-desc {
+    font: 11px/1.35 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--muted);
+    word-break: break-all;
   }
 
   .kv-table {
@@ -1582,12 +1609,11 @@
       </div>
     </div>
 
-    <div class="banner ok">
-      <b>TEST OK · herdr 0.9.0 · PROTO 22 · 18ms</b>
-      <span class="banner-sub">bridge: python3 · ch2: 24 kinds · pin staged — Save skips duplicate TOFU</span>
-    </div>
-
     <div class="cli-scroll">
+      <div class="banner ok">
+        <b>TEST OK · herdr 0.9.0 · PROTO 22 · 18ms</b>
+        <span class="banner-sub">bridge: python3 · ch2: 24 kinds · pin staged — Save skips duplicate TOFU</span>
+      </div>
       <div class="cli-form">
         <div class="cli-form-section">
           <div class="cli-form-kicker">Host</div>
@@ -1782,12 +1808,19 @@
         <div class="k">Bridge</div><div class="v">python3 → ~/.config/herdr/herdr.sock</div>
         <div class="k">Host Pin</div><div class="v" data-diag-pin>SHA256:9xK2pL7v…9uVw (v1)</div>
       </div>
+      <div class="cli-card">
+        <div class="cli-card-hdr">
+          <span class="cli-card-title">Host Key Pin (TOFU)</span>
+          <span class="chip c-ok"><span class="ck">VERIFIED</span></span>
+        </div>
+        <div class="cli-card-desc" data-diag-pin>ssh-ed25519 • SHA256:9xK2pL7v…9uVw (v1)</div>
+        <button type="button" class="cli-btn danger-out" data-forget-trigger>FORGET KEY</button>
+      </div>
     </div>
     <div class="cli-footer-bar">
       <div class="cli-action-grid">
         <button class="cli-btn accent" data-goto="SSH-DIAG-OK">PING NOW</button>
         <button class="cli-btn" data-goto="SSH-FORM">EDIT PROFILE</button>
-        <button type="button" class="cli-btn danger-out" data-forget-trigger>FORGET KEY</button>
         <button class="cli-btn" data-goto="SSH-DIAG-DISC" data-disconnect-keep-pin="1">DISCONNECT</button>
       </div>
     </div>
@@ -1850,13 +1883,20 @@
         <div class="k">Session</div><div class="v">ci</div>
         <div class="k">Auto-Retry</div><div class="v">Disabled (fatal)</div>
       </div>
+      <div class="cli-card">
+        <div class="cli-card-hdr">
+          <span class="cli-card-title">Host Key Pin (TOFU)</span>
+          <span class="chip c-ok"><span class="ck">VERIFIED</span></span>
+        </div>
+        <div class="cli-card-desc" data-diag-pin>ssh-ed25519 • SHA256:4aB8cD2e…6aBc (v1)</div>
+        <button type="button" class="cli-btn danger-out" data-forget-trigger>FORGET KEY</button>
+      </div>
     </div>
     <div class="cli-footer-bar">
       <div class="cli-action-grid">
         <button class="cli-btn danger" data-goto="SSH-TOFU-MISMATCH">REVIEW KEY CHANGE</button>
-        <button class="cli-btn" data-goto="SSH-FORM">EDIT PROFILE</button>
         <button class="cli-btn accent" data-goto="SSH-DIAG-OK" title="Fresh SSH handshake + full TOFU check">RETRY</button>
-        <button type="button" class="cli-btn" data-forget-trigger>FORGET KEY</button>
+        <button class="cli-btn" data-goto="SSH-FORM">EDIT PROFILE</button>
       </div>
     </div>
     <div class="overlay-scrim center is-hidden" data-forget-modal>
@@ -2319,20 +2359,22 @@
     </div>
     <div class="cli-scroll ws-feed">
       <div class="ws-group">
-        <div class="ws-hdr">
+        <div class="ws-hdr" data-goto="WS-DETAIL">
           <span class="ws-hdr-name">#1 api</span>
-          <span class="chip c-neu"><span class="ck">STALE</span></span>
+          <span class="ws-hdr-ctx">mbp-m3 · feat/nav</span>
+          <span class="row-chev term-dim">›</span>
         </div>
         <div class="cli-row agent-row" data-goto="FEED-STALE">
           <div class="cli-row-main">
             <div class="cli-row-top">
-              <span class="dot blk"></span>
+              <span class="dot idl"></span>
               <svg class="agent-ico" viewBox="0 0 16 16" role="img" aria-label="claude"><title>claude</title><use href="#ico-claude"/></svg>
               <span class="cli-row-name">VRG-07</span>
               <span class="chip c-neu"><span class="ck">STALE</span></span>
             </div>
             <div class="cli-row-sub">Prior cached output visible during reconnect sync</div>
           </div>
+          <span class="row-chev term-acc">▾</span>
         </div>
       </div>
     </div>
@@ -2393,9 +2435,10 @@
     </div>
     <div class="cli-scroll ws-feed">
       <div class="ws-group">
-        <div class="ws-hdr">
+        <div class="ws-hdr" data-goto="WS-DETAIL">
           <span class="ws-hdr-name">#1 ci-runner</span>
-          <span class="chip c-neu"><span class="ck">STALE</span></span>
+          <span class="ws-hdr-ctx">build-rig · main</span>
+          <span class="row-chev term-dim">›</span>
         </div>
         <div class="cli-row agent-row" data-goto="FEED-STALE">
           <div class="cli-row-main">
@@ -2407,6 +2450,7 @@
             </div>
             <div class="cli-row-sub">Cached output — reconnect to interact</div>
           </div>
+          <span class="row-chev term-acc">▾</span>
         </div>
       </div>
     </div>
