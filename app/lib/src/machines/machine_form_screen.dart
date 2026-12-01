@@ -212,7 +212,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       ? _passwordController.text
       : null;
 
-  // Keep the clear intent available if the user cancels a typed replacement.
+  // Keep the clear intent if a typed or staged replacement is discarded.
   bool get _effectivePendingClear =>
       _pendingClearPassword &&
       _overridePassword == null &&
@@ -456,7 +456,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
     final suppressPassword =
         widget.isEditing &&
-        (_effectivePendingClear ||
+        (_pendingClearPassword ||
             _changingPassword ||
             !_rememberPassword ||
             _connectionEndpointChanged);
@@ -569,7 +569,6 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         _testError = null;
         if (result.stagedRememberPassword case final remember?) {
           _rememberPassword = remember;
-          _pendingClearPassword = false;
         }
       });
     } on HerdrTransportError catch (e) {

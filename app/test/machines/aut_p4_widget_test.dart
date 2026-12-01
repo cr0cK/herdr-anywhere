@@ -478,6 +478,105 @@ void main() {
           );
         });
 
+        matrixTest('canceling a tested replacement keeps the password clear', (
+          tester,
+        ) async {
+          final host = _profile(remember: true);
+          final repository = SecureCredentialRepository(store: harness.kvStore);
+          await harness.machineRepo.save(host);
+          await repository.setPassword(host.id, _password);
+          await start(tester);
+          await _tap(tester, 'EDIT');
+          await _tap(tester, 'CLEAR');
+          await _tap(tester, _rememberPassword);
+          await _tap(tester, 'CHANGE PASSWORD');
+          await _enter(tester, 'SSH Password', 'temp');
+          await _tap(tester, 'TEST CONNECTION');
+          final probe = harness.gateway.sentCommands
+              .whereType<TestConnection>()
+              .single;
+          expect(probe.request.suppressStoredAndCachedPassword, isTrue);
+          expect(probe.request.overridePassword, 'temp');
+          expect(probe.profile.rememberPassword, isTrue);
+          await _completeProbe(
+            tester,
+            harness,
+            probe,
+            key,
+            stagedPassword: 'temp',
+            stagedRememberPassword: true,
+          );
+          expect(find.text('Will be replaced on Save'), findsOneWidget);
+          await _tap(tester, 'CANCEL CHANGE');
+          expect(find.text('Connection verified (RPC + Events)'), findsNothing);
+          expect(find.text('Cleared — prompts on connect'), findsOneWidget);
+          await _tap(tester, 'SAVE');
+          expect((await repository.getPassword(host.id)).password, isNull);
+        });
+
+        matrixTest(
+          'editing the session after a password probe keeps the clear',
+          (tester) async {
+            final host = _profile(remember: true);
+            final repository = SecureCredentialRepository(
+              store: harness.kvStore,
+            );
+            await harness.machineRepo.save(host);
+            await repository.setPassword(host.id, _password);
+            await start(tester);
+            await _tap(tester, 'EDIT');
+            await _tap(tester, 'CLEAR');
+            await _tap(tester, _rememberPassword);
+            await _tap(tester, 'TEST CONNECTION');
+            final probe = harness.gateway.sentCommands
+                .whereType<TestConnection>()
+                .single;
+            expect(probe.request.suppressStoredAndCachedPassword, isTrue);
+            expect(probe.request.overridePassword, isNull);
+            harness.gateway.emit(
+              CredentialChallenge(
+                correlationId: probe.probeId,
+                handshakeId: probe.handshakeId,
+                requestId: 1,
+                kind: CredentialKind.password,
+                allowRemember: true,
+              ),
+            );
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
+            expect(find.text('SSH PASSWORD REQUIRED'), findsOneWidget);
+            await _enter(tester, 'Password', 'temp');
+            await _tap(tester, _rememberPassword);
+            await _tap(tester, 'CONNECT');
+            final response = harness.gateway.sentCommands
+                .whereType<RespondCredential>()
+                .single;
+            expect(response.secret, 'temp');
+            expect(response.remember, isTrue);
+            await _completeProbe(
+              tester,
+              harness,
+              probe,
+              key,
+              stagedPassword: response.secret,
+              stagedRememberPassword: response.remember,
+            );
+            expect(find.text('Will be replaced on Save'), findsOneWidget);
+            await _enter(
+              tester,
+              'Herdr Session Name (optional)',
+              'new-session',
+            );
+            expect(
+              find.text('Connection verified (RPC + Events)'),
+              findsNothing,
+            );
+            expect(find.text('Cleared — prompts on connect'), findsOneWidget);
+            await _tap(tester, 'SAVE');
+            expect((await repository.getPassword(host.id)).password, isNull);
+          },
+        );
+
         matrixTest('saved password badge follows endpoint and Remember edits', (
           tester,
         ) async {
