@@ -238,6 +238,8 @@
     white-space: nowrap;
     flex-shrink: 0;
   }
+  .cli-cell-btn.last-spacer { border-right: 0; }
+  span.cli-cell-btn { cursor: default; }
   .cli-cell-btn:last-child { border-right: 0; }
   .cli-cell-btn.active {
     background: var(--surface-2);
@@ -509,6 +511,11 @@
   .chip.topbar-chip { margin: auto 6px; }
 
   .is-hidden { display: none !important; }
+  .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; display: none; }
+  .phone:not(.is-land-full) .land-full-el { display: none; }
+  .phone.is-land-full .land-split-el { display: none; }
+  .phone.is-land-full .rail-col { display: none; }
+  .phone.is-land-full .stage-col > .acc-hdr { display: none; }
   .cli-topbar-scroll.split-bar { justify-content: space-between; align-items: center; padding: 0 8px; gap: 6px; }
   .topbar-cluster { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
   .topbar-cluster.fixed { flex-shrink: 0; gap: 5px; }
@@ -784,8 +791,13 @@
     border-left: 0;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
+    position: relative;
+    z-index: 1;
   }
-  .acc-hdr .cli-btn { min-height: 28px; height: 28px; padding: 0 8px; }
+  .acc-hdr .cli-btn { min-height: 28px; height: 28px; padding: 0 8px; position: relative; }
+  .acc-hdr .cli-btn::after { content: ""; position: absolute; inset: -7px -2px -8px -2px; }
+  .cli-topbar .cli-btn { position: relative; }
+  .cli-topbar .cli-btn::after { content: ""; position: absolute; inset: -5px -2px -7px -2px; }
   .acc-hdr.inline-acc {
     padding: 0 12px 0 14px;
     gap: 8px;
@@ -1118,12 +1130,15 @@
   .enter-mode-btn {
     appearance: none;
     -webkit-appearance: none;
-    border: 0;
+    border: 1px solid transparent;
     border-left: 1px solid var(--border);
     background: var(--acc-bg);
+    background-clip: padding-box;
     color: var(--accent);
-    height: 34px;
-    min-width: 34px;
+    height: 36px;
+    min-height: 36px;
+    min-width: 36px;
+    margin: -1px -1px -1px 0;
     padding: 0 7px;
     font: 700 10.5px/1 "JetBrains Mono", ui-monospace, monospace;
     cursor: pointer;
@@ -1304,6 +1319,7 @@
   :root[data-vp="landscape"] .acc-expand-btn { height: 32px; min-height: 32px; }
   :root[data-vp="landscape"] .acc-hdr .cli-btn,
   :root[data-vp="landscape"] .cli-sec-hdr .cli-btn { height: 24px; min-height: 24px; padding: 0 7px; }
+  :root[data-vp="landscape"] .acc-hdr .cli-btn::after { inset: -5px -2px -7px -2px; }
   :root[data-vp="landscape"] .cli-scroll.ws-feed { padding: 8px 6px; gap: 8px; }
   :root[data-vp="landscape"] .ws-hdr { height: 32px; min-height: 32px; padding: 0 10px; }
   :root[data-vp="landscape"] .cli-row { height: 44px; min-height: 44px; padding: 0 10px 0 12px; }
@@ -1324,7 +1340,7 @@
   :root[data-vp="landscape"] .prompt-row .cli-btn { height: 28px; min-height: 28px; padding: 0 8px; }
   :root[data-vp="landscape"] .composer-box { min-height: 28px; padding: 0 0 0 8px; }
   :root[data-vp="landscape"] .composer-input { line-height: 1.2; padding: 2px 0; max-height: 40px; }
-  :root[data-vp="landscape"] .enter-mode-btn { height: 26px; min-width: 28px; padding: 0 6px; }
+  :root[data-vp="landscape"] .enter-mode-btn { height: 28px; min-height: 28px; min-width: 28px; margin: -1px -1px -1px 0; padding: 0 6px; }
   :root[data-vp="landscape"] .cli-modal { max-width: 520px; width: 100%; margin: 0 auto; }
   :root[data-vp="landscape"] .overlay-scrim.top { top: 32px; }
   :root[data-vp="landscape"] .cli-sheet.top { max-width: 420px; width: 100%; margin: 0; border-left: 0; border-right: 1px solid var(--border); max-height: 100%; }
@@ -1401,7 +1417,7 @@
         <span class="cli-cell-btn"><span class="dot blk"></span>1:prod</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-INLINE-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -1415,10 +1431,9 @@
         <div class="ws-hdr">
           <span class="ws-hdr-name">#1 api</span>
           <span class="ws-hdr-ctx">mbp-m3 · feat/trm</span>
-          <span class="row-chev term-dim">›</span>
         </div>
 
-        <button type="button" class="cli-row agent-row" data-goto="TRM-INLINE-BLOCKED">
+        <button type="button" class="cli-row agent-row" data-goto="TRM-INLINE-BLOCKED" data-pane-id="vrg-07">
           <div class="cli-row-main">
             <div class="cli-row-top">
               <span class="dot blk"></span>
@@ -1432,7 +1447,7 @@
           <span class="row-chev term-acc">▾</span>
         </button>
 
-        <div class="acc-hdr inline-acc" data-inline-acc role="button" tabindex="0" aria-expanded="true" title="Collapse inline preview">
+        <div class="acc-hdr inline-acc" data-inline-acc data-pane-id="gcp-migration" role="button" tabindex="0" aria-expanded="true" title="Collapse inline preview">
           <div class="acc-hdr-title">
             <span class="dot run"></span>
             <svg class="agent-ico" viewBox="0 0 16 16" role="img" aria-label="codex"><title>codex</title><use href="#ico-codex"/></svg>
@@ -1443,7 +1458,7 @@
           <button type="button" class="acc-expand-btn" data-goto="TRM-FULL-AGENT" aria-label="Open fullscreen" title="Open fullscreen">⤢</button>
           <span class="row-chev term-dim">▴</span>
         </div>
-        <div class="term-stream inline-cap-trm"><span class="a-dim">~/dev/herdr-api-trm · feat/trm · lines:40 · rev:412</span>
+        <div class="term-stream inline-cap-trm" data-pane-id="gcp-migration"><span class="a-dim">~/dev/herdr-api-trm · feat/trm · lines:40 · rev:412</span>
 <span class="a6 a-bold">$ codex exec --sandbox read-only "audit ANSI"</span>
 <span class="a4">Reading</span> <span class="a14">app/lib/src/terminal/ansi_parser.dart</span>…
   <span class="a2">✓</span> CSI SGR 30–37 / 90–97 / 256 / 24-bit RGB
@@ -1456,10 +1471,9 @@
         <div class="ws-hdr">
           <span class="ws-hdr-name">#2 mobile</span>
           <span class="ws-hdr-ctx">mbp-m3 · main</span>
-          <span class="row-chev term-dim">›</span>
         </div>
 
-        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-LINKS" data-inline-sample="$ gh pr view 18 --web&#10;PR #18: TRM ANSI parser &amp; SelectionArea polish&#10;✓ flutter test test/terminal/ ... 92/92 passed">
+        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-LINKS" data-pane-id="updates" data-inline-sample="$ gh pr view 18 --web&#10;PR #18: TRM ANSI parser &amp; SelectionArea polish&#10;✓ flutter test test/terminal/ ... 92/92 passed">
           <div class="cli-row-main">
             <div class="cli-row-top">
               <span class="dot run"></span>
@@ -1490,7 +1504,7 @@
         <span class="cli-cell-btn"><span class="dot blk"></span>1:prod</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -1504,10 +1518,9 @@
         <div class="ws-hdr">
           <span class="ws-hdr-name">#1 api</span>
           <span class="ws-hdr-ctx">mbp-m3 · feat/trm</span>
-          <span class="row-chev term-dim">›</span>
         </div>
 
-        <div class="acc-hdr inline-acc" data-inline-acc role="button" tabindex="0" aria-expanded="true" title="Collapse inline preview">
+        <div class="acc-hdr inline-acc" data-inline-acc data-pane-id="vrg-07" role="button" tabindex="0" aria-expanded="true" title="Collapse inline preview">
           <div class="acc-hdr-title">
             <span class="dot blk"></span>
             <svg class="agent-ico" viewBox="0 0 16 16" role="img" aria-label="claude"><title>claude</title><use href="#ico-claude"/></svg>
@@ -1520,7 +1533,7 @@
           <span class="row-chev term-acc">▴</span>
         </div>
 
-        <div class="term-stream inline-cap-trm"><span class="a-dim">~/dev/herdr-api-trm · feat/trm · ci:ok · rev:418</span>
+        <div class="term-stream inline-cap-trm" data-pane-id="vrg-07"><span class="a-dim">~/dev/herdr-api-trm · feat/trm · ci:ok · rev:418</span>
 <span class="a6">$ cargo test --workspace --locked</span>
 <span class="a2">test transport::tests::mux_pool_ok ... ok</span>
 <span class="a2">test session::tests::sync_boundary_ok ... ok</span>
@@ -1550,7 +1563,7 @@
           </div>
         </div>
 
-        <button type="button" class="cli-row agent-row" data-goto="TRM-INLINE-AGENT">
+        <button type="button" class="cli-row agent-row" data-goto="TRM-INLINE-AGENT" data-pane-id="gcp-migration">
           <div class="cli-row-main">
             <div class="cli-row-top">
               <span class="dot run"></span>
@@ -1568,10 +1581,9 @@
         <div class="ws-hdr">
           <span class="ws-hdr-name">#1 prod</span>
           <span class="ws-hdr-ctx">linux-dev · main</span>
-          <span class="row-chev term-dim">›</span>
         </div>
 
-        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-BLOCKED" data-inline-sample="▶ CONFIRMATION REQUIRED&#10;Push annotated tag v0.4.0 to origin?&#10;  [1] Yes, push tag   [2] Abort">
+        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-BLOCKED" data-pane-id="prod-2" data-inline-sample="▶ CONFIRMATION REQUIRED&#10;Push annotated tag v0.4.0 to origin?&#10;  [1] Yes, push tag   [2] Abort">
           <div class="cli-row-main">
             <div class="cli-row-top">
               <span class="dot blk"></span>
@@ -1602,7 +1614,7 @@
         <span class="cli-cell-btn"><span class="dot idl"></span>3:ops</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-INLINE-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -1616,10 +1628,9 @@
         <div class="ws-hdr">
           <span class="ws-hdr-name">#1 api</span>
           <span class="ws-hdr-ctx">mbp-m3 · feat/trm</span>
-          <span class="row-chev term-dim">›</span>
         </div>
 
-        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-RAW" data-inline-sample="$ flutter test --reporter=compact&#10;00:03 +42: All tests passed!">
+        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-RAW" data-pane-id="tests" data-inline-sample="$ flutter test --reporter=compact&#10;00:03 +42: All tests passed!">
           <div class="cli-row-main">
             <div class="cli-row-top">
               <span class="dot ok"></span>
@@ -1631,7 +1642,7 @@
           <span class="row-chev term-dim">▾</span>
         </button>
 
-        <div class="acc-hdr inline-acc" data-inline-acc role="button" tabindex="0" aria-expanded="true" title="Collapse inline preview">
+        <div class="acc-hdr inline-acc" data-inline-acc data-pane-id="free" role="button" tabindex="0" aria-expanded="true" title="Collapse inline preview">
           <div class="acc-hdr-title">
             <span class="dot idl"></span>
             <span class="cli-row-name">[free]</span>
@@ -1641,7 +1652,7 @@
           <span class="row-chev term-dim">▴</span>
         </div>
 
-        <div class="term-stream term-raw inline-cap-trm"><span class="a6">┌──────────────────────────────────────────────────────────────┐</span>
+        <div class="term-stream term-raw inline-cap-trm" data-pane-id="free"><span class="a6">┌──────────────────────────────────────────────────────────────┐</span>
 <span class="a6">│</span> <span class="a15">HERDR MATRIX (RAW VISIBLE GRID)</span>    <span class="a-dim">pty: 80×24 │ ssh: 18ms</span>      <span class="a6">│</span>
 <span class="a6">├────────────────┬──────────┬──────────┬───────────────────────┤</span>
 <span class="a6">│</span> Suite          <span class="a6">│</span> Status   <span class="a6">│</span> Passed   <span class="a6">│</span> Notes                 <span class="a6">│</span>
@@ -1657,10 +1668,9 @@
         <div class="ws-hdr">
           <span class="ws-hdr-name">#2 mobile</span>
           <span class="ws-hdr-ctx">mbp-m3 · main</span>
-          <span class="row-chev term-dim">›</span>
         </div>
 
-        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-RAW" data-inline-sample="~/dev/herdr-anywhere/app % ls&#10;lib  test  pubspec.yaml">
+        <button type="button" class="cli-row agent-row" data-inline-row="TRM-FULL-RAW" data-pane-id="shell-1" data-inline-sample="~/dev/herdr-anywhere/app % ls&#10;lib  test  pubspec.yaml">
           <div class="cli-row-main">
             <div class="cli-row-top">
               <span class="dot idl"></span>
@@ -1680,7 +1690,7 @@
 <!-- ====================================================================== -->
 
 <template data-state id="TRM-FULL-AGENT" data-screen="2 · Fullscreen &amp; Dual Modes" data-summary="200-line Readable + LOAD MORE + ↓ BOTTOM + Prompt dock" data-label="Vue 2 — Fullscreen Agent + pagination &amp; tail-lock" data-route="/feed#full-agent" data-rules="TRM 3.2 LOAD MORE (200→500) + ↓ BOTTOM NEW chip + TRM 4.3 Prompt agent…, zero ⤡" data-kind="happy">
-  <div class="phone">
+  <div class="phone" data-pane-id="gcp-migration">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-AGENT">‹ AGENTS</button>
@@ -1689,7 +1699,7 @@
         <span class="cli-cell-btn"><span class="dot run"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -1700,7 +1710,7 @@
         <span class="cli-row-name">GCP migration impacts</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -1775,7 +1785,7 @@
 </template>
 
 <template data-state id="TRM-FULL-BLOCKED" data-screen="2 · Fullscreen &amp; Dual Modes" data-summary="Blocked Agent + leading [↑][↓][Enter] + quick-replies" data-label="Vue 2 — Fullscreen blocked Agent interview dock" data-route="/feed#full-blocked" data-rules="TRM 4.2 leading [↑][↓][Enter] + [1][2][3] + [y][n][Space][Esc][^C], TRM 4.3 Reply to agent…, zero ⤡" data-kind="happy">
-  <div class="phone">
+  <div class="phone" data-pane-id="vrg-07">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-BLOCKED">‹ AGENTS</button>
@@ -1784,7 +1794,7 @@
         <span class="cli-cell-btn"><span class="dot blk"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -1795,7 +1805,7 @@
         <span class="cli-row-name">VRG-07</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -1875,7 +1885,7 @@ Select an action:
 </template>
 
 <template data-state id="TRM-FULL-KEYS" data-screen="2 · Fullscreen &amp; Dual Modes" data-summary="[KEYS ▾] drawer expanded (15 keys) + RAW Shell" data-label="Vue 2 — [KEYS ▾] drawer expanded on RAW Shell" data-route="/feed#full-keys" data-rules="TRM 4.3 36dp [KEYS ▾] drawer: ESC TAB ↑ ↓ ← → ENTER ^C SPACE S-TAB ^D ^L ^Z / BS" data-kind="happy">
-  <div class="phone">
+  <div class="phone" data-pane-id="free">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-SHELL">‹ SHELLS</button>
@@ -1884,7 +1894,7 @@ Select an action:
         <span class="cli-cell-btn"><span class="dot ok"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -1894,7 +1904,7 @@ Select an action:
         <span class="cli-row-name">[free]</span>
       </div>
       <button type="button" class="cli-btn accent" aria-pressed="true" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -1950,7 +1960,7 @@ Select an action:
 </template>
 
 <template data-state id="TRM-FULL-RAW" data-screen="2 · Fullscreen &amp; Dual Modes" data-summary="Shell [free] RAW monospace grid + NO ↵ toggle" data-label="Vue 2 — Fullscreen Shell RAW grid + NO ↵" data-route="/feed#full-raw" data-rules="TRM 3.3 source:visible lines:null softWrap:false, TRM 4.3 NO ↵ send_text, zero ⤡" data-kind="happy">
-  <div class="phone">
+  <div class="phone" data-pane-id="free">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-SHELL">‹ SHELLS</button>
@@ -1959,7 +1969,7 @@ Select an action:
         <span class="cli-cell-btn"><span class="dot ok"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -1969,7 +1979,7 @@ Select an action:
         <span class="cli-row-name">[free]</span>
       </div>
       <button type="button" class="cli-btn accent" aria-pressed="true" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -1989,8 +1999,7 @@ Select an action:
 <span class="a6">│</span> herdr_ansi_palette   <span class="a6">│</span> mbp-m3   <span class="a6">│</span> <span class="a2">PASS</span>     <span class="a6">│</span>   32/32  <span class="a6">│</span> 0.2s  WCAG AA Dark+Light       <span class="a6">│</span>
 <span class="a6">│</span> transport_actor_test <span class="a6">│</span> mbp-m3   <span class="a6">│</span> <span class="a2">PASS</span>     <span class="a6">│</span>   48/48  <span class="a6">│</span> 1.1s  isolate readPaneAnsi     <span class="a6">│</span>
 <span class="a6">│</span> terminal_input_dock  <span class="a6">│</span> mbp-m3   <span class="a6">│</span> <span class="a3">RUN</span>      <span class="a6">│</span>   19/24  <span class="a6">│</span> 0.5s  FIFO key queue           <span class="a6">│</span>
-<span class="a6">└──────────────────────┴──────────┴──────────┴──────────┴────────────────────────────────┘</span>
-<span class="a-dim">NO ↵ sends pane.send_text without trailing Enter (useful for TUI search &amp; partial filters)</span></div>
+<span class="a6">└──────────────────────┴──────────┴──────────┴──────────┴────────────────────────────────┘</span></div>
       </div>
 
       <div class="prompt-dock">
@@ -2025,7 +2034,7 @@ Select an action:
 </template>
 
 <template data-state id="TRM-FULL-LINKS" data-screen="2 · Fullscreen &amp; Dual Modes" data-summary="1000-line cap note + clickable ANSI links + SelectionArea" data-label="Vue 2 — Clickable URLs &amp; multi-span selection" data-route="/feed#full-links" data-rules="TRM 2.1 OSC 8 + https:// links, TRM 3.2 1000-line cap note, TRM 3.4 SelectionArea" data-kind="happy">
-  <div class="phone">
+  <div class="phone" data-pane-id="updates">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-AGENT">‹ AGENTS</button>
@@ -2034,7 +2043,7 @@ Select an action:
         <span class="cli-cell-btn"><span class="dot ok"></span>2:mob</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -2045,7 +2054,7 @@ Select an action:
         <span class="cli-row-name">updates</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -2113,7 +2122,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         <span class="cli-cell-btn active"><span class="dot blk"></span>1:api · <span data-ctx-title>VRG-07</span></span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -2132,6 +2141,16 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         <div class="cli-sec-hdr">
           <span>PANE ACTIONS · <span data-ctx-title>VRG-07</span></span>
           <button type="button" class="cli-sec-close" data-goto="TRM-FULL-AGENT" aria-label="Close" title="Close">×</button>
+        </div>
+
+        <div class="banner warn is-hidden" data-plugin-banner>
+          <div class="banner-row">
+            <b data-plugin-banner-title>Running…</b>
+            <div class="banner-actions">
+              <button type="button" class="cli-btn accent" data-check-status>CHECK STATUS</button>
+            </div>
+          </div>
+          <span class="banner-sub" data-plugin-banner-meta>checking status…</span>
         </div>
 
         <div class="cli-scroll">
@@ -2174,7 +2193,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
           </button>
 
           <div class="cli-sec-hdr"><span>HOST PLUGIN ACTIONS</span><span class="chip c-ok"><span class="ck">3</span></span></div>
-          <button type="button" class="cli-row act-row" data-plugin-idx="0" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="0">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Run Targeted Test Suite</span>
@@ -2184,7 +2203,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             </div>
             <span class="row-chev term-acc">▸</span>
           </button>
-          <button type="button" class="cli-row act-row" data-plugin-idx="1" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="1">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Open PR #42 on Host</span>
@@ -2194,7 +2213,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             </div>
             <span class="row-chev term-acc">▸</span>
           </button>
-          <button type="button" class="cli-row act-row" data-plugin-idx="2" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="2">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Stage &amp; Format Worktree</span>
@@ -2220,7 +2239,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         <span class="cli-cell-btn active"><span class="dot blk"></span>1:api · <span data-ctx-title>VRG-07</span></span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -2290,7 +2309,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
           </button>
 
           <div class="cli-sec-hdr"><span>HOST PLUGIN ACTIONS</span><span class="chip c-ok"><span class="ck">3</span></span></div>
-          <button type="button" class="cli-row act-row" data-plugin-idx="0" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="0">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Run Targeted Test Suite</span>
@@ -2300,7 +2319,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             </div>
             <span class="row-chev term-acc">▸</span>
           </button>
-          <button type="button" class="cli-row act-row" data-plugin-idx="1" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="1">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Open PR #42 on Host</span>
@@ -2310,7 +2329,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             </div>
             <span class="row-chev term-acc">▸</span>
           </button>
-          <button type="button" class="cli-row act-row" data-plugin-idx="2" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="2">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Stage &amp; Format Worktree</span>
@@ -2336,7 +2355,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         <span class="cli-cell-btn active"><span class="dot blk"></span>1:api · <span data-ctx-title>VRG-07</span></span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -2404,7 +2423,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
           </button>
 
           <div class="cli-sec-hdr"><span>HOST PLUGIN ACTIONS</span><span class="chip c-ok"><span class="ck">3</span></span></div>
-          <button type="button" class="cli-row act-row" data-plugin-idx="0" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="0">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Run Targeted Test Suite</span>
@@ -2414,7 +2433,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             </div>
             <span class="row-chev term-acc">▸</span>
           </button>
-          <button type="button" class="cli-row act-row" data-plugin-idx="1" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="1">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Open PR #42 on Host</span>
@@ -2424,7 +2443,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             </div>
             <span class="row-chev term-acc">▸</span>
           </button>
-          <button type="button" class="cli-row act-row" data-plugin-idx="2" data-goto="TRM-ACT-RUNNING">
+          <button type="button" class="cli-row act-row" data-plugin-idx="2">
             <div class="cli-row-main">
               <div class="cli-row-top">
                 <span class="cli-row-name">Stage &amp; Format Worktree</span>
@@ -2450,7 +2469,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         <span class="cli-cell-btn"><span class="dot blk"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -2498,17 +2517,32 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
 <template data-state id="TRM-LAND-SPLIT" data-screen="4 · Landscape &amp; Tablet" data-vp="landscape" data-summary="844×390 framed rail + 32dp aligned stage + 36dp composer" data-label="Landscape — Split rail + compact 36dp dock (844×390)" data-route="/feed#land-split" data-rules="NAV-P6 32dp rail↔stage delta===0, framed cards, 36dp composer / 30dp reply strip" data-kind="happy">
   <div class="phone">
     <div class="cli-topbar">
-      <div class="cli-topbar-pin host-pin">
+      <div class="cli-topbar-pin host-pin land-split-el">
         <button type="button" class="host-path-btn" aria-label="Host scope (current: all)"><span class="host-name">all</span><span class="host-slash">/</span></button>
       </div>
-      <div class="cli-topbar-scroll">
+      <div class="cli-topbar-scroll land-split-el">
         <span class="cli-cell-btn active">ALL</span>
         <span class="cli-cell-btn"><span class="dot blk"></span>1:api</span>
         <span class="cli-cell-btn"><span class="dot run"></span>2:mob</span>
         <span class="cli-cell-btn"><span class="dot blk"></span>1:prod</span>
       </div>
+      <div class="cli-topbar-pin land-full-el">
+        <button type="button" class="cli-cell-btn" data-land-collapse>‹ RAIL</button>
+      </div>
+      <div class="cli-topbar-scroll split-bar land-full-el">
+        <div class="topbar-cluster">
+          <span class="chip c-blk" data-land-chip><span class="ck">BLK</span></span>
+          <span class="cli-row-name" data-land-title>VRG-07</span>
+          <span class="chip c-neu"><span class="ck">HOST</span><span class="cv" data-land-host>mbp-m3</span></span>
+          <span class="chip c-acc"><span class="ck">WS</span><span class="cv" data-land-ws>1:api</span></span>
+        </div>
+        <div class="topbar-cluster fixed">
+          <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
+          <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
+        </div>
+      </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
         <span class="cli-cell-btn">HOSTS</span>
       </div>
     </div>
@@ -2524,9 +2558,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <div class="ws-hdr">
               <span class="ws-hdr-name">#1 api</span>
               <span class="ws-hdr-ctx">mbp-m3 · feat/trm</span>
-              <span class="row-chev term-dim">›</span>
             </div>
-            <button type="button" class="cli-row agent-row selected" data-rail-select="vrg">
+            <button type="button" class="cli-row agent-row selected" data-rail-select="vrg" data-pane-id="vrg-07">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot blk"></span>
@@ -2537,7 +2570,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
                 <div class="cli-row-sub">Approval: cargo test --workspace</div>
               </div>
             </button>
-            <button type="button" class="cli-row agent-row" data-rail-select="gcp">
+            <button type="button" class="cli-row agent-row" data-rail-select="gcp" data-pane-id="gcp-migration">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot run"></span>
@@ -2552,9 +2585,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <div class="ws-hdr">
               <span class="ws-hdr-name">#2 mobile</span>
               <span class="ws-hdr-ctx">mbp-m3 · main</span>
-              <span class="row-chev term-dim">›</span>
             </div>
-            <button type="button" class="cli-row agent-row" data-rail-select="upd">
+            <button type="button" class="cli-row agent-row" data-rail-select="upd" data-pane-id="updates">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot run"></span>
@@ -2572,9 +2604,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <div class="ws-hdr">
               <span class="ws-hdr-name">#1 api</span>
               <span class="ws-hdr-ctx">mbp-m3 · feat/trm</span>
-              <span class="row-chev term-dim">›</span>
             </div>
-            <button type="button" class="cli-row agent-row" data-goto="TRM-LAND-FULL">
+            <button type="button" class="cli-row agent-row" data-rail-select="free" data-pane-id="free">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot idl"></span>
@@ -2587,7 +2618,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         </div>
       </div>
 
-      <div class="stage-col">
+      <div class="stage-col" data-pane-id="vrg-07">
         <div class="acc-hdr">
           <span class="chip c-blk"><span class="ck">BLK</span></span>
           <div class="acc-hdr-title">
@@ -2598,8 +2629,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
           <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
           <span class="chip c-acc"><span class="ck">WS</span><span class="cv">1:api</span></span>
           <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-          <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
-          <button type="button" class="cli-btn" data-land-expand title="Toggle full-width stage">⤢</button>
+          <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
+          <button type="button" class="cli-btn" data-land-expand title="Expand to full-width stage">⤢</button>
         </div>
 
         <div class="term-stage">
@@ -2664,7 +2695,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
 </template>
 
 <template data-state id="TRM-LAND-FULL" data-screen="4 · Landscape &amp; Tablet" data-vp="landscape" data-summary="844×390 full-width RAW TUI + [KEYS ▾] drawer, zero ⤡" data-label="Landscape — Full-width RAW Shell + [KEYS ▾] (844×390)" data-route="/feed#land-full" data-rules="TRM 4.5 390dp height with [KEYS ▾] open without clipping, ‹ RAIL, RAW ON + ACT ▸, zero ⤡" data-kind="happy">
-  <div class="phone">
+  <div class="phone" data-pane-id="free">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-LAND-SPLIT">‹ RAIL</button>
@@ -2678,11 +2709,11 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         </div>
         <div class="topbar-cluster fixed">
           <button type="button" class="cli-btn accent" aria-pressed="true" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-          <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+          <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
         </div>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
         <span class="cli-cell-btn">HOSTS</span>
       </div>
     </div>
@@ -2744,7 +2775,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         <span class="cli-cell-btn"><span class="dot blk"></span>1:prod</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2 TRIAGE</button>
+        <span class="cli-cell-btn danger">!2 TRIAGE</span>
         <span class="cli-cell-btn">HOSTS</span>
       </div>
     </div>
@@ -2760,9 +2791,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <div class="ws-hdr">
               <span class="ws-hdr-name">#1 api</span>
               <span class="ws-hdr-ctx">mbp-m3 · feat/trm</span>
-              <span class="row-chev term-dim">›</span>
             </div>
-            <button type="button" class="cli-row agent-row selected" data-rail-select="vrg">
+            <button type="button" class="cli-row agent-row selected" data-rail-select="vrg" data-pane-id="vrg-07">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot blk"></span>
@@ -2774,7 +2804,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
                 <div class="cli-row-sub">Allow Claude: cargo test --workspace --locked?</div>
               </div>
             </button>
-            <button type="button" class="cli-row agent-row" data-rail-select="gcp">
+            <button type="button" class="cli-row agent-row" data-rail-select="gcp" data-pane-id="gcp-migration">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot run"></span>
@@ -2791,9 +2821,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <div class="ws-hdr">
               <span class="ws-hdr-name">#2 mobile</span>
               <span class="ws-hdr-ctx">mbp-m3 · main</span>
-              <span class="row-chev term-dim">›</span>
             </div>
-            <button type="button" class="cli-row agent-row" data-rail-select="upd">
+            <button type="button" class="cli-row agent-row" data-rail-select="upd" data-pane-id="updates">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot run"></span>
@@ -2811,9 +2840,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <div class="ws-hdr">
               <span class="ws-hdr-name">#1 prod</span>
               <span class="ws-hdr-ctx">linux-dev · main</span>
-              <span class="row-chev term-dim">›</span>
             </div>
-            <button type="button" class="cli-row agent-row" data-rail-select="prod2">
+            <button type="button" class="cli-row agent-row" data-rail-select="prod2" data-pane-id="prod-2">
               <div class="cli-row-main">
                 <div class="cli-row-top">
                   <span class="dot blk"></span>
@@ -2831,9 +2859,8 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <div class="ws-hdr">
               <span class="ws-hdr-name">#1 api</span>
               <span class="ws-hdr-ctx">mbp-m3 · feat/trm</span>
-              <span class="row-chev term-dim">›</span>
             </div>
-            <button type="button" class="cli-row agent-row" data-rail-select="free">
+            <button type="button" class="cli-row agent-row" data-rail-select="free" data-pane-id="free">
               <div class="cli-row-main">
                 <div class="cli-row-top"><span class="dot idl"></span><span class="cli-row-name">[free]</span></div>
                 <div class="cli-row-sub">~/dev/herdr-api-trm % (RAW TUI)</div>
@@ -2843,7 +2870,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
         </div>
       </div>
 
-      <div class="stage-col">
+      <div class="stage-col" data-pane-id="vrg-07">
         <div class="acc-hdr">
           <span class="chip c-blk"><span class="ck">BLK</span></span>
           <div class="acc-hdr-title">
@@ -2855,7 +2882,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
           <span class="chip c-acc"><span class="ck">PR</span><span class="cv">#42</span></span>
           <span class="chip c-acc"><span class="ck">WS</span><span class="cv">1:api</span></span>
           <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-          <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+          <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
           <button type="button" class="cli-btn" data-goto="TRM-TAB-DUAL">SPLIT 2</button>
         </div>
 
@@ -2966,13 +2993,13 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       </div>
       <div class="cli-topbar-pin">
         <span class="chip c-acc topbar-chip"><span class="ck">STREAMS</span><span class="cv">2/2</span></span>
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
         <span class="cli-cell-btn">HOSTS</span>
       </div>
     </div>
 
     <div class="dual-panes">
-      <div class="pane-col">
+      <div class="pane-col" data-pane-id="vrg-07">
         <div class="acc-hdr">
           <span class="chip c-blk"><span class="ck">BLK</span></span>
           <div class="acc-hdr-title">
@@ -2981,7 +3008,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           </div>
           <span class="chip c-acc"><span class="ck">WS</span><span class="cv">1:api</span></span>
           <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-          <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+          <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
           <button type="button" class="cli-btn" data-goto="TRM-TAB-MASTER" title="Expand to single pane">⤢</button>
         </div>
 
@@ -3044,7 +3071,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         </div>
       </div>
 
-      <div class="pane-col" data-right-pane>
+      <div class="pane-col" data-right-pane data-pane-id="free">
         <div class="acc-hdr">
           <span class="chip c-neu"><span class="ck">IDL</span></span>
           <div class="acc-hdr-title">
@@ -3052,7 +3079,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           </div>
           <span class="chip c-acc"><span class="ck">WS</span><span class="cv">1:api</span></span>
           <button type="button" class="cli-btn accent" aria-pressed="true" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-          <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" title="Pane actions">ACT ▸</button>
+          <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
           <button type="button" class="cli-btn" data-goto="TRM-TAB-MASTER" title="Close split">×</button>
         </div>
 
@@ -3070,6 +3097,22 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           </div>
 
           <div class="prompt-dock">
+            <div class="reply-strip is-hidden" role="toolbar" aria-label="Right pane quick replies">
+              <div class="reply-pin-lead">
+                <button type="button" class="reply-chip nav-key" data-quick-ack="↑">[↑]</button>
+                <button type="button" class="reply-chip nav-key" data-quick-ack="↓">[↓]</button>
+                <button type="button" class="reply-chip enter-key" data-quick-ack="Enter">[Enter]</button>
+              </div>
+              <div class="reply-scroll">
+                <button type="button" class="reply-chip hot" data-quick-ack="1">[1]</button>
+                <button type="button" class="reply-chip" data-quick-ack="2">[2]</button>
+                <button type="button" class="reply-chip hot" data-quick-ack="y">[y]</button>
+                <button type="button" class="reply-chip deny" data-quick-ack="n">[n]</button>
+                <button type="button" class="reply-chip" data-quick-ack="Space">[Space]</button>
+                <button type="button" class="reply-chip" data-quick-ack="Esc">[Esc]</button>
+                <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
+              </div>
+            </div>
             <div class="keys-drawer-bar is-open" role="toolbar" aria-label="Right pane terminal keys">
               <button type="button" class="kbtn" data-key-tap>ESC</button>
               <button type="button" class="kbtn" data-key-tap>TAB</button>
@@ -3102,9 +3145,9 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
 
     <div class="pane-swap-bar">
       <span>SWAP RIGHT PANE (MAX 2):</span>
-      <button type="button" class="cli-btn" data-swap-right="updates"><span class="dot run"></span>updates</button>
-      <button type="button" class="cli-btn" data-swap-right="2"><span class="dot blk"></span>2</button>
-      <button type="button" class="cli-btn accent" data-swap-right="free"><span class="dot idl"></span>[free]</button>
+      <button type="button" class="cli-btn" data-swap-right="updates" data-pane-id="updates"><span class="dot run"></span>updates</button>
+      <button type="button" class="cli-btn" data-swap-right="2" data-pane-id="prod-2"><span class="dot blk"></span>2</button>
+      <button type="button" class="cli-btn accent" data-swap-right="free" data-pane-id="free"><span class="dot idl"></span>[free]</button>
     </div>
   </div>
 </template>
@@ -3114,7 +3157,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
 <!-- ====================================================================== -->
 
 <template data-state id="TRM-OFFLINE-STALE" data-screen="5 · Errors &amp; Lifecycle" data-summary="Cached ANSI at full WCAG contrast + preserved draft" data-label="Lifecycle — Offline / stale host (draft preserved)" data-route="/feed#offline-stale" data-rules="TRM 3.5 zero opacity dimming, Offline — terminal input disabled, draft retained in memory" data-kind="edge">
-  <div class="phone">
+  <div class="phone" data-pane-id="vrg-07" data-offline="true">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-AGENT">‹ AGENTS</button>
@@ -3134,7 +3177,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-row-name">VRG-07</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" data-ctx-offline>ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open data-ctx-offline title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -3172,7 +3215,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
 </template>
 
 <template data-state id="TRM-PROCESS-EXITED" data-screen="5 · Errors &amp; Lifecycle" data-summary="PROCESS EXITED · Output read-only, input disabled" data-label="Lifecycle — Process exited (read-only output)" data-route="/feed#process-exited" data-rules="TRM 3.5 PROCESS EXITED · Output read-only banner, copy &amp; RAW active, input disabled" data-kind="edge">
-  <div class="phone">
+  <div class="phone" data-pane-id="vrg-07">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-AGENT">‹ AGENTS</button>
@@ -3181,7 +3224,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-AGENT"><span class="dot idl"></span>1:api</button>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -3192,7 +3235,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-row-name">VRG-07</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode (stays active)" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET" data-ctx-exited title="Copy output still available">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open data-ctx-exited title="Copy output still available">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -3203,7 +3246,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
 
     <div class="banner warn">
       <b>PROCESS EXITED · Output read-only</b>
-      <span class="banner-sub">Scroll, select, copy, and RAW toggle remain active. Composer, KEYS, and RENAME TAB disabled.</span>
+      <span class="banner-sub">Scroll, select, copy, and RAW toggle remain active. Composer, KEYS, RENAME TAB, and host plugins disabled.</span>
     </div>
 
     <div class="term-stage">
@@ -3229,7 +3272,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
 </template>
 
 <template data-state id="TRM-SEND-UNCERTAIN" data-screen="5 · Errors &amp; Lifecycle" data-summary="isOutcomeUnknown == true warning + DISMISS only" data-label="Error — Send outcome uncertain (no auto-retry)" data-route="/feed#send-uncertain" data-rules="TRM 4.1 isOutcomeUnknown == true warn banner + DISMISS only, draft preserved" data-kind="error">
-  <div class="phone">
+  <div class="phone" data-pane-id="vrg-07">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-BLOCKED">‹ AGENTS</button>
@@ -3238,7 +3281,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-cell-btn"><span class="dot blk"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -3249,7 +3292,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-row-name">VRG-07</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -3322,105 +3365,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   </div>
 </template>
 
-<template data-state id="TRM-SEND-RETRYABLE" data-screen="5 · Errors &amp; Lifecycle" data-summary="Pre-write retryable failure + RETRY + DISMISS" data-label="Error — Pre-write channel failure (RETRY + DISMISS)" data-route="/feed#send-retryable" data-rules="TRM 4.1 isOutcomeUnknown == false && isRetryable == true danger banner + RETRY + DISMISS" data-kind="error">
-  <div class="phone">
-    <div class="cli-topbar">
-      <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-BLOCKED">‹ AGENTS</button>
-      </div>
-      <div class="cli-topbar-scroll">
-        <span class="cli-cell-btn"><span class="dot blk"></span>1:api</span>
-      </div>
-      <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
-      </div>
-    </div>
-
-    <div class="acc-hdr">
-      <span class="chip c-blk"><span class="ck">BLK</span></span>
-      <div class="acc-hdr-title">
-        <svg class="agent-ico" viewBox="0 0 16 16" role="img" aria-label="claude"><title>claude</title><use href="#ico-claude"/></svg>
-        <span class="cli-row-name">VRG-07</span>
-      </div>
-      <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET">ACT ▸</button>
-    </div>
-
-    <div class="telem-bar swipe-bar">
-      <button type="button" class="swipe-nav-btn" data-goto="TRM-FULL-LINKS" title="Previous agent">‹</button>
-      <span class="swipe-meta">mbp-m3 · #1 api · <span class="hi">1/4</span> · ⇄ 2-finger swipe</span>
-      <button type="button" class="swipe-nav-btn" data-goto="TRM-FULL-AGENT" title="Next agent">›</button>
-    </div>
-
-    <div class="term-stage">
-      <div class="term-viewport">
-        <div class="term-stream"><span class="a-dim">~/dev/herdr-api-trm · feat/trm · rev:418</span>
-<span class="a6">$ cargo test --workspace --locked</span>
-<span class="a1 a-bold">▶ APPROVAL REQUIRED [bash]</span>
-  <span class="a15">cargo test --workspace --locked -- --nocapture</span>
-  <span class="a3">❯ 1.</span> Yes, allow once
-    <span class="a-dim">2.</span> Always allow cargo test in this workspace</div>
-      </div>
-
-      <div class="prompt-dock">
-        <div class="banner danger">
-          <div class="banner-row">
-            <b>Channel open failed before write</b>
-            <div class="banner-actions">
-              <button type="button" class="cli-btn accent" data-retry-send>RETRY</button>
-              <button type="button" class="cli-btn" data-dismiss-banner>DISMISS</button>
-            </div>
-          </div>
-          <span class="banner-sub">HerdrTransportError(isOutcomeUnknown: false) · draft preserved</span>
-        </div>
-        <div class="reply-strip" role="toolbar" aria-label="Quick replies">
-          <div class="reply-pin-lead">
-            <button type="button" class="reply-chip nav-key" data-quick-ack="↑">[↑]</button>
-            <button type="button" class="reply-chip nav-key" data-quick-ack="↓">[↓]</button>
-            <button type="button" class="reply-chip enter-key" data-quick-ack="Enter">[Enter]</button>
-          </div>
-          <div class="reply-scroll">
-            <button type="button" class="reply-chip hot" data-quick-ack="1">[1]</button>
-            <button type="button" class="reply-chip" data-quick-ack="2">[2]</button>
-            <button type="button" class="reply-chip hot" data-quick-ack="y">[y]</button>
-            <button type="button" class="reply-chip deny" data-quick-ack="n">[n]</button>
-            <button type="button" class="reply-chip" data-quick-ack="Space">[Space]</button>
-            <button type="button" class="reply-chip" data-quick-ack="Esc">[Esc]</button>
-            <button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>
-          </div>
-        </div>
-        <div class="keys-drawer-bar" role="toolbar" aria-label="Terminal keys">
-          <button type="button" class="kbtn" data-key-tap>ESC</button>
-          <button type="button" class="kbtn" data-key-tap>TAB</button>
-          <button type="button" class="kbtn" data-key-tap>↑</button>
-          <button type="button" class="kbtn" data-key-tap>↓</button>
-          <button type="button" class="kbtn" data-key-tap>←</button>
-          <button type="button" class="kbtn" data-key-tap>→</button>
-          <button type="button" class="kbtn accent" data-key-tap>ENTER</button>
-          <button type="button" class="kbtn danger" data-key-tap>^C</button>
-          <button type="button" class="kbtn" data-key-tap>SPACE</button>
-          <button type="button" class="kbtn" data-key-tap>S-TAB</button>
-          <button type="button" class="kbtn" data-key-tap>^D</button>
-          <button type="button" class="kbtn" data-key-tap>^L</button>
-          <button type="button" class="kbtn" data-key-tap>^Z</button>
-          <button type="button" class="kbtn" data-key-tap>/</button>
-          <button type="button" class="kbtn" data-key-tap>BS</button>
-        </div>
-        <div class="prompt-row">
-          <button type="button" class="cli-btn" data-keys-toggle aria-expanded="false">KEYS ▸</button>
-          <div class="composer-box">
-            <textarea class="composer-input" rows="1" placeholder="Reply to agent…" aria-label="Reply to agent">run transport_actor_test</textarea>
-            <button type="button" class="enter-mode-btn" data-enter-toggle>↵</button>
-          </div>
-          <button type="button" class="cli-btn accent" data-send-btn data-send-ack>SEND</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <template data-state id="TRM-SEND-RPC-ERR" data-screen="5 · Errors &amp; Lifecycle" data-summary="HerdrRpcError non-retryable rejection + DISMISS only" data-label="Error — RPC rejected (DISMISS only)" data-route="/feed#send-rpc-err" data-rules="TRM 4.1 HerdrRpcError / non-retryable danger banner + DISMISS only" data-kind="error">
-  <div class="phone">
+  <div class="phone" data-pane-id="vrg-07">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-BLOCKED">‹ AGENTS</button>
@@ -3429,7 +3375,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-cell-btn"><span class="dot blk"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -3440,7 +3386,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-row-name">VRG-07</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -3514,7 +3460,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
 </template>
 
 <template data-state id="TRM-READ-ERROR" data-screen="5 · Errors &amp; Lifecycle" data-summary="PreviewParseError actionable banner + RETRY › cue + cached ANSI" data-label="Error — pane.read failure retaining cached ANSI" data-route="/feed#read-error" data-rules="TRM 3.5 retain last valid AnsiDocument, .banner.is-actionable with RETRY › .cli-cue, zero redundant button" data-kind="error">
-  <div class="phone">
+  <div class="phone" data-pane-id="gcp-migration">
     <div class="cli-topbar">
       <div class="cli-topbar-pin">
         <button type="button" class="cli-cell-btn" data-goto="TRM-INLINE-AGENT">‹ AGENTS</button>
@@ -3523,7 +3469,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-cell-btn"><span class="dot run"></span>1:api</span>
       </div>
       <div class="cli-topbar-pin">
-        <button type="button" class="cli-cell-btn danger" data-goto="TRM-FULL-BLOCKED">!2</button>
+        <span class="cli-cell-btn danger">!2</span>
       </div>
     </div>
 
@@ -3534,7 +3480,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         <span class="cli-row-name">GCP migration impacts</span>
       </div>
       <button type="button" class="cli-btn" aria-pressed="false" title="Toggle Raw TUI mode" data-raw-toggle>RAW</button>
-      <button type="button" class="cli-btn" data-goto="TRM-ACT-SHEET">ACT ▸</button>
+      <button type="button" class="cli-btn" data-act-open title="Pane actions">ACT ▸</button>
     </div>
 
     <div class="telem-bar swipe-bar">
@@ -3595,7 +3541,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   const states = [...document.querySelectorAll('template[data-state]')];
   const screens = [...new Set(states.map((s) => s.dataset.screen))];
   const ordered = screens.flatMap((sc) => states.filter((s) => s.dataset.screen === sc));
-  const spriteSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  const spriteSvg = `<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
     <symbol id="ico-claude" viewBox="0 0 16 16">
       <g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none">
         <line x1="8" y1="1.4" x2="8" y2="5.2"/><line x1="8" y1="10.8" x2="8" y2="14.6"/>
@@ -3627,9 +3573,12 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   let theme = 'dark', flow = false, vp = 'phone', vpManual = false, collapsed = false;
   let pendingFocusComposer = false;
   let pendingToast = null;
-  let sheetCtx = { title: 'VRG-07', rawMode: false, textSize: 'M', lines: 14, text: '', offline: false, exited: false, pluginIdx: 0, paneSide: 'left' };
+  let sheetCtx = { paneId: 'vrg-07', title: 'VRG-07', rawMode: false, textSize: 'M', lines: 14, text: '', offline: false, exited: false, pluginIdx: 0 };
   const renamedLabels = {};
   const rawOverrides = {};
+  const draftTexts = {};
+  const enterModes = {};
+  const pluginStates = {};
 
   const hashIndex = () => {
     let id = location.hash.slice(3);
@@ -3697,23 +3646,48 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       focusComposer: pendingFocusComposer,
       toast: pendingToast,
       ctx: sheetCtx,
-      rawOverride: {
-        left: rawOverrides[s.id + ':left'] ?? null,
-        right: rawOverrides[s.id + ':right'] ?? null
-      },
-      renamed: {
-        left: renamedLabels[s.id + ':left'] || null,
-        right: renamedLabels[s.id + ':right'] || null
-      }
-    });
+      rawOverrides,
+      renamedLabels,
+      draftTexts,
+      enterModes,
+      pluginStates
+    }).replace(/</g, '\\u003c');
     pendingFocusComposer = false;
     pendingToast = null;
     frame.srcdoc = `<!DOCTYPE html><html data-theme="${theme}" data-vp="${vp}"><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>${productCss}
-      ${flow ? '[data-goto]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto],[data-inline-row]{cursor:pointer}</style></head>
+      ${flow ? '[data-goto],[data-act-open]{outline:2px dashed #f59e0b;outline-offset:2px}' : ''}[data-goto],[data-inline-row],[data-act-open]{cursor:pointer}</style></head>
       <body>${spriteSvg}${s.innerHTML}<script>
       const INIT = ${initCtx};
-      const showToast = (msg) => {
-        const vpEl = document.querySelector('.term-viewport,.term-stage');
+      const escHtml = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const hasOwn = (obj, k) => Boolean(obj && Object.prototype.hasOwnProperty.call(obj, k));
+      const stateRaw = { ...INIT.rawOverrides };
+      const stateRenamed = { ...INIT.renamedLabels };
+      const stateDrafts = { ...INIT.draftTexts };
+      const stateEnters = { ...INIT.enterModes };
+      const statePlugins = { ...INIT.pluginStates };
+      let currentTextSize = INIT.ctx?.textSize || 'M';
+      let currentPluginIdx = INIT.ctx?.pluginIdx || 0;
+      let pluginPollChecks = 0;
+      let pluginPollTimer = null;
+
+      const clearPluginPoll = () => {
+        if (pluginPollTimer) { clearInterval(pluginPollTimer); pluginPollTimer = null; }
+      };
+
+      const setPhoneBackdropInert = (isInert) => {
+        const phone = document.querySelector('.phone');
+        if (!phone) return;
+        [...phone.children].forEach((ch) => {
+          if (ch.hasAttribute('data-live-overlay') || ch.hasAttribute('data-live-rename')) {
+            ch.inert = false;
+          } else {
+            ch.inert = isInert;
+          }
+        });
+      };
+
+      const showToast = (msg, scopeEl) => {
+        const vpEl = (scopeEl && scopeEl.querySelector('.term-viewport,.term-stage')) || document.querySelector('.term-viewport,.term-stage');
         if (!vpEl) return;
         vpEl.querySelectorAll('.inline-toast').forEach((n) => n.remove());
         const d = document.createElement('div');
@@ -3722,31 +3696,186 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         vpEl.appendChild(d);
         setTimeout(() => d.remove(), 2000);
       };
-      if (INIT.toast) showToast(INIT.toast);
-      if (INIT.renamed) {
-        if (INIT.renamed.left) {
-          document.querySelectorAll('.pane-col:not([data-right-pane]) .acc-hdr .cli-row-name, .stage-col .acc-hdr .cli-row-name, .phone > .acc-hdr .cli-row-name').forEach((n) => { n.textContent = INIT.renamed.left; });
+
+      const extractCleanStreamText = (stream) => {
+        if (!stream) return '';
+        const clone = stream.cloneNode(true);
+        clone.querySelectorAll('.term-load-bar').forEach((n) => n.remove());
+        return (clone.textContent || '').replace(/^\\n+|\\n+$/g, '');
+      };
+
+      const syncComposerRows = (ta) => {
+        if (!ta) return;
+        const isLand = document.documentElement.dataset.vp === 'landscape';
+        const maxRows = isLand ? 2 : 4;
+        const cs = getComputedStyle(ta);
+        const lineH = parseFloat(cs.lineHeight) || (isLand ? 13.8 : 14.95);
+        const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        ta.rows = 1;
+        const needed = Math.floor(Math.max(0, ta.scrollHeight - padV + 2) / lineH);
+        const explicitLines = (ta.value || '').split('\\n').length;
+        ta.rows = Math.min(maxRows, Math.max(1, needed, explicitLines));
+        const row = ta.closest('.prompt-row');
+        const send = row?.querySelector('[data-send-btn]');
+        if (send && !ta.disabled) {
+          const hasText = ta.value.trim().length > 0;
+          send.disabled = !hasText;
+          send.classList.toggle('disabled', !hasText);
+          send.classList.toggle('accent', hasText);
         }
-        if (INIT.renamed.right) {
-          document.querySelectorAll('[data-right-pane] .acc-hdr .cli-row-name').forEach((n) => { n.textContent = INIT.renamed.right; });
+      };
+
+      const applyTextSize = (size) => {
+        currentTextSize = size || 'M';
+        document.querySelectorAll('.term-stream').forEach((st) => {
+          st.classList.toggle('size-s', currentTextSize === 'S');
+          st.classList.toggle('size-l', currentTextSize === 'L');
+        });
+      };
+
+      const rawOriginals = new WeakMap();
+      const rawMatrices = new WeakMap();
+
+      const resolveStreamForScope = (scope) => {
+        if (!scope) return null;
+        if (scope.classList?.contains('inline-acc')) {
+          return scope.nextElementSibling?.classList.contains('term-stream') ? scope.nextElementSibling : null;
         }
-      }
+        return scope.querySelector('.term-stream');
+      };
+
       const applyRawState = (scope, isRaw) => {
         if (!scope) return;
-        const btn = scope.querySelector('.acc-hdr [data-raw-toggle], .cli-topbar [data-raw-toggle]');
-        const stream = scope.querySelector('.term-stream');
+        const stream = resolveStreamForScope(scope);
+        const btn = scope.classList?.contains('inline-acc')
+          ? scope.querySelector('[data-raw-toggle]')
+          : scope.querySelector('.acc-hdr [data-raw-toggle], .cli-topbar [data-raw-toggle]');
         if (btn) {
           btn.setAttribute('aria-pressed', String(isRaw));
           btn.classList.toggle('accent', isRaw);
         }
+        if (scope.classList?.contains('stage-col')) {
+          const topRaw = document.querySelector('.land-full-el [data-raw-toggle]');
+          if (topRaw) {
+            topRaw.setAttribute('aria-pressed', String(isRaw));
+            topRaw.classList.toggle('accent', isRaw);
+          }
+        }
         if (stream) {
-          stream.classList.toggle('term-raw', isRaw);
+          const isOffline = scope.hasAttribute('data-offline') || Boolean(scope.closest('[data-offline]'));
+          if (isOffline) {
+            const vpWrap = scope.querySelector('.term-viewport') || stream.parentElement;
+            if (vpWrap) {
+              vpWrap.querySelectorAll('[data-offline-raw-note]').forEach((n) => n.remove());
+              if (isRaw) {
+                const note = document.createElement('div');
+                note.className = 'banner warn';
+                note.setAttribute('data-offline-raw-note', '');
+                note.innerHTML = '<b>Offline/syncing — mode switch queued until live</b>';
+                vpWrap.prepend(note);
+              }
+            }
+            return;
+          }
+          const paneId = scope.dataset?.paneId || stream.dataset?.paneId || '';
+          const nm = ((stateRenamed[paneId] || scope.querySelector('.acc-hdr .cli-row-name, .cli-row-name')?.textContent || 'pane')).replace(/</g, '&lt;');
+          const currentlyRaw = stream.classList.contains('term-raw');
+          if (isRaw && !currentlyRaw) {
+            if (!rawOriginals.has(stream)) rawOriginals.set(stream, stream.innerHTML);
+            stream.classList.add('term-raw');
+            stream.innerHTML = rawMatrices.get(stream) || ('<span class="a6">┌─────────────────────────────────────────┐</span>\\n<span class="a6">│</span> <span class="a15">RAW ANSI PTY · ' + nm + '</span>\\n<span class="a6">├──────────────┬────────┬─────────────────┤</span>\\n<span class="a6">│</span> stream       <span class="a6">│</span> ansi   <span class="a6">│</span> <span class="a2">LIVE</span>            <span class="a6">│</span>\\n<span class="a6">└──────────────┴────────┴─────────────────┘</span>');
+          } else if (!isRaw && currentlyRaw) {
+            if (!rawMatrices.has(stream)) rawMatrices.set(stream, stream.innerHTML);
+            stream.classList.remove('term-raw');
+            stream.innerHTML = rawOriginals.get(stream) || ('<span class="a-dim">pane.read · readable text · ' + nm + '</span>\\n$ git status -sb\\n00:02 +42: All tests passed!');
+          }
         }
       };
-      if (INIT.rawOverride) {
-        if (INIT.rawOverride.left !== null) applyRawState(document.querySelector('.pane-col:not([data-right-pane]), .stage-col, .phone'), INIT.rawOverride.left);
-        if (INIT.rawOverride.right !== null) applyRawState(document.querySelector('[data-right-pane]'), INIT.rawOverride.right);
-      }
+
+      const applyRenameToDom = (paneId, label) => {
+        if (!paneId || !label) return;
+        document.querySelectorAll('[data-pane-id="' + paneId + '"]').forEach((el) => {
+          if (el.matches('[data-swap-right]')) {
+            const dot = el.querySelector('.dot');
+            el.textContent = '';
+            if (dot) el.appendChild(dot);
+            el.appendChild(document.createTextNode(label));
+            return;
+          }
+          el.querySelectorAll(':scope > .acc-hdr .cli-row-name, :scope > .cli-topbar .cli-row-name, :scope > .cli-row-main .cli-row-name, :scope > .acc-hdr-title .cli-row-name').forEach((n) => {
+            n.textContent = label;
+          });
+          if (el.matches('.acc-hdr.inline-acc')) {
+            el.querySelectorAll('.cli-row-name').forEach((n) => { n.textContent = label; });
+          }
+        });
+        const stage = document.querySelector('.stage-col');
+        if (stage && stage.dataset.paneId === paneId) {
+          const lt = document.querySelector('.land-full-el [data-land-title]');
+          if (lt) lt.textContent = label;
+        }
+      };
+
+      const applyPaneStateToScope = (scope, defaultRaw) => {
+        if (!scope) return;
+        const paneId = scope.dataset?.paneId;
+        if (!paneId) return;
+        if (hasOwn(stateRenamed, paneId)) applyRenameToDom(paneId, stateRenamed[paneId]);
+        if (hasOwn(stateRaw, paneId)) applyRawState(scope, stateRaw[paneId]);
+        else if (typeof defaultRaw === 'boolean') applyRawState(scope, defaultRaw);
+        const ta = scope.querySelector('.composer-input');
+        if (ta && hasOwn(stateDrafts, paneId)) {
+          ta.value = stateDrafts[paneId];
+          syncComposerRows(ta);
+        }
+        const enterBtn = scope.querySelector('[data-enter-toggle]');
+        if (enterBtn && !enterBtn.disabled && hasOwn(stateEnters, paneId)) {
+          const withEnter = Boolean(stateEnters[paneId]);
+          enterBtn.classList.toggle('no-enter', !withEnter);
+          enterBtn.textContent = withEnter ? '↵' : 'NO ↵';
+        }
+      };
+
+      const syncLandFullTopbar = () => {
+        const phone = document.querySelector('.phone');
+        const stage = phone?.querySelector('.stage-col');
+        if (!phone || !stage) return;
+        const hdrChip = stage.querySelector('.acc-hdr > .chip');
+        const hdrTitle = stage.querySelector('.acc-hdr .cli-row-name')?.textContent?.trim() || 'VRG-07';
+        const hdrWs = stage.querySelector('.acc-hdr .chip .cv')?.textContent || '1:api';
+        const wsChips = stage.querySelectorAll('.acc-hdr .chip');
+        const wsText = wsChips.length ? wsChips[wsChips.length - 1].querySelector('.cv')?.textContent || '1:api' : '1:api';
+        const hdrRaw = stage.querySelector('.acc-hdr [data-raw-toggle]')?.getAttribute('aria-pressed') === 'true';
+        const topChip = phone.querySelector('.land-full-el [data-land-chip]');
+        const topTitle = phone.querySelector('.land-full-el [data-land-title]');
+        const topWs = phone.querySelector('.land-full-el [data-land-ws]');
+        const topHost = phone.querySelector('.land-full-el [data-land-host]');
+        const topRaw = phone.querySelector('.land-full-el [data-raw-toggle]');
+        if (topChip && hdrChip) {
+          topChip.className = hdrChip.className;
+          const ck = topChip.querySelector('.ck');
+          const srcCk = hdrChip.querySelector('.ck');
+          if (ck && srcCk) ck.textContent = srcCk.textContent;
+        }
+        if (topTitle) topTitle.textContent = hdrTitle;
+        if (topWs) topWs.textContent = wsText;
+        if (topHost) topHost.textContent = stage.dataset.paneId === 'prod-2' ? 'linux-dev' : 'mbp-m3';
+        if (topRaw) {
+          topRaw.setAttribute('aria-pressed', String(hdrRaw));
+          topRaw.classList.toggle('accent', hdrRaw);
+        }
+      };
+
+      if (INIT.toast) showToast(INIT.toast);
+      applyTextSize(currentTextSize);
+      document.querySelectorAll('[data-pane-id]').forEach((el) => {
+        const paneId = el.dataset.paneId;
+        if (hasOwn(stateRenamed, paneId)) applyRenameToDom(paneId, stateRenamed[paneId]);
+        if (el.matches('.phone,.stage-col,.pane-col,.acc-hdr.inline-acc')) {
+          applyPaneStateToScope(el);
+        }
+      });
+      document.querySelectorAll('.composer-input').forEach(syncComposerRows);
       document.querySelectorAll('.term-stream[data-tail-paused]').forEach((st) => {
         st.scrollTop = Math.max(0, Math.floor((st.scrollHeight - st.clientHeight) * 0.45));
       });
@@ -3754,34 +3883,119 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         const ta = document.querySelector('.composer-input:not(:disabled)');
         if (ta) setTimeout(() => ta.focus(), 20);
       }
+
       const PLUGINS = [
-        { title: 'Run Targeted Test Suite', plugin: 'herdr-cargo' },
-        { title: 'Open PR #42 on Host', plugin: 'herdr-github' },
-        { title: 'Stage & Format Worktree', plugin: 'herdr-git' }
+        { title: 'Run Targeted Test Suite', plugin: 'herdr-cargo', sub: 'cargo test --workspace --locked' },
+        { title: 'Open PR #42 on Host', plugin: 'herdr-github', sub: 'Inspect CI checks and diff for feat/trm' },
+        { title: 'Stage & Format Worktree', plugin: 'herdr-git', sub: '~/dev/herdr-api-trm' }
       ];
+
+      const applyPluginBannerUi = (sheet, pState, paneId) => {
+        if (!sheet || !pState) return;
+        const p = PLUGINS[pState.pluginIdx] || PLUGINS[0];
+        let b = sheet.querySelector('[data-plugin-banner]');
+        if (!b) {
+          b = document.createElement('div');
+          b.setAttribute('data-plugin-banner', '');
+          const hdr = sheet.querySelector('.cli-sec-hdr');
+          if (hdr) hdr.insertAdjacentElement('afterend', b);
+        }
+        if (pState.status === 'failed') {
+          b.className = 'banner danger is-actionable';
+          b.setAttribute('data-dismiss-banner', '');
+          b.setAttribute('role', 'button');
+          b.setAttribute('tabindex', '0');
+          b.innerHTML = '<div class="banner-body"><b data-plugin-banner-title>' + escHtml(p.plugin) + ' failed · exit code 1</b><span class="banner-sub" data-plugin-banner-meta>nothing to commit, working tree clean · log: cmd_8f2a</span></div><span class="cli-cue">DISMISS ›</span>';
+        } else if (pState.status === 'succeeded') {
+          b.className = 'banner ok is-actionable';
+          b.setAttribute('data-dismiss-banner', '');
+          b.setAttribute('role', 'button');
+          b.setAttribute('tabindex', '0');
+          b.innerHTML = '<div class="banner-body"><b data-plugin-banner-title>' + escHtml(p.title) + ' · OK</b><span class="banner-sub" data-plugin-banner-meta>plugin: ' + escHtml(p.plugin) + ' │ exit_code: 0 (log: cmd_8f2a)</span></div><span class="cli-cue">DISMISS ›</span>';
+        } else {
+          b.className = 'banner warn';
+          b.removeAttribute('data-dismiss-banner');
+          b.removeAttribute('role');
+          b.removeAttribute('tabindex');
+          const pollMeta = pState.checks > 0
+            ? 'plugin: ' + p.plugin + ' │ log: cmd_8f2a · poll ' + (pState.checks + 1) + '/10: status still running…'
+            : 'plugin: ' + p.plugin + ' │ log: cmd_8f2a · checking status…';
+          b.innerHTML = '<div class="banner-row"><b data-plugin-banner-title>' + escHtml(p.title) + ' · Running (log: cmd_8f2a)…</b><div class="banner-actions"><button type="button" class="cli-btn accent" data-check-status>CHECK STATUS</button></div></div><span class="banner-sub" data-plugin-banner-meta>' + escHtml(pollMeta) + '</span>';
+        }
+      };
+
+      const advancePluginPoll = (sheet, paneId) => {
+        if (!sheet || !document.body.contains(sheet)) { clearPluginPoll(); return; }
+        const pState = (paneId && statePlugins[paneId]) || { pluginIdx: currentPluginIdx, checks: pluginPollChecks, status: 'running' };
+        if (pState.status !== 'running') { clearPluginPoll(); return; }
+        pState.checks += 1;
+        pluginPollChecks = pState.checks;
+        if (pState.checks >= 2) {
+          pState.status = pState.pluginIdx === 2 ? 'failed' : 'succeeded';
+          clearPluginPoll();
+        }
+        if (paneId) {
+          statePlugins[paneId] = { ...pState };
+          parent.postMessage({ mockupSetPaneState: { paneId, pluginState: { ...pState } } }, '*');
+        }
+        applyPluginBannerUi(sheet, pState, paneId);
+      };
+
+      const startPluginPoll = (sheet, paneId) => {
+        clearPluginPoll();
+        pluginPollTimer = setInterval(() => advancePluginPoll(sheet, paneId), 1500);
+      };
+
+      const renderPluginRunningBanner = (sheet, pluginIdx, paneId) => {
+        if (!sheet) return;
+        currentPluginIdx = pluginIdx;
+        pluginPollChecks = 0;
+        const pState = { pluginIdx, checks: 0, status: 'running' };
+        if (paneId) {
+          statePlugins[paneId] = { ...pState };
+          parent.postMessage({ mockupSetPaneState: { paneId, pluginState: { ...pState } }, mockupUpdateCtx: { pluginIdx } }, '*');
+        } else {
+          parent.postMessage({ mockupUpdateCtx: { pluginIdx } }, '*');
+        }
+        applyPluginBannerUi(sheet, pState, paneId);
+        startPluginPoll(sheet, paneId);
+      };
+
       if (INIT.stateId === 'TRM-ACT-SHEET' || INIT.stateId === 'TRM-ACT-RUNNING' || INIT.stateId === 'TRM-ACT-FAILED' || INIT.stateId === 'TRM-RENAME-MODAL') {
         const c = INIT.ctx;
-        document.querySelectorAll('[data-ctx-title]').forEach((el) => { el.textContent = c.title; });
+        const activeTitle = (c.paneId && stateRenamed[c.paneId]) || c.title;
+        const activeRaw = (c.paneId && hasOwn(stateRaw, c.paneId)) ? stateRaw[c.paneId] : Boolean(c.rawMode);
+        const fallbackText = extractCleanStreamText(document.querySelector('.term-stream'));
+        const activeLines = c.text ? c.lines : (fallbackText ? fallbackText.split('\\n').length : c.lines);
+        document.querySelectorAll('[data-ctx-title]').forEach((el) => { el.textContent = activeTitle; });
         const linesEl = document.querySelector('[data-ctx-lines]');
-        if (linesEl) linesEl.textContent = c.lines + ' lines · plain text to clipboard';
+        if (linesEl) linesEl.textContent = activeLines + ' lines · plain text to clipboard';
         const sw = document.querySelector('[data-sheet-raw-switch]');
         if (sw) {
-          sw.setAttribute('aria-checked', String(Boolean(c.rawMode)));
+          sw.setAttribute('aria-checked', String(activeRaw));
           const st = sw.querySelector('.cli-toggle-state');
-          if (st) st.textContent = c.rawMode ? 'ON' : 'OFF';
+          if (st) st.textContent = activeRaw ? 'ON' : 'OFF';
         }
         document.querySelectorAll('[data-sheet-size] [data-seg-btn]').forEach((b) => {
-          const on = b.dataset.segBtn === c.textSize;
+          const on = b.dataset.segBtn === currentTextSize;
           b.classList.toggle('active', on);
           b.setAttribute('aria-checked', String(on));
         });
         const renRow = document.querySelector('[data-sheet-rename]');
-        if (renRow && (c.offline || c.exited)) { renRow.classList.add('disabled'); renRow.disabled = true; renRow.removeAttribute('data-goto'); }
-        if (c.offline) {
-          document.querySelectorAll('[data-plugin-idx]').forEach((r) => { r.classList.add('disabled'); r.disabled = true; r.removeAttribute('data-goto'); });
+        if (renRow && (c.offline || c.exited)) {
+          renRow.classList.add('disabled');
+          renRow.disabled = true;
+          renRow.removeAttribute('data-goto');
+        }
+        if (c.offline || c.exited) {
+          document.querySelectorAll('[data-plugin-idx]').forEach((r) => {
+            r.classList.add('disabled');
+            r.disabled = true;
+            r.removeAttribute('data-goto');
+          });
         }
         const renInput = document.querySelector('[data-rename-input]');
-        if (renInput) renInput.value = c.title;
+        if (renInput) renInput.value = activeTitle;
         if (INIT.stateId === 'TRM-ACT-RUNNING') {
           const p = PLUGINS[c.pluginIdx] || PLUGINS[0];
           const bt = document.querySelector('[data-plugin-banner-title]');
@@ -3790,27 +4004,119 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           if (bm) bm.textContent = 'plugin: ' + p.plugin + ' │ log: cmd_8f2a · checking status…';
         }
       }
-      if (INIT.ctx) {
-        document.querySelectorAll('.term-stream').forEach((st) => {
-          st.classList.toggle('size-s', INIT.ctx.textSize === 'S');
-          st.classList.toggle('size-l', INIT.ctx.textSize === 'L');
-        });
-      }
+
+      let activeCaller = null;
+
+      const openLiveActSheet = (triggerBtn) => {
+        const phone = document.querySelector('.phone');
+        if (!phone) return;
+        phone.querySelectorAll('[data-live-overlay],[data-live-rename]').forEach((n) => n.remove());
+        let scope = triggerBtn.closest('.pane-col,.stage-col,.phone') || phone;
+        if (triggerBtn.closest('.land-full-el')) {
+          scope = phone.querySelector('.stage-col') || phone;
+        }
+        const paneId = scope.dataset?.paneId || 'vrg-07';
+        const title = stateRenamed[paneId] || scope.querySelector('.acc-hdr .cli-row-name, .cli-topbar-scroll .cli-row-name, [data-land-title]')?.textContent?.trim() || 'VRG-07';
+        const stream = resolveStreamForScope(scope);
+        const cleanText = extractCleanStreamText(stream);
+        const lineCount = cleanText ? cleanText.split('\\n').length : 0;
+        const rawMode = hasOwn(stateRaw, paneId)
+          ? stateRaw[paneId]
+          : (scope.querySelector('[data-raw-toggle]')?.getAttribute('aria-pressed') === 'true');
+        const offline = triggerBtn.hasAttribute('data-ctx-offline');
+        const exited = triggerBtn.hasAttribute('data-ctx-exited');
+        activeCaller = { scope, paneId, title, rawMode, cleanText, lines: lineCount, offline, exited };
+
+        const scrim = document.createElement('div');
+        scrim.className = 'overlay-scrim top';
+        scrim.setAttribute('data-live-overlay', '');
+        const mutDisabled = offline || exited;
+        const pluginRowsHtml = PLUGINS.map((p, idx) => (
+          '<button type="button" class="cli-row act-row' + (mutDisabled ? ' disabled' : '') + '" data-plugin-idx="' + idx + '"' + (mutDisabled ? ' disabled' : '') + '>' +
+          '<div class="cli-row-main"><div class="cli-row-top"><span class="cli-row-name">' + escHtml(p.title) + '</span>' +
+          '<span class="chip c-neu"><span class="ck">' + escHtml(p.plugin) + '</span></span></div>' +
+          '<div class="cli-row-sub">' + escHtml(p.sub) + '</div></div>' +
+          '<span class="row-chev term-acc">▸</span></button>'
+        )).join('');
+
+        scrim.innerHTML = '<div class="cli-sheet top right">' +
+          '<div class="cli-sec-hdr"><span>PANE ACTIONS · <span data-ctx-title>' + escHtml(title) + '</span></span>' +
+          '<button type="button" class="cli-sec-close" data-close-live-overlay aria-label="Close" title="Close">×</button></div>' +
+          '<div class="banner warn is-hidden" data-plugin-banner></div>' +
+          '<div class="cli-scroll">' +
+          '<div class="cli-sec-hdr"><span>TERMINAL VIEW</span></div>' +
+          '<button type="button" class="cli-toggle-row" role="switch" aria-checked="' + String(rawMode) + '" data-sheet-raw-switch>' +
+          '<span class="cli-toggle-label">RAW TUI VIEWPORT</span>' +
+          '<span class="cli-toggle-switch" aria-hidden="true"><span class="cli-toggle-state">' + (rawMode ? 'ON' : 'OFF') + '</span><span class="cli-toggle-thumb"></span></span></button>' +
+          '<div class="act-control-pad"><div class="cli-field"><span class="cli-field-label">TEXT SIZE</span>' +
+          '<div class="seg-bar" role="radiogroup" aria-label="Terminal text size" data-sheet-size>' +
+          ['S', 'M', 'L'].map((sz) => '<button type="button" class="seg-btn' + (currentTextSize === sz ? ' active' : '') + '" role="radio" aria-checked="' + String(currentTextSize === sz) + '" data-seg-btn="' + sz + '">' + sz + '</button>').join('') +
+          '</div></div></div>' +
+          '<button type="button" class="cli-row act-row" data-sheet-copy>' +
+          '<div class="cli-row-main"><div class="cli-row-top"><span class="cli-row-name">COPY VISIBLE OUTPUT</span></div>' +
+          '<div class="cli-row-meta" data-ctx-lines>' + lineCount + ' lines · plain text to clipboard</div></div>' +
+          '<span class="row-chev term-acc">▸</span></button>' +
+          '<div class="cli-sec-hdr"><span>TAB</span></div>' +
+          '<button type="button" class="cli-row act-row' + (mutDisabled ? ' disabled' : '') + '" data-sheet-rename' + (mutDisabled ? ' disabled' : '') + '>' +
+          '<div class="cli-row-main"><div class="cli-row-top"><span class="cli-row-name">RENAME TAB</span></div>' +
+          '<div class="cli-row-meta">current label: <span data-ctx-title>' + escHtml(title) + '</span></div></div>' +
+          '<span class="row-chev term-acc">▸</span></button>' +
+          '<div class="cli-sec-hdr"><span>HOST PLUGIN ACTIONS</span><span class="chip c-ok"><span class="ck">3</span></span></div>' +
+          pluginRowsHtml +
+          '</div></div>';
+        phone.appendChild(scrim);
+        setPhoneBackdropInert(true);
+        const sheet = scrim.querySelector('.cli-sheet');
+        if (!mutDisabled && hasOwn(statePlugins, paneId)) {
+          const savedP = statePlugins[paneId];
+          currentPluginIdx = savedP.pluginIdx || 0;
+          pluginPollChecks = savedP.checks || 0;
+          applyPluginBannerUi(sheet, savedP, paneId);
+          if (savedP.status === 'running') startPluginPoll(sheet, paneId);
+        }
+      };
+
+      const openLiveRenameModal = () => {
+        const phone = document.querySelector('.phone');
+        if (!phone || !activeCaller) return;
+        clearPluginPoll();
+        phone.querySelectorAll('[data-live-overlay],[data-live-rename]').forEach((n) => n.remove());
+        const scrim = document.createElement('div');
+        scrim.className = 'overlay-scrim center';
+        scrim.setAttribute('data-live-rename', '');
+        scrim.innerHTML = '<div class="cli-modal" role="dialog" aria-modal="true" aria-label="Rename tab">' +
+          '<div class="cli-modal-hdr"><span class="cli-modal-title">RENAME TAB</span></div>' +
+          '<div class="cli-modal-desc muted">Updates the verbatim tab label across all live views.</div>' +
+          '<div class="banner danger is-hidden" data-rename-err></div>' +
+          '<div class="cli-field"><label for="live-tab-label-input">Tab Label (1–128 chars)</label>' +
+          '<input id="live-tab-label-input" class="cli-input" value="' + escHtml(activeCaller.title) + '" data-rename-input></div>' +
+          '<div class="cli-action-grid">' +
+          '<button type="button" class="cli-btn" data-close-live-rename>CANCEL</button>' +
+          '<button type="button" class="cli-btn accent" data-rename-save>SAVE</button></div></div>';
+        phone.appendChild(scrim);
+        setPhoneBackdropInert(true);
+        setTimeout(() => scrim.querySelector('[data-rename-input]')?.focus(), 10);
+      };
+
       document.querySelectorAll('[data-goto],[data-inline-row]').forEach((el) => {
         if (!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) {
           if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
           if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
         }
       });
+
       const expandInlineRow = (inlineRow) => {
         const targetId = inlineRow.dataset.inlineRow;
+        const paneId = inlineRow.dataset.paneId || '';
         const wrap = inlineRow.nextElementSibling?.hasAttribute('data-inline-wrap') ? inlineRow.nextElementSibling : null;
         if (wrap) { wrap.classList.remove('is-hidden'); inlineRow.classList.add('is-hidden'); return; }
         const holder = document.createElement('div');
         holder.setAttribute('data-inline-wrap', '');
+        if (paneId) holder.setAttribute('data-pane-id', paneId);
         const hdr = document.createElement('div');
         hdr.className = 'acc-hdr inline-acc';
         hdr.setAttribute('data-inline-acc', '');
+        if (paneId) hdr.setAttribute('data-pane-id', paneId);
         hdr.setAttribute('role', 'button');
         hdr.setAttribute('tabindex', '0');
         hdr.setAttribute('aria-expanded', 'true');
@@ -3838,28 +4144,79 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         hdr.append(ttl, rawB, exp, chev);
         const term = document.createElement('div');
         term.className = 'term-stream inline-cap-trm';
+        if (paneId) term.setAttribute('data-pane-id', paneId);
         term.textContent = inlineRow.dataset.inlineSample || 'pane.read · live output';
         holder.append(hdr, term);
         inlineRow.insertAdjacentElement('afterend', holder);
         inlineRow.classList.add('is-hidden');
+        applyPaneStateToScope(hdr);
+        applyTextSize(currentTextSize);
       };
-      const rawOriginals = new WeakMap();
-      const rawMatrices = new WeakMap();
+
       document.addEventListener('input', (e) => {
         const ta = e.target.closest('.composer-input');
         if (!ta) return;
-        ta.style.height = 'auto';
-        ta.style.height = Math.min(60, ta.scrollHeight) + 'px';
-        const row = ta.closest('.prompt-row');
-        const send = row?.querySelector('[data-send-btn]');
-        if (send) {
-          const hasText = ta.value.trim().length > 0;
-          send.disabled = !hasText;
-          send.classList.toggle('disabled', !hasText);
-          send.classList.toggle('accent', hasText);
+        syncComposerRows(ta);
+        const scope = ta.closest('.pane-col,.stage-col,.phone');
+        const paneId = scope?.dataset?.paneId;
+        if (paneId) {
+          stateDrafts[paneId] = ta.value;
+          parent.postMessage({ mockupSetPaneState: { paneId, draft: ta.value } }, '*');
         }
       });
+
       document.addEventListener('click', (e) => {
+        const closeOverlay = e.target.closest('[data-close-live-overlay]');
+        if (closeOverlay) {
+          e.preventDefault();
+          clearPluginPoll();
+          closeOverlay.closest('[data-live-overlay]')?.remove();
+          setPhoneBackdropInert(false);
+          return;
+        }
+        const closeRename = e.target.closest('[data-close-live-rename]');
+        if (closeRename) {
+          e.preventDefault();
+          closeRename.closest('[data-live-rename]')?.remove();
+          setPhoneBackdropInert(false);
+          return;
+        }
+        const liveScrim = e.target.closest('[data-live-overlay]');
+        if (liveScrim && e.target === liveScrim) {
+          e.preventDefault();
+          clearPluginPoll();
+          liveScrim.remove();
+          setPhoneBackdropInert(false);
+          return;
+        }
+        const actOpen = e.target.closest('[data-act-open]');
+        if (actOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          openLiveActSheet(actOpen);
+          return;
+        }
+        const rawBtn = e.target.closest('[data-raw-toggle]');
+        if (rawBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          let scope = rawBtn.closest('.acc-hdr.inline-acc,.pane-col,.stage-col,.phone') || document.querySelector('.phone');
+          if (rawBtn.closest('.land-full-el')) {
+            scope = document.querySelector('.stage-col') || scope;
+          }
+          const paneId = scope?.dataset?.paneId || '';
+          const nextRaw = rawBtn.getAttribute('aria-pressed') !== 'true';
+          applyRawState(scope, nextRaw);
+          if (paneId) {
+            stateRaw[paneId] = nextRaw;
+            parent.postMessage({ mockupSetPaneState: { paneId, rawMode: nextRaw } }, '*');
+          }
+          return;
+        }
+        const expBtn = e.target.closest('.acc-expand-btn');
+        if (expBtn) {
+          e.stopPropagation();
+        }
         const inlineRow = e.target.closest('[data-inline-row]');
         if (inlineRow) { e.preventDefault(); expandInlineRow(inlineRow); return; }
         const inlineAcc = e.target.closest('[data-inline-acc]');
@@ -3900,69 +4257,96 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           railSel.classList.add('selected');
           const stage = document.querySelector('.stage-col');
           const key = railSel.dataset.railSelect;
+          const paneId = railSel.dataset.paneId || key;
           if (stage) {
+            stage.dataset.paneId = paneId;
             const titleEl = stage.querySelector('.acc-hdr .cli-row-name');
             const stream = stage.querySelector('.term-stream');
             const statusCk = stage.querySelector('.acc-hdr > .chip .ck');
             const statusChip = stage.querySelector('.acc-hdr > .chip');
-            const rawB = stage.querySelector('.acc-hdr [data-raw-toggle]');
             const replyStrip = stage.querySelector('.reply-strip');
             const ta = stage.querySelector('.composer-input');
+            const enterBtn = stage.querySelector('[data-enter-toggle]');
             const isShell = key === 'free';
             if (key === 'prod2') {
               if (titleEl) titleEl.textContent = '2';
               if (statusChip) statusChip.className = 'chip c-blk';
               if (statusCk) statusCk.textContent = 'BLK';
               if (replyStrip) replyStrip.classList.remove('is-hidden');
-              if (ta) ta.placeholder = 'Reply to agent…';
+              if (ta) { ta.placeholder = 'Reply to agent…'; ta.value = ''; }
               if (stream) { stream.classList.remove('term-raw'); stream.innerHTML = '<span class="a-dim">linux-dev │ ~/release-pipeline · main · rev:109</span>\\n<span class="a6">$ herdr release --tag v0.4.0 --dry-run</span>\\n<span class="a2">[ok] checks passed (184/184)</span>\\n<span class="a1 a-bold">▶ CONFIRMATION REQUIRED</span>\\n  Push annotated tag <span class="a3">v0.4.0</span> to origin?\\n  <span class="a3">❯ 1.</span> Yes, push tag\\n    <span class="a-dim">2.</span> Abort release'; }
             } else if (key === 'gcp') {
               if (titleEl) titleEl.textContent = 'GCP migration impacts';
               if (statusChip) statusChip.className = 'chip c-run';
               if (statusCk) statusCk.textContent = 'RUN';
               if (replyStrip) replyStrip.classList.add('is-hidden');
-              if (ta) ta.placeholder = 'Prompt agent…';
+              if (ta) { ta.placeholder = 'Prompt agent…'; ta.value = ''; }
               if (stream) { stream.classList.remove('term-raw'); stream.innerHTML = '<span class="a-dim">mbp-m3 │ ~/dev/herdr-api-trm · feat/trm · rev:412</span>\\n<span class="a6">$ codex exec --sandbox read-only "audit ANSI"</span>\\n<span class="a2">✓</span> Light-mode contrast guard &gt;= 4.5:1'; }
             } else if (key === 'upd') {
               if (titleEl) titleEl.textContent = 'updates';
               if (statusChip) statusChip.className = 'chip c-run';
               if (statusCk) statusCk.textContent = 'RUN';
               if (replyStrip) replyStrip.classList.add('is-hidden');
-              if (ta) ta.placeholder = 'Prompt agent…';
+              if (ta) { ta.placeholder = 'Prompt agent…'; ta.value = ''; }
               if (stream) { stream.classList.remove('term-raw'); stream.innerHTML = '<span class="a-dim">mbp-m3 │ ~/dev/herdr-anywhere/app · main · rev:309</span>\\n<span class="a6">$ flutter test test/terminal/</span>\\n<span class="a2">✓ 92/92 terminal tests passed</span>'; }
             } else if (isShell) {
               if (titleEl) titleEl.textContent = '[free]';
               if (statusChip) statusChip.className = 'chip c-neu';
               if (statusCk) statusCk.textContent = 'IDL';
               if (replyStrip) replyStrip.classList.add('is-hidden');
-              if (ta) ta.placeholder = 'Send command…';
+              if (ta) { ta.placeholder = 'Send command…'; ta.value = ''; }
               if (stream) { stream.classList.add('term-raw'); stream.innerHTML = '<span class="a6">┌───────────────────────────────────────────────┐</span>\\n<span class="a6">│</span> <span class="a15">SHELL [free] · RAW TUI</span>                        <span class="a6">│</span>\\n<span class="a6">└───────────────────────────────────────────────┘</span>'; }
             } else {
               if (titleEl) titleEl.textContent = 'VRG-07';
               if (statusChip) statusChip.className = 'chip c-blk';
               if (statusCk) statusCk.textContent = 'BLK';
               if (replyStrip) replyStrip.classList.remove('is-hidden');
-              if (ta) ta.placeholder = 'Reply to agent…';
+              if (ta) { ta.placeholder = 'Reply to agent…'; ta.value = ''; }
               if (stream) { stream.classList.remove('term-raw'); stream.innerHTML = '<span class="a-dim">~/dev/herdr-api-trm · feat/trm · pr:#42 · ci:ok · rev:418</span>\\n<span class="a6 a-bold">$ cargo test --workspace --locked</span>\\n<span class="a2">test transport::tests::mux_pool_ok ... ok</span>\\n<span class="a1 a-bold">▶ APPROVAL REQUIRED [bash]</span>\\n  <span class="a3">❯ 1.</span> Yes, allow once'; }
             }
-            if (rawB) { rawB.setAttribute('aria-pressed', String(isShell)); rawB.classList.toggle('accent', isShell); }
+            if (stream) { rawOriginals.delete(stream); rawMatrices.delete(stream); }
+            if (enterBtn && !hasOwn(stateEnters, paneId)) { enterBtn.classList.remove('no-enter'); enterBtn.textContent = '↵'; }
+            if (ta) syncComposerRows(ta);
+            applyPaneStateToScope(stage, isShell);
+            syncLandFullTopbar();
+            const peek = document.querySelector('[data-jump-next-blk]');
+            if (peek) {
+              const targetKey = paneId === 'prod-2' ? 'vrg' : 'prod2';
+              const targetMeta = targetKey === 'vrg'
+                ? '<span class="hi">' + escHtml(stateRenamed['vrg-07'] || 'VRG-07') + '</span> <span class="term-dim">(mbp-m3 · 1:api)</span>'
+                : '<span class="hi">' + escHtml(stateRenamed['prod-2'] || '2') + '</span> <span class="term-dim">(linux-dev · 1:prod)</span>';
+              peek.querySelector('span').innerHTML = '<span class="term-blk">!2</span> · next blocked: ' + targetMeta;
+            }
           }
           return;
         }
         const jumpBlk = e.target.closest('[data-jump-next-blk]');
         if (jumpBlk) {
           e.preventDefault();
-          const targetRow = document.querySelector('[data-rail-select="prod2"]');
+          const curPane = document.querySelector('.stage-col')?.dataset?.paneId;
+          const targetKey = curPane === 'prod-2' ? 'vrg' : 'prod2';
+          const targetRow = document.querySelector('[data-rail-select="' + targetKey + '"]');
           if (targetRow) targetRow.click();
           return;
         }
         const landExp = e.target.closest('[data-land-expand]');
         if (landExp) {
           e.preventDefault();
-          const shell = document.querySelector('.split-shell');
-          if (shell) {
-            const collapsedRail = shell.classList.toggle('rail-collapsed');
-            landExp.textContent = collapsedRail ? '⤡' : '⤢';
+          const phone = document.querySelector('.phone');
+          if (phone) {
+            phone.classList.add('is-land-full');
+            syncLandFullTopbar();
+          }
+          return;
+        }
+        const landCol = e.target.closest('[data-land-collapse]');
+        if (landCol) {
+          e.preventDefault();
+          const phone = document.querySelector('.phone');
+          if (phone) {
+            phone.classList.remove('is-land-full');
+            const stage = phone.querySelector('.stage-col');
+            if (stage) applyPaneStateToScope(stage);
           }
           return;
         }
@@ -3970,9 +4354,11 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         if (swapRight) {
           e.preventDefault();
           const key = swapRight.dataset.swapRight;
+          const paneId = swapRight.dataset.paneId || key;
           swapRight.parentElement.querySelectorAll('[data-swap-right]').forEach((b) => b.classList.toggle('accent', b === swapRight));
           const rightPane = document.querySelector('[data-right-pane]');
           if (!rightPane) return;
+          rightPane.dataset.paneId = paneId;
           const title = rightPane.querySelector('[data-swap-title]');
           const stream = rightPane.querySelector('[data-swap-stream]');
           const rawBtn = rightPane.querySelector('[data-raw-toggle]');
@@ -3983,6 +4369,9 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           const ta = rightPane.querySelector('.composer-input');
           const enterBtn = rightPane.querySelector('[data-enter-toggle]');
           const sendBtn = rightPane.querySelector('[data-send-btn]');
+          const replyStrip = rightPane.querySelector('.reply-strip');
+          if (stream) { rawOriginals.delete(stream); rawMatrices.delete(stream); }
+          if (replyStrip) replyStrip.classList.toggle('is-hidden', key !== '2');
           if (key === 'updates') {
             if (title) title.textContent = 'updates';
             if (chip) chip.className = 'chip c-run';
@@ -4026,6 +4415,8 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
               stream.innerHTML = '<span class="a6">┌───────────────────────────────────────────┐</span>\\n<span class="a6">│</span> <span class="a15">SHELL [free] · RAW TUI STREAM #2</span>          <span class="a6">│</span>\\n<span class="a6">├────────────────────┬──────────┬───────────┤</span>\\n<span class="a6">│</span> Module             <span class="a6">│</span> Status   <span class="a6">│</span> Cases     <span class="a6">│</span>\\n<span class="a6">├────────────────────┼──────────┼───────────┤</span>\\n<span class="a6">│</span> ansi_parser        <span class="a6">│</span> <span class="a2">PASS</span>     <span class="a6">│</span>  64/64    <span class="a6">│</span>\\n<span class="a6">│</span> quick_reply        <span class="a6">│</span> <span class="a2">PASS</span>     <span class="a6">│</span>  28/28    <span class="a6">│</span>\\n<span class="a6">│</span> terminal_dock      <span class="a6">│</span> <span class="a3">RUN</span>      <span class="a6">│</span>  19/24    <span class="a6">│</span>\\n<span class="a6">└────────────────────┴──────────┴───────────┘</span>';
             }
           }
+          if (ta) syncComposerRows(ta);
+          applyPaneStateToScope(rightPane, key === 'free');
           return;
         }
         const keysToggle = e.target.closest('[data-keys-toggle]');
@@ -4041,34 +4432,6 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           }
           return;
         }
-        const rawBtn = e.target.closest('[data-raw-toggle]');
-        if (rawBtn) {
-          e.preventDefault();
-          const scope = rawBtn.closest('.pane-col,.stage-col,.phone') || document;
-          const accHdr = rawBtn.closest('.acc-hdr');
-          let stream = null;
-          if (accHdr && accHdr.classList.contains('inline-acc')) {
-            stream = accHdr.nextElementSibling?.classList.contains('term-stream') ? accHdr.nextElementSibling : null;
-          } else {
-            stream = scope.querySelector('.term-stream');
-          }
-          if (stream) {
-            const nextRaw = rawBtn.getAttribute('aria-pressed') !== 'true';
-            rawBtn.setAttribute('aria-pressed', String(nextRaw));
-            rawBtn.classList.toggle('accent', nextRaw);
-            const nm = (rawBtn.closest('.acc-hdr,.cli-topbar')?.querySelector('.cli-row-name')?.textContent || 'pane').replace(/</g, '&lt;');
-            if (nextRaw) {
-              if (!rawOriginals.has(stream)) rawOriginals.set(stream, stream.innerHTML);
-              stream.classList.add('term-raw');
-              stream.innerHTML = rawMatrices.get(stream) || ('<span class="a6">┌─────────────────────────────────────────┐</span>\\n<span class="a6">│</span> <span class="a15">RAW ANSI PTY · ' + nm + '</span>\\n<span class="a6">├──────────────┬────────┬─────────────────┤</span>\\n<span class="a6">│</span> stream       <span class="a6">│</span> ansi   <span class="a6">│</span> <span class="a2">LIVE</span>            <span class="a6">│</span>\\n<span class="a6">└──────────────┴────────┴─────────────────┘</span>');
-            } else {
-              if (!rawMatrices.has(stream) && stream.classList.contains('term-raw')) rawMatrices.set(stream, stream.innerHTML);
-              stream.classList.remove('term-raw');
-              stream.innerHTML = rawOriginals.get(stream) || ('<span class="a-dim">pane.read · readable text · ' + nm + '</span>\\n$ git status -sb\\n00:02 +42: All tests passed!');
-            }
-          }
-          return;
-        }
         const rawSw = e.target.closest('[data-sheet-raw-switch]');
         if (rawSw) {
           e.preventDefault();
@@ -4076,7 +4439,15 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           rawSw.setAttribute('aria-checked', String(next));
           const st = rawSw.querySelector('.cli-toggle-state');
           if (st) st.textContent = next ? 'ON' : 'OFF';
-          parent.postMessage({ mockupUpdateCtx: { rawMode: next }, mockupSetRawOverride: next }, '*');
+          if (rawSw.closest('[data-live-overlay]') && activeCaller) {
+            stateRaw[activeCaller.paneId] = next;
+            applyRawState(activeCaller.scope, next);
+            parent.postMessage({ mockupSetPaneState: { paneId: activeCaller.paneId, rawMode: next }, mockupUpdateCtx: { rawMode: next } }, '*');
+          } else {
+            const pid = INIT.ctx?.paneId || 'vrg-07';
+            stateRaw[pid] = next;
+            parent.postMessage({ mockupSetPaneState: { paneId: pid, rawMode: next }, mockupUpdateCtx: { rawMode: next } }, '*');
+          }
           return;
         }
         const enterBtn = e.target.closest('[data-enter-toggle]');
@@ -4084,6 +4455,11 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           e.preventDefault();
           const noEnter = enterBtn.classList.toggle('no-enter');
           enterBtn.textContent = noEnter ? 'NO ↵' : '↵';
+          const paneId = enterBtn.closest('.pane-col,.stage-col,.phone')?.dataset?.paneId;
+          if (paneId) {
+            stateEnters[paneId] = !noEnter;
+            parent.postMessage({ mockupSetPaneState: { paneId, enterWithNewline: !noEnter } }, '*');
+          }
           return;
         }
         const segBtn = e.target.closest('[data-seg-btn]');
@@ -4095,6 +4471,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             b.setAttribute('aria-checked', String(on));
           });
           if (segBtn.parentElement.hasAttribute('data-sheet-size')) {
+            applyTextSize(segBtn.dataset.segBtn);
             parent.postMessage({ mockupUpdateCtx: { textSize: segBtn.dataset.segBtn } }, '*');
           }
           return;
@@ -4108,7 +4485,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
             const prevTop = stream.scrollTop;
             const prevHeight = stream.scrollHeight;
             const older = document.createElement('div');
-            older.innerHTML = '<span class="a-dim">── prepended earlier scrollback lines ──</span>\\n<span class="a4">[0/4]</span> Booting TransportIsolate worker pool…\\n<span class="a2">✓</span> Channel 2 event ring armed (256 slots)\\n<span class="a2">✓</span> EndpointKey isolation verified (keyId scoped)\\n<span class="a2">✓</span> SSH channel pool initialized (maxPassiveRpcs=5)\\n';
+            older.innerHTML = '<span class="a4">[0/4]</span> Booting TransportIsolate worker pool…\\n<span class="a2">✓</span> Channel 2 event ring armed (256 slots)\\n<span class="a2">✓</span> EndpointKey isolation verified (keyId scoped)\\n<span class="a2">✓</span> SSH channel pool initialized (maxPassiveRpcs=5)\\n';
             if (bar && bar.parentElement === stream) bar.insertAdjacentElement('afterend', older);
             else stream.prepend(older);
             stream.scrollTop = prevTop + (stream.scrollHeight - prevHeight);
@@ -4128,29 +4505,20 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           tailBtn.remove();
           return;
         }
+        const pluginRow = e.target.closest('[data-plugin-idx]');
+        if (pluginRow && !pluginRow.disabled) {
+          e.preventDefault();
+          const sheet = pluginRow.closest('.cli-sheet');
+          const pid = pluginRow.closest('[data-live-overlay]') && activeCaller ? activeCaller.paneId : (INIT.ctx?.paneId || 'vrg-07');
+          renderPluginRunningBanner(sheet, +pluginRow.dataset.pluginIdx, pid);
+          return;
+        }
         const checkBtn = e.target.closest('[data-check-status]');
         if (checkBtn) {
           e.preventDefault();
-          const p = PLUGINS[INIT.ctx?.pluginIdx || 0] || PLUGINS[0];
-          const b = document.querySelector('[data-plugin-banner]');
-          const bt = document.querySelector('[data-plugin-banner-title]');
-          const bm = document.querySelector('[data-plugin-banner-meta]');
-          if (b) { b.className = 'banner ok is-actionable'; b.setAttribute('data-dismiss-banner', ''); b.setAttribute('role', 'button'); b.setAttribute('tabindex', '0'); }
-          if (bt) bt.textContent = p.title + ' · OK';
-          if (bm) bm.textContent = 'plugin: ' + p.plugin + ' │ exit_code: 0 (log: cmd_8f2a)';
-          const act = b?.querySelector('.banner-actions');
-          if (act) { act.outerHTML = '<span class="cli-cue">DISMISS ›</span>'; }
-          return;
-        }
-        const retrySend = e.target.closest('[data-retry-send]');
-        if (retrySend) {
-          e.preventDefault();
-          const banner = retrySend.closest('.banner');
-          const dock = retrySend.closest('.prompt-dock');
-          const ta = dock?.querySelector('.composer-input');
-          if (banner) banner.remove();
-          if (ta) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); }
-          showToast('✓ Retried send');
+          const sheet = checkBtn.closest('.cli-sheet');
+          const pid = checkBtn.closest('[data-live-overlay]') && activeCaller ? activeCaller.paneId : (INIT.ctx?.paneId || 'vrg-07');
+          advancePluginPoll(sheet, pid);
           return;
         }
         const retryRead = e.target.closest('[data-retry-read]');
@@ -4169,42 +4537,75 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         const sheetCopy = e.target.closest('[data-sheet-copy]');
         if (sheetCopy) {
           e.preventDefault();
-          const txt = INIT.ctx?.text || '';
-          const finish = () => parent.postMessage({ mockupSheetCopy: true }, '*');
+          if (sheetCopy.closest('[data-live-overlay]') && activeCaller) {
+            const txt = activeCaller.cleanText || '';
+            const count = activeCaller.lines || 0;
+            const finish = () => {
+              clearPluginPoll();
+              sheetCopy.closest('[data-live-overlay]')?.remove();
+              setPhoneBackdropInert(false);
+              showToast('✓ Copied ' + count + ' lines', activeCaller.scope);
+            };
+            if (navigator.clipboard?.writeText && txt) navigator.clipboard.writeText(txt).then(finish, finish);
+            else finish();
+            return;
+          }
+          const txt = INIT.ctx?.text || extractCleanStreamText(document.querySelector('.term-stream'));
+          const count = txt ? txt.split('\\n').length : 0;
+          const finish = () => parent.postMessage({ mockupSheetCopy: { lines: count } }, '*');
           if (navigator.clipboard?.writeText && txt) navigator.clipboard.writeText(txt).then(finish, finish);
           else finish();
+          return;
+        }
+        const sheetRename = e.target.closest('[data-sheet-rename]');
+        if (sheetRename && !sheetRename.disabled && sheetRename.closest('[data-live-overlay]')) {
+          e.preventDefault();
+          openLiveRenameModal();
           return;
         }
         const renSave = e.target.closest('[data-rename-save]');
         if (renSave) {
           e.preventDefault();
-          const inp = document.querySelector('[data-rename-input]');
-          const err = document.querySelector('[data-rename-err]');
+          const modal = renSave.closest('.cli-modal');
+          const inp = modal?.querySelector('[data-rename-input]');
+          const err = modal?.querySelector('[data-rename-err]');
           const val = (inp?.value || '').trim();
           if (!val || val.length > 128) {
             if (err) { err.classList.remove('is-hidden'); err.textContent = 'Tab label must be 1–128 non-empty characters.'; }
             return;
           }
           if (err) err.classList.add('is-hidden');
+          if (renSave.closest('[data-live-rename]') && activeCaller) {
+            const pid = activeCaller.paneId;
+            stateRenamed[pid] = val;
+            applyRenameToDom(pid, val);
+            parent.postMessage({ mockupSetPaneState: { paneId: pid, renamed: val } }, '*');
+            renSave.closest('[data-live-rename]')?.remove();
+            setPhoneBackdropInert(false);
+            showToast('✓ Renamed tab to "' + val + '"', activeCaller.scope);
+            return;
+          }
           renSave.textContent = 'SAVING…';
           renSave.disabled = true;
-          setTimeout(() => parent.postMessage({ mockupRenameDone: val }, '*'), 150);
+          const pid = INIT.ctx?.paneId || 'vrg-07';
+          setTimeout(() => parent.postMessage({ mockupRenameDone: { paneId: pid, label: val } }, '*'), 150);
           return;
         }
         const sendBtn = e.target.closest('[data-send-btn]');
         if (sendBtn && !sendBtn.disabled) {
           e.preventDefault();
           const row = sendBtn.closest('.prompt-row');
+          const scope = row?.closest('.pane-col,.stage-col,.phone');
+          const paneId = scope?.dataset?.paneId;
           const ta = row?.querySelector('.composer-input');
           if (ta && ta.value.trim()) {
-            const noEnter = row.querySelector('.enter-mode-btn')?.classList.contains('no-enter');
-            const isBlocked = Boolean(row.closest('.prompt-dock')?.querySelector('.reply-strip'));
-            const hasAgent = Boolean(row.closest('.pane-col,.stage-col,.phone')?.querySelector('.acc-hdr .agent-ico'));
-            const rpc = noEnter ? 'pane.send_text' : (hasAgent && !isBlocked ? 'agent.prompt' : 'pane.send_input');
-            showToast('✓ Sent via ' + rpc);
+            showToast('✓ Sent', scope);
             ta.value = '';
-            ta.style.height = 'auto';
-            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            syncComposerRows(ta);
+            if (paneId) {
+              stateDrafts[paneId] = '';
+              parent.postMessage({ mockupSetPaneState: { paneId, draft: '' } }, '*');
+            }
           }
           return;
         }
@@ -4214,24 +4615,24 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         if (t) {
           e.preventDefault();
           const scope = t.closest('.pane-col,.stage-col,.phone');
+          const paneId = scope?.dataset?.paneId || 'vrg-07';
           const scopeTitle = scope?.querySelector('.acc-hdr .cli-row-name, .cli-topbar-scroll .cli-row-name')?.textContent?.trim();
-          const scopeStream = scope?.querySelector('.term-stream');
+          const scopeStream = resolveStreamForScope(scope);
           const rawToggle = scope?.querySelector('.acc-hdr [data-raw-toggle], .cli-topbar [data-raw-toggle]');
-          const paneSide = scope?.hasAttribute('data-right-pane') ? 'right' : 'left';
+          const cleanText = extractCleanStreamText(scopeStream);
           const payload = {
             mockupGoto: t.dataset.goto,
             mockupClose: !!t.closest('.cli-sheet > .cli-sec-hdr:first-child'),
             modalCancel: t.hasAttribute('data-modal-cancel'),
             focusComposer: t.hasAttribute('data-focus-composer'),
-            pluginIdx: t.hasAttribute('data-plugin-idx') ? +t.dataset.pluginIdx : null,
             callerCtx: t.dataset.goto === 'TRM-ACT-SHEET' ? {
+              paneId,
               title: scopeTitle || 'VRG-07',
               rawMode: rawToggle?.getAttribute('aria-pressed') === 'true',
-              lines: scopeStream ? scopeStream.textContent.split('\\n').length : 14,
-              text: scopeStream ? scopeStream.textContent : '',
+              lines: cleanText ? cleanText.split('\\n').length : 14,
+              text: cleanText,
               offline: t.hasAttribute('data-ctx-offline'),
-              exited: t.hasAttribute('data-ctx-exited'),
-              paneSide
+              exited: t.hasAttribute('data-ctx-exited')
             } : null
           };
           parent.postMessage(payload, '*');
@@ -4278,27 +4679,33 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
   addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data) return;
     if (e.data.mockupKey) return step(e.data.mockupKey);
-    if (e.data.mockupUpdateCtx) { sheetCtx = { ...sheetCtx, ...e.data.mockupUpdateCtx }; }
-    if (typeof e.data.mockupSetRawOverride === 'boolean') {
-      const target = returnState || 'TRM-FULL-AGENT';
-      const side = sheetCtx.paneSide || 'left';
-      rawOverrides[target + ':' + side] = e.data.mockupSetRawOverride;
-      return;
+    if (e.data.mockupSetPaneState) {
+      const p = e.data.mockupSetPaneState;
+      if (p.paneId) {
+        if (typeof p.rawMode === 'boolean') rawOverrides[p.paneId] = p.rawMode;
+        if (typeof p.renamed === 'string') { renamedLabels[p.paneId] = p.renamed; if (sheetCtx.paneId === p.paneId) sheetCtx.title = p.renamed; }
+        if (typeof p.draft === 'string') draftTexts[p.paneId] = p.draft;
+        if (typeof p.enterWithNewline === 'boolean') enterModes[p.paneId] = p.enterWithNewline;
+        if (p.pluginState) pluginStates[p.paneId] = p.pluginState;
+      }
+      if (!e.data.mockupUpdateCtx) return;
     }
-    if (e.data.mockupUpdateCtx) return;
+    if (e.data.mockupUpdateCtx) { sheetCtx = { ...sheetCtx, ...e.data.mockupUpdateCtx }; return; }
     if (e.data.mockupSheetCopy) {
-      pendingToast = `✓ Copied ${sheetCtx.lines} lines`;
-      const target = returnState || 'TRM-FULL-AGENT';
+      const copiedLines = typeof e.data.mockupSheetCopy === 'object' ? e.data.mockupSheetCopy.lines : sheetCtx.lines;
+      pendingToast = `✓ Copied ${copiedLines} lines`;
+      const target = returnState || 'TRM-FULL-BLOCKED';
       const ri = ordered.findIndex((s) => s.id === target);
       if (ri >= 0) return go(ri, { preserveVp: returnVp || undefined });
       return;
     }
     if (e.data.mockupRenameDone) {
-      const target = returnState || 'TRM-FULL-AGENT';
-      const side = sheetCtx.paneSide || 'left';
-      renamedLabels[target + ':' + side] = e.data.mockupRenameDone;
-      sheetCtx.title = e.data.mockupRenameDone;
-      pendingToast = `✓ Renamed tab to "${e.data.mockupRenameDone}"`;
+      const pid = e.data.mockupRenameDone.paneId || sheetCtx.paneId || 'vrg-07';
+      const lbl = e.data.mockupRenameDone.label || e.data.mockupRenameDone;
+      renamedLabels[pid] = lbl;
+      sheetCtx.title = lbl;
+      pendingToast = `✓ Renamed tab to "${lbl}"`;
+      const target = returnState || 'TRM-FULL-BLOCKED';
       const ri = ordered.findIndex((s) => s.id === target);
       if (ri >= 0) return go(ri, { preserveVp: returnVp || undefined });
       return;
@@ -4306,7 +4713,6 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
     const id = e.data.mockupGoto; if (!id) return;
     if (e.data.focusComposer) pendingFocusComposer = true;
     if (e.data.callerCtx) sheetCtx = { ...sheetCtx, ...e.data.callerCtx };
-    if (e.data.pluginIdx !== null && e.data.pluginIdx !== undefined) sheetCtx.pluginIdx = e.data.pluginIdx;
     const cur = ordered[index];
     if ((e.data.mockupClose && OVERLAYS.has(cur.id) && returnState) || (e.data.modalCancel && returnState)) {
       const ri = ordered.findIndex((s) => s.id === returnState);
