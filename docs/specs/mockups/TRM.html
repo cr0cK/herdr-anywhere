@@ -1341,6 +1341,7 @@
   :root[data-vp="landscape"] .inline-reply-bar,
   :root[data-vp="landscape"] .reply-strip { height: 30px; min-height: 30px; }
   :root[data-vp="landscape"] .prompt-dock { position: relative; z-index: 3; }
+  :root[data-vp="landscape"] .prompt-row-wrap { position: static; }
   :root[data-vp="landscape"] .keys-drawer-bar {
     position: absolute;
     left: 0;
@@ -2173,6 +2174,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <b data-plugin-banner-title>Running…</b>
             <div class="banner-actions">
               <button type="button" class="cli-btn accent" data-check-status>CHECK STATUS</button>
+              <button type="button" class="cli-btn" data-dismiss-banner>DISMISS</button>
             </div>
           </div>
           <span class="banner-sub" data-plugin-banner-meta>checking status…</span>
@@ -2289,6 +2291,7 @@ Blocked URI: <span class="a-dim">javascript:alert(1)</span> <span class="a-dim">
             <b data-plugin-banner-title>Run Targeted Test Suite · Running (log: cmd_8f2a)…</b>
             <div class="banner-actions">
               <button type="button" class="cli-btn accent" data-check-status>CHECK STATUS</button>
+              <button type="button" class="cli-btn" data-dismiss-banner>DISMISS</button>
             </div>
           </div>
           <span class="banner-sub" data-plugin-banner-meta>plugin: herdr-cargo │ log: cmd_8f2a · checking status…</span>
@@ -4083,7 +4086,7 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           const pollMeta = pState.checks > 0
             ? 'plugin: ' + p.plugin + ' │ log: cmd_8f2a · poll ' + (pState.checks + 1) + '/10: status still running…'
             : 'plugin: ' + p.plugin + ' │ log: cmd_8f2a · checking status…';
-          b.innerHTML = '<div class="banner-row"><b data-plugin-banner-title>' + escHtml(p.title) + ' · Running (log: cmd_8f2a)…</b><div class="banner-actions"><button type="button" class="cli-btn accent" data-check-status>CHECK STATUS</button></div></div><span class="banner-sub" data-plugin-banner-meta>' + escHtml(pollMeta) + '</span>';
+          b.innerHTML = '<div class="banner-row"><b data-plugin-banner-title>' + escHtml(p.title) + ' · Running (log: cmd_8f2a)…</b><div class="banner-actions"><button type="button" class="cli-btn accent" data-check-status>CHECK STATUS</button><button type="button" class="cli-btn" data-dismiss-banner>DISMISS</button></div></div><span class="banner-sub" data-plugin-banner-meta>' + escHtml(pollMeta) + '</span>';
           setSheetPluginsDisabled(sheet, true);
         }
       };
@@ -4152,12 +4155,18 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           renRow.disabled = true;
           renRow.removeAttribute('data-goto');
         }
-        if (c.offline || c.exited || INIT.stateId === 'TRM-ACT-RUNNING') {
-          setSheetPluginsDisabled(document.querySelector('.cli-sheet'), true);
+        const actSheet = document.querySelector('.cli-sheet');
+        const hasPersistedPlugin = Boolean(!(c.offline || c.exited) && c.paneId && hasOwn(statePlugins, c.paneId));
+        if ((INIT.stateId === 'TRM-ACT-SHEET' || INIT.stateId === 'TRM-ACT-RUNNING') && hasPersistedPlugin) {
+          const pState = statePlugins[c.paneId];
+          applyPluginBannerUi(actSheet, pState, c.paneId);
+          if (pState.status === 'running') startPluginPoll(actSheet, c.paneId);
+        } else if (c.offline || c.exited || INIT.stateId === 'TRM-ACT-RUNNING') {
+          setSheetPluginsDisabled(actSheet, true);
         }
         const renInput = document.querySelector('[data-rename-input]');
         if (renInput) renInput.value = activeTitle;
-        if (INIT.stateId === 'TRM-ACT-RUNNING') {
+        if (INIT.stateId === 'TRM-ACT-RUNNING' && !hasPersistedPlugin) {
           const p = PLUGINS[c.pluginIdx] || PLUGINS[0];
           const bt = document.querySelector('[data-plugin-banner-title]');
           const bm = document.querySelector('[data-plugin-banner-meta]');
@@ -4273,7 +4282,15 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         const defaultRaw = Boolean(meta?.defaultRaw);
         const isRaw = hasOwn(stateRaw, paneId) ? stateRaw[paneId] : defaultRaw;
         const wrap = inlineRow.nextElementSibling?.hasAttribute('data-inline-wrap') ? inlineRow.nextElementSibling : null;
-        if (wrap) { wrap.classList.remove('is-hidden'); inlineRow.classList.add('is-hidden'); return; }
+        if (wrap) {
+          wrap.classList.remove('is-hidden');
+          inlineRow.classList.add('is-hidden');
+          if (paneId) {
+            stateExpandedInline[paneId] = true;
+            parent.postMessage({ mockupSetInlineExpanded: { paneId, expanded: true } }, '*');
+          }
+          return;
+        }
         const holder = document.createElement('div');
         holder.setAttribute('data-inline-wrap', '');
         if (paneId) holder.setAttribute('data-pane-id', paneId);
@@ -4311,7 +4328,34 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
         term.className = 'term-stream inline-cap-trm' + (isRaw ? ' term-raw' : '');
         if (paneId) term.setAttribute('data-pane-id', paneId);
         term.textContent = inlineRow.dataset.inlineSample || 'pane.read · live output';
-        holder.append(hdr, term);
+        if (meta?.blocked) {
+          const choices = Array.isArray(meta.choices) ? meta.choices : [1, 2];
+          const replyBar = document.createElement('div');
+          replyBar.className = 'inline-reply-bar';
+          replyBar.setAttribute('role', 'toolbar');
+          replyBar.setAttribute('aria-label', 'Quick replies');
+          const choiceChips = choices.map((ch, idx) => '<button type="button" class="reply-chip' + (idx === 0 ? ' hot' : '') + '" data-quick-ack="' + escHtml(String(ch)) + '">[' + escHtml(String(ch)) + ']</button>').join('');
+          replyBar.innerHTML =
+            '<div class="reply-pin-lead">' +
+              '<button type="button" class="reply-chip nav-key" data-quick-ack="↑">[↑]</button>' +
+              '<button type="button" class="reply-chip nav-key" data-quick-ack="↓">[↓]</button>' +
+              '<button type="button" class="reply-chip enter-key" data-quick-ack="Enter">[Enter]</button>' +
+            '</div>' +
+            '<div class="reply-scroll">' +
+              choiceChips +
+              '<button type="button" class="reply-chip hot" data-quick-ack="y">[y]</button>' +
+              '<button type="button" class="reply-chip deny" data-quick-ack="n">[n]</button>' +
+              '<button type="button" class="reply-chip" data-quick-ack="Space">[Space]</button>' +
+              '<button type="button" class="reply-chip" data-quick-ack="Esc">[Esc]</button>' +
+              '<button type="button" class="reply-chip deny" data-quick-ack="^C">[^C]</button>' +
+            '</div>' +
+            '<div class="reply-pin-trail">' +
+              '<button type="button" class="reply-chip reply-expand" data-goto="' + escHtml(targetId) + '" data-pane-id="' + escHtml(paneId) + '" data-focus-composer>REPLY ⤢</button>' +
+            '</div>';
+          holder.append(hdr, term, replyBar);
+        } else {
+          holder.append(hdr, term);
+        }
         inlineRow.insertAdjacentElement('afterend', holder);
         inlineRow.classList.add('is-hidden');
         if (hasOwn(stateRenamed, paneId)) applyRenameToDom(paneId, stateRenamed[paneId]);
@@ -4745,6 +4789,14 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           e.preventDefault();
           const banner = disBtn.classList.contains('banner') ? disBtn : disBtn.closest('.banner');
           const sheet = banner?.closest('.cli-sheet');
+          const pid = banner?.closest('[data-live-overlay]') && activeCaller ? activeCaller.paneId : (INIT.ctx?.paneId || 'vrg-07');
+          if (sheet && banner?.hasAttribute('data-plugin-banner')) {
+            clearPluginPoll();
+            if (pid) {
+              delete statePlugins[pid];
+              parent.postMessage({ mockupClearPluginState: pid }, '*');
+            }
+          }
           banner?.remove();
           if (sheet) {
             const mutBlocked = Boolean((sheet.closest('[data-live-overlay]') && activeCaller && (activeCaller.offline || activeCaller.exited)) || (!sheet.closest('[data-live-overlay]') && (INIT.ctx?.offline || INIT.ctx?.exited)));
@@ -4889,6 +4941,9 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
       }
     }
     index = Math.min(ordered.length - 1, Math.max(0, i));
+    if (!opts.keepReturn && !opts.keepSheetCtx && OVERLAYS.has(ordered[index]?.id)) {
+      delete pluginStates[sheetCtx.paneId || 'vrg-07'];
+    }
     if (opts.preserveVp) vp = opts.preserveVp;
     else syncVpForState(ordered[index]);
     render();
@@ -4918,6 +4973,10 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
     if (e.data.mockupSetInlineExpanded) {
       const ex = e.data.mockupSetInlineExpanded;
       if (ex.paneId) expandedInlinePaneIds[ex.paneId] = Boolean(ex.expanded);
+      return;
+    }
+    if (e.data.mockupClearPluginState) {
+      delete pluginStates[e.data.mockupClearPluginState];
       return;
     }
     if (e.data.mockupSetPaneState) {
