@@ -1235,7 +1235,6 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 const SizedBox(height: HerdrSpacing.space10),
                 HerdrDangerOutlineButton(
                   label: 'FORGET KEY',
-                  compact: true,
                   expanded: true,
                   onPressed: _isBusy
                       ? null

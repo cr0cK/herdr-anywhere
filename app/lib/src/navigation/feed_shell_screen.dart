@@ -3984,6 +3984,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           );
         }
 
+        final hPad = isLandscape ? HerdrSpacing.space6 : HerdrSpacing.space8;
         if (!isScopedWs) {
           final topGap = items.isEmpty || items.last is! Padding
               ? (isLandscape ? HerdrSpacing.space8 : HerdrSpacing.space10)
@@ -3993,12 +3994,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               : HerdrSpacing.space10;
           items.add(
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                HerdrSpacing.space8,
-                topGap,
-                HerdrSpacing.space8,
-                bottomGap,
-              ),
+              padding: EdgeInsets.fromLTRB(hPad, topGap, hPad, bottomGap),
               child: HerdrWorkspaceGroup(
                 header: HerdrWorkspaceHeader(
                   title: '#${ws.number} ${ws.label}',
@@ -4026,12 +4022,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           final vPad = isLandscape ? HerdrSpacing.space8 : HerdrSpacing.space10;
           items.add(
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                HerdrSpacing.space8,
-                vPad,
-                HerdrSpacing.space8,
-                vPad,
-              ),
+              padding: EdgeInsets.fromLTRB(hPad, vPad, hPad, vPad),
               child: HerdrWorkspaceGroup(
                 header: const SizedBox.shrink(),
                 children: wsChildren,

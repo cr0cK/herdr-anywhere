@@ -1297,6 +1297,50 @@ void main() {
                 tester.widget<HerdrInlineCliButton>(stale).onPressed,
                 isNull,
               );
+              // Verify blocked precedence in NAV-HOST-SWITCHER across stale, security-challenge, and disconnected phases.
+              await tapVisible(find.byType(HerdrHostPathButton));
+              await tapVisible(
+                find.descendant(of: switcher, matching: find.text(host.name)),
+              );
+              expect(openedHostsCount, 2);
+
+              harness.emitTransportPhase(
+                host.id,
+                ConnectionPhase.awaitingHostKey,
+                hostKeyChallenge: HostKeyChallenge(
+                  correlationId: host.id,
+                  handshakeId: 77,
+                  hostPortKey: host.hostPortKey,
+                  keyType: 'ssh-ed25519',
+                  fingerprintSha256: _fp1,
+                  isMismatch: false,
+                ),
+              );
+              await tester.pumpAndSettle();
+              await tapVisible(find.byType(HerdrHostPathButton));
+              expect(
+                find.descendant(of: switcher, matching: find.text('BLOCKED')),
+                findsOneWidget,
+              );
+              await tapVisible(
+                find.descendant(of: switcher, matching: find.text(host.name)),
+              );
+              expect(openedHostsCount, 3);
+
+              harness.emitTransportPhase(host.id, ConnectionPhase.disconnected);
+              await tester.pumpAndSettle();
+              await tapVisible(find.byType(HerdrHostPathButton));
+              expect(
+                find.descendant(of: switcher, matching: find.text('BLOCKED')),
+                findsOneWidget,
+              );
+              await tapVisible(
+                find.descendant(of: switcher, matching: find.text(host.name)),
+              );
+              expect(openedHostsCount, 4);
+
+              showError(generation: 1);
+              await tester.pumpAndSettle();
               expectRetry(2);
               await changeStore(blocked: false);
               await tapVisible(stale);
@@ -5748,8 +5792,8 @@ void main() {
       expect(find.byType(MachinesScreen), findsOneWidget);
       expect(find.byType(FeedShellScreen), findsNothing);
 
-      // 2) Healthy configured host -> starts on /feed, preserves single FeedShellScreenState across /machines ‹ FEED, and ?from=feed Host Details uses ‹ FEED.
-      final healthyHarness = _FeedTestHarness(machines: [_m1]);
+      // 2) Healthy configured hosts -> starts on /feed, preserves single FeedShellScreenState AND host scope across /machines ‹ FEED, Host Details FEED ›, and FORM-NEW SAVE & CONNECT.
+      final healthyHarness = _FeedTestHarness(machines: [_m1, _m2]);
       addTearDown(healthyHarness.dispose);
       await tester.pumpWidget(
         MyApp(
@@ -5763,11 +5807,31 @@ void main() {
       );
       await tester.pumpAndSettle();
       await healthyHarness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+      await healthyHarness.syncMachineLive(_m2.id, _sampleM2Snapshot());
       await tester.pumpAndSettle();
 
       final feedFinder = find.byType(FeedShellScreen);
       expect(feedFinder, findsOneWidget);
       final initialFeedState = tester.state<State<FeedShellScreen>>(feedFinder);
+
+      // Scope to _m2, push /machines via HOSTS, tap ‹ FEED -> keeps initialFeedState AND _m2 scope!
+      await tester.tap(find.byType(HerdrHostPathButton));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(HerdrTopSheet),
+          matching: find.text('linux-dev'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('linux-dev'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('claude-1'), findsNothing);
 
       await tester.tap(find.text('HOSTS'));
       await tester.pumpAndSettle();
@@ -5783,6 +5847,85 @@ void main() {
         ),
         isTrue,
       );
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('linux-dev'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('claude-1'), findsNothing);
+
+      // Push /machines, open _m1 Host Details, tap FEED › (default _openFeedForHost) -> reuses initialFeedState & scopes to _m1!
+      await tester.tap(find.text('HOSTS'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('mbp-m3'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+      await tester.tap(find.text('FEED ›'));
+      await tester.pumpAndSettle();
+      expect(feedFinder, findsOneWidget);
+      expect(
+        identical(
+          tester.state<State<FeedShellScreen>>(feedFinder),
+          initialFeedState,
+        ),
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('mbp-m3'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('claude-1'), findsWidgets);
+
+      // Push /machines -> + ADD HOST -> FORM-NEW SAVE & CONNECT -> reuses initialFeedState & scopes to new host!
+      await tester.tap(find.text('HOSTS'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ ADD'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MachineFormScreen), findsOneWidget);
+      await tester.enterText(
+        find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'Display Name'),
+          matching: find.byType(TextFormField),
+        ),
+        'gpu-node',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'Tailscale Host'),
+          matching: find.byType(TextFormField),
+        ),
+        'gpu-node.tail91a.ts.net',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'SSH Username'),
+          matching: find.byType(TextFormField),
+        ),
+        'alexis',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
+      await tester.pumpAndSettle();
+      expect(feedFinder, findsOneWidget);
+      expect(
+        identical(
+          tester.state<State<FeedShellScreen>>(feedFinder),
+          initialFeedState,
+        ),
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(HerdrHostPathButton),
+          matching: find.text('gpu-node'),
+        ),
+        findsOneWidget,
+      );
 
       // Simulate offline/error to tap FEED-STALE banner -> Host Details (?from=feed) shows ‹ FEED back label.
       healthyHarness.emitTransportPhase(
@@ -5792,6 +5935,16 @@ void main() {
           kind: HerdrTransportErrorKind.timeout,
           message: 'offline',
           isRetryable: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Switch host scope back to mbp-m3 so FEED-STALE banner renders.
+      await tester.tap(find.byType(HerdrHostPathButton));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(HerdrTopSheet),
+          matching: find.text('mbp-m3'),
         ),
       );
       await tester.pumpAndSettle();

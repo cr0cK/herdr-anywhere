@@ -271,7 +271,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void _openFeedRoot() {
     final nav = _navigatorKey.currentState;
     if (nav != null && _routeObserver.isFeedAtRoot) {
-      _sessionStore?.setHostScope(null);
       nav.popUntil((route) => route.isFirst);
       return;
     }

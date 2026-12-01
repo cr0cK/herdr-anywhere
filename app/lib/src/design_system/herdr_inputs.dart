@@ -414,55 +414,56 @@ class HerdrSwitch extends StatelessWidget {
       enabled: enabled,
       label: subtitle == null ? title : '$title, $subtitle',
       onTap: enabled ? () => onChanged!(!value) : null,
-      child: Material(
-        color: tokens.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tokens.radiusControl),
-          side: BorderSide(color: tokens.border),
-        ),
-        child: InkWell(
-          excludeFromSemantics: true,
-          onTap: enabled ? () => onChanged!(!value) : null,
-          borderRadius: BorderRadius.circular(tokens.radiusControl),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: 48, minHeight: minHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HerdrSpacing.space12,
-                vertical: HerdrSpacing.space6,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: tokens.monoBody.copyWith(
-                            color: enabled ? tokens.fg : tokens.muted,
-                            fontSize: 11.5,
-                            height: 1.2,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: HerdrSpacing.space2),
+      child: ExcludeSemantics(
+        child: Material(
+          color: tokens.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(tokens.radiusControl),
+            side: BorderSide(color: tokens.border),
+          ),
+          child: InkWell(
+            onTap: enabled ? () => onChanged!(!value) : null,
+            borderRadius: BorderRadius.circular(tokens.radiusControl),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: 48, minHeight: minHeight),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HerdrSpacing.space12,
+                  vertical: HerdrSpacing.space6,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Text(
-                            subtitle!,
-                            style: TextStyle(
-                              color: tokens.muted,
+                            title,
+                            style: tokens.monoBody.copyWith(
+                              color: enabled ? tokens.fg : tokens.muted,
                               fontSize: 11.5,
+                              height: 1.2,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: HerdrSpacing.space2),
+                            Text(
+                              subtitle!,
+                              style: TextStyle(
+                                color: tokens.muted,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: HerdrSpacing.space12),
-                  switchTrack,
-                ],
+                    const SizedBox(width: HerdrSpacing.space12),
+                    switchTrack,
+                  ],
+                ),
               ),
             ),
           ),

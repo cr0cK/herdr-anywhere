@@ -744,7 +744,7 @@ void main() {
             tester
                 .getSize(find.widgetWithText(OutlinedButton, 'FORGET KEY'))
                 .height,
-            32,
+            40,
           );
           expect(
             tester
@@ -2107,6 +2107,72 @@ void main() {
       expect(find.text('KEY VAULT'), findsNothing);
       expect(find.text('FEED ›'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'VERIFY'), findsOneWidget);
+
+      // A pre-existing connecting handshake transitioning to awaitingHostKey while
+      // Details is open without a Details action MUST NOT auto-pop either.
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m2.id,
+          phase: ConnectionPhase.connecting,
+          intent: ConnectionIntent.manualActive,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preexisting Challenge'));
+      await tester.pumpAndSettle();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m2.id,
+          phase: ConnectionPhase.awaitingHostKey,
+          intent: ConnectionIntent.manualActive,
+          hostKeyChallenge: HostKeyChallenge(
+            correlationId: m2.id,
+            handshakeId: 89,
+            hostPortKey: m2.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(HerdrModalDialog), findsNothing);
+
+      // Explicit CONNECT on Details enables _allowAutoSecurityModal and survives an
+      // unrelated controller notifyListeners() while still disconnected before challenge arrives.
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m2.id,
+          phase: ConnectionPhase.disconnected,
+          intent: ConnectionIntent.userDisconnected,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
+      await tester.pump();
+      await harness.controller.reloadStores(connectAuto: false);
+      await tester.pump();
+      harness.gateway.emitState(
+        MachineTransportState(
+          machineId: m2.id,
+          phase: ConnectionPhase.awaitingHostKey,
+          intent: ConnectionIntent.manualActive,
+          hostKeyChallenge: HostKeyChallenge(
+            correlationId: m2.id,
+            handshakeId: 90,
+            hostPortKey: m2.hostPortKey,
+            keyType: 'ssh-ed25519',
+            fingerprintSha256: _fp1,
+            isMismatch: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trust "Preexisting Challenge"?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+      await tester.pumpAndSettle();
     },
   );
 }

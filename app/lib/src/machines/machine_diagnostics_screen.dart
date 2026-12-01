@@ -387,8 +387,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               message: widget.controller.machineLoad.errorMessage,
               actions: [
                 HerdrPrimaryButton(
-                  label: 'Retry Read',
-                  compact: true,
+                  label: 'RETRY',
                   onPressed: () => widget.controller.retryBlockedRead(),
                 ),
               ],
@@ -1179,7 +1178,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             const SizedBox(height: HerdrSpacing.space10),
             HerdrDangerOutlineButton(
               label: 'FORGET KEY',
-              compact: true,
               expanded: true,
               onPressed: () => _confirmForgetHostKey(machine),
             ),
