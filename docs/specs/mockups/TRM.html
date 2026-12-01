@@ -4055,6 +4055,12 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
 
       const applyPluginBannerUi = (sheet, pState, paneId) => {
         if (!sheet || !pState) return;
+        const mutBlocked = Boolean((sheet.closest('[data-live-overlay]') && activeCaller && (activeCaller.offline || activeCaller.exited)) || (!sheet.closest('[data-live-overlay]') && (INIT.ctx?.offline || INIT.ctx?.exited)));
+        if (pState.status === 'dismissed') {
+          sheet.querySelector('[data-plugin-banner]')?.remove();
+          setSheetPluginsDisabled(sheet, mutBlocked);
+          return;
+        }
         const p = PLUGINS[pState.pluginIdx] || PLUGINS[0];
         let b = sheet.querySelector('[data-plugin-banner]');
         if (!b) {
@@ -4063,7 +4069,6 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           const hdr = sheet.querySelector('.cli-sec-hdr');
           if (hdr) hdr.insertAdjacentElement('afterend', b);
         }
-        const mutBlocked = Boolean((sheet.closest('[data-live-overlay]') && activeCaller && (activeCaller.offline || activeCaller.exited)) || (!sheet.closest('[data-live-overlay]') && (INIT.ctx?.offline || INIT.ctx?.exited)));
         if (pState.status === 'failed') {
           b.className = 'banner danger is-actionable';
           b.setAttribute('data-dismiss-banner', '');
@@ -4793,8 +4798,9 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
           if (sheet && banner?.hasAttribute('data-plugin-banner')) {
             clearPluginPoll();
             if (pid) {
-              delete statePlugins[pid];
-              parent.postMessage({ mockupClearPluginState: pid }, '*');
+              const dismissed = { status: 'dismissed' };
+              statePlugins[pid] = dismissed;
+              parent.postMessage({ mockupSetPluginState: { paneId: pid, state: dismissed } }, '*');
             }
           }
           banner?.remove();
@@ -4973,6 +4979,11 @@ Refs: <a class="a-link" href="https://github.com/herdr/herdr-anywhere/pull/42" t
     if (e.data.mockupSetInlineExpanded) {
       const ex = e.data.mockupSetInlineExpanded;
       if (ex.paneId) expandedInlinePaneIds[ex.paneId] = Boolean(ex.expanded);
+      return;
+    }
+    if (e.data.mockupSetPluginState) {
+      const ps = e.data.mockupSetPluginState;
+      if (ps.paneId && ps.state) pluginStates[ps.paneId] = ps.state;
       return;
     }
     if (e.data.mockupClearPluginState) {
