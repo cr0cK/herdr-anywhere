@@ -1,0 +1,17 @@
+{
+  "model": 1,
+  "product": "studio-nav-model",
+  "locale": "en",
+  "stage": "ia",
+  "minTarget": 48,
+  "viewports": {
+    "landscape": { "width": 844, "height": 390 },
+    "tablet": { "width": 1024, "height": 768 }
+  },
+  "copy": {
+    "more": "More"
+  },
+  "provenance": {
+    "source": "seed"
+  }
+}

@@ -1,0 +1,2184 @@
+{
+  "items": [
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: foreground, fontSize: 9.5, height: 18 / 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.38)",
+      "value": 9.5,
+      "height": 1.894736842105263,
+      "fontWeight": 700,
+      "letterSpacing": 0.38,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/chip_layout_metrics.dart:10"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.fg, fontSize: 11, height: 18 / 11, fontWeight: FontWeight.w500)",
+      "value": 11,
+      "height": 1.6363636363636365,
+      "fontWeight": 500,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/chip_layout_metrics.dart:20"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(fontSize: compact ? 11 : 12.5, height: 1.15, fontWeight: FontWeight.w600)",
+      "value": null,
+      "height": 1.15,
+      "fontWeight": 600,
+      "unresolved": {
+        "fontSize": "compact ? 11 : 12.5"
+      },
+      "locations": [
+        "app/lib/src/design_system/chip_layout_metrics.dart:32"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space12",
+      "value": 12,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/chip_layout_metrics.dart:42",
+        "app/lib/src/design_system/herdr_buttons.dart:268",
+        "app/lib/src/design_system/herdr_data.dart:12",
+        "app/lib/src/design_system/herdr_data.dart:98",
+        "app/lib/src/design_system/herdr_data.dart:116",
+        "app/lib/src/design_system/herdr_inputs.dart:431",
+        "app/lib/src/design_system/herdr_inputs.dart:463",
+        "app/lib/src/design_system/herdr_scaffold.dart:323",
+        "app/lib/src/design_system/herdr_surfaces.dart:125",
+        "app/lib/src/design_system/herdr_surfaces.dart:188",
+        "app/lib/src/design_system/herdr_surfaces.dart:613",
+        "app/lib/src/design_system/herdr_surfaces.dart:777"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space6",
+      "value": 6,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/chip_layout_metrics.dart:43",
+        "app/lib/src/design_system/herdr_buttons.dart:75",
+        "app/lib/src/design_system/herdr_buttons.dart:265",
+        "app/lib/src/design_system/herdr_inputs.dart:141",
+        "app/lib/src/design_system/herdr_inputs.dart:156",
+        "app/lib/src/design_system/herdr_inputs.dart:326",
+        "app/lib/src/design_system/herdr_inputs.dart:340",
+        "app/lib/src/design_system/herdr_inputs.dart:432",
+        "app/lib/src/design_system/herdr_inputs.dart:499",
+        "app/lib/src/design_system/herdr_inputs.dart:656",
+        "app/lib/src/design_system/herdr_inputs.dart:704",
+        "app/lib/src/design_system/herdr_scaffold.dart:192",
+        "app/lib/src/design_system/herdr_scaffold.dart:368",
+        "app/lib/src/design_system/herdr_surfaces.dart:270",
+        "app/lib/src/design_system/herdr_surfaces.dart:776",
+        "app/lib/src/design_system/herdr_surfaces.dart:778",
+        "app/lib/src/design_system/herdr_surfaces.dart:801"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space14",
+      "value": 14,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/chip_layout_metrics.dart:46",
+        "app/lib/src/design_system/herdr_buttons.dart:917",
+        "app/lib/src/design_system/herdr_dialog.dart:179",
+        "app/lib/src/design_system/herdr_dialog.dart:180",
+        "app/lib/src/design_system/herdr_dialog.dart:181",
+        "app/lib/src/design_system/herdr_dialog.dart:200",
+        "app/lib/src/design_system/herdr_dialog.dart:204",
+        "app/lib/src/design_system/herdr_surfaces.dart:20",
+        "app/lib/src/design_system/herdr_surfaces.dart:612",
+        "app/lib/src/design_system/herdr_surfaces.dart:775"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space8",
+      "value": 8,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/chip_layout_metrics.dart:47",
+        "app/lib/src/design_system/herdr_buttons.dart:269",
+        "app/lib/src/design_system/herdr_buttons.dart:366",
+        "app/lib/src/design_system/herdr_buttons.dart:761",
+        "app/lib/src/design_system/herdr_buttons.dart:874",
+        "app/lib/src/design_system/herdr_buttons.dart:881",
+        "app/lib/src/design_system/herdr_data.dart:99",
+        "app/lib/src/design_system/herdr_data.dart:117",
+        "app/lib/src/design_system/herdr_dialog.dart:193",
+        "app/lib/src/design_system/herdr_dialog.dart:675",
+        "app/lib/src/design_system/herdr_dialog.dart:682",
+        "app/lib/src/design_system/herdr_feedback.dart:245",
+        "app/lib/src/design_system/herdr_feedback.dart:249",
+        "app/lib/src/design_system/herdr_feedback.dart:262",
+        "app/lib/src/design_system/herdr_inputs.dart:229",
+        "app/lib/src/design_system/herdr_inputs.dart:298",
+        "app/lib/src/design_system/herdr_inputs.dart:520",
+        "app/lib/src/design_system/herdr_inputs.dart:589",
+        "app/lib/src/design_system/herdr_inputs.dart:676",
+        "app/lib/src/design_system/herdr_inputs.dart:681",
+        "app/lib/src/design_system/herdr_scaffold.dart:260",
+        "app/lib/src/design_system/herdr_scaffold.dart:324",
+        "app/lib/src/design_system/herdr_scaffold.dart:363",
+        "app/lib/src/design_system/herdr_surfaces.dart:146",
+        "app/lib/src/design_system/herdr_surfaces.dart:164",
+        "app/lib/src/design_system/herdr_surfaces.dart:420",
+        "app/lib/src/design_system/herdr_surfaces.dart:438",
+        "app/lib/src/design_system/herdr_surfaces.dart:635",
+        "app/lib/src/design_system/herdr_surfaces.dart:796",
+        "app/lib/src/design_system/herdr_surfaces.dart:807"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrPrimaryButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrPrimaryButton",
+      "params": [
+        "label",
+        "onPressed",
+        "icon",
+        "compact",
+        "expanded"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:87"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrSecondaryButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrSecondaryButton",
+      "params": [
+        "label",
+        "onPressed",
+        "icon",
+        "compact",
+        "expanded"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:125"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrDangerButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrDangerButton",
+      "params": [
+        "label",
+        "onPressed",
+        "icon",
+        "compact",
+        "expanded"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:164"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrDangerOutlineButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrDangerOutlineButton",
+      "params": [
+        "label",
+        "onPressed",
+        "icon",
+        "compact",
+        "expanded"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:202"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrDisabledButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrDisabledButton",
+      "params": [
+        "label",
+        "compact",
+        "expanded",
+        "minHeight",
+        "minWidth"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:240"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrInlineCliButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrInlineCliButton",
+      "params": [
+        "label",
+        "onPressed",
+        "variant",
+        "minHeight",
+        "minWidth",
+        "padding",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:357"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrTopBarCellButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrTopBarCellButton",
+      "params": [
+        "label",
+        "onPressed",
+        "dotTone",
+        "active",
+        "tone",
+        "compact",
+        "showRightBorder",
+        "showLeftBorder",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:458"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrHostPathButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrHostPathButton",
+      "params": [
+        "hostName",
+        "active",
+        "compact",
+        "onPressed",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:583"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrEntitySwitchBar extends StatelessWidget",
+      "value": null,
+      "name": "HerdrEntitySwitchBar",
+      "params": [
+        "leftLabel",
+        "rightLabel",
+        "leftActive",
+        "onSelectLeft",
+        "onSelectRight",
+        "height",
+        "compact",
+        "leftSemanticLabel",
+        "rightSemanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:677"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class _EntitySwitchSegment extends StatelessWidget",
+      "value": null,
+      "name": "_EntitySwitchSegment",
+      "params": [
+        "label",
+        "active",
+        "showRightBorder",
+        "semanticLabel",
+        "onPressed"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:739"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrIconButton extends StatelessWidget",
+      "value": null,
+      "name": "HerdrIconButton",
+      "params": [
+        "icon",
+        "onPressed",
+        "tooltip",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:807"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrFooterBar extends StatelessWidget",
+      "value": null,
+      "name": "HerdrFooterBar",
+      "params": [
+        "actions",
+        "maxContentWidth",
+        "topBorder",
+        "safeAreaBottom",
+        "compact"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:848"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Colors.transparent",
+      "value": "#00000000",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:27",
+        "app/lib/src/design_system/herdr_buttons.dart:28",
+        "app/lib/src/design_system/herdr_buttons.dart:228",
+        "app/lib/src/design_system/herdr_buttons.dart:424",
+        "app/lib/src/design_system/herdr_buttons.dart:502",
+        "app/lib/src/design_system/herdr_buttons.dart:561",
+        "app/lib/src/design_system/herdr_buttons.dart:757",
+        "app/lib/src/design_system/herdr_dialog.dart:212",
+        "app/lib/src/design_system/herdr_dialog.dart:337",
+        "app/lib/src/design_system/herdr_dialog.dart:495",
+        "app/lib/src/design_system/herdr_feedback.dart:279",
+        "app/lib/src/design_system/herdr_surfaces.dart:280",
+        "app/lib/src/design_system/herdr_theme.dart:446"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "foregroundColor.withValues(alpha: 0.06)",
+      "value": null,
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:41"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "foregroundColor.withValues(alpha: 0.04)",
+      "value": null,
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:45"
+      ]
+    },
+    {
+      "kind": "radius",
+      "raw": "radius",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:57"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space10",
+      "value": 10,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:264",
+        "app/lib/src/design_system/herdr_data.dart:13",
+        "app/lib/src/design_system/herdr_dialog.dart:182",
+        "app/lib/src/design_system/herdr_feedback.dart:261",
+        "app/lib/src/design_system/herdr_feedback.dart:270",
+        "app/lib/src/design_system/herdr_inputs.dart:200",
+        "app/lib/src/design_system/herdr_inputs.dart:204",
+        "app/lib/src/design_system/herdr_inputs.dart:205",
+        "app/lib/src/design_system/herdr_inputs.dart:282",
+        "app/lib/src/design_system/herdr_inputs.dart:655",
+        "app/lib/src/design_system/herdr_scaffold.dart:176",
+        "app/lib/src/design_system/herdr_scaffold.dart:240",
+        "app/lib/src/design_system/herdr_scaffold.dart:330",
+        "app/lib/src/design_system/herdr_surfaces.dart:246",
+        "app/lib/src/design_system/herdr_surfaces.dart:610",
+        "app/lib/src/design_system/herdr_surfaces.dart:771"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: effectiveCompact ? 11 : 12, height: 1.15, fontWeight: FontWeight.w600)",
+      "value": null,
+      "height": 1.15,
+      "fontWeight": 600,
+      "unresolved": {
+        "fontSize": "effectiveCompact ? 11 : 12"
+      },
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:291"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space4",
+      "value": 4,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:367",
+        "app/lib/src/design_system/herdr_feedback.dart:79",
+        "app/lib/src/design_system/herdr_feedback.dart:238",
+        "app/lib/src/design_system/herdr_surfaces.dart:772"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "compact ? 8 : 9",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:512"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "5",
+      "value": 5,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:539",
+        "app/lib/src/design_system/herdr_feedback.dart:105",
+        "app/lib/src/design_system/herdr_feedback.dart:148"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(fontSize: 11, height: 1.0, fontWeight: FontWeight.w600, color: resolvedFg)",
+      "value": 11,
+      "height": 1,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:546"
+      ]
+    },
+    {
+      "kind": "radius",
+      "raw": "tokens.radiusControlCompact",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:564",
+        "app/lib/src/design_system/herdr_buttons.dart:659",
+        "app/lib/src/design_system/herdr_buttons.dart:797"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color.alphaBlend(tokens.accBg, tokens.surfaceElevated)",
+      "value": null,
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:604",
+        "app/lib/src/design_system/herdr_inputs.dart:397"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(fontSize: 11, height: 1.0, fontWeight: FontWeight.w600, color: tokens.fg)",
+      "value": 11,
+      "height": 1,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:606"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "compact ? HerdrSpacing.space8 : HerdrSpacing.space10",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:616",
+        "app/lib/src/design_system/herdr_surfaces.dart:395"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "labelStyle.copyWith(color: tokens.accent, fontWeight: FontWeight.w700)",
+      "value": 11,
+      "height": 1,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:644"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(fontSize: 11, height: 1.0, fontWeight: FontWeight.w600, color: fgColor)",
+      "value": 11,
+      "height": 1,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:777"
+      ]
+    },
+    {
+      "kind": "radius",
+      "raw": "tokens.radiusControl",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:838",
+        "app/lib/src/design_system/herdr_data.dart:32",
+        "app/lib/src/design_system/herdr_inputs.dart:85",
+        "app/lib/src/design_system/herdr_inputs.dart:279",
+        "app/lib/src/design_system/herdr_inputs.dart:421",
+        "app/lib/src/design_system/herdr_inputs.dart:426",
+        "app/lib/src/design_system/herdr_surfaces.dart:100"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "isCompact ? HerdrSpacing.space10 : HerdrSpacing.space12",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_buttons.dart:918"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrMonoBox extends StatelessWidget",
+      "value": null,
+      "name": "HerdrMonoBox",
+      "params": [
+        "text",
+        "padding",
+        "style",
+        "danger"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_data.dart:7"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrKeyValueList extends StatelessWidget",
+      "value": null,
+      "name": "HerdrKeyValueList",
+      "params": [
+        "rows",
+        "labelWidth",
+        "rowSpacing",
+        "showRowDividers"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_data.dart:60"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 11, height: 1.35)",
+      "value": 11,
+      "height": 1.35,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_data.dart:104"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.fg, fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w500)",
+      "value": 11.5,
+      "height": 1.3,
+      "fontWeight": 500,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_data.dart:125"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(fontFamily: HerdrTypography.uiFamily, color: tokens.fg, fontSize: 12, height: 1.3, fontWeight: FontWeight.w500)",
+      "value": 12,
+      "fontFamily": "Inter",
+      "height": 1.3,
+      "fontWeight": 500,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_data.dart:131"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrModalDialog extends StatelessWidget",
+      "value": null,
+      "name": "HerdrModalDialog",
+      "params": [
+        "title",
+        "badgeTone",
+        "badgeLabel",
+        "child",
+        "actions",
+        "dismissible",
+        "destructive"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:11"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrBottomSheet extends StatelessWidget",
+      "value": null,
+      "name": "HerdrBottomSheet",
+      "params": [
+        "header",
+        "body",
+        "dangerAccent",
+        "maxWidth",
+        "maxHeightFactor"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:305"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrTopSheet extends StatelessWidget",
+      "value": null,
+      "name": "HerdrTopSheet",
+      "params": [
+        "header",
+        "body",
+        "footer",
+        "dangerAccent",
+        "alignment",
+        "maxWidth"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:421"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class _DialogActionsGrid extends StatelessWidget",
+      "value": null,
+      "name": "_DialogActionsGrid",
+      "params": [
+        "actions"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:664"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.fg, fontSize: 15, height: 1.25, fontWeight: FontWeight.w700)",
+      "value": 15,
+      "height": 1.25,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:51"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(fontSize: 10, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: 0.4)",
+      "value": 10,
+      "height": 1.2,
+      "fontWeight": 700,
+      "letterSpacing": 0.4,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:86"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space16",
+      "value": 16,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:213"
+      ]
+    },
+    {
+      "kind": "radius",
+      "raw": "tokens.radiusModal",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:215",
+        "app/lib/src/design_system/herdr_theme.dart:448"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Colors.black54",
+      "value": null,
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:338"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x8C000000)",
+      "value": "#0000008c",
+      "locations": [
+        "app/lib/src/design_system/herdr_dialog.dart:544"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrChip extends StatelessWidget",
+      "value": null,
+      "name": "HerdrChip",
+      "params": [
+        "label",
+        "value",
+        "tone",
+        "maxWidth"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:10"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrStatusPill extends StatelessWidget",
+      "value": null,
+      "name": "HerdrStatusPill",
+      "params": [
+        "tone",
+        "label",
+        "showDot"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:119"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrActionCue extends StatelessWidget",
+      "value": null,
+      "name": "HerdrActionCue",
+      "params": [
+        "label",
+        "accent"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:171"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrBanner extends StatelessWidget",
+      "value": null,
+      "name": "HerdrBanner",
+      "params": [
+        "tone",
+        "title",
+        "message",
+        "body",
+        "actions",
+        "trailing",
+        "onTap",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:197"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "6",
+      "value": 6,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:137"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "2",
+      "value": 2,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:137",
+        "app/lib/src/design_system/herdr_inputs.dart:394",
+        "app/lib/src/design_system/herdr_surfaces.dart:576",
+        "app/lib/src/design_system/herdr_surfaces.dart:728",
+        "app/lib/src/design_system/herdr_surfaces.dart:741"
+      ]
+    },
+    {
+      "kind": "radius",
+      "raw": "tokens.radiusPill",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:141"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: palette.foreground, fontSize: 10, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: 0.4)",
+      "value": 10,
+      "height": 1.2,
+      "fontWeight": 700,
+      "letterSpacing": 0.4,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:154"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: accent ? tokens.accent : tokens.fg, fontSize: 11, height: 1.0, fontWeight: FontWeight.w700, letterSpacing: 0.44)",
+      "value": 11,
+      "height": 1,
+      "fontWeight": 700,
+      "letterSpacing": 0.44,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:184"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: palette.foreground, fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w700)",
+      "value": 11.5,
+      "height": 1.25,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:230"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(color: tokens.fg, fontSize: 12, height: 1.35)",
+      "value": 12,
+      "height": 1.35,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:241"
+      ]
+    },
+    {
+      "kind": "radius",
+      "raw": "tokens.radiusBanner",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_feedback.dart:294"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrAgentIcon extends StatelessWidget",
+      "value": null,
+      "name": "HerdrAgentIcon",
+      "params": [
+        "glyph",
+        "size",
+        "selected",
+        "color",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_icons.dart:10"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "size",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_icons.dart:43",
+        "app/lib/src/design_system/herdr_icons.dart:44"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrTextField extends StatefulWidget",
+      "value": null,
+      "name": "HerdrTextField",
+      "params": [
+        "label",
+        "controller",
+        "initialValue",
+        "hintText",
+        "errorText",
+        "readOnly",
+        "enabled",
+        "onChanged",
+        "autofocus",
+        "keyboardType",
+        "textInputAction",
+        "minLines",
+        "maxLines",
+        "obscureText",
+        "allowVisibilityToggle",
+        "sensitive",
+        "required",
+        "trailingTag",
+        "compact",
+        "autovalidateMode",
+        "validator"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:8"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrReadOnlyBadge extends StatelessWidget",
+      "value": null,
+      "name": "HerdrReadOnlyBadge",
+      "params": [
+        "label",
+        "fieldLabel",
+        "badgeText",
+        "badgeTone",
+        "trailingTag",
+        "compact"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:251"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrSwitch extends StatelessWidget",
+      "value": null,
+      "name": "HerdrSwitch",
+      "params": [
+        "title",
+        "subtitle",
+        "value",
+        "onChanged",
+        "compact"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:349"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrFormSection extends StatelessWidget",
+      "value": null,
+      "name": "HerdrFormSection",
+      "params": [
+        "title",
+        "children",
+        "trailing",
+        "spacing"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:477"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrSegmentedControl extends StatelessWidget",
+      "value": null,
+      "name": "HerdrSegmentedControl",
+      "params": [
+        "labels",
+        "selectedIndex",
+        "onChanged",
+        "minHeight"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:536"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrSelectField extends StatelessWidget",
+      "value": null,
+      "name": "HerdrSelectField",
+      "params": [
+        "label",
+        "value",
+        "onPressed",
+        "statusLabel",
+        "statusTone",
+        "labelAction"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:615"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 11, height: 1.2, fontWeight: FontWeight.w600)",
+      "value": 11,
+      "height": 1.2,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:106",
+        "app/lib/src/design_system/herdr_inputs.dart:317"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "labelStyle.copyWith(color: tokens.accent)",
+      "value": 11,
+      "height": 1.2,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:135"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 9.5, height: 1.0, fontWeight: FontWeight.w600, letterSpacing: 0.6)",
+      "value": 9.5,
+      "height": 1,
+      "fontWeight": 600,
+      "letterSpacing": 0.6,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:144",
+        "app/lib/src/design_system/herdr_inputs.dart:329"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: readOnly ? tokens.muted : tokens.fg, fontSize: 12.5, height: 1.3)",
+      "value": 12.5,
+      "height": 1.3,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:176"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 12.5, height: 1.3)",
+      "value": 12.5,
+      "height": 1.3,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:186",
+        "app/lib/src/design_system/herdr_inputs.dart:290"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(color: tokens.danger, fontSize: 11.5, fontWeight: FontWeight.w500)",
+      "value": 11.5,
+      "fontWeight": 500,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:192"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "isCompact ? 6 : 9",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:201",
+        "app/lib/src/design_system/herdr_inputs.dart:283"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "3",
+      "value": 3,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:378"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: value ? tokens.accent : tokens.muted, fontSize: 10, height: 1.0, fontWeight: FontWeight.w700)",
+      "value": 10,
+      "height": 1,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:382"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: enabled ? tokens.fg : tokens.muted, fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600)",
+      "value": 11.5,
+      "height": 1.2,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:443"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "HerdrSpacing.space2",
+      "value": 2,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:451"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(color: tokens.muted, fontSize: 11.5)",
+      "value": 11.5,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:454"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 10, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: 0.8)",
+      "value": 10,
+      "height": 1.2,
+      "fontWeight": 700,
+      "letterSpacing": 0.8,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:510"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "i == 0 ? HerdrSpacing.space12 : spacing",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:527"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: onChanged == null ? tokens.muted : index == selectedIndex ? tokens.accent : tokens.fg, fontWeight: FontWeight.w700)",
+      "value": null,
+      "fontWeight": 700,
+      "locations": [
+        "app/lib/src/design_system/herdr_inputs.dart:593"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrScaffold extends StatelessWidget",
+      "value": null,
+      "name": "HerdrScaffold",
+      "params": [
+        "appBar",
+        "body",
+        "floatingActionButton",
+        "bottomNavigationBar",
+        "backgroundColor",
+        "useSafeArea"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:7"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrTopBar extends StatelessWidget",
+      "value": null,
+      "name": "HerdrTopBar",
+      "params": [
+        "leading",
+        "middle",
+        "trailing",
+        "compact"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:40"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrTelemetryBar extends StatelessWidget",
+      "value": null,
+      "name": "HerdrTelemetryBar",
+      "params": [
+        "leading",
+        "trailing",
+        "compact",
+        "topBorder",
+        "bottomBorder",
+        "onTap",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:147"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrPeekBar extends StatelessWidget",
+      "value": null,
+      "name": "HerdrPeekBar",
+      "params": [
+        "leading",
+        "trailing",
+        "onTap",
+        "compact"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:221"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrAppBar extends StatelessWidget",
+      "value": null,
+      "name": "HerdrAppBar",
+      "params": [
+        "title",
+        "subtitle",
+        "leading",
+        "actions",
+        "automaticallyImplyLeading"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:276"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "_height",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:75"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: compact ? 10.5 : 11, height: 1.1)",
+      "value": null,
+      "height": 1.1,
+      "unresolved": {
+        "fontSize": "compact ? 10.5 : 11"
+      },
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:181"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.fg, fontSize: 11, height: 1.0, fontWeight: FontWeight.w600)",
+      "value": 11,
+      "height": 1,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:248"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.fg, fontSize: 15, height: 1.2, fontWeight: FontWeight.w700)",
+      "value": 15,
+      "height": 1.2,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:341"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 11, height: 1.2)",
+      "value": 11,
+      "height": 1.2,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_scaffold.dart:353"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrCard extends StatelessWidget",
+      "value": null,
+      "name": "HerdrCard",
+      "params": [
+        "child",
+        "variant",
+        "padding",
+        "onTap"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:15"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrCollapsibleSection extends StatefulWidget",
+      "value": null,
+      "name": "HerdrCollapsibleSection",
+      "params": [
+        "title",
+        "subtitle",
+        "child",
+        "initiallyExpanded",
+        "compact",
+        "onExpansionChanged"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:62"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrSectionHeader extends StatelessWidget",
+      "value": null,
+      "name": "HerdrSectionHeader",
+      "params": [
+        "title",
+        "trailing",
+        "onClose",
+        "closeSemanticLabel",
+        "tone",
+        "variant",
+        "compact"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:204"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrWorkspaceGroup extends StatelessWidget",
+      "value": null,
+      "name": "HerdrWorkspaceGroup",
+      "params": [
+        "header",
+        "children"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:328"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrWorkspaceHeader extends StatelessWidget",
+      "value": null,
+      "name": "HerdrWorkspaceHeader",
+      "params": [
+        "title",
+        "contextText",
+        "onTap",
+        "showChevron",
+        "compact",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:368"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrAgentRow extends StatelessWidget",
+      "value": null,
+      "name": "HerdrAgentRow",
+      "params": [
+        "tone",
+        "name",
+        "leadingGlyph",
+        "chips",
+        "subtitle",
+        "monospaceSubtitle",
+        "selected",
+        "trailing",
+        "showChevron",
+        "chevron",
+        "showBottomBorder",
+        "onTap",
+        "compact",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:480"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class HerdrCliRow extends StatelessWidget",
+      "value": null,
+      "name": "HerdrCliRow",
+      "params": [
+        "tone",
+        "title",
+        "leadingDot",
+        "leadingChips",
+        "trailingTitleChips",
+        "meta",
+        "subtitle",
+        "actions",
+        "trailing",
+        "selected",
+        "minHeight",
+        "compact",
+        "showBottomBorder",
+        "onTap",
+        "semanticLabel"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:658"
+      ]
+    },
+    {
+      "kind": "component",
+      "raw": "class _TitleAndChipsLine extends StatelessWidget",
+      "value": null,
+      "name": "_TitleAndChipsLine",
+      "params": [
+        "leadingDot",
+        "leadingIcon",
+        "leadingChips",
+        "title",
+        "trailingChips"
+      ],
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:827"
+      ]
+    },
+    {
+      "kind": "radius",
+      "raw": "tokens.radiusCard",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:35"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.fg, fontSize: 11, height: 1.0, fontWeight: FontWeight.w700, letterSpacing: 0.44)",
+      "value": 11,
+      "height": 1,
+      "fontWeight": 700,
+      "letterSpacing": 0.44,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:136"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(fontFamily: HerdrTypography.uiFamily, color: tokens.muted, fontSize: 11, height: 1.0)",
+      "value": 11,
+      "fontFamily": "Inter",
+      "height": 1,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:152"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: _expanded ? tokens.accent : tokens.muted, fontSize: 12, height: 1.0, fontWeight: FontWeight.w700)",
+      "value": 12,
+      "height": 1,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:167"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "hasClose ? 0 : HerdrSpacing.space10",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:247"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: titleColor, fontSize: isSheetTitle ? 11.5 : 10.5, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: isSheetTitle ? 0.42 : 0.63)",
+      "value": null,
+      "height": 1.1,
+      "fontWeight": 700,
+      "unresolved": {
+        "fontSize": "isSheetTitle ? 11.5 : 10.5",
+        "letterSpacing": "isSheetTitle ? 0.42 : 0.63"
+      },
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:260"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "headerHeight",
+      "value": null,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:284",
+        "app/lib/src/design_system/herdr_surfaces.dart:285"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 16, height: 1.0, fontWeight: FontWeight.w500)",
+      "value": 16,
+      "height": 1,
+      "fontWeight": 500,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:289"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "1",
+      "value": 1,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:347"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.fg, fontSize: 11.5, height: 18 / 11.5, fontWeight: FontWeight.w700)",
+      "value": 11.5,
+      "height": 1.565217391304348,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:411"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 10.5, height: 18 / 10.5)",
+      "value": 10.5,
+      "height": 1.7142857142857142,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:428"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 13, height: 1.0, fontWeight: FontWeight.w700)",
+      "value": 13,
+      "height": 1,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:441"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "14",
+      "value": 14,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:528"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tone == HerdrTone.danger ? tokens.accent : tokens.muted, fontSize: 13, height: 1.0, fontWeight: FontWeight.w700)",
+      "value": 13,
+      "height": 1,
+      "fontWeight": 700,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:532"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "18",
+      "value": 18,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:550"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(fontFamily: HerdrTypography.uiFamily, color: tokens.fg, fontSize: 12.5, height: 18 / 12.5, fontWeight: FontWeight.w600)",
+      "value": 12.5,
+      "fontFamily": "Inter",
+      "height": 1.44,
+      "fontWeight": 600,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:564",
+        "app/lib/src/design_system/herdr_surfaces.dart:717"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: subtitleColor, fontSize: 11, height: 1.25)",
+      "value": 11,
+      "height": 1.25,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:582"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(fontFamily: HerdrTypography.uiFamily, color: subtitleColor, fontSize: 11.5, height: 1.25)",
+      "value": 11.5,
+      "fontFamily": "Inter",
+      "height": 1.25,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:587"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "tokens.monoBody.copyWith(color: tokens.muted, fontSize: 11, height: 1.25)",
+      "value": 11,
+      "height": 1.25,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:733"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(fontFamily: HerdrTypography.uiFamily, color: selected ? tokens.fg : tokens.muted, fontSize: 11.5, height: 1.25)",
+      "value": 11.5,
+      "fontFamily": "Inter",
+      "height": 1.25,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:746"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "_gap",
+      "value": 6,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_surfaces.dart:920",
+        "app/lib/src/design_system/herdr_surfaces.dart:922",
+        "app/lib/src/design_system/herdr_surfaces.dart:925",
+        "app/lib/src/design_system/herdr_surfaces.dart:929",
+        "app/lib/src/design_system/herdr_surfaces.dart:1039",
+        "app/lib/src/design_system/herdr_surfaces.dart:1043",
+        "app/lib/src/design_system/herdr_surfaces.dart:1047",
+        "app/lib/src/design_system/herdr_surfaces.dart:1054"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "2",
+      "value": 2,
+      "unit": "px",
+      "name": "HerdrSpacing.space2",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:10"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "4",
+      "value": 4,
+      "unit": "px",
+      "name": "HerdrSpacing.space4",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:11"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "6",
+      "value": 6,
+      "unit": "px",
+      "name": "HerdrSpacing.space6",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:12"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "8",
+      "value": 8,
+      "unit": "px",
+      "name": "HerdrSpacing.space8",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:13"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "10",
+      "value": 10,
+      "unit": "px",
+      "name": "HerdrSpacing.space10",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:14"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "12",
+      "value": 12,
+      "unit": "px",
+      "name": "HerdrSpacing.space12",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:15"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "14",
+      "value": 14,
+      "unit": "px",
+      "name": "HerdrSpacing.space14",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:16"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "16",
+      "value": 16,
+      "unit": "px",
+      "name": "HerdrSpacing.space16",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:17"
+      ]
+    },
+    {
+      "kind": "length",
+      "raw": "20",
+      "value": 20,
+      "unit": "px",
+      "name": "HerdrSpacing.space20",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:18"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "'Inter'",
+      "value": null,
+      "fontFamily": "Inter",
+      "name": "HerdrTypography.uiFamily",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:23"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "'JetBrains Mono'",
+      "value": null,
+      "fontFamily": "JetBrains Mono",
+      "name": "HerdrTypography.monoFamily",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:24"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFE6EDF3)",
+      "value": "#e6edf3ff",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:79"
+      ]
+    },
+    {
+      "kind": "text-style",
+      "raw": "TextStyle(fontFamily: HerdrTypography.monoFamily, fontFeatures: HerdrTypography.disableLigatures, fontSize: 12, height: 1.45, color: fg)",
+      "value": 12,
+      "fontFamily": "JetBrains Mono",
+      "height": 1.45,
+      "unit": "px",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:80",
+        "app/lib/src/design_system/herdr_theme.dart:120"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF090D12)",
+      "value": "#090d12ff",
+      "name": "HerdrThemeTokens.dark.bg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:88"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF0F151D)",
+      "value": "#0f151dff",
+      "name": "HerdrThemeTokens.dark.surface",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:89"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF161F2B)",
+      "value": "#161f2bff",
+      "name": "HerdrThemeTokens.dark.surfaceElevated",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:90"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "fg",
+      "value": "#e6edf3ff",
+      "name": "HerdrThemeTokens.dark.fg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:91"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF9FB0C3)",
+      "value": "#9fb0c3ff",
+      "name": "HerdrThemeTokens.dark.muted",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:92"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF243040)",
+      "value": "#243040ff",
+      "name": "HerdrThemeTokens.dark.border",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:93"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF3A4F66)",
+      "value": "#3a4f66ff",
+      "name": "HerdrThemeTokens.dark.borderStrong",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:94"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF14B8A6)",
+      "value": "#14b8a6ff",
+      "name": "HerdrThemeTokens.dark.accent",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:95"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF042F2E)",
+      "value": "#042f2eff",
+      "name": "HerdrThemeTokens.dark.accentFg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:96"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x1C14B8A6)",
+      "value": "#14b8a61c",
+      "name": "HerdrThemeTokens.dark.accBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:97"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF22C55E)",
+      "value": "#22c55eff",
+      "name": "HerdrThemeTokens.dark.ok",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:98"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x1C22C55E)",
+      "value": "#22c55e1c",
+      "name": "HerdrThemeTokens.dark.okBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:99"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFF59E0B)",
+      "value": "#f59e0bff",
+      "name": "HerdrThemeTokens.dark.warn",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:100"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x1CF59E0B)",
+      "value": "#f59e0b1c",
+      "name": "HerdrThemeTokens.dark.warnBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:101"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFF87171)",
+      "value": "#f87171ff",
+      "name": "HerdrThemeTokens.dark.danger",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:102"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF140505)",
+      "value": "#140505ff",
+      "name": "HerdrThemeTokens.dark.dangerFg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:103"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x1FF05252)",
+      "value": "#f052521f",
+      "name": "HerdrThemeTokens.dark.dangerBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:104"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x2064748B)",
+      "value": "#64748b20",
+      "name": "HerdrThemeTokens.dark.neutralBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:105"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x2014B8A6)",
+      "value": "#14b8a620",
+      "name": "HerdrThemeTokens.dark.selBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:106"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF111827)",
+      "value": "#111827ff",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:119"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFF2F4F7)",
+      "value": "#f2f4f7ff",
+      "name": "HerdrThemeTokens.light.bg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:128"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFFFFFFF)",
+      "value": "#ffffffff",
+      "name": "HerdrThemeTokens.light.surface",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:129"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFF6F8FA)",
+      "value": "#f6f8faff",
+      "name": "HerdrThemeTokens.light.surfaceElevated",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:130"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "fg",
+      "value": "#111827ff",
+      "name": "HerdrThemeTokens.light.fg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:131"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF4B5563)",
+      "value": "#4b5563ff",
+      "name": "HerdrThemeTokens.light.muted",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:132"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFCBD5E1)",
+      "value": "#cbd5e1ff",
+      "name": "HerdrThemeTokens.light.border",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:133"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF94A3B8)",
+      "value": "#94a3b8ff",
+      "name": "HerdrThemeTokens.light.borderStrong",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:134"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF115E59)",
+      "value": "#115e59ff",
+      "name": "HerdrThemeTokens.light.accent",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:135"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFFFFFFF)",
+      "value": "#ffffffff",
+      "name": "HerdrThemeTokens.light.accentFg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:136"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x160F766E)",
+      "value": "#0f766e16",
+      "name": "HerdrThemeTokens.light.accBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:137"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF14532D)",
+      "value": "#14532dff",
+      "name": "HerdrThemeTokens.light.ok",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:138"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x1816A34A)",
+      "value": "#16a34a18",
+      "name": "HerdrThemeTokens.light.okBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:139"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFF92400E)",
+      "value": "#92400eff",
+      "name": "HerdrThemeTokens.light.warn",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:140"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x18D97706)",
+      "value": "#d9770618",
+      "name": "HerdrThemeTokens.light.warnBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:141"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFB91C1C)",
+      "value": "#b91c1cff",
+      "name": "HerdrThemeTokens.light.danger",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:142"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0xFFFFFFFF)",
+      "value": "#ffffffff",
+      "name": "HerdrThemeTokens.light.dangerFg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:143"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x18DC2626)",
+      "value": "#dc262618",
+      "name": "HerdrThemeTokens.light.dangerBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:144"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x1864748B)",
+      "value": "#64748b18",
+      "name": "HerdrThemeTokens.light.neutralBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:145"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color(0x160F766E)",
+      "value": "#0f766e16",
+      "name": "HerdrThemeTokens.light.selBg",
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:146"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "Color.alphaBlend(selBg, surface)",
+      "value": null,
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:189"
+      ]
+    },
+    {
+      "kind": "color",
+      "raw": "tokens.accent.withValues(alpha: 0.28)",
+      "value": null,
+      "locations": [
+        "app/lib/src/design_system/herdr_theme.dart:431"
+      ]
+    }
+  ],
+  "skipped": []
+}
