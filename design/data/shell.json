@@ -1,0 +1,4397 @@
+{
+  "typical": [
+    {
+      "id": "tests",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    }
+  ],
+  "empty": [],
+  "long": [
+    {
+      "id": "tests",
+      "name": "tests-tests-tests-tests-tests-tests-tests",
+      "status": "Active",
+      "lastLine": "42-passed,-0-failed-42-passed,-0-failed-42 passed, 0 failed",
+      "updated": "8s-ago-8s-ago-8s-ago-8s-ago-8s-ago-8s-ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav-~/dev/herdr-api-nav-~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free",
+      "name": "[free]-[free]-[free]-[free]-[free]-[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav-%-~/dev/herdr-api-nav % ~/dev/herdr-api-nav %",
+      "updated": "6m-ago-6m-ago-6m-ago-6m-ago-6m-ago-6m-ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1",
+      "name": "1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app-%-~/dev/herdr-anywhere/app % ~/dev/herdr-anywhere/app %",
+      "updated": "21m-ago-21m-ago-21m-ago-21m-ago-21m-ago-21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app-~/dev/herdr-anywhere/app ~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs",
+      "name": "logs-logs-logs-logs-logs-logs-logs-logs-logs",
+      "status": "Active",
+      "lastLine": "journalctl--u-herdr--f-journalctl--u-herdr -f journalctl -u herdr -f",
+      "updated": "now-now-now-now-now-now-now-now-now-now-now",
+      "workspace": "ops"
+    }
+  ],
+  "many": [
+    {
+      "id": "tests-1",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-2",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-3",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-4",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-5",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-6",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-7",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-8",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-9",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-10",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-11",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-12",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-13",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-14",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-15",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-16",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-17",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-18",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-19",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-20",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-21",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-22",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-23",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-24",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-25",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-26",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-27",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-28",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-29",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-30",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-31",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-32",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-33",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-34",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-35",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-36",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-37",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-38",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-39",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-40",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-41",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-42",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-43",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-44",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-45",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-46",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-47",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-48",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-49",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-50",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-51",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-52",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-53",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-54",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-55",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-56",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-57",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-58",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-59",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-60",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-61",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-62",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-63",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-64",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-65",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-66",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-67",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-68",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-69",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-70",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-71",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-72",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-73",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-74",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-75",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-76",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-77",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-78",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-79",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-80",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-81",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-82",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-83",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-84",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-85",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-86",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-87",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-88",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-89",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-90",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-91",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-92",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-93",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-94",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-95",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-96",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-97",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-98",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-99",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-100",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-101",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-102",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-103",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-104",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-105",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-106",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-107",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-108",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-109",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-110",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-111",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-112",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-113",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-114",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-115",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-116",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-117",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-118",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-119",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-120",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-121",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-122",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-123",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-124",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-125",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-126",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-127",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-128",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-129",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-130",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-131",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-132",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-133",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-134",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-135",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-136",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-137",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-138",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-139",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-140",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-141",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-142",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-143",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-144",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-145",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-146",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-147",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-148",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-149",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-150",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-151",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-152",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-153",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-154",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-155",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-156",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-157",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-158",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-159",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-160",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-161",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-162",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-163",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-164",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-165",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-166",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-167",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-168",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-169",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-170",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-171",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-172",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-173",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-174",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-175",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-176",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-177",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-178",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-179",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-180",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-181",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-182",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-183",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-184",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-185",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-186",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-187",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-188",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-189",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-190",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-191",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-192",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-193",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-194",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-195",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-196",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-197",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-198",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-199",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-200",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-201",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-202",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-203",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-204",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-205",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-206",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-207",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-208",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-209",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-210",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-211",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-212",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-213",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-214",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-215",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-216",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-217",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-218",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-219",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-220",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-221",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-222",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-223",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-224",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-225",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-226",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-227",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-228",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-229",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-230",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-231",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-232",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-233",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-234",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-235",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-236",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-237",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-238",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-239",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-240",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-241",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-242",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-243",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-244",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-245",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-246",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-247",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-248",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-249",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-250",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-251",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-252",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-253",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-254",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-255",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-256",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-257",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-258",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-259",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-260",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-261",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-262",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-263",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-264",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-265",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-266",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-267",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-268",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-269",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-270",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-271",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-272",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-273",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-274",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-275",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-276",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-277",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-278",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-279",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-280",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-281",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-282",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-283",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-284",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-285",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-286",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-287",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-288",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-289",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-290",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-291",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-292",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-293",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-294",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-295",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-296",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-297",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-298",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-299",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-300",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-301",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-302",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-303",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-304",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-305",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-306",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-307",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-308",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-309",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-310",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-311",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-312",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-313",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-314",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-315",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-316",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-317",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-318",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-319",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-320",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-321",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-322",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-323",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-324",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-325",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-326",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-327",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-328",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-329",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-330",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-331",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-332",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-333",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-334",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-335",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-336",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-337",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-338",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-339",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-340",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-341",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-342",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-343",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-344",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-345",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-346",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-347",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-348",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-349",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-350",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-351",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-352",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-353",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-354",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-355",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-356",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-357",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-358",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-359",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-360",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-361",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-362",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-363",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-364",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-365",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-366",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-367",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-368",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-369",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-370",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-371",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-372",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-373",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-374",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-375",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-376",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-377",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-378",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-379",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-380",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-381",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-382",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-383",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-384",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-385",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-386",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-387",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-388",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-389",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-390",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-391",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-392",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-393",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-394",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-395",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-396",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-397",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-398",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-399",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-400",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-401",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-402",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-403",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-404",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-405",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-406",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-407",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-408",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-409",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-410",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-411",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-412",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-413",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-414",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-415",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-416",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-417",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-418",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-419",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-420",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-421",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-422",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-423",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-424",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-425",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-426",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-427",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-428",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-429",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-430",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-431",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-432",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-433",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-434",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-435",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-436",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-437",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-438",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-439",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-440",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-441",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-442",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-443",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-444",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-445",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-446",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-447",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-448",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-449",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-450",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-451",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-452",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-453",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-454",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-455",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-456",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-457",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-458",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-459",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-460",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-461",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-462",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-463",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-464",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-465",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-466",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-467",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-468",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-469",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-470",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-471",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-472",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-473",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-474",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-475",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-476",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-477",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-478",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-479",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-480",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-481",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-482",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-483",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-484",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-485",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-486",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-487",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-488",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-489",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-490",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-491",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-492",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-493",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-494",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-495",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-496",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    },
+    {
+      "id": "tests-497",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "free-498",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1-499",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app"
+    },
+    {
+      "id": "logs-500",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    }
+  ],
+  "sparse": [
+    {
+      "id": "tests",
+      "name": "tests",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed",
+      "updated": "8s ago",
+      "workspace": "api"
+    },
+    {
+      "id": "free",
+      "name": "[free]",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav %",
+      "updated": "6m ago",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1",
+      "name": "1",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app %",
+      "updated": "21m ago",
+      "workspace": "mobile"
+    },
+    {
+      "id": "logs",
+      "name": "logs",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f",
+      "updated": "now",
+      "workspace": "ops"
+    }
+  ],
+  "i18n": [
+    {
+      "id": "tests",
+      "name": "tests à",
+      "status": "Active",
+      "lastLine": "42 passed, 0 failed àéîõü",
+      "updated": "8s ago à",
+      "workspace": "api",
+      "cwd": "~/dev/herdr-api-nav àéîõü"
+    },
+    {
+      "id": "free",
+      "name": "[free] à",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-api-nav % àéîõüà",
+      "updated": "6m ago à",
+      "workspace": "api"
+    },
+    {
+      "id": "shell-1",
+      "name": "1 ",
+      "status": "Idle",
+      "lastLine": "~/dev/herdr-anywhere/app % àéîõüàé",
+      "updated": "21m ago àé",
+      "workspace": "mobile",
+      "cwd": "~/dev/herdr-anywhere/app àéîõüàé"
+    },
+    {
+      "id": "logs",
+      "name": "logs à",
+      "status": "Active",
+      "lastLine": "journalctl -u herdr -f àéîõüà",
+      "updated": "now ",
+      "workspace": "ops"
+    }
+  ]
+}

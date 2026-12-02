@@ -1,18 +1,35 @@
 {
   "zones": {
+    "footer": [
+      {
+        "type": "NavBar",
+        "props": { "label": "Primary" },
+        "slots": {
+          "items": [
+            { "type": "IconButton", "props": { "label": "Feed", "icon": "home", "onPress": { "kind": "navigate", "to": "FEED-TYPICAL" } } },
+            { "type": "IconButton", "props": { "label": "Hosts", "icon": "server", "onPress": { "kind": "navigate", "to": "MACHINES-TYPICAL" } } },
+            { "type": "IconButton", "props": { "label": "Keys", "icon": "key", "onPress": { "kind": "navigate", "to": "KEYS-LIST" } } }
+          ]
+        }
+      }
+    ],
     "main": [
       {
         "type": "Slot"
       }
     ]
   },
-  "navigation": [],
+  "navigation": [
+    { "label": "Feed", "icon": "home", "to": "FEED-TYPICAL" },
+    { "label": "Hosts", "icon": "server", "to": "MACHINES-TYPICAL" },
+    { "label": "Keys", "icon": "key", "to": "KEYS-LIST" }
+  ],
   "adapt": {
     "compact": "bottom-bar",
     "medium": "sidebar",
     "expanded": "sidebar"
   },
   "provenance": {
-    "source": "seed"
+    "source": "proposed"
   }
 }

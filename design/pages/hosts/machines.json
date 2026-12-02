@@ -1,0 +1,20 @@
+{
+  "id": "machines",
+  "archetype": "list-detail",
+  "title": "Machines",
+  "route": "/machines",
+  "data": {
+    "hosts": { "entity": "host", "cardinality": "many" },
+    "selected": { "entity": "host", "cardinality": "one" },
+    "keys": { "entity": "key", "cardinality": "many" }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "MACHINES-TYPICAL",
+      "label": "Typical",
+      "data": { "hosts": "typical", "selected": "typical", "keys": "typical" }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

@@ -1,0 +1,4724 @@
+{
+  "typical": [
+    {
+      "id": "mbp",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    }
+  ],
+  "empty": [],
+  "long": [
+    {
+      "id": "mbp",
+      "name": "MacBook-Pro-M3-MacBook-Pro-M3-MacBook-Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22-alexis@mbp-m3.tail91a.ts.net:22 alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr-0.9.0-herdr-0.9.0-herdr-0.9.0-herdr 0.9.0",
+      "latency": "18ms-18ms-18ms-18ms-18ms-18ms-18ms-18ms-18ms"
+    },
+    {
+      "id": "linux-dev",
+      "name": "Linux-Devbox-Linux-Devbox-Linux-Devbox-Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22-alexis@linux-dev.tail91a.ts.net:22 alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms-·-1-blocked-24ms-·-1-blocked-24ms-· 1 blocked",
+      "latency": "24ms-24ms-24ms-24ms-24ms-24ms-24ms-24ms-24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod",
+      "name": "Prod-API-Prod-API-Prod-API-Prod-API-Prod API",
+      "address": "alice@prod.example.com:2222-alice@prod.example.com:2222 alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519-prod-ed25519-prod-ed25519-prod-ed25519",
+      "latency": "21ms-21ms-21ms-21ms-21ms-21ms-21ms-21ms-21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging",
+      "name": "Staging-Box-Staging-Box-Staging-Box-Staging Box",
+      "address": "deploy@10.24.8.15:2222-deploy@10.24.8.15:2222 deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH-credentials-required-SSH-credentials required SSH credentials required"
+    },
+    {
+      "id": "bastion",
+      "name": "Bastion-EU-Bastion-EU-Bastion-EU-Bastion EU",
+      "address": "ci@bastion.example.com:2222-ci@bastion.example.com:2222 ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase-rejected-Passphrase-rejected-Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab",
+      "name": "Homelab-Homelab-Homelab-Homelab-Homelab-Homelab",
+      "address": "alexis@100.88.14.9:22-alexis@100.88.14.9:22 alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host-key-mismatch-Host-key-mismatch-Host key mismatch"
+    }
+  ],
+  "many": [
+    {
+      "id": "mbp-1",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-2",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-3",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-4",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-5",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-6",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-7",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-8",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-9",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-10",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-11",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-12",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-13",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-14",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-15",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-16",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-17",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-18",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-19",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-20",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-21",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-22",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-23",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-24",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-25",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-26",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-27",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-28",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-29",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-30",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-31",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-32",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-33",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-34",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-35",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-36",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-37",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-38",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-39",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-40",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-41",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-42",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-43",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-44",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-45",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-46",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-47",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-48",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-49",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-50",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-51",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-52",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-53",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-54",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-55",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-56",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-57",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-58",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-59",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-60",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-61",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-62",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-63",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-64",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-65",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-66",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-67",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-68",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-69",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-70",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-71",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-72",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-73",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-74",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-75",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-76",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-77",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-78",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-79",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-80",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-81",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-82",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-83",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-84",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-85",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-86",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-87",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-88",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-89",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-90",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-91",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-92",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-93",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-94",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-95",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-96",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-97",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-98",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-99",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-100",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-101",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-102",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-103",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-104",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-105",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-106",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-107",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-108",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-109",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-110",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-111",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-112",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-113",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-114",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-115",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-116",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-117",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-118",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-119",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-120",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-121",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-122",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-123",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-124",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-125",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-126",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-127",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-128",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-129",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-130",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-131",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-132",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-133",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-134",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-135",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-136",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-137",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-138",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-139",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-140",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-141",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-142",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-143",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-144",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-145",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-146",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-147",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-148",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-149",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-150",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-151",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-152",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-153",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-154",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-155",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-156",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-157",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-158",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-159",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-160",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-161",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-162",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-163",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-164",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-165",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-166",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-167",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-168",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-169",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-170",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-171",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-172",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-173",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-174",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-175",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-176",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-177",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-178",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-179",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-180",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-181",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-182",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-183",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-184",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-185",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-186",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-187",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-188",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-189",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-190",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-191",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-192",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-193",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-194",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-195",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-196",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-197",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-198",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-199",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-200",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-201",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-202",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-203",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-204",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-205",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-206",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-207",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-208",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-209",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-210",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-211",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-212",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-213",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-214",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-215",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-216",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-217",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-218",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-219",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-220",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-221",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-222",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-223",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-224",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-225",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-226",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-227",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-228",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-229",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-230",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-231",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-232",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-233",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-234",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-235",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-236",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-237",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-238",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-239",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-240",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-241",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-242",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-243",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-244",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-245",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-246",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-247",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-248",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-249",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-250",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-251",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-252",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-253",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-254",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-255",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-256",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-257",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-258",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-259",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-260",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-261",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-262",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-263",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-264",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-265",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-266",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-267",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-268",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-269",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-270",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-271",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-272",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-273",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-274",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-275",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-276",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-277",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-278",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-279",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-280",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-281",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-282",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-283",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-284",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-285",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-286",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-287",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-288",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-289",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-290",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-291",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-292",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-293",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-294",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-295",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-296",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-297",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-298",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-299",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-300",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-301",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-302",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-303",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-304",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-305",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-306",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-307",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-308",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-309",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-310",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-311",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-312",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-313",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-314",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-315",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-316",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-317",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-318",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-319",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-320",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-321",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-322",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-323",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-324",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-325",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-326",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-327",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-328",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-329",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-330",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-331",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-332",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-333",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-334",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-335",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-336",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-337",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-338",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-339",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-340",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-341",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-342",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-343",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-344",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-345",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-346",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-347",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-348",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-349",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-350",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-351",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-352",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-353",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-354",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-355",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-356",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-357",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-358",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-359",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-360",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-361",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-362",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-363",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-364",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-365",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-366",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-367",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-368",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-369",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-370",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-371",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-372",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-373",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-374",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-375",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-376",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-377",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-378",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-379",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-380",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-381",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-382",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-383",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-384",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-385",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-386",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-387",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-388",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-389",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-390",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-391",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-392",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-393",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-394",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-395",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-396",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-397",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-398",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-399",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-400",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-401",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-402",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-403",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-404",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-405",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-406",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-407",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-408",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-409",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-410",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-411",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-412",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-413",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-414",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-415",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-416",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-417",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-418",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-419",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-420",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-421",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-422",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-423",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-424",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-425",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-426",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-427",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-428",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-429",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-430",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-431",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-432",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-433",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-434",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-435",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-436",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-437",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-438",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-439",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-440",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-441",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-442",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-443",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-444",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-445",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-446",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-447",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-448",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-449",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-450",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-451",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-452",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-453",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-454",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-455",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-456",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-457",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-458",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-459",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-460",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-461",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-462",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-463",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-464",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-465",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-466",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-467",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-468",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-469",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-470",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-471",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-472",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-473",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-474",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-475",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-476",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-477",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-478",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-479",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-480",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-481",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-482",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-483",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-484",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-485",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-486",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-487",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-488",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-489",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-490",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-491",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-492",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-493",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-494",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    },
+    {
+      "id": "prod-495",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519",
+      "latency": "21ms",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging-496",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion-497",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab-498",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    },
+    {
+      "id": "mbp-499",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0",
+      "latency": "18ms"
+    },
+    {
+      "id": "linux-dev-500",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked",
+      "latency": "24ms",
+      "blocked": 1
+    }
+  ],
+  "sparse": [
+    {
+      "id": "mbp",
+      "name": "MacBook Pro M3",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0"
+    },
+    {
+      "id": "linux-dev",
+      "name": "Linux Devbox",
+      "address": "alexis@linux-dev.tail91a.ts.net:22",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked"
+    },
+    {
+      "id": "prod",
+      "name": "Prod API",
+      "address": "alice@prod.example.com:2222",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519"
+    },
+    {
+      "id": "staging",
+      "name": "Staging Box",
+      "address": "deploy@10.24.8.15:2222",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required"
+    },
+    {
+      "id": "bastion",
+      "name": "Bastion EU",
+      "address": "ci@bastion.example.com:2222",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected"
+    },
+    {
+      "id": "homelab",
+      "name": "Homelab",
+      "address": "alexis@100.88.14.9:22",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch"
+    }
+  ],
+  "i18n": [
+    {
+      "id": "mbp",
+      "name": "MacBook Pro M3 àéîõ",
+      "address": "alexis@mbp-m3.tail91a.ts.net:22 àéîõüàéîõ",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "herdr 0.9.0 àéî",
+      "latency": "18ms à"
+    },
+    {
+      "id": "linux-dev",
+      "name": "Linux Devbox àéî",
+      "address": "alexis@linux-dev.tail91a.ts.net:22 àéîõüàéîõü",
+      "auth": "Tailscale",
+      "status": "Live",
+      "detail": "24ms · 1 blocked àéîõ",
+      "latency": "24ms à",
+      "blocked": 1
+    },
+    {
+      "id": "prod",
+      "name": "Prod API àé",
+      "address": "alice@prod.example.com:2222 àéîõüàéî",
+      "auth": "Key",
+      "status": "Live",
+      "detail": "prod-ed25519 àéî",
+      "latency": "21ms à",
+      "keyId": "prod"
+    },
+    {
+      "id": "staging",
+      "name": "Staging Box àéî",
+      "address": "deploy@10.24.8.15:2222 àéîõüà",
+      "auth": "Password",
+      "status": "Credentials required",
+      "detail": "SSH credentials required àéîõüàé"
+    },
+    {
+      "id": "bastion",
+      "name": "Bastion EU àé",
+      "address": "ci@bastion.example.com:2222 àéîõüàéî",
+      "auth": "Key",
+      "status": "Error",
+      "detail": "Passphrase rejected àéîõü",
+      "keyId": "bastion"
+    },
+    {
+      "id": "homelab",
+      "name": "Homelab àé",
+      "address": "alexis@100.88.14.9:22 àéîõüà",
+      "auth": "Tailscale",
+      "status": "Error",
+      "detail": "Host key mismatch àéîõü"
+    }
+  ]
+}

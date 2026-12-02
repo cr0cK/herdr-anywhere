@@ -1,0 +1,18 @@
+{
+  "id": "machine-diagnostics",
+  "archetype": "dashboard",
+  "title": "Machine diagnostics",
+  "route": "/machines/:id/diagnostics",
+  "data": {
+    "host": { "entity": "host", "cardinality": "one" }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "MACHINE-DIAGNOSTICS-TYPICAL",
+      "label": "Typical",
+      "data": { "host": "typical" }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "machine-new",
+  "archetype": "form",
+  "title": "Add machine",
+  "route": "/machines/new",
+  "data": {
+    "host": { "entity": "host", "cardinality": "one", "local": true },
+    "keys": { "entity": "key", "cardinality": "many" }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "MACHINE-NEW-TYPICAL",
+      "label": "Typical",
+      "data": { "host": "typical", "keys": "typical" }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "machine-edit",
+  "archetype": "form",
+  "title": "Edit machine",
+  "route": "/machines/:id/edit",
+  "data": {
+    "machine": { "entity": "host", "cardinality": "one" },
+    "keys": { "entity": "key", "cardinality": "many" }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "MACHINE-EDIT-TYPICAL",
+      "label": "Typical",
+      "data": { "machine": "typical", "keys": "typical" }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

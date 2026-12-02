@@ -70,5 +70,21 @@
   },
   "notifications": {
     "source": "seed"
-  }
+  },
+  "server": { "source": "proposed" },
+  "key": { "source": "proposed" },
+  "terminal": { "source": "proposed" },
+  "workspace": { "source": "proposed" },
+  "agent": { "source": "proposed" },
+  "tool-claude": { "source": "proposed" },
+  "tool-codex": { "source": "proposed" },
+  "tool-agy": { "source": "proposed" },
+  "chevron-up": { "source": "proposed" },
+  "blocked": { "source": "proposed" },
+  "running": { "source": "proposed" },
+  "idle": { "source": "proposed" },
+  "ci": { "source": "proposed" },
+  "pr": { "source": "proposed" },
+  "network": { "source": "proposed" },
+  "password": { "source": "proposed" }
 }

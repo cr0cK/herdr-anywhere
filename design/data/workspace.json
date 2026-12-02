@@ -1,0 +1,4653 @@
+{
+  "typical": [
+    {
+      "id": "api",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    }
+  ],
+  "empty": [],
+  "long": [
+    {
+      "id": "api",
+      "name": "#1-api-#1-api-#1-api-#1-api-#1-api-#1-api",
+      "host": "mbp",
+      "branch": "feat/nav-feat/nav-feat/nav-feat/nav-feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api-(Linked-worktree)-herdr-api-(Linked worktree) herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav-~/dev/herdr-api-nav-~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile",
+      "name": "#2-mobile-#2-mobile-#2-mobile-#2-mobile-#2 mobile",
+      "host": "mbp",
+      "branch": "main-main-main-main-main-main-main-main-main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere-herdr-anywhere-herdr-anywhere"
+    },
+    {
+      "id": "prod",
+      "name": "#1-prod-#1-prod-#1-prod-#1-prod-#1-prod-#1 prod",
+      "host": "linux-dev",
+      "branch": "main-main-main-main-main-main-main-main-main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops",
+      "name": "#3-ops-#3-ops-#3-ops-#3-ops-#3-ops-#3-ops",
+      "host": "linux-dev",
+      "branch": "main-main-main-main-main-main-main-main-main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr-/var/log/herdr-/var/log/herdr"
+    }
+  ],
+  "many": [
+    {
+      "id": "api-1",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-2",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-3",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-4",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-5",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-6",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-7",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-8",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-9",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-10",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-11",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-12",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-13",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-14",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-15",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-16",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-17",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-18",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-19",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-20",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-21",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-22",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-23",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-24",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-25",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-26",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-27",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-28",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-29",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-30",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-31",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-32",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-33",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-34",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-35",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-36",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-37",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-38",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-39",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-40",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-41",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-42",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-43",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-44",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-45",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-46",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-47",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-48",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-49",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-50",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-51",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-52",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-53",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-54",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-55",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-56",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-57",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-58",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-59",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-60",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-61",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-62",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-63",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-64",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-65",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-66",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-67",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-68",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-69",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-70",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-71",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-72",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-73",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-74",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-75",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-76",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-77",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-78",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-79",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-80",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-81",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-82",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-83",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-84",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-85",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-86",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-87",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-88",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-89",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-90",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-91",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-92",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-93",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-94",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-95",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-96",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-97",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-98",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-99",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-100",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-101",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-102",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-103",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-104",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-105",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-106",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-107",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-108",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-109",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-110",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-111",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-112",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-113",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-114",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-115",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-116",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-117",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-118",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-119",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-120",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-121",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-122",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-123",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-124",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-125",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-126",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-127",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-128",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-129",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-130",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-131",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-132",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-133",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-134",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-135",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-136",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-137",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-138",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-139",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-140",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-141",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-142",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-143",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-144",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-145",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-146",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-147",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-148",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-149",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-150",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-151",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-152",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-153",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-154",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-155",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-156",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-157",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-158",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-159",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-160",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-161",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-162",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-163",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-164",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-165",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-166",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-167",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-168",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-169",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-170",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-171",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-172",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-173",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-174",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-175",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-176",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-177",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-178",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-179",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-180",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-181",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-182",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-183",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-184",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-185",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-186",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-187",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-188",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-189",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-190",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-191",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-192",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-193",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-194",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-195",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-196",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-197",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-198",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-199",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-200",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-201",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-202",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-203",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-204",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-205",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-206",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-207",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-208",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-209",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-210",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-211",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-212",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-213",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-214",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-215",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-216",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-217",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-218",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-219",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-220",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-221",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-222",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-223",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-224",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-225",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-226",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-227",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-228",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-229",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-230",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-231",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-232",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-233",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-234",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-235",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-236",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-237",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-238",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-239",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-240",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-241",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-242",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-243",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-244",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-245",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-246",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-247",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-248",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-249",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-250",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-251",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-252",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-253",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-254",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-255",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-256",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-257",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-258",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-259",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-260",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-261",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-262",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-263",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-264",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-265",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-266",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-267",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-268",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-269",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-270",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-271",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-272",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-273",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-274",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-275",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-276",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-277",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-278",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-279",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-280",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-281",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-282",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-283",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-284",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-285",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-286",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-287",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-288",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-289",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-290",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-291",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-292",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-293",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-294",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-295",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-296",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-297",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-298",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-299",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-300",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-301",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-302",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-303",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-304",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-305",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-306",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-307",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-308",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-309",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-310",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-311",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-312",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-313",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-314",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-315",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-316",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-317",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-318",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-319",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-320",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-321",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-322",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-323",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-324",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-325",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-326",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-327",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-328",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-329",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-330",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-331",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-332",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-333",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-334",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-335",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-336",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-337",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-338",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-339",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-340",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-341",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-342",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-343",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-344",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-345",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-346",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-347",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-348",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-349",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-350",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-351",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-352",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-353",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-354",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-355",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-356",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-357",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-358",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-359",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-360",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-361",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-362",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-363",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-364",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-365",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-366",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-367",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-368",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-369",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-370",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-371",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-372",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-373",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-374",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-375",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-376",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-377",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-378",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-379",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-380",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-381",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-382",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-383",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-384",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-385",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-386",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-387",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-388",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-389",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-390",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-391",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-392",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-393",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-394",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-395",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-396",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-397",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-398",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-399",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-400",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-401",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-402",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-403",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-404",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-405",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-406",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-407",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-408",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-409",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-410",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-411",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-412",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-413",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-414",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-415",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-416",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-417",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-418",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-419",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-420",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-421",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-422",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-423",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-424",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-425",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-426",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-427",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-428",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-429",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-430",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-431",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-432",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-433",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-434",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-435",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-436",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-437",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-438",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-439",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-440",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-441",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-442",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-443",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-444",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-445",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-446",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-447",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-448",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-449",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-450",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-451",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-452",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-453",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-454",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-455",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-456",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-457",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-458",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-459",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-460",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-461",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-462",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-463",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-464",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-465",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-466",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-467",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-468",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-469",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-470",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-471",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-472",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-473",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-474",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-475",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-476",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-477",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-478",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-479",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-480",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-481",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-482",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-483",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-484",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-485",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-486",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-487",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-488",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-489",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-490",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-491",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-492",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-493",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-494",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-495",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-496",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    },
+    {
+      "id": "api-497",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav"
+    },
+    {
+      "id": "mobile-498",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere"
+    },
+    {
+      "id": "prod-499",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops-500",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr"
+    }
+  ],
+  "sparse": [
+    {
+      "id": "api",
+      "name": "#1 api",
+      "host": "mbp",
+      "branch": "feat/nav",
+      "agents": 2,
+      "shells": 2
+    },
+    {
+      "id": "mobile",
+      "name": "#2 mobile",
+      "host": "mbp",
+      "branch": "main",
+      "agents": 1,
+      "shells": 1
+    },
+    {
+      "id": "prod",
+      "name": "#1 prod",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops",
+      "name": "#3 ops",
+      "host": "linux-dev",
+      "branch": "main",
+      "agents": 0,
+      "shells": 1
+    }
+  ],
+  "i18n": [
+    {
+      "id": "api",
+      "name": "#1 api à",
+      "host": "mbp",
+      "branch": "feat/nav àé",
+      "agents": 2,
+      "shells": 2,
+      "repo": "herdr-api (Linked worktree) àéîõüàéî",
+      "checkout": "~/dev/herdr-api-nav àéîõü"
+    },
+    {
+      "id": "mobile",
+      "name": "#2 mobile àé",
+      "host": "mbp",
+      "branch": "main à",
+      "agents": 1,
+      "shells": 1,
+      "repo": "herdr-anywhere àéîõ"
+    },
+    {
+      "id": "prod",
+      "name": "#1 prod àé",
+      "host": "linux-dev",
+      "branch": "main à",
+      "agents": 1,
+      "shells": 0
+    },
+    {
+      "id": "ops",
+      "name": "#3 ops à",
+      "host": "linux-dev",
+      "branch": "main à",
+      "agents": 0,
+      "shells": 1,
+      "checkout": "/var/log/herdr àéîõ"
+    }
+  ]
+}

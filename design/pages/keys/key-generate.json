@@ -1,0 +1,18 @@
+{
+  "id": "key-generate",
+  "archetype": "form",
+  "title": "Generate key",
+  "route": "/keys/generate",
+  "data": {
+    "key": { "entity": "key", "cardinality": "one", "local": true }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "KEY-GENERATE-TYPICAL",
+      "label": "Typical",
+      "data": { "key": "typical" }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

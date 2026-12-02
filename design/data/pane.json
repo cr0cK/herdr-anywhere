@@ -1,0 +1,5041 @@
+{
+  "typical": [
+    {
+      "id": "pane-vrg-07",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    }
+  ],
+  "empty": [],
+  "long": [
+    {
+      "id": "pane-vrg-07",
+      "title": "VRG-07-VRG-07-VRG-07-VRG-07-VRG-07-VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3-·-#1-api-·-1/4-mbp-m3-·-#1-api-·-1/4 mbp-m3 · #1 api · 1/4",
+      "preview": "test-transport::tests::mux_pool_ok-...-ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418-rev:418-rev:418-rev:418-rev:418-rev:418"
+    },
+    {
+      "id": "pane-gcp",
+      "title": "GCP-migration-impacts-GCP-migration-impacts GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3-·-#1-api-·-2/4-mbp-m3-·-#1-api-·-2/4 mbp-m3 · #1 api · 2/4",
+      "preview": "Checking-Protocol-22-event-reducers-(26/26)… Checking Protocol 22 event reducers (26/26)… Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97-rev:97-rev:97-rev:97-rev:97-rev:97"
+    },
+    {
+      "id": "pane-tests",
+      "title": "tests-tests-tests-tests-tests-tests-tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3-·-#1-api-·-1/4-mbp-m3-·-#1-api-·-1/4 mbp-m3 · #1 api · 1/4",
+      "preview": "$-flutter-test\n00:03-+42:-All-tests-passed! $ flutter test\n00:03 +42: All tests passed! $ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs",
+      "title": "logs-logs-logs-logs-logs-logs-logs-logs-logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev-·-#3-ops-·-1/1-linux-dev-·-#3-ops · 1/1 linux-dev · #3 ops · 1/1",
+      "preview": "Dec-01-18:20-herdr[842]:-ch2-live-sync-ok\nDec 01 18:21 herdr[842]: ping 18ms Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12-rev:12-rev:12-rev:12-rev:12-rev:12"
+    }
+  ],
+  "many": [
+    {
+      "id": "pane-vrg-07-1",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-2",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-3",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-4",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-5",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-6",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-7",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-8",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-9",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-10",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-11",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-12",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-13",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-14",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-15",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-16",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-17",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-18",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-19",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-20",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-21",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-22",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-23",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-24",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-25",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-26",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-27",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-28",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-29",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-30",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-31",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-32",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-33",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-34",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-35",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-36",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-37",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-38",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-39",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-40",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-41",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-42",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-43",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-44",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-45",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-46",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-47",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-48",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-49",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-50",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-51",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-52",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-53",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-54",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-55",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-56",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-57",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-58",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-59",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-60",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-61",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-62",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-63",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-64",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-65",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-66",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-67",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-68",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-69",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-70",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-71",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-72",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-73",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-74",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-75",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-76",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-77",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-78",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-79",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-80",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-81",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-82",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-83",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-84",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-85",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-86",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-87",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-88",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-89",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-90",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-91",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-92",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-93",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-94",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-95",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-96",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-97",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-98",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-99",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-100",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-101",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-102",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-103",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-104",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-105",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-106",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-107",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-108",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-109",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-110",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-111",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-112",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-113",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-114",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-115",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-116",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-117",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-118",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-119",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-120",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-121",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-122",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-123",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-124",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-125",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-126",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-127",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-128",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-129",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-130",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-131",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-132",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-133",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-134",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-135",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-136",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-137",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-138",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-139",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-140",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-141",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-142",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-143",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-144",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-145",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-146",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-147",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-148",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-149",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-150",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-151",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-152",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-153",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-154",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-155",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-156",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-157",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-158",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-159",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-160",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-161",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-162",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-163",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-164",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-165",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-166",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-167",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-168",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-169",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-170",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-171",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-172",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-173",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-174",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-175",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-176",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-177",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-178",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-179",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-180",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-181",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-182",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-183",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-184",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-185",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-186",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-187",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-188",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-189",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-190",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-191",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-192",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-193",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-194",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-195",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-196",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-197",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-198",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-199",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-200",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-201",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-202",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-203",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-204",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-205",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-206",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-207",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-208",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-209",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-210",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-211",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-212",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-213",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-214",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-215",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-216",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-217",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-218",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-219",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-220",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-221",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-222",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-223",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-224",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-225",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-226",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-227",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-228",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-229",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-230",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-231",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-232",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-233",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-234",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-235",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-236",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-237",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-238",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-239",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-240",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-241",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-242",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-243",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-244",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-245",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-246",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-247",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-248",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-249",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-250",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-251",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-252",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-253",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-254",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-255",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-256",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-257",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-258",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-259",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-260",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-261",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-262",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-263",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-264",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-265",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-266",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-267",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-268",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-269",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-270",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-271",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-272",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-273",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-274",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-275",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-276",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-277",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-278",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-279",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-280",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-281",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-282",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-283",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-284",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-285",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-286",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-287",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-288",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-289",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-290",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-291",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-292",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-293",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-294",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-295",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-296",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-297",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-298",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-299",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-300",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-301",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-302",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-303",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-304",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-305",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-306",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-307",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-308",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-309",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-310",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-311",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-312",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-313",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-314",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-315",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-316",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-317",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-318",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-319",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-320",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-321",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-322",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-323",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-324",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-325",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-326",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-327",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-328",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-329",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-330",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-331",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-332",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-333",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-334",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-335",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-336",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-337",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-338",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-339",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-340",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-341",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-342",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-343",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-344",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-345",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-346",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-347",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-348",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-349",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-350",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-351",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-352",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-353",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-354",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-355",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-356",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-357",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-358",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-359",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-360",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-361",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-362",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-363",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-364",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-365",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-366",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-367",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-368",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-369",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-370",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-371",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-372",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-373",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-374",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-375",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-376",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-377",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-378",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-379",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-380",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-381",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-382",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-383",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-384",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-385",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-386",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-387",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-388",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-389",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-390",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-391",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-392",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-393",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-394",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-395",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-396",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-397",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-398",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-399",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-400",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-401",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-402",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-403",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-404",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-405",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-406",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-407",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-408",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-409",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-410",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-411",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-412",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-413",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-414",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-415",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-416",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-417",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-418",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-419",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-420",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-421",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-422",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-423",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-424",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-425",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-426",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-427",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-428",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-429",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-430",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-431",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-432",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-433",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-434",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-435",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-436",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-437",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-438",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-439",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-440",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-441",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-442",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-443",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-444",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-445",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-446",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-447",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-448",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-449",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-450",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-451",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-452",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-453",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-454",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-455",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-456",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-457",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-458",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-459",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-460",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-461",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-462",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-463",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-464",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-465",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-466",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-467",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-468",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-469",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-470",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-471",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-472",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-473",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-474",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-475",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-476",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-477",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-478",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-479",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-480",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-481",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-482",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-483",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-484",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-485",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-486",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-487",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-488",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-489",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-490",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-491",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-492",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-493",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-494",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-495",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-496",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    },
+    {
+      "id": "pane-vrg-07-497",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture",
+      "revision": "rev:418"
+    },
+    {
+      "id": "pane-gcp-498",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…",
+      "revision": "rev:97"
+    },
+    {
+      "id": "pane-tests-499",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs-500",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms",
+      "revision": "rev:12"
+    }
+  ],
+  "sparse": [
+    {
+      "id": "pane-vrg-07",
+      "title": "VRG-07",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture"
+    },
+    {
+      "id": "pane-gcp",
+      "title": "GCP migration impacts",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4",
+      "preview": "Checking Protocol 22 event reducers (26/26)…"
+    },
+    {
+      "id": "pane-tests",
+      "title": "tests",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4",
+      "preview": "$ flutter test\n00:03 +42: All tests passed!"
+    },
+    {
+      "id": "pane-logs",
+      "title": "logs",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms"
+    }
+  ],
+  "i18n": [
+    {
+      "id": "pane-vrg-07",
+      "title": "VRG-07 à",
+      "kind": "Agent",
+      "status": "Blocked",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4 àéîõüà",
+      "preview": "test transport::tests::mux_pool_ok ... ok\n▶ APPROVAL REQUIRED [bash]\n  cargo test --workspace --locked -- --nocapture àéîõüàéîõüàéîõüàéîõüàéîõüàéîõüàéîõü",
+      "revision": "rev:418 àé"
+    },
+    {
+      "id": "pane-gcp",
+      "title": "GCP migration impacts àéîõüà",
+      "kind": "Agent",
+      "status": "Running",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 2/4 àéîõüà",
+      "preview": "Checking Protocol 22 event reducers (26/26)… àéîõüàéîõüàéî",
+      "revision": "rev:97 à"
+    },
+    {
+      "id": "pane-tests",
+      "title": "tests à",
+      "kind": "Shell",
+      "status": "Done",
+      "workspace": "api",
+      "position": "mbp-m3 · #1 api · 1/4 àéîõüà",
+      "preview": "$ flutter test\n00:03 +42: All tests passed! àéîõüàéîõüàé"
+    },
+    {
+      "id": "pane-logs",
+      "title": "logs à",
+      "kind": "Shell",
+      "status": "Idle",
+      "workspace": "ops",
+      "position": "linux-dev · #3 ops · 1/1 àéîõüàé",
+      "preview": "Dec 01 18:20 herdr[842]: ch2 live sync ok\nDec 01 18:21 herdr[842]: ping 18ms àéîõüàéîõüàéîõüàéîõüàé",
+      "revision": "rev:12 à"
+    }
+  ]
+}

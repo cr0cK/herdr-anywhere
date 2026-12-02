@@ -1,1 +1,398 @@
-{}
+{
+  "host": {
+    "label": "Host",
+    "icon": "home",
+    "hue": "info",
+    "fields": {
+      "id": { "type": "string", "unique": true },
+      "name": { "type": "string" },
+      "address": { "type": "string" },
+      "auth": { "type": "enum", "values": ["Tailscale", "Password", "Key"] },
+      "status": { "type": "enum", "values": ["Live", "Credentials required", "Auth check", "Error"] },
+      "detail": { "type": "string" },
+      "latency": { "type": "string", "optional": true },
+      "keyId": { "type": "string", "key": true, "ref": "key", "optional": true },
+      "blocked": { "type": "number", "optional": true }
+    },
+    "views": {
+      "ref": [
+        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "home" } }
+      ],
+      "row": [
+        {
+          "type": "ListItem",
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "address" }, "icon": "home" },
+          "slots": {
+            "trailing": [
+              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+            ]
+          }
+        }
+      ],
+      "card": [
+        {
+          "type": "Card",
+          "props": { "title": { "bind": "name" } },
+          "slots": {
+            "content": [
+              { "type": "Text", "props": { "role": "code", "text": { "bind": "address" } } },
+              { "type": "Text", "props": { "role": "caption", "text": { "bind": "detail" } } },
+              {
+                "type": "Inline",
+                "children": [
+                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                  { "type": "Chip", "props": { "label": { "bind": "auth" }, "icon": "lock" } }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "header": [
+        {
+          "type": "Stack",
+          "children": [
+            { "type": "Text", "props": { "role": "title", "text": { "bind": "name" } } },
+            { "type": "Text", "props": { "role": "code", "text": { "bind": "address" } } },
+            {
+              "type": "Inline",
+              "children": [
+                { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                { "type": "Chip", "props": { "label": { "bind": "auth" }, "icon": "lock" } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "provenance": { "source": "proposed" }
+  },
+  "key": {
+    "label": "SSH key",
+    "icon": "lock",
+    "hue": "warning",
+    "fields": {
+      "id": { "type": "string", "unique": true },
+      "name": { "type": "string" },
+      "keyType": { "type": "enum", "values": ["ED25519", "RSA"] },
+      "fingerprint": { "type": "string" },
+      "state": { "type": "enum", "values": ["Saved", "Ask passphrase", "Unencrypted", "Locked", "Corrupt", "In use"] },
+      "usage": { "type": "string" },
+      "origin": { "type": "string", "optional": true },
+      "created": { "type": "date", "optional": true }
+    },
+    "views": {
+      "ref": [
+        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "lock" } }
+      ],
+      "row": [
+        {
+          "type": "ListItem",
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "fingerprint" }, "icon": "lock" },
+          "slots": {
+            "trailing": [
+              { "type": "Chip", "props": { "label": { "bind": "state" } } }
+            ]
+          }
+        }
+      ],
+      "card": [
+        {
+          "type": "Card",
+          "props": { "title": { "bind": "name" } },
+          "slots": {
+            "content": [
+              { "type": "Text", "props": { "role": "code", "text": { "bind": "fingerprint" } } },
+              { "type": "Text", "props": { "role": "caption", "text": { "bind": "usage" } } },
+              {
+                "type": "Inline",
+                "children": [
+                  { "type": "Chip", "props": { "label": { "bind": "keyType" } } },
+                  { "type": "Chip", "props": { "label": { "bind": "state" }, "icon": "lock" } }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "header": [
+        {
+          "type": "Stack",
+          "children": [
+            { "type": "Text", "props": { "role": "title", "text": { "bind": "name" } } },
+            { "type": "Text", "props": { "role": "code", "text": { "bind": "fingerprint" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "origin" } } },
+            {
+              "type": "Inline",
+              "children": [
+                { "type": "Chip", "props": { "label": { "bind": "keyType" } } },
+                { "type": "Chip", "props": { "label": { "bind": "state" }, "icon": "lock" } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "provenance": { "source": "proposed" }
+  },
+  "workspace": {
+    "label": "Workspace",
+    "icon": "filter",
+    "hue": "primary",
+    "fields": {
+      "id": { "type": "string", "unique": true },
+      "name": { "type": "string" },
+      "host": { "type": "string", "key": true, "ref": "host" },
+      "branch": { "type": "string" },
+      "agents": { "type": "number" },
+      "shells": { "type": "number" },
+      "repo": { "type": "string", "optional": true },
+      "checkout": { "type": "string", "optional": true }
+    },
+    "views": {
+      "ref": [
+        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "filter" } }
+      ],
+      "row": [
+        {
+          "type": "ListItem",
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "branch" }, "icon": "filter" },
+          "slots": {
+            "trailing": [
+              { "type": "Chip", "props": { "label": { "bind": "host" } } }
+            ]
+          }
+        }
+      ],
+      "card": [
+        {
+          "type": "Card",
+          "props": { "title": { "bind": "name" } },
+          "slots": {
+            "content": [
+              { "type": "Text", "props": { "role": "caption", "text": { "bind": "branch" } } },
+              {
+                "type": "Inline",
+                "children": [
+                  { "type": "Chip", "props": { "label": { "bind": "host" }, "icon": "home" } },
+                  { "type": "Chip", "props": { "label": { "bind": "agents" }, "icon": "user" } },
+                  { "type": "Chip", "props": { "label": { "bind": "shells" }, "icon": "menu" } }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "header": [
+        {
+          "type": "Stack",
+          "children": [
+            { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } },
+            {
+              "type": "Inline",
+              "children": [
+                { "type": "Text", "props": { "role": "caption", "text": { "bind": "host" } } },
+                { "type": "Text", "props": { "role": "caption", "text": { "bind": "branch" } } }
+              ]
+            },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "repo" } } },
+            { "type": "Text", "props": { "role": "code", "text": { "bind": "checkout" } } }
+          ]
+        }
+      ]
+    },
+    "provenance": { "source": "proposed" }
+  },
+  "agent": {
+    "label": "Agent",
+    "icon": "user",
+    "hue": "primary",
+    "fields": {
+      "id": { "type": "string", "unique": true },
+      "name": { "type": "string" },
+      "tool": { "type": "enum", "values": ["claude", "codex", "agy"] },
+      "status": { "type": "enum", "values": ["Blocked", "Running", "Done"] },
+      "lastLine": { "type": "string" },
+      "updated": { "type": "string" },
+      "workspace": { "type": "string", "key": true, "ref": "workspace" },
+      "ci": { "type": "string", "optional": true },
+      "pr": { "type": "string", "optional": true }
+    },
+    "views": {
+      "ref": [
+        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "user" } }
+      ],
+      "row": [
+        {
+          "type": "ListItem",
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "user" },
+          "slots": {
+            "trailing": [
+              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+            ]
+          }
+        }
+      ],
+      "card": [
+        {
+          "type": "Card",
+          "props": { "title": { "bind": "name" } },
+          "slots": {
+            "content": [
+              { "type": "Text", "props": { "role": "code", "text": { "bind": "lastLine" } } },
+              {
+                "type": "Inline",
+                "children": [
+                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                  { "type": "Chip", "props": { "label": { "bind": "tool" }, "icon": "user" } },
+                  { "type": "Chip", "props": { "label": { "bind": "pr" } } },
+                  { "type": "Text", "props": { "role": "caption", "text": { "bind": "updated" } } }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "header": [
+        {
+          "type": "Inline",
+          "children": [
+            { "type": "Chip", "props": { "label": { "bind": "status" } } },
+            { "type": "Chip", "props": { "label": { "bind": "tool" }, "icon": "user" } },
+            { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } }
+          ]
+        }
+      ]
+    },
+    "provenance": { "source": "proposed" }
+  },
+  "shell": {
+    "label": "Shell",
+    "icon": "menu",
+    "hue": "success",
+    "fields": {
+      "id": { "type": "string", "unique": true },
+      "name": { "type": "string" },
+      "status": { "type": "enum", "values": ["Active", "Idle"] },
+      "lastLine": { "type": "string" },
+      "updated": { "type": "string" },
+      "workspace": { "type": "string", "key": true, "ref": "workspace" },
+      "cwd": { "type": "string", "optional": true }
+    },
+    "views": {
+      "ref": [
+        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "menu" } }
+      ],
+      "row": [
+        {
+          "type": "ListItem",
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "menu" },
+          "slots": {
+            "trailing": [
+              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+            ]
+          }
+        }
+      ],
+      "card": [
+        {
+          "type": "Card",
+          "props": { "title": { "bind": "name" } },
+          "slots": {
+            "content": [
+              { "type": "Text", "props": { "role": "code", "text": { "bind": "lastLine" } } },
+              {
+                "type": "Inline",
+                "children": [
+                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                  { "type": "Text", "props": { "role": "caption", "text": { "bind": "updated" } } }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "header": [
+        {
+          "type": "Stack",
+          "children": [
+            {
+              "type": "Inline",
+              "children": [
+                { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } }
+              ]
+            },
+            { "type": "Text", "props": { "role": "code", "text": { "bind": "cwd" } } }
+          ]
+        }
+      ]
+    },
+    "provenance": { "source": "proposed" }
+  },
+  "pane": {
+    "label": "Pane",
+    "icon": "info",
+    "hue": "info",
+    "fields": {
+      "id": { "type": "string", "unique": true },
+      "title": { "type": "string" },
+      "kind": { "type": "enum", "values": ["Agent", "Shell"] },
+      "status": { "type": "enum", "values": ["Blocked", "Running", "Idle", "Done"] },
+      "workspace": { "type": "string", "key": true, "ref": "workspace" },
+      "position": { "type": "string" },
+      "preview": { "type": "string" },
+      "revision": { "type": "string", "optional": true }
+    },
+    "views": {
+      "ref": [
+        { "type": "Chip", "props": { "label": { "bind": "title" }, "icon": "info" } }
+      ],
+      "row": [
+        {
+          "type": "ListItem",
+          "props": { "title": { "bind": "title" }, "subtitle": { "bind": "position" }, "icon": "info" },
+          "slots": {
+            "trailing": [
+              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+            ]
+          }
+        }
+      ],
+      "card": [
+        {
+          "type": "Card",
+          "props": { "title": { "bind": "title" } },
+          "slots": {
+            "content": [
+              { "type": "Text", "props": { "role": "code", "text": { "bind": "preview" } } },
+              {
+                "type": "Inline",
+                "children": [
+                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                  { "type": "Text", "props": { "role": "caption", "text": { "bind": "revision" } } }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "header": [
+        {
+          "type": "Stack",
+          "children": [
+            {
+              "type": "Inline",
+              "children": [
+                { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                { "type": "Text", "props": { "role": "heading", "text": { "bind": "title" } } }
+              ]
+            },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "position" } } }
+          ]
+        }
+      ]
+    },
+    "provenance": { "source": "proposed" }
+  }
+}

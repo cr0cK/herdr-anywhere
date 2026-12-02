@@ -1,0 +1,19 @@
+{
+  "id": "key-detail",
+  "archetype": "settings",
+  "title": "Key",
+  "route": "/keys/:id",
+  "data": {
+    "key": { "entity": "key", "cardinality": "one" },
+    "hosts": { "entity": "host", "cardinality": "many" }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "KEY-DETAIL-TYPICAL",
+      "label": "Typical",
+      "data": { "key": "typical", "hosts": "typical" }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

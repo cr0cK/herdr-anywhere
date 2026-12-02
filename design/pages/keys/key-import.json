@@ -1,0 +1,18 @@
+{
+  "id": "key-import",
+  "archetype": "form",
+  "title": "Import key",
+  "route": "/keys/import",
+  "data": {
+    "key": { "entity": "key", "cardinality": "one", "local": true }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "KEY-IMPORT-TYPICAL",
+      "label": "Typical",
+      "data": { "key": "typical" }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

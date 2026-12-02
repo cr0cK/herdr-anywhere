@@ -1,0 +1,4653 @@
+{
+  "typical": [
+    {
+      "id": "prod",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    }
+  ],
+  "empty": [],
+  "long": [
+    {
+      "id": "prod",
+      "name": "prod-ed25519-prod-ed25519-prod-ed25519-prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x-SHA256:8nK4pL2v…mQ9x SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2-hosts-2-hosts-2-hosts-2-hosts-2-hosts-2 hosts",
+      "origin": "Generated-in-app-Generated-in-app-Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion",
+      "name": "bastion-rsa-bastion-rsa-bastion-rsa-bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc-SHA256:4aB8cD2e…aBc-SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1-host-1-host-1-host-1-host-1-host-1-host",
+      "origin": "Imported-from-clipboard-Imported-from-clipboard Imported from clipboard"
+    },
+    {
+      "id": "staging",
+      "name": "staging-ed25519-staging-ed25519-staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy-SHA256:7zY9xW1v…zXy-SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused-unused-unused-unused-unused-unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy",
+      "name": "legacy-rsa-legacy-rsa-legacy-rsa-legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm-SHA256:2qH6tJ3n…kLm-SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused-unused-unused-unused-unused-unused"
+    }
+  ],
+  "many": [
+    {
+      "id": "prod-1",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-2",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-3",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-4",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-5",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-6",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-7",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-8",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-9",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-10",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-11",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-12",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-13",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-14",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-15",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-16",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-17",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-18",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-19",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-20",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-21",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-22",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-23",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-24",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-25",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-26",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-27",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-28",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-29",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-30",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-31",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-32",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-33",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-34",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-35",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-36",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-37",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-38",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-39",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-40",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-41",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-42",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-43",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-44",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-45",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-46",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-47",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-48",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-49",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-50",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-51",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-52",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-53",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-54",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-55",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-56",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-57",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-58",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-59",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-60",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-61",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-62",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-63",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-64",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-65",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-66",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-67",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-68",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-69",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-70",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-71",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-72",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-73",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-74",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-75",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-76",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-77",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-78",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-79",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-80",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-81",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-82",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-83",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-84",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-85",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-86",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-87",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-88",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-89",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-90",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-91",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-92",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-93",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-94",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-95",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-96",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-97",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-98",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-99",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-100",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-101",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-102",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-103",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-104",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-105",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-106",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-107",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-108",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-109",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-110",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-111",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-112",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-113",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-114",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-115",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-116",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-117",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-118",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-119",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-120",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-121",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-122",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-123",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-124",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-125",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-126",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-127",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-128",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-129",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-130",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-131",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-132",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-133",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-134",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-135",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-136",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-137",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-138",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-139",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-140",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-141",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-142",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-143",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-144",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-145",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-146",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-147",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-148",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-149",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-150",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-151",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-152",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-153",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-154",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-155",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-156",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-157",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-158",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-159",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-160",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-161",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-162",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-163",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-164",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-165",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-166",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-167",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-168",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-169",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-170",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-171",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-172",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-173",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-174",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-175",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-176",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-177",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-178",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-179",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-180",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-181",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-182",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-183",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-184",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-185",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-186",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-187",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-188",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-189",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-190",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-191",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-192",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-193",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-194",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-195",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-196",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-197",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-198",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-199",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-200",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-201",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-202",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-203",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-204",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-205",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-206",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-207",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-208",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-209",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-210",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-211",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-212",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-213",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-214",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-215",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-216",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-217",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-218",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-219",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-220",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-221",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-222",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-223",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-224",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-225",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-226",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-227",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-228",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-229",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-230",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-231",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-232",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-233",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-234",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-235",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-236",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-237",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-238",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-239",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-240",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-241",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-242",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-243",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-244",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-245",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-246",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-247",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-248",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-249",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-250",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-251",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-252",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-253",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-254",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-255",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-256",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-257",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-258",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-259",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-260",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-261",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-262",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-263",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-264",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-265",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-266",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-267",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-268",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-269",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-270",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-271",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-272",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-273",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-274",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-275",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-276",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-277",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-278",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-279",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-280",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-281",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-282",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-283",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-284",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-285",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-286",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-287",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-288",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-289",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-290",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-291",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-292",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-293",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-294",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-295",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-296",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-297",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-298",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-299",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-300",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-301",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-302",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-303",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-304",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-305",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-306",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-307",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-308",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-309",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-310",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-311",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-312",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-313",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-314",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-315",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-316",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-317",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-318",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-319",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-320",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-321",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-322",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-323",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-324",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-325",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-326",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-327",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-328",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-329",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-330",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-331",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-332",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-333",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-334",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-335",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-336",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-337",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-338",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-339",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-340",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-341",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-342",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-343",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-344",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-345",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-346",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-347",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-348",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-349",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-350",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-351",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-352",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-353",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-354",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-355",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-356",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-357",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-358",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-359",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-360",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-361",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-362",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-363",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-364",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-365",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-366",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-367",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-368",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-369",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-370",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-371",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-372",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-373",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-374",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-375",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-376",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-377",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-378",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-379",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-380",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-381",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-382",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-383",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-384",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-385",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-386",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-387",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-388",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-389",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-390",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-391",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-392",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-393",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-394",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-395",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-396",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-397",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-398",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-399",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-400",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-401",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-402",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-403",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-404",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-405",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-406",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-407",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-408",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-409",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-410",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-411",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-412",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-413",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-414",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-415",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-416",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-417",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-418",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-419",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-420",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-421",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-422",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-423",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-424",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-425",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-426",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-427",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-428",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-429",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-430",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-431",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-432",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-433",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-434",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-435",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-436",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-437",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-438",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-439",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-440",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-441",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-442",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-443",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-444",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-445",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-446",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-447",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-448",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-449",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-450",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-451",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-452",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-453",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-454",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-455",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-456",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-457",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-458",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-459",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-460",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-461",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-462",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-463",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-464",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-465",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-466",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-467",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-468",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-469",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-470",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-471",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-472",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-473",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-474",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-475",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-476",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-477",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-478",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-479",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-480",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-481",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-482",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-483",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-484",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-485",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-486",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-487",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-488",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-489",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-490",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-491",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-492",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-493",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-494",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-495",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-496",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    },
+    {
+      "id": "prod-497",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts",
+      "origin": "Generated in-app",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion-498",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host",
+      "origin": "Imported from clipboard"
+    },
+    {
+      "id": "staging-499",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy-500",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    }
+  ],
+  "sparse": [
+    {
+      "id": "prod",
+      "name": "prod-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x",
+      "state": "Saved",
+      "usage": "2 hosts"
+    },
+    {
+      "id": "bastion",
+      "name": "bastion-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc",
+      "state": "Ask passphrase",
+      "usage": "1 host"
+    },
+    {
+      "id": "staging",
+      "name": "staging-ed25519",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy",
+      "state": "Unencrypted",
+      "usage": "unused"
+    },
+    {
+      "id": "legacy",
+      "name": "legacy-rsa",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm",
+      "state": "Corrupt",
+      "usage": "unused"
+    }
+  ],
+  "i18n": [
+    {
+      "id": "prod",
+      "name": "prod-ed25519 àéî",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:8nK4pL2v…mQ9x àéîõü",
+      "state": "Saved",
+      "usage": "2 hosts àé",
+      "origin": "Generated in-app àéîõ",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "bastion",
+      "name": "bastion-rsa àéî",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:4aB8cD2e…aBc àéîõü",
+      "state": "Ask passphrase",
+      "usage": "1 host à",
+      "origin": "Imported from clipboard àéîõüà"
+    },
+    {
+      "id": "staging",
+      "name": "staging-ed25519 àéîõ",
+      "keyType": "ED25519",
+      "fingerprint": "SHA256:7zY9xW1v…zXy àéîõü",
+      "state": "Unencrypted",
+      "usage": "unused à",
+      "created": "2026-11-12"
+    },
+    {
+      "id": "legacy",
+      "name": "legacy-rsa àé",
+      "keyType": "RSA",
+      "fingerprint": "SHA256:2qH6tJ3n…kLm àéîõü",
+      "state": "Corrupt",
+      "usage": "unused à"
+    }
+  ]
+}
