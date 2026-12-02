@@ -11,9 +11,9 @@
         "props": { "label": "Primary" },
         "slots": {
           "items": [
-            { "type": "IconButton", "props": { "label": "Feed", "icon": "agent", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } },
-            { "type": "IconButton", "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } },
-            { "type": "IconButton", "props": { "label": "Keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } }
+            { "type": "IconButton", "variant": { "label": "visible" }, "props": { "label": "Feed", "icon": "agent", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } },
+            { "type": "IconButton", "variant": { "label": "visible" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } },
+            { "type": "IconButton", "variant": { "label": "visible" }, "props": { "label": "Keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } }
           ]
         }
       }
@@ -30,6 +30,6 @@
     "expanded": "sidebar"
   },
   "provenance": {
-    "source": "proposed"
+    "source": "hand"
   }
 }
