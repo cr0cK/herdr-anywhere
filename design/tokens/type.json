@@ -28,14 +28,36 @@
         "$value": [
           "Inter",
           "sans-serif"
-        ]
+        ],
+        "$extensions": {
+          "studio": {
+            "fontFiles": {
+              "400": "Inter-Regular.ttf",
+              "500": "Inter-Medium.ttf",
+              "600": "Inter-SemiBold.ttf",
+              "700": "Inter-Bold.ttf"
+            },
+            "licenseFile": "OFL-Inter.txt"
+          }
+        }
       },
       "mono": {
         "$type": "fontFamily",
         "$value": [
           "JetBrains Mono",
           "monospace"
-        ]
+        ],
+        "$extensions": {
+          "studio": {
+            "fontFiles": {
+              "400": "JetBrainsMonoNL-Regular.ttf",
+              "500": "JetBrainsMonoNL-Medium.ttf",
+              "600": "JetBrainsMonoNL-SemiBold.ttf",
+              "700": "JetBrainsMonoNL-Bold.ttf"
+            },
+            "licenseFile": "OFL-JetBrainsMono.txt"
+          }
+        }
       }
     },
     "weight": {
