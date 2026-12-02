@@ -10,17 +10,28 @@
   "tree": {
     "fields": [
       {
+        "type": "AppBar",
+        "id": "new-bar",
+        "variant": { "kind": "page" },
+        "props": { "title": "New host" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        }
+      },
+      {
         "type": "Banner",
         "id": "new-test-ok",
         "variant": { "kind": "success" },
-        "props": { "label": "Test passed. The host key is pinned, so saving skips the trust prompt.", "icon": "success" },
+        "props": { "title": "TEST OK · herdr 0.9.0 · PROTO 22 · 18ms", "label": "bridge: python3 → socket · 24 kinds · pin staged", "icon": "success" },
         "when": { "test": "ok" }
       },
       {
         "type": "Banner",
         "id": "new-test-error",
         "variant": { "kind": "danger" },
-        "props": { "label": "Test failed: authentication denied. Check the username, password and the server's password settings.", "icon": "error" },
+        "props": { "title": "TEST FAILED · authDenied", "label": "deploy@10.24.8.15:2222", "icon": "error" },
         "when": { "test": "error" }
       },
       {
@@ -32,21 +43,36 @@
             "type": "TextField",
             "id": "new-name",
             "variant": { "format": "single" },
-            "props": { "label": "Display name", "placeholder": "Mac Studio" }
+            "props": { "label": "Display name", "placeholder": "Mac Studio", "required": true },
+            "when": { "auth": ["tailscale", "key"] }
+          },
+          {
+            "type": "TextField",
+            "id": "new-name-filled",
+            "variant": { "format": "single" },
+            "props": { "label": "Display name", "value": "Staging Box", "required": true },
+            "when": { "auth": "password" }
           },
           {
             "type": "TextField",
             "id": "new-address-tailscale",
             "variant": { "format": "mono" },
-            "props": { "label": "Tailscale host", "placeholder": "studio.tail91a.ts.net" },
+            "props": { "label": "Tailscale host", "placeholder": "studio.tail91a.ts.net", "required": true },
             "when": { "auth": "tailscale" }
           },
           {
             "type": "TextField",
             "id": "new-address",
             "variant": { "format": "mono" },
-            "props": { "label": "Host or IP", "placeholder": "10.24.8.15" },
-            "when": { "auth": ["password", "key"] }
+            "props": { "label": "Host or IP", "placeholder": "10.24.8.15", "required": true },
+            "when": { "auth": "key" }
+          },
+          {
+            "type": "TextField",
+            "id": "new-address-filled",
+            "variant": { "format": "mono" },
+            "props": { "label": "Host or IP", "value": "10.24.8.15", "required": true },
+            "when": { "auth": "password" }
           }
         ]
       },
@@ -74,17 +100,46 @@
             "when": { "auth": "key" }
           },
           {
-            "type": "TextField",
-            "id": "new-user",
-            "variant": { "format": "single" },
-            "props": { "label": "SSH username", "placeholder": "alexis" }
-          },
-          {
-            "type": "KeyValue",
-            "id": "new-port-fixed",
-            "variant": { "value": "mono" },
-            "props": { "label": "Port (fixed)", "value": "22" },
-            "when": { "auth": "tailscale" }
+            "type": "Inline",
+            "id": "new-user-port",
+            "props": { "gap": "space.8", "align": "start", "wrap": true },
+            "children": [
+              {
+                "type": "TextField",
+                "id": "new-user",
+                "variant": { "format": "single" },
+                "props": { "label": "SSH username", "placeholder": "alexis", "required": true },
+                "when": { "auth": ["tailscale", "key"] }
+              },
+              {
+                "type": "TextField",
+                "id": "new-user-filled",
+                "variant": { "format": "single" },
+                "props": { "label": "SSH username", "value": "deploy", "required": true },
+                "when": { "auth": "password" }
+              },
+              {
+                "type": "KeyValue",
+                "id": "new-port-fixed",
+                "variant": { "value": "mono" },
+                "props": { "label": "Port (fixed)", "value": "22" },
+                "when": { "auth": "tailscale" }
+              },
+              {
+                "type": "TextField",
+                "id": "new-port",
+                "variant": { "format": "mono" },
+                "props": { "label": "Port", "value": "22", "type": "number" },
+                "when": { "auth": "key" }
+              },
+              {
+                "type": "TextField",
+                "id": "new-port-filled",
+                "variant": { "format": "mono" },
+                "props": { "label": "Port", "value": "2222", "type": "number" },
+                "when": { "auth": "password" }
+              }
+            ]
           },
           {
             "type": "KeyValue",
@@ -95,16 +150,9 @@
           },
           {
             "type": "TextField",
-            "id": "new-port",
-            "variant": { "format": "mono" },
-            "props": { "label": "Port", "value": "22", "helper": "Between 1 and 65535", "type": "number" },
-            "when": { "auth": ["password", "key"] }
-          },
-          {
-            "type": "TextField",
             "id": "new-password",
             "variant": { "format": "single" },
-            "props": { "label": "SSH password", "type": "password" },
+            "props": { "label": "SSH password", "type": "password", "value": "password123" },
             "when": { "auth": "password", "test": ["idle", "ok"] }
           },
           {
@@ -112,7 +160,7 @@
             "id": "new-password-error",
             "variant": { "format": "single" },
             "state": "error",
-            "props": { "label": "SSH password", "type": "password" },
+            "props": { "label": "SSH password", "type": "password", "value": "password123" },
             "slots": {
               "error": [
                 { "type": "Status", "props": { "label": "Authentication denied", "icon": "error", "kind": "danger" } }
@@ -123,13 +171,7 @@
           {
             "type": "Switch",
             "id": "new-remember",
-            "props": { "label": "Remember password in the keychain", "value": true, "onChange": { "kind": "custom" } },
-            "when": { "auth": "password" }
-          },
-          {
-            "type": "Text",
-            "id": "new-remember-help",
-            "props": { "role": "caption", "text": "When off, nothing is written to disk. The password stays in memory for the session and is asked again when needed." },
+            "props": { "label": "Remember password in Keychain/Keystore", "value": true, "onChange": { "kind": "custom" } },
             "when": { "auth": "password" }
           },
           {
@@ -138,13 +180,20 @@
             "props": { "gap": "space.8" },
             "when": { "auth": "key" },
             "children": [
-              { "type": "Text", "props": { "role": "label", "text": "SSH key" } },
-              { "type": "Entity", "props": { "bind": "key", "view": "row" } },
               {
-                "type": "Button",
-                "variant": { "kind": "ghost" },
-                "props": { "label": "Manage keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
-              }
+                "type": "Inline",
+                "props": { "gap": "space.8", "align": "center", "wrap": true },
+                "children": [
+                  { "type": "Text", "props": { "role": "label", "text": "SSH key" } },
+                  {
+                    "type": "Button",
+                    "variant": { "kind": "ghost" },
+                    "props": { "label": "Manage keys →", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
+                  }
+                ]
+              },
+              { "type": "Entity", "props": { "bind": "key", "view": "row" } },
+              { "type": "Text", "props": { "role": "caption", "text": "Encrypted Ed25519 key · passphrase stored in Keychain/Keystore." } }
             ]
           }
         ]
@@ -161,11 +210,10 @@
             "props": { "label": "Herdr session (optional)", "placeholder": "default" }
           },
           {
-            "type": "TextField",
-            "id": "new-socket",
-            "variant": { "format": "mono" },
-            "priority": "secondary",
-            "props": { "label": "Custom socket path", "placeholder": "~/.config/herdr/herdr.sock" }
+            "type": "Button",
+            "id": "new-advanced",
+            "variant": { "kind": "secondary", "emphasis": "outline" },
+            "props": { "label": "Advanced · Custom socket path", "icon": "chevron-down", "onPress": { "kind": "custom" } }
           },
           {
             "type": "Switch",
@@ -179,29 +227,24 @@
       {
         "type": "Inline",
         "id": "new-actions",
-        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "props": { "gap": "space.8", "align": "stretch", "wrap": false },
         "children": [
           {
             "type": "Button",
-            "variant": { "kind": "ghost" },
-            "props": { "label": "Cancel", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } }
-          },
-          {
-            "type": "Button",
-            "variant": { "kind": "secondary" },
+            "variant": { "kind": "secondary", "width": "full" },
             "props": { "label": "Test connection", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-FORM-TEST-OK" } },
-            "when": { "test": "idle" }
+            "when": { "test": ["idle", "ok"] }
           },
           {
             "type": "Button",
-            "variant": { "kind": "secondary" },
+            "variant": { "kind": "secondary", "width": "full" },
             "props": { "label": "Retry test", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-FORM-TEST-OK" } },
             "when": { "test": "error" }
           },
           {
             "type": "Button",
-            "variant": { "kind": "primary" },
-            "props": { "label": "Save and connect", "icon": "check", "onPress": { "kind": "submit", "to": "SSH-MACHINES" } }
+            "variant": { "kind": "primary", "width": "full" },
+            "props": { "label": "Save & connect", "icon": "check", "onPress": { "kind": "submit", "to": "SSH-MACHINES" } }
           }
         ]
       }
@@ -215,12 +258,12 @@
     { "id": "AUT-FORM-TEST-ERROR", "label": "Test connection failed", "data": { "host": "typical", "key": "typical" }, "flags": { "auth": "password", "test": "error" } }
   ],
   "intent": {
-    "summary": "Add a host in one pass: pick how to authenticate, fill only the fields that mode needs, optionally test, then save. Save is the single primary action and stays pinned with Cancel and Test connection.",
+    "summary": "Add a host in one pass: pick how to authenticate, fill only the fields that mode needs, optionally test, then save. Back replaces Cancel; Save & connect is the single primary, pinned beside Test connection.",
     "patterns": [
-      { "pattern": "forms", "why": "Labelled TextFields in Host, Connection and Session sections, one primary submit." },
+      { "pattern": "forms", "why": "Labelled TextFields in Host, Connection and Session sections, required marks, one primary submit." },
       { "pattern": "segmented", "why": "Auth mode is a single choice among three." },
       { "pattern": "banner", "why": "Test result stays in the flow above the form, with an icon and text, not color alone." },
-      { "pattern": "button", "why": "Save is the only primary; Test connection and Retry are secondary, Cancel ghost." }
+      { "pattern": "button", "why": "Save is the only primary; Test connection and Retry are secondary, Back ghost." }
     ]
   },
   "provenance": { "source": "hand" }

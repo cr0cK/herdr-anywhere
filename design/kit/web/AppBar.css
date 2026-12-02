@@ -20,6 +20,35 @@
   letter-spacing: var(--type-title-letter-spacing);
 }
 
+.app-bar__back {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.app-bar__context {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.app-bar__badge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.app-bar__badge-text {
+  padding: 0 var(--space-8);
+  border: var(--size-border-thin) solid var(--color-border);
+  font-family: var(--type-title-font-family);
+  font-weight: var(--type-title-font-weight);
+}
+
 .app-bar__actions {
   display: flex;
   flex: 1;

@@ -1,6 +1,6 @@
 {
   "name": "AppBar",
-  "description": "The bar at the top of a page: a title, an optional leading action, and the page actions.",
+  "description": "The bar at the top of a page: a back control, a title, context chips, a badge and the page actions.",
   "variants": {
     "kind": [
       "page",
@@ -12,6 +12,30 @@
     "default"
   ],
   "slots": {
+    "back": {
+      "accepts": [
+        "IconButton",
+        "Button"
+      ],
+      "required": false,
+      "many": false
+    },
+    "context": {
+      "accepts": [
+        "Tag",
+        "Chip",
+        "Status"
+      ],
+      "required": false,
+      "many": true
+    },
+    "badge": {
+      "accepts": [
+        "Tag"
+      ],
+      "required": false,
+      "many": false
+    },
     "triage": {
       "accepts": [
         "Button",
@@ -39,6 +63,10 @@
   },
   "props": {
     "title": {
+      "type": "string",
+      "required": false
+    },
+    "badge": {
       "type": "string",
       "required": false
     }

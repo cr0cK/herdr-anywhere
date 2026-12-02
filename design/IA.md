@@ -14,11 +14,27 @@ Host; icon `host`, hue `primary`.
 | name | string |  |
 | target | string |  |
 | transport | enum (tailscale, password, key) |  |
+| authTag | enum (TS, KEY, PWD) |  |
 | status | enum (connected, disconnected, authenticating, credentials, error) |  |
+| statusKind | enum (info, success, warning, danger) |  |
 | statusIcon | string |  |
 | latencyMs | number | optional |
 | detail | string | optional |
 | keyId | string | optional, key, ref key |
+| transportLabel | string |  |
+| port | string |  |
+| latency | string |  |
+| version | string |  |
+| fingerprint | string |  |
+| authDetail | string |  |
+| summary | string |  |
+| lastSnapshot | string |  |
+| endpoint | string |  |
+| session | string |  |
+| autoRetry | string |  |
+| pinLine | string |  |
+| channels | string |  |
+| bridge | string |  |
 
 ### key
 
@@ -30,9 +46,16 @@ SSH key; icon `key`, hue `primary`.
 | name | string |  |
 | algorithm | enum (ed25519, rsa) |  |
 | state | enum (saved, locked, unencrypted, corrupt) |  |
+| stateKind | enum (info, success, warning, danger) |  |
 | stateIcon | string |  |
 | fingerprint | string |  |
+| fingerprintFull | string |  |
 | usage | string |  |
+| publicKey | string |  |
+| createdAt | string |  |
+| origin | string |  |
+| passphraseState | string |  |
+| usedBy | string |  |
 
 ### workspace
 
@@ -44,8 +67,8 @@ Workspace; icon `workspace`, hue `primary`.
 | name | string |  |
 | hostId | string | key, ref host |
 | context | string |  |
-| repo | string | optional |
-| checkout | string | optional |
+| repo | string |  |
+| checkout | string |  |
 | session | string |  |
 | counts | string |  |
 
@@ -60,10 +83,13 @@ Pane; icon `pane`, hue `primary`.
 | kind | enum (agent, shell) |  |
 | workspaceId | string | key, ref workspace |
 | hostId | string | key, ref host |
-| activity | enum (working, blocked, idle, done) |  |
+| activity | enum (working, blocked, idle, done, stale, closed) |  |
+| activityKind | enum (info, success, warning, danger) |  |
 | activityIcon | string |  |
 | lastLine | string |  |
 | preview | string |  |
+| output | string |  |
+| readInfo | string |  |
 
 ### agent
 
@@ -74,15 +100,20 @@ Agent; icon `agent`, hue `primary`.
 | id | string | unique |
 | name | string |  |
 | tool | enum (claude, codex, agy) |  |
-| status | enum (working, blocked, idle, done) |  |
+| toolIcon | string |  |
+| status | enum (working, blocked, idle, done, stale) |  |
+| statusKind | enum (info, success, warning, danger) |  |
 | statusIcon | string |  |
 | workspaceId | string | key, ref workspace |
 | hostId | string | key, ref host |
 | paneId | string | key, ref pane |
+| context | string |  |
 | summary | string |  |
-| reason | string | optional |
-| ci | string | optional |
-| pr | string | optional |
+| reason | string |  |
+| ci | string |  |
+| pr | string |  |
+| output | string |  |
+| readInfo | string |  |
 
 ### shell
 
@@ -93,25 +124,28 @@ Shell; icon `terminal`, hue `primary`.
 | id | string | unique |
 | name | string |  |
 | status | enum (running, idle, done) |  |
+| statusKind | enum (info, success, warning, danger) |  |
 | statusIcon | string |  |
 | workspaceId | string | key, ref workspace |
 | hostId | string | key, ref host |
 | paneId | string | key, ref pane |
 | summary | string |  |
+| output | string |  |
+| readInfo | string |  |
 
 ## Pages
 
 | Page | Route | Archetype | Bindings |
 | --- | --- | --- | --- |
-| feed/feed | `/feed` | dashboard | workspaces: workspace[], agents: agent[], shells: shell[], panes: pane[], hosts: host[] |
-| hosts/machines-diagnostics | `/machines/:id/diagnostics` | dashboard | host: host (local) |
+| feed/feed | `/feed` | dashboard | workspaces: workspace[], agents: agent[], shells: shell[], panes: pane[], hosts: host[], agent: agent (local), pane: pane (local), pane2: pane (local), workspace: workspace (local), host: host (local), agA: agent (local), agB: agent (local), agC: agent (local), agD: agent (local), agE: agent (local), shT: shell (local), shF: shell (local), hostMbp: host (local), hostDev: host (local), hostRig: host (local), wsApi: workspace (local), wsMobile: workspace (local), wsProd: workspace (local), wsCi: workspace (local), paneU: pane (local), paneT: pane (local), paneF: pane (local) |
+| hosts/machines-diagnostics | `/machines/:id/diagnostics` | list-detail | host: host (local), identity: key (local) |
 | hosts/machines-edit | `/machines/:id/edit` | form | host: host (local) |
-| hosts/machines-new | `/machines/new` | form | host: host (local) |
-| hosts/machines | `/machines` | list-detail | hosts: host[] |
+| hosts/machines-new | `/machines/new` | form | host: host (local), key: key (local) |
+| hosts/machines | `/machines` | list-detail | hosts: host[], host: host (local), key: key (local) |
 | keys/keys-detail | `/keys/:id` | settings | key: key |
 | keys/keys-generate | `/keys/generate` | form |  |
 | keys/keys-import | `/keys/import` | form |  |
-| keys/keys | `/keys` | list-detail | keys: key[] |
+| keys/keys | `/keys` | list-detail | keys: key[], keyProd: key (local), keyBastion: key (local), keyStaging: key (local) |
 
 ## Navigation
 

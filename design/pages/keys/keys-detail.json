@@ -9,11 +9,48 @@
   "tree": {
     "groups": [
       {
+        "type": "AppBar",
+        "id": "keys-detail-bar",
+        "variant": { "kind": "page" },
+        "props": { "title": "Key: prod-ed25519" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Keys", "icon": "back", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } }
+          ]
+        },
+        "when": { "mode": "detail" }
+      },
+      {
+        "type": "AppBar",
+        "id": "keys-detail-bar-generated",
+        "variant": { "kind": "page" },
+        "props": { "title": "Key generated" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Keys", "icon": "back", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } }
+          ]
+        },
+        "when": { "mode": "generated" }
+      },
+      {
         "type": "Banner",
         "id": "keys-detail-generated",
         "variant": { "kind": "success" },
-        "props": { "label": "Key generated and saved. The private key is stored in the device Keychain or Keystore and is never shown again. Add the public key to authorized_keys on your host.", "icon": "success" },
+        "props": {
+          "title": "KEY GENERATED & SAVED",
+          "label": "Private key stored in Keychain/Keystore and never shown again. Append the public key below to ~/.ssh/authorized_keys on your host.",
+          "icon": "success"
+        },
         "when": { "mode": "generated", "@key": "typical" }
+      },
+      {
+        "type": "Section",
+        "id": "keys-detail-pubkey-generated",
+        "props": { "title": "Public key (authorized_keys)" },
+        "when": { "mode": "generated", "@key": "typical" },
+        "children": [
+          { "type": "Button", "variant": { "kind": "secondary", "width": "full" }, "props": { "label": "Copy public key", "icon": "copy", "onPress": { "kind": "custom" } } }
+        ]
       },
       {
         "type": "Section",
@@ -30,8 +67,17 @@
         "props": { "title": "Identity" },
         "when": { "mode": "detail", "@key": "typical" },
         "children": [
-          { "type": "TextField", "variant": { "format": "single" }, "props": { "label": "Key name", "placeholder": "New key name" } },
+          { "type": "TextField", "variant": { "format": "single" }, "props": { "label": "Key name", "value": "prod-ed25519","required": true } },
           { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Rename", "icon": "edit", "onPress": { "kind": "custom" } } }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "keys-detail-pubkey",
+        "props": { "title": "Public key (authorized_keys)" },
+        "when": { "mode": "detail", "@key": "typical" },
+        "children": [
+          { "type": "Button", "variant": { "kind": "primary", "width": "full" }, "props": { "label": "Copy public key", "icon": "copy", "onPress": { "kind": "custom" } } }
         ]
       },
       {
@@ -41,7 +87,7 @@
         "when": { "mode": "detail", "@key": "typical" },
         "children": [
           { "type": "Button", "variant": { "kind": "secondary", "width": "full" }, "props": { "label": "Change saved passphrase", "icon": "lock", "onPress": { "kind": "custom" } } },
-          { "type": "Button", "variant": { "kind": "secondary", "width": "full" }, "props": { "label": "Forget saved passphrase", "icon": "delete", "onPress": { "kind": "custom" } } }
+          { "type": "Button", "variant": { "kind": "secondary", "width": "full" }, "props": { "label": "Forget saved passphrase", "icon": "close", "onPress": { "kind": "custom" } } }
         ]
       },
       {
@@ -50,7 +96,7 @@
         "props": { "title": "Danger zone" },
         "when": { "mode": "detail", "@key": "typical" },
         "children": [
-          { "type": "Button", "variant": { "kind": "destructive", "width": "full" }, "props": { "label": "Delete key", "icon": "delete", "onPress": { "kind": "destructive", "confirm": "AUT-DELETE-KEY-CONFIRM" } } }
+          { "type": "Button", "variant": { "kind": "destructive", "emphasis": "outline", "width": "full" }, "props": { "label": "Delete key", "icon": "delete", "onPress": { "kind": "destructive", "confirm": "AUT-DELETE-KEY-CONFIRM" } } }
         ]
       },
       {
@@ -84,14 +130,14 @@
     ]
   },
   "states": [
-    { "id": "AUT-KEY-GENERATED", "label": "Key generated and saved", "data": { "key": "typical" }, "flags": { "mode": "generated" } },
-    { "id": "AUT-KEY-DETAIL", "label": "Key detail", "data": { "key": "typical" }, "flags": { "mode": "detail" } },
+    { "id": "AUT-KEY-GENERATED", "label": "Key generated and saved", "data": { "key": "typical/edge" }, "flags": { "mode": "generated" } },
+    { "id": "AUT-KEY-DETAIL", "label": "Key detail", "data": { "key": "typical/prod" }, "flags": { "mode": "detail" } },
     { "id": "KEYS-DETAIL-LOADING", "label": "Loading key", "data": { "key": "loading" }, "flags": { "mode": "detail" } },
     { "id": "KEYS-DETAIL-ERROR", "label": "Key failed", "data": { "key": "error" }, "flags": { "mode": "detail" } },
     {
       "id": "AUT-DELETE-KEY-CONFIRM",
       "label": "Confirm delete key",
-      "data": { "key": "typical" },
+      "data": { "key": "typical/edge" },
       "flags": { "mode": "detail" },
       "overlay": {
         "type": "Dialog",
@@ -105,8 +151,8 @@
               "props": { "gap": "space.12", "align": "start" },
               "children": [
                 { "type": "Status", "props": { "label": "Irreversible", "icon": "warning", "kind": "danger" } },
-                { "type": "Entity", "props": { "bind": "key", "view": "header" } },
-                { "type": "Text", "props": { "role": "body", "text": "This permanently removes the key from the Key Vault. No saved host profile references it." } }
+                { "type": "Text", "props": { "role": "body", "text": "Permanently remove this key from the Key Vault? No saved host profiles reference this key." } },
+                { "type": "Entity", "props": { "bind": "key", "view": "header" } }
               ]
             }
           ],
@@ -120,7 +166,7 @@
     {
       "id": "AUT-DELETE-KEY-IN-USE",
       "label": "Delete blocked, key in use",
-      "data": { "key": "typical" },
+      "data": { "key": "typical/prod" },
       "flags": { "mode": "detail" },
       "overlay": {
         "type": "LockedDialog",
@@ -134,7 +180,7 @@
               "props": { "gap": "space.12", "align": "start" },
               "children": [
                 { "type": "Status", "props": { "label": "Blocked", "icon": "blocked", "kind": "danger" } },
-                { "type": "Text", "props": { "role": "body", "text": "This key is referenced by saved host profiles. Reassign or remove those hosts first." } },
+                { "type": "Text", "props": { "role": "body", "text": "This key is currently referenced by saved host profiles. Reassign or remove those hosts first:" } },
                 { "type": "Entity", "props": { "bind": "key", "view": "header" } }
               ]
             }
@@ -148,12 +194,12 @@
     }
   ],
   "intent": {
-    "summary": "One SSH key: identity, fingerprint and public key to copy, passphrase policy and deletion. Right after generation a success banner explains the private key is never shown again and Use in new host is the single primary. Deleting asks in a locked destructive dialog; a key still referenced by hosts is blocked in a locked dialog that points to the hosts.",
+    "summary": "One SSH key: identity, fingerprint and public key to copy, passphrase policy and deletion. Right after generation a success banner explains the private key is never shown again, Copy public key sits under the authorized_keys heading and Use in new host is the single primary. Deleting asks in a destructive dialog; a key still referenced by hosts is blocked in a locked dialog that lists the hosts.",
     "patterns": [
       { "pattern": "key-value", "why": "Fingerprint and public key are read-only mono values with a copy action." },
-      { "pattern": "dialog", "why": "Delete confirmation and the in-use block are locked dialogs: the user must pick an explicit action." },
+      { "pattern": "dialog", "why": "Delete confirmation and the in-use block are dialogs: the user must pick an explicit action." },
       { "pattern": "banner", "why": "The generated-and-saved notice and the load error stay in the page flow." },
-      { "pattern": "button", "why": "One primary at most per layer; the delete is destructive and confirmed." },
+      { "pattern": "button", "why": "One primary at most per layer; the delete is an outline destructive and confirmed." },
       { "pattern": "feedback", "why": "Loading and error states say what is missing and offer Retry." }
     ]
   },

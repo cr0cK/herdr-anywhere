@@ -11,7 +11,29 @@
   letter-spacing: var(--type-body-letter-spacing);
 }
 
+.text-field__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
 .text-field__label {
+  font-size: var(--type-label-font-size);
+  font-weight: var(--type-label-font-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.text-field__hint {
+  margin-left: auto;
+  text-align: right;
+  color: var(--color-on-surface-muted);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.text-field__toggle-text {
   font-size: var(--type-label-font-size);
   font-weight: var(--type-label-font-weight);
   line-height: var(--type-label-line-height);
@@ -52,10 +74,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: var(--space-4);
   min-height: var(--size-control-md);
   min-width: var(--size-control-md);
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-12);
   border: 0;
   border-left: var(--size-border-thin) solid var(--color-border);
   border-radius: var(--radius-none);
@@ -87,7 +110,7 @@
 }
 
 .text-field[data-state="error"] .text-field__control {
-  border-bottom: var(--size-border-thick) solid var(--color-on-surface);
+  border: var(--size-border-thick) solid var(--color-on-surface);
 }
 
 .text-field[data-state="disabled"] {

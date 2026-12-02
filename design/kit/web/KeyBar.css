@@ -39,6 +39,38 @@
   border-color: var(--color-primary);
 }
 
+.key-bar__key {
+  gap: var(--space-8);
+}
+
+.key-bar__code {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.key-bar__label {
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  letter-spacing: var(--type-caption-letter-spacing);
+}
+
+.key-bar__icon {
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
+}
+
+.key-bar__key--positive {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.key-bar__key--destructive {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
 .key-bar__key:active {
   border-color: var(--color-primary);
   background: var(--color-primary);

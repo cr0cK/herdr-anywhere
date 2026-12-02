@@ -50,6 +50,12 @@
   color: var(--color-on-danger);
 }
 
+.button--destructive.button--outline {
+  background: transparent;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
 .button[data-state="pressed"] {
   opacity: 0.85;
 }

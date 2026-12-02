@@ -10,24 +10,72 @@
   "tree": {
     "list": [
       {
+        "type": "AppBar",
+        "id": "diag-bar-ok",
+        "variant": { "kind": "page" },
+        "props": { "title": "MacBook Pro M3" },
+        "when": { "mode": ["connected", "disconnected"] },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "diag-bar-mismatch",
+        "variant": { "kind": "page" },
+        "props": { "title": "Homelab" },
+        "when": { "mode": "mismatch" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "diag-bar-keyed",
+        "variant": { "kind": "page" },
+        "props": { "title": "Prod API" },
+        "when": { "mode": "keyed" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "diag-bar-decrypt",
+        "variant": { "kind": "page" },
+        "props": { "title": "Bastion EU" },
+        "when": { "mode": "decrypt" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        }
+      },
+      {
         "type": "Banner",
         "id": "diag-mismatch",
         "variant": { "kind": "danger" },
-        "props": { "label": "Host key mismatch. Auto-reconnect is paused until you verify the key with tailscale status.", "icon": "error" },
+        "props": { "title": "FATAL: hostKeyMismatch", "label": "Auto-reconnect paused. Verify host key via tailscale status.", "icon": "error" },
         "when": { "mode": "mismatch" }
       },
       {
         "type": "Banner",
         "id": "diag-decrypt",
         "variant": { "kind": "danger" },
-        "props": { "label": "Key decrypt failed. The stored passphrase could not unlock the key. Unlock it with a fresh passphrase, update it in the key vault or edit the machine.", "icon": "lock" },
+        "props": { "title": "FATAL: keyDecryptFailed", "label": "Stored passphrase for bastion-rsa could not decrypt the key. Unlock with a fresh passphrase, update the key in Key Vault, or edit the profile.", "icon": "lock" },
         "when": { "mode": "decrypt" }
       },
       {
         "type": "Entity",
         "id": "diag-card",
         "props": { "bind": "host", "view": "card" },
-        "when": { "mode": ["connected", "mismatch", "decrypt"] }
+        "when": { "mode": ["connected", "keyed", "mismatch", "decrypt"] }
       },
       {
         "type": "Section",
@@ -47,7 +95,8 @@
         "props": { "title": "Key" },
         "when": { "mode": ["keyed", "decrypt"] },
         "children": [
-          { "type": "Entity", "props": { "bind": "identity", "view": "ref" } },
+          { "type": "Entity", "props": { "bind": "identity", "view": "ref" }, "when": { "mode": "keyed" } },
+          { "type": "Entity", "props": { "bind": "identity", "view": "card" }, "when": { "mode": "decrypt" } },
           {
             "type": "Button",
             "variant": { "kind": "ghost" },
@@ -59,14 +108,14 @@
       {
         "type": "Section",
         "id": "diag-pin",
-        "props": { "title": "Pinned host key" },
+        "props": { "title": "Host Key Pin (TOFU)" },
         "when": { "mode": ["connected", "keyed", "mismatch", "decrypt"] },
         "children": [
           { "type": "Status", "props": { "label": "Verified", "icon": "success", "kind": "success" } },
-          { "type": "Text", "props": { "role": "body", "text": "Trusted on first use. Connections to this host check against the pinned key." } },
+          { "type": "Text", "props": { "role": "body", "text": "Trusted on first use. Connections to this host check against the pinned key, type and fingerprint shown above." } },
           {
             "type": "Button",
-            "variant": { "kind": "destructive" },
+            "variant": { "kind": "destructive", "emphasis": "outline" },
             "props": { "label": "Forget key", "icon": "key", "onPress": { "kind": "destructive", "confirm": "MACHINES-DIAGNOSTICS-FORGET-CONFIRM" } }
           }
         ]
@@ -80,9 +129,9 @@
         "when": { "mode": ["connected", "keyed"] },
         "children": [
           { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Open feed", "icon": "agent", "onPress": { "kind": "navigate", "to": "FEED-SCOPED-HOST" } } },
-          { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Ping now", "icon": "refresh", "onPress": { "kind": "custom" } } },
-          { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Edit", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } } },
-          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Disconnect", "icon": "close", "onPress": { "kind": "navigate", "to": "SSH-DIAG-DISC" } } }
+          { "type": "Button", "variant": { "kind": "secondary", "emphasis": "outline" }, "props": { "label": "Ping now", "icon": "refresh", "onPress": { "kind": "custom" } } },
+          { "type": "Button", "variant": { "kind": "secondary", "emphasis": "outline" }, "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } } },
+          { "type": "Button", "variant": { "kind": "destructive", "emphasis": "outline" }, "props": { "label": "Disconnect", "icon": "close", "onPress": { "kind": "navigate", "to": "SSH-DIAG-DISC" } } }
         ]
       },
       {
@@ -101,9 +150,9 @@
         "props": { "gap": "space.8", "align": "center", "wrap": true },
         "when": { "mode": "mismatch" },
         "children": [
-          { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } } },
-          { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Review key change", "icon": "warning", "onPress": { "kind": "navigate", "to": "SSH-TOFU-MISMATCH" } } },
-          { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Edit", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } } }
+          { "type": "Button", "variant": { "kind": "destructive" }, "props": { "label": "Review key change", "icon": "warning", "onPress": { "kind": "navigate", "to": "SSH-TOFU-MISMATCH" } } },
+          { "type": "Button", "variant": { "kind": "secondary", "emphasis": "outline" }, "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } } },
+          { "type": "Button", "variant": { "kind": "secondary", "emphasis": "outline" }, "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } } }
         ]
       },
       {
@@ -113,8 +162,8 @@
         "when": { "mode": "decrypt" },
         "children": [
           { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Unlock", "icon": "lock", "onPress": { "kind": "navigate", "to": "AUT-CRED-PASSPHRASE" } } },
-          { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Open key vault", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } },
-          { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Edit", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } } }
+          { "type": "Button", "variant": { "kind": "secondary", "emphasis": "outline" }, "props": { "label": "Open key vault", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } },
+          { "type": "Button", "variant": { "kind": "secondary", "emphasis": "outline" }, "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } } }
         ]
       }
     ]
@@ -156,7 +205,7 @@
     }
   ],
   "intent": {
-    "summary": "Diagnostics of one machine: the host card (transport, port, latency, version, fingerprint, authentication), the pinned host key and, for key auth, the key. Fatal conditions (host key mismatch, key decrypt failure) lead with a danger banner and the fix as footer actions. Actions are pinned; one primary per state.",
+    "summary": "Diagnostics of one machine: a bar with back to Hosts, the host card (endpoint, session, auto-retry, channels, bridge, latency, version, fingerprint, pin, authentication), the pinned host key and, for key auth, the key. Fatal conditions (host key mismatch, key decrypt failure) lead with a titled danger banner and the fix as footer actions. Actions are pinned; one primary per state, Disconnect and Forget key are quiet outline destructive.",
     "patterns": [
       { "pattern": "data-display", "why": "The host is read through its card view; key and header views identify records." },
       { "pattern": "banner", "why": "Fatal host key and key decrypt errors stay in the flow above the details." },

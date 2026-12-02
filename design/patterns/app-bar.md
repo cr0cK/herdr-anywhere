@@ -20,7 +20,7 @@ The product navigation (use NavBar).
 
 ## Anatomy
 
-An optional leading IconButton, the title, and the actions. The feed kind has no title: the actions slot holds the Hosts and Agents popover triggers (Button or Menu), and the triage slot holds the !N cell (Button or Status) at the far end.
+An optional `back` slot (IconButton or Button, every kind), an optional leading IconButton, the title, a `context` slot (Tag, Chip, Status: host, workspace, pane chips), a `badge` (prop or Tag slot, e.g. attention counter), and the actions. The feed kind has no title: the actions slot holds the Hosts and Agents popover triggers (Button or Menu), and the triage slot holds the !N cell (Button or Status) at the far end.
 
 ## Variants
 
@@ -32,7 +32,7 @@ default.
 
 ## Behavior
 
-At compact it keeps one action and moves the others into a Menu.
+The back slot is an `<a>` (navigate) or a button, never carries aria-pressed, and returns to the parent page. The title may be bound text (host name, key name). The badge (prop `badge` text, or a Tag in the `badge` slot) always shows text, never color alone. No overflow menu: the bar never moves actions into a Menu.
 
 ## Accessibility
 
@@ -44,4 +44,4 @@ Base, or sticky when the layout pins it.
 
 ## Adaptation
 
-At compact: `overflow` of the actions into a Menu, keeping 1.
+None: the bar is the same at every size class; the context chips wrap.

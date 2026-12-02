@@ -29,6 +29,14 @@
       "type": "string",
       "required": false
     },
+    "hint": {
+      "type": "string",
+      "required": false
+    },
+    "required": {
+      "type": "boolean",
+      "required": false
+    },
     "type": {
       "type": ["text", "email", "password", "number"],
       "required": false

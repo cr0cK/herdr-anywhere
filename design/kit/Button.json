@@ -8,6 +8,10 @@
       "ghost",
       "destructive"
     ],
+    "emphasis": [
+      "filled",
+      "outline"
+    ],
     "width": [
       "inline",
       "full"

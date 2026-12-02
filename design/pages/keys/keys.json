@@ -4,20 +4,87 @@
   "title": "SSH keys",
   "route": "/keys",
   "data": {
-    "keys": { "entity": "key", "cardinality": "many" }
+    "identities": { "entity": "key", "cardinality": "many" },
+    "identityProd": { "entity": "key", "cardinality": "one", "local": true },
+    "identityBastion": { "entity": "key", "cardinality": "one", "local": true },
+    "identityStaging": { "entity": "key", "cardinality": "one", "local": true }
   },
   "tree": {
     "list": [
       {
+        "type": "AppBar",
+        "id": "keys-bar",
+        "variant": { "kind": "page" },
+        "props": { "title": "SSH keys (3)" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        },
+        "when": { "vault": "ok", "@identities": "typical" }
+      },
+      {
+        "type": "AppBar",
+        "id": "keys-bar-empty",
+        "variant": { "kind": "page" },
+        "props": { "title": "SSH keys (0)" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        },
+        "when": { "vault": "ok", "@identities": "empty" }
+      },
+      {
+        "type": "AppBar",
+        "id": "keys-bar-wait",
+        "variant": { "kind": "page" },
+        "props": { "title": "SSH keys" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        },
+        "when": { "vault": "ok", "@identities": ["loading", "error"] }
+      },
+      {
+        "type": "AppBar",
+        "id": "keys-bar-corrupt",
+        "variant": { "kind": "page" },
+        "props": { "title": "SSH keys" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        },
+        "when": { "vault": "corrupt" }
+      },
+      {
+        "type": "AppBar",
+        "id": "keys-bar-locked",
+        "variant": { "kind": "page" },
+        "props": { "title": "SSH keys" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "back", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        },
+        "when": { "vault": "locked" }
+      },
+      {
         "type": "Banner",
         "id": "keys-corrupt",
         "variant": { "kind": "danger" },
-        "props": { "label": "Key vault corrupted (fail-closed). Key-based connections and vault writes are blocked until reset.", "icon": "error" },
+        "props": {
+          "title": "Key vault corrupted (fail-closed)",
+          "label": "Vault envelope herdr_anywhere.v1.keys failed integrity parsing. Key-based connections and vault writes are blocked until reset.",
+          "icon": "error"
+        },
         "slots": {
           "actions": [
             {
               "type": "Button",
-              "variant": { "kind": "destructive" },
+              "variant": { "kind": "destructive", "emphasis": "filled" },
               "props": { "label": "Reset key vault", "icon": "delete", "onPress": { "kind": "destructive", "confirm": "AUT-KEYS-RESET-CONFIRM" } }
             }
           ]
@@ -28,45 +95,52 @@
         "type": "Banner",
         "id": "keys-locked",
         "variant": { "kind": "warning" },
-        "props": { "label": "Keychain locked. Secure storage returned a transient lock error (-25308). Unlock your device or wait for Keychain access, then retry.", "icon": "lock" },
+        "props": {
+          "title": "Keychain / Keystore locked",
+          "label": "Secure storage returned a transient lock error (-25308). Unlock your device or wait for Keychain access, then retry.",
+          "icon": "lock"
+        },
         "slots": {
           "actions": [
             {
               "type": "Button",
-              "variant": { "kind": "secondary" },
-              "props": { "label": "Retry read", "icon": "refresh", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
+              "variant": { "kind": "primary" },
+              "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
             }
           ]
         },
         "when": { "vault": "locked" }
       },
       {
-        "type": "Stack",
+        "type": "Card",
         "id": "keys-corrupt-note",
-        "props": { "gap": "space.12", "align": "start" },
-        "when": { "vault": "corrupt" },
-        "children": [
-          { "type": "Status", "props": { "label": "Blocked", "icon": "error", "kind": "danger" } },
-          { "type": "Text", "props": { "role": "heading", "text": "Private-key hosts paused" } },
-          { "type": "Text", "props": { "role": "body", "text": "The vault envelope herdr_anywhere.v1.keys failed integrity parsing. No data was wiped automatically. Tailscale SSH and password hosts remain unaffected while the key vault is blocked." } }
-        ]
+        "props": { "title": "Private-key hosts paused" },
+        "slots": {
+          "header": [
+            { "type": "Status", "props": { "label": "Blocked", "icon": "error", "kind": "danger" } }
+          ],
+          "content": [
+            { "type": "Text", "props": { "role": "body", "text": "No data was wiped automatically. Tailscale SSH and password hosts remain unaffected while the key vault is blocked." } }
+          ]
+        },
+        "when": { "vault": "corrupt" }
       },
       {
-        "type": "Stack",
+        "type": "Card",
         "id": "keys-locked-note",
-        "props": { "gap": "space.12", "align": "start" },
-        "when": { "vault": "locked" },
-        "children": [
-          { "type": "Icon", "props": { "name": "lock" } },
-          { "type": "Text", "props": { "role": "heading", "text": "Non-destructive hold" } },
-          { "type": "Text", "props": { "role": "body", "text": "Your stored keys remain intact. Key-based connections are temporarily gated until secure storage can be read." } }
-        ]
+        "props": { "title": "Non-destructive hold" },
+        "slots": {
+          "content": [
+            { "type": "Text", "props": { "role": "body", "text": "Your stored keys remain intact. Key-based connections are temporarily gated until secure storage can be read." } }
+          ]
+        },
+        "when": { "vault": "locked" }
       },
       {
         "type": "Banner",
         "id": "keys-secrets",
         "variant": { "kind": "neutral" },
-        "props": { "label": "1 passphrase is held in memory", "icon": "lock" },
+        "props": { "label": "1 passphrase in RAM", "icon": "lock" },
         "slots": {
           "actions": [
             {
@@ -76,30 +150,45 @@
             }
           ]
         },
-        "when": { "vault": "ok", "@keys": "typical" }
+        "when": { "vault": "ok", "@identities": "typical" }
       },
       {
-        "type": "Collection",
-        "id": "keys-list",
-        "props": { "bind": "keys", "view": "row", "layout": "stack" },
-        "when": { "vault": "ok", "@keys": "typical" }
+        "type": "Entity",
+        "id": "keys-prod",
+        "props": { "bind": "identityProd", "view": "row" },
+        "when": { "vault": "ok", "@identities": "typical" }
       },
       {
-        "type": "Stack",
+        "type": "Entity",
+        "id": "keys-bastion",
+        "props": { "bind": "identityBastion", "view": "row" },
+        "when": { "vault": "ok", "@identities": "typical" }
+      },
+      {
+        "type": "Entity",
+        "id": "keys-staging",
+        "props": { "bind": "identityStaging", "view": "row" },
+        "when": { "vault": "ok", "@identities": "typical" }
+      },
+      {
+        "type": "Card",
         "id": "keys-empty",
-        "props": { "gap": "space.12", "align": "start" },
-        "when": { "vault": "ok", "@keys": "empty" },
-        "children": [
-          { "type": "Icon", "props": { "name": "key" } },
-          { "type": "Text", "props": { "role": "heading", "text": "Add an SSH private key" } },
-          { "type": "Text", "props": { "role": "body", "text": "Keys are stored encrypted in your device Keychain or Keystore and can be reused across any host profile." } }
-        ]
+        "props": { "title": "Add an SSH private key" },
+        "slots": {
+          "header": [
+            { "type": "Status", "props": { "label": "No keys", "icon": "key", "kind": "info" } }
+          ],
+          "content": [
+            { "type": "Text", "props": { "role": "body", "text": "Keys are stored encrypted in your device Keychain or Keystore and can be reused across any host profile." } }
+          ]
+        },
+        "when": { "vault": "ok", "@identities": "empty" }
       },
       {
         "type": "Stack",
         "id": "keys-loading",
         "props": { "gap": "space.12" },
-        "when": { "vault": "ok", "@keys": "loading" },
+        "when": { "vault": "ok", "@identities": "loading" },
         "children": [
           { "type": "Progress", "props": { "label": "Loading keys" } }
         ]
@@ -118,7 +207,7 @@
             }
           ]
         },
-        "when": { "vault": "ok", "@keys": "error" }
+        "when": { "vault": "ok", "@identities": "error" }
       }
     ],
     "actions": [
@@ -126,11 +215,29 @@
         "type": "Inline",
         "id": "keys-actions",
         "props": { "gap": "space.8", "align": "center" },
-        "when": { "vault": "ok" },
+        "when": { "vault": "ok", "@identities": ["typical", "loading", "error"] },
         "children": [
           {
             "type": "Button",
-            "variant": { "kind": "secondary", "width": "full" },
+            "variant": { "kind": "secondary", "emphasis": "outline", "width": "full" },
+            "props": { "label": "Import key", "icon": "download", "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-PASTE" } }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "primary", "width": "full" },
+            "props": { "label": "Generate key", "icon": "add", "onPress": { "kind": "navigate", "to": "AUT-KEY-GENERATE" } }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "keys-actions-empty",
+        "props": { "gap": "space.8", "align": "center" },
+        "when": { "vault": "ok", "@identities": "empty" },
+        "children": [
+          {
+            "type": "Button",
+            "variant": { "kind": "secondary", "emphasis": "outline", "width": "full" },
             "props": { "label": "Import key", "icon": "download", "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-PASTE" } }
           },
           {
@@ -143,17 +250,17 @@
     ]
   },
   "states": [
-    { "id": "AUT-KEYS-LIST", "label": "Keys list", "data": { "keys": "typical" }, "flags": { "vault": "ok" } },
-    { "id": "AUT-KEYS-EMPTY", "label": "No key yet", "data": { "keys": "empty" }, "flags": { "vault": "ok" } },
-    { "id": "KEYS-EMPTY", "label": "No key", "data": { "keys": "empty" }, "flags": { "vault": "ok" } },
-    { "id": "KEYS-LOADING", "label": "Loading keys", "data": { "keys": "loading" }, "flags": { "vault": "ok" } },
-    { "id": "KEYS-ERROR", "label": "Keys failed", "data": { "keys": "error" }, "flags": { "vault": "ok" } },
-    { "id": "AUT-KEYS-CORRUPT", "label": "Key vault corrupted", "data": { "keys": "typical" }, "flags": { "vault": "corrupt" } },
-    { "id": "AUT-KEYS-LOCKED", "label": "Keychain locked", "data": { "keys": "typical" }, "flags": { "vault": "locked" } },
+    { "id": "AUT-KEYS-LIST", "label": "Keys list", "data": { "identities": "typical", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" }, "flags": { "vault": "ok" } },
+    { "id": "AUT-KEYS-EMPTY", "label": "No key yet", "data": { "identities": "empty", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" }, "flags": { "vault": "ok" } },
+    { "id": "KEYS-EMPTY", "label": "No key", "data": { "identities": "empty", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" }, "flags": { "vault": "ok" } },
+    { "id": "KEYS-LOADING", "label": "Loading keys", "data": { "identities": "loading", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" }, "flags": { "vault": "ok" } },
+    { "id": "KEYS-ERROR", "label": "Keys failed", "data": { "identities": "error", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" }, "flags": { "vault": "ok" } },
+    { "id": "AUT-KEYS-CORRUPT", "label": "Key vault corrupted", "data": { "identities": "typical", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" }, "flags": { "vault": "corrupt" } },
+    { "id": "AUT-KEYS-LOCKED", "label": "Keychain locked", "data": { "identities": "typical", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" }, "flags": { "vault": "locked" } },
     {
       "id": "AUT-KEYS-RESET-CONFIRM",
       "label": "Confirm vault reset",
-      "data": { "keys": "typical" },
+      "data": { "identities": "typical", "identityProd": "typical/prod", "identityBastion": "typical/bastion", "identityStaging": "typical/staging" },
       "flags": { "vault": "corrupt" },
       "overlay": {
         "type": "Dialog",
@@ -188,13 +295,13 @@
     }
   ],
   "intent": {
-    "summary": "The SSH key vault: every saved key with its algorithm and state, one tap from its detail. Import key and Generate Ed25519 are pinned in the footer, Generate the single primary. A corrupted vault fails closed behind a danger banner whose reset asks for confirmation; a locked keychain holds with Retry read only and keeps the keys intact.",
+    "summary": "The SSH key vault: three saved keys with their algorithm, state and usage, one tap from detail, under a back control and a counted title. Import key and Generate key are pinned in the footer, Generate the single primary. A corrupted vault fails closed behind a danger banner whose reset asks for confirmation; a locked keychain holds with Retry only and keeps the keys intact.",
     "patterns": [
-      { "pattern": "data-display", "why": "Keys are a list of records drawn through the key row view." },
+      { "pattern": "data-display", "why": "Keys are drawn through the key row view." },
       { "pattern": "banner", "why": "Corrupt and locked vault states stay in the flow with their single action; the load error too." },
       { "pattern": "dialog", "why": "The vault reset is irreversible, so it is confirmed in a destructive dialog." },
       { "pattern": "empty-states", "why": "Empty, loading and error each say what the list is and how to go on." },
-      { "pattern": "button", "why": "One primary (Generate Ed25519), full-width pair in the footer, hidden while the vault is blocked." }
+      { "pattern": "button", "why": "One primary (Generate), full-width pair in the footer, hidden while the vault is blocked." }
     ]
   },
   "provenance": { "source": "hand" }

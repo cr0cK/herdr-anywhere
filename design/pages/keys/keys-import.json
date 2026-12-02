@@ -7,11 +7,23 @@
   "tree": {
     "fields": [
       {
+        "type": "AppBar",
+        "id": "import-bar",
+        "variant": { "kind": "page" },
+        "props": { "title": "Import key" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Keys", "icon": "back", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } }
+          ]
+        }
+      },
+      {
         "type": "Banner",
         "id": "import-unsupported",
         "variant": { "kind": "danger" },
         "props": {
-          "label": "Unsupported format: encrypted legacy SEC1 EC (Proc-Type: 4,ENCRYPTED) and .ppk keys, PKCS#8 keys and files over 64 KiB cannot be imported. Convert with ssh-keygen -p -m RFC4716 or puttygen -O private-openssh.",
+          "title": "Unsupported format · Encrypted legacy SEC1 EC",
+          "label": "Encrypted legacy SEC1 EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED) and .ppk are unsupported formats. Convert with ssh-keygen -p -m RFC4716 or puttygen -O private-openssh.",
           "icon": "error"
         },
         "when": { "import": "error" }
@@ -38,14 +50,14 @@
             "type": "TextField",
             "id": "import-paste-name",
             "variant": { "format": "single" },
-            "props": { "label": "Key name", "value": "staging-ed25519" },
+            "props": { "label": "Key name", "value": "staging-ed25519", "required": true },
             "when": { "import": "ok" }
           },
           {
             "type": "TextField",
             "id": "import-paste-name-error",
             "variant": { "format": "single" },
-            "props": { "label": "Key name", "value": "legacy-sec1-ec" },
+            "props": { "label": "Key name", "value": "legacy-sec1-ec", "required": true },
             "when": { "import": "error" }
           },
           {
@@ -53,8 +65,10 @@
             "id": "import-pem",
             "variant": { "format": "area" },
             "props": {
-              "label": "Private key PEM (max 64 KiB)",
-              "value": "SSH PRIVATE KEY (OpenSSH, aes256-ctr, bcrypt, 464 B)",
+              "label": "Private key PEM",
+              "hint": "MAX 64 KiB",
+              "required": true,
+              "value": "OpenSSH key · aes256-ctr · bcrypt · 464 B (pasted)",
               "helper": "Supports OpenSSH PEM (unencrypted or aes256-ctr + bcrypt encrypted), PKCS#1 RSA and SEC1 EC."
             },
             "when": { "import": "ok" }
@@ -64,7 +78,12 @@
             "id": "import-pem-error",
             "variant": { "format": "area" },
             "state": "error",
-            "props": { "label": "Private key PEM (max 64 KiB)", "value": "EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED, AES-128-CBC)" },
+            "props": {
+              "label": "Private key PEM",
+              "hint": "MAX 64 KiB",
+              "required": true,
+              "value": "EC key · Proc-Type 4,ENCRYPTED · AES-128-CBC (pasted)"
+            },
             "slots": {
               "error": [
                 { "type": "Status", "props": { "label": "Unsupported format", "icon": "error", "kind": "danger" } }
@@ -81,27 +100,43 @@
         "when": { "mode": "file" },
         "children": [
           {
-            "type": "Button",
-            "id": "import-choose-file",
-            "variant": { "kind": "secondary", "width": "full" },
-            "props": { "label": "Choose key file", "icon": "upload", "onPress": { "kind": "custom" } }
-          },
-          {
-            "type": "KeyValue",
-            "id": "import-file-meta",
-            "variant": { "value": "mono" },
-            "props": { "label": "Chosen file", "value": "id_ed25519 · 411 B · UTF-8" }
-          },
-          {
-            "type": "Status",
-            "id": "import-file-encrypted",
-            "props": { "label": "Encrypted", "icon": "lock", "kind": "info" }
+            "type": "Stack",
+            "id": "import-file-source",
+            "props": { "gap": "space.4" },
+            "children": [
+              { "type": "Text", "props": { "role": "label", "text": "Private key file" } },
+              {
+                "type": "Button",
+                "id": "import-choose-file",
+                "variant": { "kind": "secondary", "width": "full" },
+                "props": { "label": "Choose key file", "icon": "upload", "onPress": { "kind": "custom" } }
+              },
+              {
+                "type": "Inline",
+                "id": "import-file-row",
+                "props": { "gap": "space.8", "align": "center", "wrap": true },
+                "children": [
+                  {
+                    "type": "KeyValue",
+                    "id": "import-file-meta",
+                    "variant": { "value": "mono" },
+                    "props": { "label": "Chosen file", "value": "id_ed25519 · 411 B · UTF-8" }
+                  },
+                  {
+                    "type": "Status",
+                    "id": "import-file-encrypted",
+                    "props": { "label": "Encrypted", "icon": "lock", "kind": "info" }
+                  }
+                ]
+              },
+              { "type": "Text", "props": { "role": "caption", "text": "Choose an OpenSSH, PKCS#1 RSA or SEC1 EC private key file, up to 64 KiB." } }
+            ]
           },
           {
             "type": "TextField",
             "id": "import-file-name",
             "variant": { "format": "single" },
-            "props": { "label": "Key name", "value": "id_ed25519" }
+            "props": { "label": "Key name", "value": "id_ed25519", "required": true }
           }
         ]
       },
@@ -128,13 +163,13 @@
           {
             "type": "Switch",
             "id": "import-remember-paste",
-            "props": { "label": "Remember passphrase in the keychain", "value": true, "onChange": { "kind": "custom" } },
+            "props": { "label": "Remember passphrase in keychain/keystore", "value": true, "onChange": { "kind": "custom" } },
             "when": { "mode": "paste" }
           },
           {
             "type": "Switch",
             "id": "import-remember-file",
-            "props": { "label": "Remember passphrase in the keychain", "value": false, "onChange": { "kind": "custom" } },
+            "props": { "label": "Remember passphrase in keychain/keystore", "value": false, "onChange": { "kind": "custom" } },
             "when": { "mode": "file" }
           }
         ]
@@ -142,21 +177,10 @@
     ],
     "actions": [
       {
-        "type": "Inline",
-        "id": "import-actions",
-        "props": { "gap": "space.8", "align": "center", "wrap": true },
-        "children": [
-          {
-            "type": "Button",
-            "variant": { "kind": "ghost" },
-            "props": { "label": "Cancel", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
-          },
-          {
-            "type": "Button",
-            "variant": { "kind": "primary" },
-            "props": { "label": "Verify and save key", "icon": "check", "onPress": { "kind": "submit", "to": "AUT-KEY-DETAIL" } }
-          }
-        ]
+        "type": "Button",
+        "id": "import-save",
+        "variant": { "kind": "primary", "width": "full" },
+        "props": { "label": "Verify & save key", "icon": "check", "onPress": { "kind": "submit", "to": "AUT-KEY-DETAIL" } }
       }
     ]
   },
@@ -166,13 +190,13 @@
     { "id": "AUT-KEY-IMPORT-ERROR", "label": "Import: unsupported format", "data": {}, "flags": { "mode": "paste", "import": "error" } }
   ],
   "intent": {
-    "summary": "Bring an existing private key in by pasting its PEM or choosing a file. The passphrase section appears only once the key is detected as encrypted. An unsupported format is explained in a banner above the form, with the fix, and marks the PEM field. Verify and save is the single primary action.",
+    "summary": "Bring an existing private key in by pasting its PEM or choosing a file. The passphrase section appears only once the key is detected as encrypted. An unsupported format is explained in a titled banner above the form, with the fix, and marks the PEM field. Back replaces Cancel; Verify & save key is the single primary, full width in the footer.",
     "patterns": [
-      { "pattern": "forms", "why": "Labelled fields in sections, helper text under the PEM area, one primary submit." },
+      { "pattern": "forms", "why": "Labelled fields in sections, required marks, helper text under the PEM area, one primary submit." },
       { "pattern": "segmented", "why": "Paste or file is a single choice between two modes." },
-      { "pattern": "banner", "why": "The unsupported-format explanation stays in the flow with an icon and text." },
-      { "pattern": "text-field", "why": "The PEM is a mono paste area; the passphrase is a password field; the error is a Status in the field." },
-      { "pattern": "button", "why": "Verify and save is the only primary; Choose key file is secondary, Cancel ghost." }
+      { "pattern": "banner", "why": "The unsupported-format explanation stays in the flow with an icon, a title and text." },
+      { "pattern": "text-field", "why": "The PEM is a mono paste area with a size hint; the passphrase is a password field; the error is a Status in the field." },
+      { "pattern": "button", "why": "Verify & save key is the only primary; Choose key file is secondary, Back ghost." }
     ]
   },
   "provenance": { "source": "hand" }

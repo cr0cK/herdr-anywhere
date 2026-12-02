@@ -32,7 +32,7 @@ default, disabled.
 
 ## Behavior
 
-The toggle shows or hides the keys. A key press sends that key and leaves the grid open. The keys prop is a comma-separated list.
+The toggle shows or hides the keys. A key press sends that key and leaves the grid open. The keys prop is a comma-separated list; each entry is `key`, `key:Label` or `key:Label:tone`, tone being `positive`, `destructive` or `neutral` (default; an unknown tone is neutral, an entry without a key is dropped). Example: `y:Allow:positive,n:Deny:destructive,1:Yes,2:Abort,Enter,Esc,^C:Stop:destructive`. Labels cannot contain `,` or `:`. The key is set in the code type, the label in caption. A positive key carries a check icon and a destructive key a stop icon, so tone is never carried by colour alone.
 
 ## Accessibility
 

@@ -7,6 +7,17 @@
   "tree": {
     "fields": [
       {
+        "type": "AppBar",
+        "id": "generate-bar",
+        "variant": { "kind": "page" },
+        "props": { "title": "Generate ed25519" },
+        "slots": {
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Keys", "icon": "back", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } }
+          ]
+        }
+      },
+      {
         "type": "Section",
         "id": "generate-key",
         "props": { "title": "Key" },
@@ -17,21 +28,31 @@
             "variant": { "format": "single" },
             "props": {
               "label": "Key name",
+              "required": true,
               "value": "edge-ed25519",
-              "helper": "1 to 64 characters, unique across saved keys (case-insensitive)."
+              "helper": "1-64 chars, case-insensitive unique across saved keys."
             }
           },
           {
-            "type": "KeyValue",
-            "id": "generate-algorithm",
-            "variant": { "value": "mono" },
-            "props": { "label": "Algorithm (fixed)", "value": "ssh-ed25519" }
+            "type": "Inline",
+            "id": "generate-algorithm-row",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              {
+                "type": "KeyValue",
+                "id": "generate-algorithm",
+                "variant": { "value": "mono" },
+                "props": { "label": "Algorithm", "value": "ssh-ed25519" }
+              },
+              { "type": "Tag", "id": "generate-fixed", "props": { "label": "Fixed" } },
+              { "type": "Tag", "id": "generate-csprng", "props": { "label": "CSPRNG", "icon": "lock" } }
+            ]
           },
           {
             "type": "TextField",
             "id": "generate-comment",
             "variant": { "format": "single" },
-            "props": { "label": "Comment (optional)", "value": "herdr-anywhere" }
+            "props": { "label": "Comment", "hint": "Optional", "value": "herdr-anywhere" }
           }
         ]
       },
@@ -41,62 +62,43 @@
         "props": { "title": "Passphrase" },
         "children": [
           {
-            "type": "Switch",
-            "id": "generate-protect",
-            "props": { "label": "Protect with a passphrase", "value": true, "onChange": { "kind": "custom" } }
-          },
-          {
             "type": "TextField",
             "id": "generate-pass",
             "variant": { "format": "single" },
-            "props": { "label": "Passphrase", "type": "password", "value": "correct-horse-battery" },
-            "when": { "passphrase": "on" }
+            "props": { "label": "Passphrase", "hint": "Optional", "type": "password", "value": "correct-horse-battery" }
           },
           {
             "type": "TextField",
             "id": "generate-pass-confirm",
             "variant": { "format": "single" },
-            "props": { "label": "Confirm passphrase", "type": "password", "value": "correct-horse-battery" },
-            "when": { "passphrase": "on" }
+            "props": { "label": "Confirm passphrase", "type": "password", "value": "correct-horse-battery" }
           },
           {
             "type": "Switch",
             "id": "generate-remember",
-            "props": { "label": "Remember passphrase in the keychain", "value": true, "onChange": { "kind": "custom" } },
-            "when": { "passphrase": "on" }
+            "props": { "label": "Remember passphrase in Keychain/Keystore", "value": true, "onChange": { "kind": "custom" } }
           }
         ]
       }
     ],
     "actions": [
       {
-        "type": "Inline",
-        "id": "generate-actions",
-        "props": { "gap": "space.8", "align": "center", "wrap": true },
-        "children": [
-          {
-            "type": "Button",
-            "variant": { "kind": "ghost" },
-            "props": { "label": "Cancel", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
-          },
-          {
-            "type": "Button",
-            "variant": { "kind": "primary" },
-            "props": { "label": "Generate key", "icon": "check", "onPress": { "kind": "submit", "to": "AUT-KEY-GENERATED" } }
-          }
-        ]
+        "type": "Button",
+        "id": "generate-submit",
+        "variant": { "kind": "primary", "width": "full" },
+        "props": { "label": "Generate key", "onPress": { "kind": "submit", "to": "AUT-KEY-GENERATED" } }
       }
     ]
   },
   "states": [
-    { "id": "AUT-KEY-GENERATE", "label": "Generate key", "data": {}, "flags": { "passphrase": "on" } }
+    { "id": "AUT-KEY-GENERATE", "label": "Generate key", "data": {} }
   ],
   "intent": {
-    "summary": "Create a new Ed25519 key on the device. Name and comment are free text, the algorithm is shown fixed. A passphrase is optional: the Switch reveals the passphrase, its confirmation and the keychain option. Generate key is the single primary action.",
+    "summary": "Create a new Ed25519 key on the device. Name and comment are free text, the algorithm is shown fixed with its CSPRNG source. Passphrase fields are always shown and optional; the keychain switch stays. Back replaces Cancel; Generate key is the single primary, full width in the footer.",
     "patterns": [
-      { "pattern": "forms", "why": "Labelled fields in sections, helper under the name, one primary submit." },
-      { "pattern": "text-field", "why": "Name and comment are single-line fields; passphrases are password fields." },
-      { "pattern": "button", "why": "Generate key is the only primary; Cancel is ghost." }
+      { "pattern": "forms", "why": "Labelled fields in sections, required mark and hints, helper under the name, one primary submit." },
+      { "pattern": "text-field", "why": "Name and comment are single-line fields; passphrases are password fields with show/hide." },
+      { "pattern": "button", "why": "Generate key is the only primary; Back is ghost." }
     ]
   },
   "provenance": { "source": "hand" }

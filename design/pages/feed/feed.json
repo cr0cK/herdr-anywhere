@@ -13,7 +13,24 @@
     "pane": { "entity": "pane", "cardinality": "one", "local": true },
     "pane2": { "entity": "pane", "cardinality": "one", "local": true },
     "workspace": { "entity": "workspace", "cardinality": "one", "local": true },
-    "host": { "entity": "host", "cardinality": "one", "local": true }
+    "host": { "entity": "host", "cardinality": "one", "local": true },
+    "agA": { "entity": "agent", "cardinality": "one", "local": true },
+    "agB": { "entity": "agent", "cardinality": "one", "local": true },
+    "agC": { "entity": "agent", "cardinality": "one", "local": true },
+    "agD": { "entity": "agent", "cardinality": "one", "local": true },
+    "agE": { "entity": "agent", "cardinality": "one", "local": true },
+    "shT": { "entity": "shell", "cardinality": "one", "local": true },
+    "shF": { "entity": "shell", "cardinality": "one", "local": true },
+    "hostMbp": { "entity": "host", "cardinality": "one", "local": true },
+    "hostDev": { "entity": "host", "cardinality": "one", "local": true },
+    "hostRig": { "entity": "host", "cardinality": "one", "local": true },
+    "wsApi": { "entity": "workspace", "cardinality": "one", "local": true },
+    "wsMobile": { "entity": "workspace", "cardinality": "one", "local": true },
+    "wsProd": { "entity": "workspace", "cardinality": "one", "local": true },
+    "wsCi": { "entity": "workspace", "cardinality": "one", "local": true },
+    "paneU": { "entity": "pane", "cardinality": "one", "local": true },
+    "paneT": { "entity": "pane", "cardinality": "one", "local": true },
+    "paneF": { "entity": "pane", "cardinality": "one", "local": true }
   },
   "tree": {
     "summary": [
@@ -24,7 +41,8 @@
         "when": { "screen": ["feed", "land", "tab"] },
         "slots": {
           "actions": [
-            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "NAV-HOST-SWITCHER" } } }
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "NAV-HOST-SWITCHER" } } },
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Agents", "icon": "agent", "onPress": { "kind": "navigate", "to": "NAV-AGENTS" } } }
           ],
           "triage": [
             { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Triage", "icon": "blocked", "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" } } }
@@ -37,8 +55,8 @@
         "variant": { "kind": "page" },
         "when": { "screen": "term", "back": "agents" },
         "slots": {
-          "leading": [
-            { "type": "IconButton", "props": { "icon": "back", "label": "Back to agents", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Agents", "icon": "back", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
           ],
           "actions": [
             { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Workspace", "icon": "workspace", "onPress": { "kind": "navigate", "to": "WS-DETAIL" } } }
@@ -54,8 +72,8 @@
         "variant": { "kind": "page" },
         "when": { "screen": "term", "back": "shells" },
         "slots": {
-          "leading": [
-            { "type": "IconButton", "props": { "icon": "back", "label": "Back to shells", "onPress": { "kind": "navigate", "to": "FEED-SHELLS" } } }
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Shells", "icon": "back", "onPress": { "kind": "navigate", "to": "FEED-SHELLS" } } }
           ],
           "actions": [
             { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Workspace", "icon": "workspace", "onPress": { "kind": "navigate", "to": "WS-DETAIL" } } }
@@ -71,8 +89,8 @@
         "variant": { "kind": "page" },
         "when": { "screen": "landterm" },
         "slots": {
-          "leading": [
-            { "type": "IconButton", "props": { "icon": "back", "label": "Back to rail", "onPress": { "kind": "navigate", "to": "LAND-FEED-SPLIT" } } }
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Rail", "icon": "back", "onPress": { "kind": "navigate", "to": "LAND-FEED-SPLIT" } } }
           ],
           "actions": [
             { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Workspace", "icon": "workspace", "onPress": { "kind": "navigate", "to": "WS-DETAIL" } } }
@@ -88,11 +106,15 @@
         "variant": { "kind": "page" },
         "when": { "screen": "dual" },
         "slots": {
-          "leading": [
-            { "type": "IconButton", "props": { "icon": "back", "label": "Back to rail", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+          "back": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Rail", "icon": "back", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+          ],
+          "context": [
+            { "type": "Tag", "props": { "label": "Streams 2/2", "icon": "split" } }
           ],
           "actions": [
-            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } },
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Agents", "icon": "agent", "onPress": { "kind": "navigate", "to": "NAV-AGENTS" } } }
           ],
           "triage": [
             { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Triage", "icon": "blocked", "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" } } }
@@ -102,17 +124,10 @@
     ],
     "sections": [
       {
-        "type": "Button",
-        "id": "agents-trigger",
-        "variant": { "kind": "ghost" },
-        "props": { "label": "Agents menu", "icon": "agent", "onPress": { "kind": "navigate", "to": "NAV-AGENTS" } },
-        "when": { "screen": ["feed", "land", "tab"], "tab": ["agents", "shells"] }
-      },
-      {
         "type": "Banner",
         "id": "banner-stale",
         "variant": { "kind": "warning" },
-        "props": { "label": "Offline: showing the last snapshot. Reconnecting, terminal input is disabled.", "icon": "warning" },
+        "props": { "title": "Offline, stale snapshot", "label": "Reconnecting. Terminal input is disabled.", "icon": "warning" },
         "when": { "screen": "feed", "stale": "on" },
         "slots": {
           "actions": [
@@ -121,10 +136,16 @@
         }
       },
       {
+        "type": "Entity",
+        "id": "stale-host",
+        "props": { "bind": "hostRig", "view": "row" },
+        "when": { "screen": "feed", "stale": "on" }
+      },
+      {
         "type": "Banner",
         "id": "banner-syncing",
         "variant": { "kind": "info" },
-        "props": { "label": "Syncing the live session. The prior snapshot stays until the new one commits.", "icon": "refresh" },
+        "props": { "title": "Syncing live session", "label": "Channel 2 is ready. The prior snapshot stays until the new one commits.", "icon": "refresh" },
         "when": { "@agents": "loading" },
         "slots": {
           "actions": [
@@ -134,17 +155,32 @@
       },
       { "type": "Progress", "id": "progress-syncing", "props": { "label": "Syncing session" }, "when": { "@agents": "loading" } },
       {
+        "type": "Entity",
+        "id": "syncing-host",
+        "props": { "bind": "hostRig", "view": "ref" },
+        "when": { "@agents": "loading" }
+      },
+      {
         "type": "Banner",
         "id": "banner-sync-error",
         "variant": { "kind": "danger" },
-        "props": { "label": "Session sync failed. SSH and the channel are open, but the first snapshot timed out.", "icon": "error" },
+        "props": { "title": "Session sync failed", "label": "SSH and Channel 2 are open, but the initial snapshot timed out after retries.", "icon": "error" },
         "when": { "@agents": "error" },
         "slots": {
           "actions": [
-            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Resync", "icon": "refresh", "onPress": { "kind": "navigate", "to": "FEED-SYNCING" } } },
             { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Details", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } } }
           ]
         }
+      },
+      {
+        "type": "Stack",
+        "id": "sync-error-host",
+        "props": { "gap": "space.8" },
+        "when": { "@agents": "error" },
+        "children": [
+          { "type": "Entity", "props": { "bind": "hostDev", "view": "row" } },
+          { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Resync", "icon": "refresh", "onPress": { "kind": "navigate", "to": "FEED-SYNCING" } } }
+        ]
       },
       {
         "type": "Stack",
@@ -154,15 +190,8 @@
         "children": [
           { "type": "Icon", "props": { "name": "workspace" } },
           { "type": "Text", "props": { "role": "heading", "text": "No open workspaces on active hosts" } },
-          { "type": "Text", "props": { "role": "body", "text": "Create a workspace in Herdr on your desktop or server, or resync." } },
-          {
-            "type": "Inline",
-            "props": { "gap": "space.8", "align": "center", "wrap": true },
-            "children": [
-              { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Resync", "icon": "refresh", "onPress": { "kind": "navigate", "to": "FEED-SYNCING" } } },
-              { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
-            ]
-          }
+          { "type": "Text", "props": { "role": "body", "text": "Create a workspace in Herdr on your desktop or server, or trigger a manual resync." } },
+          { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Resync", "icon": "refresh", "onPress": { "kind": "navigate", "to": "FEED-SYNCING" } } }
         ]
       },
       {
@@ -229,10 +258,68 @@
         "when": { "screen": "feed", "list": "shells", "@shells": "typical" }
       },
       {
-        "type": "Collection",
+        "type": "Stack",
+        "id": "list-scopehost",
+        "props": { "gap": "space.8" },
+        "when": { "screen": "feed", "list": "scopehost" },
+        "children": [
+          { "type": "Entity", "props": { "bind": "wsApi", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agA", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agB", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "wsMobile", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agC", "view": "row" } }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "list-scopews",
+        "props": { "gap": "space.8" },
+        "when": { "screen": "feed", "list": "scopews" },
+        "children": [
+          { "type": "Entity", "props": { "bind": "agA", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agB", "view": "row" } }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "list-stale",
+        "props": { "gap": "space.8" },
+        "when": { "screen": "feed", "list": ["stale", "syncing"] },
+        "children": [
+          { "type": "Entity", "props": { "bind": "wsCi", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agE", "view": "row" } }
+        ]
+      },
+      {
+        "type": "Stack",
         "id": "list-inline",
-        "props": { "bind": "panes", "view": "row", "layout": "stack", "groupBy": "workspaceId", "open": "inline", "openView": "card" },
-        "when": { "screen": "feed", "list": "inline", "@panes": "typical" }
+        "props": { "gap": "space.8" },
+        "when": { "screen": "feed", "list": "inline" },
+        "children": [
+          { "type": "Entity", "props": { "bind": "wsApi", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agA", "view": "card" } },
+          {
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              { "type": "IconButton", "props": { "icon": "fullscreen", "label": "Open fullscreen", "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" } } },
+              { "type": "IconButton", "props": { "icon": "chevron-up", "label": "Fold terminal", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+            ]
+          },
+          { "type": "Entity", "props": { "bind": "agB", "view": "card" } },
+          {
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              { "type": "IconButton", "props": { "icon": "fullscreen", "label": "Open fullscreen", "onPress": { "kind": "navigate", "to": "TERM-FULL-NEXT" } } },
+              { "type": "IconButton", "props": { "icon": "chevron-up", "label": "Fold terminal", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+            ]
+          },
+          { "type": "Entity", "props": { "bind": "wsMobile", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agC", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "wsProd", "view": "row" } },
+          { "type": "Entity", "props": { "bind": "agD", "view": "row" } }
+        ]
       },
       {
         "type": "Inline",
@@ -242,16 +329,6 @@
         "children": [
           { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Open terminal", "icon": "fullscreen", "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" } } },
           { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Expand inline", "icon": "chevron-down", "onPress": { "kind": "navigate", "to": "FEED-INLINE-OPEN" } } }
-        ]
-      },
-      {
-        "type": "Inline",
-        "id": "feed-open-inline",
-        "props": { "gap": "space.8", "align": "center", "wrap": true },
-        "when": { "screen": "feed", "list": "inline" },
-        "children": [
-          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Open fullscreen", "icon": "fullscreen", "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" } } },
-          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Fold inline", "icon": "chevron-up", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
         ]
       },
       {
@@ -266,7 +343,25 @@
             "props": { "gap": "space.8" },
             "children": [
               { "type": "Segmented", "props": { "label": "Feed kind", "options": "Agents,Shells", "value": "Agents", "onChange": { "kind": "custom" } } },
-              { "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack", "groupBy": "workspaceId" } }
+              {
+                "type": "Inline",
+                "id": "rail-filters",
+                "props": { "gap": "space.8", "align": "center", "wrap": true },
+                "when": { "screen": "tab" },
+                "children": [
+                  { "type": "Chip", "variant": { "kind": "filter" }, "state": "selected", "props": { "label": "All", "onPress": { "kind": "custom" } } },
+                  { "type": "Chip", "variant": { "kind": "filter" }, "props": { "label": "Blocked", "icon": "blocked", "onPress": { "kind": "custom" } } },
+                  { "type": "Chip", "variant": { "kind": "filter" }, "props": { "label": "Working", "icon": "working", "onPress": { "kind": "custom" } } },
+                  { "type": "Chip", "variant": { "kind": "filter" }, "props": { "label": "Done", "icon": "success", "onPress": { "kind": "custom" } } }
+                ]
+              },
+              { "type": "Entity", "props": { "bind": "wsApi", "view": "row" } },
+              { "type": "Entity", "state": "selected", "props": { "bind": "agA", "view": "row" } },
+              { "type": "Entity", "props": { "bind": "agB", "view": "row" } },
+              { "type": "Entity", "props": { "bind": "wsMobile", "view": "row" } },
+              { "type": "Entity", "props": { "bind": "agC", "view": "row" } },
+              { "type": "Entity", "props": { "bind": "wsProd", "view": "row" } },
+              { "type": "Entity", "props": { "bind": "agD", "view": "row" } }
             ]
           },
           {
@@ -285,12 +380,12 @@
                   { "type": "Button", "id": "stage-split", "variant": { "kind": "ghost" }, "props": { "label": "Split 2", "icon": "split", "onPress": { "kind": "navigate", "to": "TAB-DUAL-TERM" } }, "when": { "screen": "tab" } }
                 ]
               },
-              { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Quick replies", "keys": "y,Enter,n,Esc,Ctrl+C", "onPress": { "kind": "custom" } } },
+              { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Quick replies", "keys": "y:Allow:positive,Enter,n:Deny:destructive", "onPress": { "kind": "custom" } } },
               {
                 "type": "Inline",
                 "props": { "gap": "space.8", "align": "center", "wrap": true },
                 "children": [
-                  { "type": "TextField", "props": { "label": "Send to pane", "placeholder": "Ask or send input" } },
+                  { "type": "TextField", "props": { "label": "Send to pane", "placeholder": "Ask the agent" } },
                   { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
                 ]
               },
@@ -309,9 +404,8 @@
             "type": "Inline",
             "props": { "gap": "space.8", "align": "center", "wrap": true },
             "children": [
-              { "type": "Entity", "props": { "bind": "pane", "view": "header" } },
               { "type": "Button", "id": "to-raw", "variant": { "kind": "ghost" }, "props": { "label": "Raw", "icon": "terminal", "onPress": { "kind": "navigate", "to": "TERM-RAW-MODE" } }, "when": { "mode": ["preview", "readable", "live"] } },
-              { "type": "Button", "id": "to-readable", "variant": { "kind": "secondary" }, "props": { "label": "Raw", "icon": "terminal", "onPress": { "kind": "navigate", "to": "TERM-FULL-SHELL" } }, "when": { "mode": "raw" } }
+              { "type": "Button", "id": "to-readable", "variant": { "kind": "secondary" }, "state": "pressed", "props": { "label": "Raw", "icon": "terminal", "onPress": { "kind": "navigate", "to": "TERM-FULL-SHELL" } }, "when": { "mode": "raw" } }
             ]
           },
           {
@@ -362,7 +456,7 @@
             "type": "Banner",
             "id": "banner-preview-error",
             "variant": { "kind": "danger" },
-            "props": { "label": "The preview could not be parsed. The last valid read is kept below.", "icon": "error" },
+            "props": { "title": "Preview parse error (FormatException)", "label": "Channel 2 stream remains healthy. The last valid read is kept below.", "icon": "error" },
             "when": { "mode": "error" },
             "slots": {
               "actions": [
@@ -370,42 +464,66 @@
               ]
             }
           },
+          { "type": "Entity", "id": "closed-head", "props": { "bind": "pane", "view": "header" }, "when": { "mode": "closed" } },
           {
             "type": "Banner",
             "id": "banner-closed",
             "variant": { "kind": "warning" },
-            "props": { "label": "Pane closed on the host. Input is disabled.", "icon": "warning" },
+            "props": { "title": "Pane closed on host", "label": "The targeted pane stream closed cleanly. Input is disabled.", "icon": "warning" },
             "when": { "mode": "closed" }
           },
-          { "type": "Entity", "id": "term-pane-card", "props": { "bind": "pane", "view": "card" }, "when": { "mode": ["preview", "error", "readable", "live", "raw"] } },
+          { "type": "Entity", "id": "term-agent-card", "props": { "bind": "agent", "view": "card" }, "when": { "back": "agents", "mode": ["preview", "error", "readable"] } },
+          { "type": "Entity", "id": "term-pane-card", "props": { "bind": "pane", "view": "card" }, "when": { "back": "shells", "mode": ["live", "raw"] } },
           {
             "type": "KeyBar",
             "id": "keys-replies-yn",
             "variant": { "mode": "expanded" },
-            "props": { "label": "Quick replies", "keys": "1,2,Enter,Esc", "onPress": { "kind": "custom" } },
+            "props": { "label": "Quick replies", "keys": "1:Yes,2:Abort:destructive,Enter,Esc", "onPress": { "kind": "custom" } },
             "when": { "replies": "yesno" }
           },
           {
             "type": "KeyBar",
             "id": "keys-replies-allow",
             "variant": { "mode": "expanded" },
-            "props": { "label": "Quick replies", "keys": "y,Enter,n,Esc,Ctrl+C", "onPress": { "kind": "custom" } },
+            "props": { "label": "Quick replies", "keys": "y:Allow:positive,n:Deny:destructive,Enter,Esc,^C:Stop:destructive", "onPress": { "kind": "custom" } },
             "when": { "replies": "allow" }
           },
           {
             "type": "KeyBar",
-            "id": "keys-terminal",
-            "variant": { "mode": "collapsed" },
-            "props": { "label": "Terminal keys", "keys": "Esc,Tab,Ctrl+C,Left,Down,Up,Right,Enter", "onPress": { "kind": "custom" } },
-            "when": { "dock": "raw" }
+            "id": "keys-replies-basic",
+            "variant": { "mode": "expanded" },
+            "props": { "label": "Quick replies", "keys": "Enter,Esc,^C:Stop:destructive", "onPress": { "kind": "custom" } },
+            "when": { "replies": "basic" }
+          },
+          {
+            "type": "KeyBar",
+            "id": "keys-replies-shell",
+            "variant": { "mode": "expanded" },
+            "props": { "label": "Shell keys", "keys": "Tab,Enter,Esc,^C:Stop:destructive", "onPress": { "kind": "custom" } },
+            "when": { "replies": "shell" }
           },
           {
             "type": "Inline",
             "id": "input-row",
             "props": { "gap": "space.8", "align": "center", "wrap": true },
-            "when": { "dock": ["replies", "raw"] },
+            "when": { "dock": "replies" },
             "children": [
               { "type": "TextField", "variant": { "format": "mono" }, "props": { "label": "Send to pane", "placeholder": "Ask or send input" } },
+              { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
+            ]
+          },
+          {
+            "type": "Inline",
+            "id": "input-row-raw",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "when": { "dock": "raw" },
+            "children": [
+              {
+                "type": "KeyBar",
+                "variant": { "mode": "collapsed" },
+                "props": { "label": "Keys", "keys": "Esc,Tab,^C:Stop:destructive,Left,Down,Up,Right,Enter", "onPress": { "kind": "custom" } }
+              },
+              { "type": "TextField", "variant": { "format": "mono" }, "props": { "label": "Direct input", "placeholder": "Direct input (visible grid)" } },
               { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
             ]
           },
@@ -428,9 +546,8 @@
         "props": { "gap": "space.8" },
         "when": { "screen": "landterm" },
         "children": [
-          { "type": "Entity", "props": { "bind": "pane", "view": "header" } },
           { "type": "Entity", "props": { "bind": "pane", "view": "card" } },
-          { "type": "KeyBar", "variant": { "mode": "collapsed" }, "props": { "label": "Terminal keys", "keys": "Esc,Tab,Ctrl+C,Left,Down,Up,Right,Enter", "onPress": { "kind": "custom" } } },
+          { "type": "KeyBar", "variant": { "mode": "collapsed" }, "props": { "label": "Terminal keys", "keys": "Esc,Tab,^C:Stop:destructive,Left,Down,Up,Right,Enter", "onPress": { "kind": "custom" } } },
           {
             "type": "Inline",
             "props": { "gap": "space.8", "align": "center", "wrap": true },
@@ -447,7 +564,6 @@
         "props": { "gap": "space.12" },
         "when": { "screen": "dual" },
         "children": [
-          { "type": "Tag", "props": { "label": "Streams 2/2", "icon": "split" } },
           {
             "type": "Grid",
             "props": { "gap": "space.16", "minColumn": "size.column.lg" },
@@ -457,9 +573,16 @@
                 "id": "dual-left",
                 "props": { "gap": "space.8" },
                 "children": [
-                  { "type": "Entity", "props": { "bind": "pane", "view": "header" } },
+                  {
+                    "type": "Inline",
+                    "props": { "gap": "space.8", "align": "center", "wrap": true },
+                    "children": [
+                      { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Raw", "icon": "terminal", "onPress": { "kind": "custom" } } },
+                      { "type": "IconButton", "props": { "icon": "fullscreen", "label": "Maximize left pane", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+                    ]
+                  },
                   { "type": "Entity", "props": { "bind": "pane", "view": "card" } },
-                  { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Quick replies left", "keys": "y,Enter,n,Ctrl+C", "onPress": { "kind": "custom" } } },
+                  { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Quick replies left", "keys": "y:Allow:positive,Enter,n:Deny:destructive,^C", "onPress": { "kind": "custom" } } },
                   {
                     "type": "Inline",
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
@@ -467,8 +590,7 @@
                       { "type": "TextField", "props": { "label": "Send to left pane", "placeholder": "Ask or send input" } },
                       { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
                     ]
-                  },
-                  { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Maximize", "icon": "fullscreen", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+                  }
                 ]
               },
               {
@@ -476,9 +598,16 @@
                 "id": "dual-right",
                 "props": { "gap": "space.8" },
                 "children": [
-                  { "type": "Entity", "props": { "bind": "pane2", "view": "header" } },
+                  {
+                    "type": "Inline",
+                    "props": { "gap": "space.8", "align": "center", "wrap": true },
+                    "children": [
+                      { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Raw", "icon": "terminal", "onPress": { "kind": "custom" } } },
+                      { "type": "IconButton", "props": { "icon": "close", "label": "Close right pane", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+                    ]
+                  },
                   { "type": "Entity", "props": { "bind": "pane2", "view": "card" } },
-                  { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Controls right", "keys": "Pause,Ctrl+C", "onPress": { "kind": "custom" } } },
+                  { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Controls right", "keys": "Pause,^C:Stop:destructive", "onPress": { "kind": "custom" } } },
                   {
                     "type": "Inline",
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
@@ -486,8 +615,7 @@
                       { "type": "TextField", "props": { "label": "Steer right pane", "placeholder": "Ask or send input" } },
                       { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
                     ]
-                  },
-                  { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Close pane", "icon": "close", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+                  }
                 ]
               }
             ]
@@ -496,7 +624,9 @@
             "type": "Section",
             "props": { "title": "Swap right pane (max 2)" },
             "children": [
-              { "type": "Collection", "props": { "bind": "panes", "view": "ref", "layout": "grid" } }
+              { "type": "Entity", "props": { "bind": "paneU", "view": "row" } },
+              { "type": "Entity", "props": { "bind": "paneT", "view": "row" } },
+              { "type": "Entity", "props": { "bind": "paneF", "view": "row" } }
             ]
           }
         ]
@@ -508,31 +638,31 @@
       "id": "FEED-BY-WS",
       "label": "Agents grouped by workspace",
       "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "FEED-SHELLS",
       "label": "Shells grouped by workspace",
       "flags": { "screen": "feed", "tab": "shells", "list": "shells" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "FEED-SCOPED-HOST",
       "label": "Feed scoped to one host",
-      "flags": { "screen": "feed", "tab": "agents", "list": "agents", "scope": "host" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical/mbp" }
+      "flags": { "screen": "feed", "tab": "agents", "list": "scopehost", "scope": "host" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical/mbp", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "FEED-SCOPED-WS",
       "label": "Feed scoped to one workspace",
-      "flags": { "screen": "feed", "tab": "agents", "list": "agents", "scope": "ws" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical" }
+      "flags": { "screen": "feed", "tab": "agents", "list": "scopews", "scope": "ws" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "WS-DETAIL",
       "label": "Workspace detail sheet",
       "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" },
       "overlay": {
         "type": "Sheet",
         "id": "sheet-workspace",
@@ -540,19 +670,21 @@
         "props": { "title": "Workspace" },
         "slots": {
           "body": [
-            { "type": "Entity", "props": { "bind": "workspace", "view": "card" } },
+            { "type": "Entity", "props": { "bind": "workspace", "view": "header" } },
             {
               "type": "Section",
               "props": { "title": "Agents" },
               "children": [
-                { "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack" } }
+                { "type": "Entity", "props": { "bind": "agA", "view": "row" } },
+                { "type": "Entity", "props": { "bind": "agB", "view": "row" } }
               ]
             },
             {
               "type": "Section",
               "props": { "title": "Shells" },
               "children": [
-                { "type": "Collection", "props": { "bind": "shells", "view": "row", "layout": "stack" } }
+                { "type": "Entity", "props": { "bind": "shT", "view": "row" } },
+                { "type": "Entity", "props": { "bind": "shF", "view": "row" } }
               ]
             }
           ],
@@ -566,32 +698,32 @@
     {
       "id": "FEED-SYNCING",
       "label": "Syncing the live session",
-      "flags": { "screen": "feed", "tab": "agents" },
-      "data": { "workspaces": "loading", "agents": "loading", "shells": "loading", "panes": "loading", "hosts": "loading", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "flags": { "screen": "feed", "tab": "agents", "list": "syncing" },
+      "data": { "workspaces": "loading", "agents": "loading", "shells": "loading", "panes": "loading", "hosts": "loading", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "FEED-SYNC-ERR",
       "label": "First sync failed",
       "flags": { "screen": "feed", "tab": "none" },
-      "data": { "workspaces": "error", "agents": "error", "shells": "error", "panes": "error", "hosts": "error", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "error", "agents": "error", "shells": "error", "panes": "error", "hosts": "error", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "FEED-STALE",
       "label": "Offline, stale snapshot",
-      "flags": { "screen": "feed", "tab": "agents", "list": "agents", "stale": "on" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "flags": { "screen": "feed", "tab": "agents", "list": "stale", "stale": "on" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "NAV-HOME-EMPTY",
       "label": "Empty feed, no workspaces",
       "flags": { "screen": "feed", "tab": "none" },
-      "data": { "workspaces": "empty", "agents": "empty", "shells": "empty", "panes": "empty", "hosts": "empty", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "empty", "agents": "empty", "shells": "empty", "panes": "empty", "hosts": "empty", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "NAV-HOST-SWITCHER",
       "label": "Hosts switcher",
       "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" },
       "overlay": {
         "type": "Sheet",
         "id": "sheet-hosts",
@@ -599,12 +731,30 @@
         "props": { "title": "Hosts" },
         "slots": {
           "body": [
-            { "type": "Stack", "props": { "gap": "space.8" }, "children": [{ "type": "Collection", "props": { "bind": "hosts", "view": "row", "layout": "stack" } }] }
+            {
+              "type": "Stack",
+              "props": { "gap": "space.8" },
+              "children": [
+                {
+                  "type": "ListItem",
+                  "state": "selected",
+                  "props": { "title": "All live hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } },
+                  "slots": {
+                    "trailing": [
+                      { "type": "Status", "props": { "label": "Active", "icon": "success", "kind": "success" } }
+                    ]
+                  }
+                },
+                { "type": "Entity", "props": { "bind": "hostMbp", "view": "row" } },
+                { "type": "Entity", "props": { "bind": "hostDev", "view": "row" } },
+                { "type": "Entity", "props": { "bind": "hostRig", "view": "row" } }
+              ]
+            }
           ],
           "actions": [
             { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Scope to a host", "icon": "filter", "onPress": { "kind": "navigate", "to": "FEED-SCOPED-HOST" } } },
             { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Manage hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } },
-            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "SSH keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } },
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "SSH keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } },
             { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Add host", "icon": "add", "onPress": { "kind": "navigate", "to": "SSH-FORM" } } },
             { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Close", "icon": "close", "onPress": { "kind": "dismiss", "to": "FEED-BY-WS" } } }
           ]
@@ -615,7 +765,7 @@
       "id": "NAV-AGENTS",
       "label": "Agents menu",
       "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" },
       "overlay": {
         "type": "Sheet",
         "id": "sheet-agents",
@@ -623,7 +773,22 @@
         "props": { "title": "Agents" },
         "slots": {
           "body": [
-            { "type": "Stack", "props": { "gap": "space.8" }, "children": [{ "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack", "groupBy": "workspaceId" } }] }
+            {
+              "type": "Section",
+              "props": { "title": "Blocked" },
+              "children": [
+                { "type": "Entity", "props": { "bind": "agA", "view": "row" } },
+                { "type": "Entity", "props": { "bind": "agD", "view": "row" } }
+              ]
+            },
+            {
+              "type": "Section",
+              "props": { "title": "Active and idle" },
+              "children": [
+                { "type": "Entity", "props": { "bind": "agB", "view": "row" } },
+                { "type": "Entity", "props": { "bind": "agC", "view": "row" } }
+              ]
+            }
           ],
           "actions": [
             { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Shells", "icon": "terminal", "onPress": { "kind": "navigate", "to": "FEED-SHELLS" } } },
@@ -636,7 +801,7 @@
       "id": "NAV-TRIAGE",
       "label": "Attention triage",
       "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical/bastion" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" },
       "overlay": {
         "type": "Sheet",
         "id": "sheet-triage",
@@ -648,14 +813,15 @@
               "type": "Section",
               "props": { "title": "Blocked agents" },
               "children": [
-                { "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack" } }
+                { "type": "Entity", "props": { "bind": "agA", "view": "row" } },
+                { "type": "Entity", "props": { "bind": "agD", "view": "row" } }
               ]
             },
             {
               "type": "Section",
               "props": { "title": "Offline or stale hosts" },
               "children": [
-                { "type": "Entity", "props": { "bind": "host", "view": "row" } }
+                { "type": "Entity", "props": { "bind": "hostRig", "view": "row" } }
               ]
             }
           ],
@@ -669,84 +835,84 @@
     {
       "id": "FEED-INLINE-OPEN",
       "label": "Inline terminal open in the list",
-      "flags": { "screen": "feed", "tab": "agents", "list": "inline", "inline": "p-vrg07" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "flags": { "screen": "feed", "tab": "agents", "list": "inline" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TERM-FULL-PREVIEW",
       "label": "Fullscreen agent preview",
-      "flags": { "screen": "term", "back": "agents", "mode": "preview", "swipe": "a" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "flags": { "screen": "term", "back": "agents", "mode": "preview", "swipe": "a", "replies": "allow", "dock": "replies" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TERM-FULL-NEXT",
       "label": "Fullscreen next agent",
-      "flags": { "screen": "term", "back": "agents", "mode": "preview", "swipe": "b" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-gcp", "pane": "typical/p-gcp", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "flags": { "screen": "term", "back": "agents", "mode": "preview", "swipe": "b", "replies": "basic", "dock": "replies" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-gcp", "pane": "typical/p-gcp", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TERM-NEXT-BLK",
       "label": "Fullscreen blocked agent on another host",
       "flags": { "screen": "term", "back": "agents", "mode": "readable", "swipe": "c", "replies": "yesno", "dock": "replies" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-tag", "pane": "typical/p-tag", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-tag", "pane": "typical/p-tag", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TERM-FULL-TRM",
       "label": "Fullscreen readable agent with quick replies",
       "flags": { "screen": "term", "back": "agents", "mode": "readable", "swipe": "a", "replies": "allow", "dock": "replies" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TERM-FULL-SHELL",
       "label": "Fullscreen shell",
-      "flags": { "screen": "term", "back": "shells", "mode": "live", "swipe": "s" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-free", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "flags": { "screen": "term", "back": "shells", "mode": "live", "swipe": "s", "replies": "shell", "dock": "replies" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-free", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TERM-RAW-MODE",
       "label": "Raw terminal shell with keys",
       "flags": { "screen": "term", "back": "shells", "mode": "raw", "swipe": "s", "dock": "raw" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-free", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-matrix", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "NAV-PANE-PREVIEW-ERROR",
       "label": "Pane preview parse error",
       "flags": { "screen": "term", "back": "agents", "mode": "error", "swipe": "a" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TERM-PANE-CLOSED",
       "label": "Pane closed on the host",
       "flags": { "screen": "term", "back": "agents", "mode": "closed" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07-closed", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "LAND-FEED-SPLIT",
       "label": "Landscape rail and live terminal",
       "viewports": ["landscape"],
       "flags": { "screen": "land" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical/mbp" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical/mbp", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "LAND-TERM-FULL",
       "label": "Landscape full-width raw shell",
       "viewports": ["landscape"],
       "flags": { "screen": "landterm" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-free", "pane2": "typical", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-matrix", "pane2": "typical", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TAB-MASTER-DETAIL",
       "label": "Tablet master and detail",
       "viewports": ["tablet"],
       "flags": { "screen": "tab" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical/mbp" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical/mbp", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     },
     {
       "id": "TAB-DUAL-TERM",
       "label": "Tablet two live terminals",
       "viewports": ["tablet"],
       "flags": { "screen": "dual" },
-      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-vrg07", "pane2": "typical/p-gcp", "workspace": "typical", "host": "typical" }
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-vrg07", "pane2": "typical/p-gcp", "workspace": "typical", "host": "typical", "agA": "typical/a-vrg07", "agB": "typical/a-gcp", "agC": "typical/a-updates", "agD": "typical/a-tag", "agE": "typical/a-codex-ci", "shT": "typical/s-tests", "shF": "typical/s-free", "hostMbp": "typical/mbp", "hostDev": "typical/linux-dev", "hostRig": "typical/build-rig", "wsApi": "typical/mbp-api", "wsMobile": "typical/mbp-mobile", "wsProd": "typical/linux-prod", "wsCi": "typical/build-ci", "paneU": "typical/p-updates", "paneT": "typical/p-tag", "paneF": "typical/p-free" }
     }
   ],
   "intent": {
@@ -759,7 +925,7 @@
       { "pattern": "terminal", "why": "Pane output is shown in a Terminal whose mode follows the screen: preview, readable, live or raw." },
       { "pattern": "key-bar", "why": "Quick replies and terminal keys are one tap away under the output." },
       { "pattern": "banner", "why": "Stale, syncing, sync failed, preview error and pane closed stay in the flow with their next action." },
-      { "pattern": "empty-states", "why": "The empty feed says what is missing and offers Resync and Hosts." }
+      { "pattern": "empty-states", "why": "The empty feed says what is missing and offers Resync." }
     ]
   },
   "provenance": { "source": "hand" }

@@ -30,6 +30,10 @@
     }
   },
   "props": {
+    "title": {
+      "type": "string",
+      "required": false
+    },
     "label": {
       "type": "string",
       "required": true
@@ -54,7 +58,8 @@
     "space.4",
     "space.8",
     "space.12",
-    "type.caption"
+    "type.caption",
+    "type.label"
   ],
   "interactive": false,
   "truncate": false,
