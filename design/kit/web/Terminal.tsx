@@ -27,12 +27,22 @@ export default function Terminal({ variant, state, props }: KitProps) {
     );
 
   const tag = raw ? <span className="terminal__raw">RAW</span> : null;
+  const meta =
+    typeof props.meta === 'string' && props.meta.length > 0 ? (
+      <span className="terminal__meta">{props.meta}</span>
+    ) : null;
+  const footer =
+    typeof props.footer === 'string' && props.footer.length > 0 ? (
+      <span className="terminal__footer">{props.footer}</span>
+    ) : null;
 
   if (form === 'preview') {
     return (
       <button type="button" className="terminal terminal--preview" data-state={state} aria-label={label}>
         {tag}
+        {meta}
         {body}
+        {footer}
       </button>
     );
   }
@@ -40,9 +50,11 @@ export default function Terminal({ variant, state, props }: KitProps) {
   return (
     <div className="terminal terminal--full" data-state={state}>
       {tag}
+      {meta}
       <div className="terminal__scroll" role="log" tabIndex={0} aria-label={label}>
         {body}
       </div>
+      {footer}
     </div>
   );
 }

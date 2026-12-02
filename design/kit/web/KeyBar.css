@@ -1,11 +1,10 @@
 .key-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
   margin: 0;
   padding: var(--space-8);
-  overflow-x: auto;
-  overflow-y: hidden;
   border-top: var(--size-border-thin) solid var(--color-border);
   background: var(--color-surface);
 }

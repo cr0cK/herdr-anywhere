@@ -22,6 +22,14 @@
       "type": "string",
       "required": false
     },
+    "meta": {
+      "type": "string",
+      "required": false
+    },
+    "footer": {
+      "type": "string",
+      "required": false
+    },
     "prompt": {
       "type": "string",
       "required": false

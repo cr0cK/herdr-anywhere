@@ -24,6 +24,10 @@
       "type": "string",
       "required": true
     },
+    "badge": {
+      "type": "string",
+      "required": false
+    },
     "onPress": {
       "type": "action",
       "required": false
@@ -37,12 +41,15 @@
     "color.on-surface-raised",
     "color.primary",
     "color.selected",
+    "color.surface",
     "color.surface-raised",
     "radius.md",
     "size.border.thin",
     "size.control.md",
     "size.focus-ring",
-    "size.icon.md"
+    "size.icon.md",
+    "space.4",
+    "type.caption"
   ],
   "interactive": true,
   "truncate": false,

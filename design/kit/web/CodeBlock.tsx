@@ -11,12 +11,18 @@ export default function CodeBlock({ state, props }: KitProps) {
           <code>{String(props.value)}</code>
         </pre>
         {props.copyable ? (
-          <IconButton
-            variant={{ kind: 'ghost' }}
-            state="default"
-            props={{ icon: 'copy', label: label ? `Copy ${label}` : 'Copy' }}
-            slots={{}}
-          />
+          <span className="code-block__copy">
+            <IconButton
+              variant={{ kind: 'ghost' }}
+              state="default"
+              props={{
+                icon: 'copy',
+                label: label ? `Copy ${label}` : 'Copy',
+                onPress: props.onCopy,
+              }}
+              slots={{}}
+            />
+          </span>
         ) : null}
       </div>
     </div>

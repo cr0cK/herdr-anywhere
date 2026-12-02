@@ -30,7 +30,7 @@ A label above, a box holding the input and an optional trailing `action` slot (a
 
 ## States
 
-default, focused, disabled; an error is a Status in its `error` slot.
+default, focused, disabled, readonly (raised background, value selectable, not editable), invalid (thick border, `aria-invalid`; the `error` slot Status carries icon and text). `required` adds an asterisk to the label and `aria-required`; `badge` shows a small tag (e.g. CSPRNG, FIXED) inside the box.
 
 ## Behavior
 

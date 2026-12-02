@@ -9,11 +9,14 @@
       "address": { "type": "string" },
       "auth": { "type": "enum", "values": ["Tailscale", "Password", "Key"] },
       "authIcon": { "type": "enum", "values": ["network", "password", "key"] },
-      "status": { "type": "enum", "values": ["Live", "Credentials required", "Auth check", "Error"] },
-      "statusIcon": { "type": "enum", "values": ["success", "password", "info", "error"] },
-      "statusTone": { "type": "enum", "values": ["success", "warning", "info", "error"] },
+      "status": { "type": "enum", "values": ["Live", "Credentials required", "Auth check", "Error", "Auth required", "Stale", "Disconnected"] },
+      "statusIcon": { "type": "enum", "values": ["success", "password", "info", "error", "lock", "refresh", "close"] },
+      "statusTone": { "type": "enum", "values": ["success", "warning", "info", "error", "idle"] },
       "detail": { "type": "string" },
       "latency": { "type": "string", "optional": true },
+      "version": { "type": "string", "optional": true },
+      "meta": { "type": "string", "optional": true },
+      "reason": { "type": "string", "optional": true },
       "keyId": { "type": "string", "key": true, "ref": "key", "optional": true },
       "blocked": { "type": "number", "optional": true },
       "hostKeyFingerprint": { "type": "string" }
@@ -34,9 +37,10 @@
           "type": "ListItem",
           "props": {
             "title": { "bind": "name" },
-            "subtitle": { "bind": "address" },
+            "subtitle": { "bind": "reason" },
+            "meta": { "bind": "meta" },
             "icon": "server",
-            "onPress": { "kind": "custom" }
+            "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" }
           },
           "slots": {
             "trailing": [
@@ -56,6 +60,7 @@
             "content": [
               { "type": "Text", "props": { "role": "code", "text": { "bind": "address" } } },
               { "type": "Text", "props": { "role": "caption", "text": { "bind": "detail" } } },
+              { "type": "Text", "props": { "role": "caption", "text": { "bind": "meta" } } },
               {
                 "type": "Inline",
                 "children": [
@@ -79,6 +84,8 @@
           "children": [
             { "type": "Text", "props": { "role": "title", "text": { "bind": "name" } } },
             { "type": "Text", "props": { "role": "code", "text": { "bind": "address" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "reason" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "meta" } } },
             {
               "type": "Inline",
               "children": [
@@ -113,6 +120,10 @@
       "usage": { "type": "string" },
       "origin": { "type": "string", "optional": true },
       "created": { "type": "date", "optional": true },
+      "createdText": { "type": "string", "optional": true },
+      "fingerprintFull": { "type": "string", "optional": true },
+      "passphraseNote": { "type": "string", "optional": true },
+      "inUse": { "type": "string", "optional": true },
       "summary": { "type": "string" },
       "publicKey": { "type": "string" }
     },
@@ -135,7 +146,7 @@
             "subtitle": { "bind": "summary" },
             "meta": { "bind": "fingerprint" },
             "icon": "key",
-            "onPress": { "kind": "custom" }
+            "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" }
           },
           "slots": {
             "trailing": [
@@ -145,7 +156,7 @@
               }
             ],
             "actions": [
-              { "type": "IconButton", "props": { "icon": "more", "label": "Key actions", "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" } } }
+              { "type": "IconButton", "props": { "icon": "more", "label": "Key actions", "onPress": { "kind": "custom" } } }
             ]
           }
         }
@@ -177,8 +188,11 @@
           "type": "Stack",
           "children": [
             { "type": "Text", "props": { "role": "title", "text": { "bind": "name" } } },
-            { "type": "Text", "props": { "role": "code", "text": { "bind": "fingerprint" } } },
+            { "type": "Text", "props": { "role": "code", "text": { "bind": "fingerprintFull" } } },
             { "type": "Text", "props": { "role": "caption", "text": { "bind": "origin" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "createdText" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "passphraseNote" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "inUse" } } },
             {
               "type": "Inline",
               "children": [
@@ -206,6 +220,8 @@
       "branch": { "type": "string" },
       "agents": { "type": "number" },
       "shells": { "type": "number" },
+      "place": { "type": "string", "optional": true },
+      "counts": { "type": "string", "optional": true },
       "repo": { "type": "string", "optional": true },
       "checkout": { "type": "string", "optional": true }
     },
@@ -225,9 +241,10 @@
           "type": "ListItem",
           "props": {
             "title": { "bind": "name" },
-            "subtitle": { "bind": "branch" },
+            "subtitle": { "bind": "place" },
+            "meta": { "bind": "counts" },
             "icon": "workspace",
-            "onPress": { "kind": "custom" }
+            "onPress": { "kind": "navigate", "to": "WS-DETAIL" }
           },
           "slots": {
             "trailing": [
@@ -242,7 +259,7 @@
           "props": { "title": { "bind": "name" } },
           "slots": {
             "content": [
-              { "type": "Text", "props": { "role": "caption", "text": { "bind": "branch" } } },
+              { "type": "Text", "props": { "role": "caption", "text": { "bind": "place" } } },
               {
                 "type": "Inline",
                 "children": [
@@ -262,11 +279,14 @@
             { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } },
             {
               "type": "Inline",
+              "props": { "wrap": true },
               "children": [
                 { "type": "Text", "props": { "role": "caption", "text": { "bind": "host" } } },
+                { "type": "Text", "props": { "role": "caption", "text": "·" } },
                 { "type": "Text", "props": { "role": "caption", "text": { "bind": "branch" } } }
               ]
             },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "counts" } } },
             { "type": "Text", "props": { "role": "caption", "text": { "bind": "repo" } } },
             { "type": "Text", "props": { "role": "code", "text": { "bind": "checkout" } } }
           ]
@@ -284,13 +304,17 @@
       "name": { "type": "string" },
       "tool": { "type": "enum", "values": ["claude", "codex", "agy"] },
       "toolIcon": { "type": "enum", "values": ["tool-claude", "tool-codex", "tool-agy"] },
-      "status": { "type": "enum", "values": ["Blocked", "Running", "Done"] },
-      "statusIcon": { "type": "enum", "values": ["blocked", "running", "check"] },
-      "statusTone": { "type": "enum", "values": ["blocked", "running", "success"] },
+      "status": { "type": "enum", "values": ["Needs approval", "Needs confirmation", "Running", "Done", "Stale"] },
+      "statusIcon": { "type": "enum", "values": ["blocked", "warning", "running", "check", "refresh"] },
+      "statusTone": { "type": "enum", "values": ["blocked", "running", "success", "idle"] },
+      "reason": { "type": "string", "optional": true },
       "lastLine": { "type": "string" },
       "updated": { "type": "string" },
       "workspace": { "type": "string", "key": true, "ref": "workspace" },
       "ci": { "type": "string", "optional": true },
+      "ciLabel": { "type": "enum", "values": ["CI passed", "CI running", "CI failed"], "optional": true },
+      "ciIcon": { "type": "enum", "values": ["success", "running", "error"], "optional": true },
+      "ciTone": { "type": "enum", "values": ["success", "running", "error"], "optional": true },
       "pr": { "type": "string", "optional": true }
     },
     "views": {
@@ -309,9 +333,10 @@
           "type": "ListItem",
           "props": {
             "title": { "bind": "name" },
-            "subtitle": { "bind": "lastLine" },
-            "icon": "agent",
-            "onPress": { "kind": "custom" }
+            "subtitle": { "bind": "reason" },
+            "meta": { "bind": "lastLine" },
+            "icon": { "bind": "toolIcon" },
+            "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" }
           },
           "slots": {
             "trailing": [
@@ -339,6 +364,7 @@
                     "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
                   },
                   { "type": "Status", "props": { "label": { "bind": "tool" }, "icon": { "bind": "toolIcon" }, "tone": "neutral" } },
+                  { "type": "Status", "props": { "label": { "bind": "ciLabel" }, "icon": { "bind": "ciIcon" }, "tone": { "bind": "ciTone" } } },
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "pr" } } },
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "updated" } } }
                 ]
@@ -350,12 +376,15 @@
       "header": [
         {
           "type": "Inline",
+          "props": { "wrap": true },
           "children": [
             {
               "type": "Status",
               "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
             },
             { "type": "Status", "props": { "label": { "bind": "tool" }, "icon": { "bind": "toolIcon" }, "tone": "neutral" } },
+            { "type": "Status", "props": { "label": { "bind": "ciLabel" }, "icon": { "bind": "ciIcon" }, "tone": { "bind": "ciTone" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "pr" } } },
             { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } }
           ]
         }
@@ -370,8 +399,8 @@
     "fields": {
       "id": { "type": "string", "unique": true },
       "name": { "type": "string" },
-      "status": { "type": "enum", "values": ["Active", "Idle"] },
-      "statusIcon": { "type": "enum", "values": ["running", "idle"] },
+      "status": { "type": "enum", "values": ["Active", "Idle", "Stale"] },
+      "statusIcon": { "type": "enum", "values": ["running", "idle", "refresh"] },
       "statusTone": { "type": "enum", "values": ["running", "idle"] },
       "lastLine": { "type": "string" },
       "updated": { "type": "string" },
@@ -396,7 +425,7 @@
             "title": { "bind": "name" },
             "subtitle": { "bind": "lastLine" },
             "icon": "terminal",
-            "onPress": { "kind": "custom" }
+            "onPress": { "kind": "navigate", "to": "TERM-FULL-SHELL" }
           },
           "slots": {
             "trailing": [
@@ -458,8 +487,8 @@
       "id": { "type": "string", "unique": true },
       "title": { "type": "string" },
       "kind": { "type": "enum", "values": ["Agent", "Shell"] },
-      "status": { "type": "enum", "values": ["Blocked", "Running", "Idle", "Done"] },
-      "statusIcon": { "type": "enum", "values": ["blocked", "running", "idle", "check"] },
+      "status": { "type": "enum", "values": ["Blocked", "Running", "Idle", "Done", "Closed"] },
+      "statusIcon": { "type": "enum", "values": ["blocked", "running", "idle", "check", "close"] },
       "statusTone": { "type": "enum", "values": ["blocked", "running", "idle", "success"] },
       "workspace": { "type": "string", "key": true, "ref": "workspace" },
       "position": { "type": "string" },

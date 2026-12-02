@@ -19,7 +19,7 @@
               "id": "diag-back",
               "props": {
                 "icon": "back",
-                "label": "Back to hosts",
+                "label": "Hosts",
                 "onPress": { "kind": "navigate", "to": "SSH-MACHINES" }
               }
             }
@@ -60,7 +60,9 @@
         "when": { "@host": "typical", "case": "mismatch" },
         "props": {
           "icon": "error",
-          "label": "Fatal, host key mismatch. Auto-reconnect is paused. Verify the host key with tailscale status."
+          "title": "FATAL: hostKeyMismatch",
+          "code": true,
+          "label": "Auto-reconnect paused. Verify the host key with tailscale status."
         }
       },
       {
@@ -70,7 +72,9 @@
         "when": { "@host": "typical", "case": "keyfail" },
         "props": {
           "icon": "error",
-          "label": "Fatal, key decryption failed. The stored passphrase could not decrypt the key. Unlock with a fresh passphrase, update the key in the vault, or edit the profile."
+          "title": "FATAL: keyDecryptFailed",
+          "code": true,
+          "label": "The stored passphrase for bastion-rsa could not decrypt the key. Unlock with a fresh passphrase, update the key in Key Vault, or edit the profile."
         }
       },
       {
@@ -113,7 +117,7 @@
                 "type": "Status",
                 "id": "diag-check-conn-disc",
                 "when": { "case": "disc" },
-                "props": { "icon": "idle", "label": "Connection not active", "tone": "idle" }
+                "props": { "icon": "idle", "label": "Disconnected", "tone": "neutral" }
               },
               {
                 "type": "Status",
@@ -150,59 +154,133 @@
         "props": { "title": "Details" },
         "children": [
           {
-            "type": "CodeBlock",
+            "type": "Stack",
             "id": "diag-details-ok",
             "when": { "case": "ok" },
-            "props": {
-              "label": "Connection details",
-              "value": "Server: herdr 0.9.0 (proto 22)\nAuth: Tailscale SSH (none)\nPing RTT: 18 ms\nChannels: 1 SSH | RPC 1/6 | CH2 24 kinds | Pane 1/2\nBridge: python3 -> ~/.config/herdr/herdr.sock\nHost pin: SHA256:9xK2pL7v...9uVw (v1)",
-              "copyable": true,
-              "onCopy": { "kind": "custom" }
-            }
+            "props": { "gap": "space.8" },
+            "children": [
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true, "align": "center" }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Status" } },
+                { "type": "Status", "props": { "icon": "success", "label": "Connected", "tone": "success" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Auth mode" } },
+                { "type": "Text", "props": { "role": "body", "text": "Tailscale SSH (none)" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Server" } },
+                { "type": "Text", "props": { "role": "body", "text": "herdr 0.9.0 (proto 22)" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Ping RTT" } },
+                { "type": "Text", "props": { "role": "body", "text": "18 ms" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Channels" } },
+                { "type": "Text", "props": { "role": "body", "text": "1 SSH │ RPC 1/6 │ CH2 24 kinds │ Pane 1/2" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Bridge" } },
+                { "type": "Text", "props": { "role": "body", "text": "python3 → ~/.config/herdr/herdr.sock" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Host pin" } },
+                { "type": "Text", "props": { "role": "body", "text": "SHA256:9xK2pL7v…9uVw (v1)" } }
+              ] }
+            ]
           },
           {
-            "type": "CodeBlock",
+            "type": "Stack",
             "id": "diag-details-connected",
             "when": { "case": "connected" },
-            "props": {
-              "label": "Connection details",
-              "value": "Auth: Public key (prod-ed25519)\nServer: herdr 0.9.0 (proto 22)\nPing RTT: 21 ms\nChannels: 1 SSH | RPC 1/6 | CH2 24 kinds | Pane 0/2\nBridge: python3 -> ~/.config/herdr/herdr.sock\nHost pin: SHA256:3vR8kL1p...9wXz (v1)",
-              "copyable": true,
-              "onCopy": { "kind": "custom" }
-            }
+            "props": { "gap": "space.8" },
+            "children": [
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true, "align": "center" }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Status" } },
+                { "type": "Status", "props": { "icon": "success", "label": "Connected", "tone": "success" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true, "align": "center" }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Auth mode" } },
+                { "type": "Text", "props": { "role": "body", "text": "Public key (prod-ed25519)" } },
+                { "type": "Button", "id": "diag-conn-vault", "variant": { "kind": "ghost" }, "props": { "label": "Key vault →", "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" } } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Server" } },
+                { "type": "Text", "props": { "role": "body", "text": "herdr 0.9.0 (proto 22)" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Ping RTT" } },
+                { "type": "Text", "props": { "role": "body", "text": "21 ms" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Channels" } },
+                { "type": "Text", "props": { "role": "body", "text": "1 SSH │ RPC 1/6 │ CH2 24 kinds │ Pane 0/2" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Bridge" } },
+                { "type": "Text", "props": { "role": "body", "text": "python3 → ~/.config/herdr/herdr.sock" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Host pin" } },
+                { "type": "Text", "props": { "role": "body", "text": "SHA256:3vR8kL1p…9wXz (v1)" } }
+              ] }
+            ]
           },
           {
-            "type": "CodeBlock",
+            "type": "Stack",
             "id": "diag-details-disc",
             "when": { "case": "disc" },
-            "props": {
-              "label": "Connection details",
-              "value": "Intent: userDisconnected\nHost pin: none (first use on next connect)",
-              "copyable": true,
-              "onCopy": { "kind": "custom" }
-            }
+            "props": { "gap": "space.8" },
+            "children": [
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Intent" } },
+                { "type": "Text", "props": { "role": "body", "text": "userDisconnected" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Host pin" } },
+                { "type": "Text", "props": { "role": "body", "text": "None (first use on next connect)" } }
+              ] }
+            ]
           },
           {
-            "type": "CodeBlock",
+            "type": "Stack",
             "id": "diag-details-mismatch",
             "when": { "case": "mismatch" },
-            "props": {
-              "label": "Connection details",
-              "value": "Error: hostKeyMismatch\nSession: ci\nAuto-retry: disabled (fatal)",
-              "copyable": true,
-              "onCopy": { "kind": "custom" }
-            }
+            "props": { "gap": "space.8" },
+            "children": [
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Session" } },
+                { "type": "Text", "props": { "role": "body", "text": "ci" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Auto-retry" } },
+                { "type": "Text", "props": { "role": "body", "text": "Disabled (fatal)" } }
+              ] }
+            ]
           },
           {
-            "type": "CodeBlock",
+            "type": "Stack",
             "id": "diag-details-keyfail",
             "when": { "case": "keyfail" },
-            "props": {
-              "label": "Connection details",
-              "value": "Error: keyDecryptFailed\nAuth: Public key (bastion-rsa)\nKey FP: SHA256:4aB8cD2e...yZ6aBc\nHost pin: SHA256:4aB8cD2e...aBc (v1)\nAuto-retry: disabled (fatal)",
-              "copyable": true,
-              "onCopy": { "kind": "custom" }
-            }
+            "props": { "gap": "space.8" },
+            "children": [
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Auth mode" } },
+                { "type": "Text", "props": { "role": "body", "text": "Public key (bastion-rsa)" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Key FP" } },
+                { "type": "Text", "props": { "role": "body", "text": "SHA256:4aB8cD2e…yZ6aBc" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Host pin" } },
+                { "type": "Text", "props": { "role": "body", "text": "SHA256:4aB8cD2e…aBc (v1)" } }
+              ] },
+              { "type": "Inline", "props": { "gap": "space.12", "wrap": true }, "children": [
+                { "type": "Text", "props": { "role": "caption", "text": "Auto-retry" } },
+                { "type": "Text", "props": { "role": "body", "text": "Disabled (fatal)" } }
+              ] }
+            ]
           }
         ]
       },
@@ -313,12 +391,6 @@
           },
           {
             "type": "Button",
-            "id": "diag-conn-vault",
-            "variant": { "kind": "secondary" },
-            "props": { "label": "Key vault", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" } }
-          },
-          {
-            "type": "Button",
             "id": "diag-conn-edit",
             "variant": { "kind": "secondary" },
             "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } }
@@ -359,15 +431,15 @@
         "children": [
           {
             "type": "Button",
-            "id": "diag-mismatch-retry",
-            "variant": { "kind": "primary" },
-            "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } }
+            "id": "diag-mismatch-review",
+            "variant": { "kind": "destructive" },
+            "props": { "label": "Review key change", "icon": "warning", "onPress": { "kind": "navigate", "to": "SSH-TOFU-MISMATCH" } }
           },
           {
             "type": "Button",
-            "id": "diag-mismatch-review",
-            "variant": { "kind": "destructive-outline" },
-            "props": { "label": "Review key change", "icon": "warning", "onPress": { "kind": "navigate", "to": "SSH-TOFU-MISMATCH" } }
+            "id": "diag-mismatch-retry",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } }
           },
           {
             "type": "Button",

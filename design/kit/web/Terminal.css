@@ -48,6 +48,20 @@
   text-overflow: ellipsis;
 }
 
+.terminal__meta,
+.terminal__footer {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-on-terminal-muted);
+}
+
+.terminal__footer {
+  padding-top: var(--space-4);
+  border-top: var(--size-border-thin) solid var(--color-border);
+}
+
 .terminal__notice {
   color: var(--color-on-terminal-muted);
 }

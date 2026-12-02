@@ -21,9 +21,32 @@
   height: var(--size-icon-md);
 }
 
-.banner__label {
+.banner__text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: var(--size-column-md);
+}
+
+.banner__title {
+  font-family: var(--type-label-font-family);
+  font-size: var(--type-label-font-size);
+  font-weight: var(--type-label-font-weight);
+  line-height: var(--type-label-line-height);
+  letter-spacing: var(--type-label-letter-spacing);
+}
+
+.banner__title--code {
+  font-family: var(--type-code-font-family);
+}
+
+.banner__detail {
+  color: var(--color-on-surface-muted);
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  letter-spacing: var(--type-caption-letter-spacing);
 }
 
 .banner__actions {

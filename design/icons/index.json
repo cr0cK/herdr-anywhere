@@ -86,5 +86,7 @@
   "ci": { "source": "proposed" },
   "pr": { "source": "proposed" },
   "network": { "source": "proposed" },
-  "password": { "source": "proposed" }
+  "password": { "source": "proposed" },
+  "eye": { "source": "proposed" },
+  "eye-off": { "source": "proposed" }
 }

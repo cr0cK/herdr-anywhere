@@ -12,13 +12,43 @@
     "list": [
       {
         "type": "AppBar",
-        "id": "machines-bar",
-        "props": { "title": "Hosts" },
+        "id": "machines-bar-typical",
+        "when": { "@hosts": "typical" },
+        "props": { "title": "Hosts (7)" },
         "slots": {
           "actions": [
             {
               "type": "IconButton",
-              "id": "machines-attention",
+              "id": "machines-attention-typical",
+              "props": {
+                "icon": "notifications",
+                "label": "Needs attention",
+                "badge": "!2",
+                "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" }
+              }
+            },
+            {
+              "type": "IconButton",
+              "id": "machines-keys-typical",
+              "props": {
+                "icon": "key",
+                "label": "SSH keys",
+                "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "machines-bar-empty",
+        "when": { "@hosts": "empty" },
+        "props": { "title": "Hosts (0)" },
+        "slots": {
+          "actions": [
+            {
+              "type": "IconButton",
+              "id": "machines-attention-empty",
               "props": {
                 "icon": "notifications",
                 "label": "Needs attention",
@@ -27,7 +57,35 @@
             },
             {
               "type": "IconButton",
-              "id": "machines-keys",
+              "id": "machines-keys-empty",
+              "props": {
+                "icon": "key",
+                "label": "SSH keys",
+                "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "machines-bar-other",
+        "when": { "@hosts": ["long", "many", "loading", "error"] },
+        "props": { "title": "Hosts" },
+        "slots": {
+          "actions": [
+            {
+              "type": "IconButton",
+              "id": "machines-attention-other",
+              "props": {
+                "icon": "notifications",
+                "label": "Needs attention",
+                "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" }
+              }
+            },
+            {
+              "type": "IconButton",
+              "id": "machines-keys-other",
               "props": {
                 "icon": "key",
                 "label": "SSH keys",
@@ -39,9 +97,33 @@
       },
       {
         "type": "Banner",
+        "id": "machines-secrets-typical",
+        "variant": { "kind": "info" },
+        "when": { "@hosts": "typical" },
+        "props": {
+          "icon": "lock",
+          "label": "2 session secrets in memory"
+        },
+        "slots": {
+          "actions": [
+            {
+              "type": "Button",
+              "id": "machines-clear-secrets-typical",
+              "variant": { "kind": "secondary" },
+              "props": {
+                "label": "Clear session secrets",
+                "icon": "delete",
+                "onPress": { "kind": "custom" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Banner",
         "id": "machines-secrets",
         "variant": { "kind": "info" },
-        "when": { "@hosts": ["typical", "long", "many"] },
+        "when": { "@hosts": ["long", "many"] },
         "props": {
           "icon": "lock",
           "label": "Session secrets are held in memory only until you clear them."
@@ -233,7 +315,22 @@
               "type": "Text",
               "props": { "role": "body", "text": "Verify this Tailscale SSH fingerprint before trusting:" }
             },
-            { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
+            {
+              "type": "Stack",
+              "props": { "gap": "space.4" },
+              "children": [
+                { "type": "Text", "props": { "role": "label", "text": "Target" } },
+                { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
+                {
+                  "type": "Inline",
+                  "props": { "gap": "space.8", "align": "center" },
+                  "children": [
+                    { "type": "Text", "props": { "role": "label", "text": "Key type" } },
+                    { "type": "Text", "props": { "role": "code", "text": "ssh-ed25519" } }
+                  ]
+                }
+              ]
+            },
             {
               "type": "Stack",
               "props": { "gap": "space.8" },
@@ -289,7 +386,7 @@
             },
             {
               "type": "Text",
-              "props": { "role": "body", "text": "The key presented by this host differs from the pinned key." }
+              "props": { "role": "body", "text": "The key presented by this host differs from the pinned key:" }
             },
             { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
             {
@@ -321,7 +418,8 @@
               "id": "tofu-mismatch-cancel",
               "variant": { "kind": "secondary" },
               "props": {
-                "label": "Cancel",
+                "label": "Cancel (safe)",
+                "icon": "check",
                 "onPress": { "kind": "dismiss", "to": "SSH-MACHINES" }
               }
             },
@@ -361,16 +459,14 @@
             { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
             {
               "type": "Stack",
-              "props": { "gap": "space.8" },
+              "props": { "gap": "space.8", "align": "stretch" },
               "children": [
                 {
                   "type": "CodeBlock",
                   "id": "auth-check-url",
                   "props": {
                     "label": "Approval link",
-                    "value": "https://login.tailscale.com/a/c9d4e2f1a8b7",
-                    "copyable": true,
-                    "onCopy": { "kind": "custom" }
+                    "value": "https://login.tailscale.com/a/c9d4e2f1a8b7"
                   }
                 }
               ]
@@ -383,7 +479,6 @@
               "variant": { "kind": "secondary" },
               "props": {
                 "label": "Open",
-                "icon": "share",
                 "onPress": { "kind": "custom" }
               }
             },
@@ -402,7 +497,6 @@
               "variant": { "kind": "primary" },
               "props": {
                 "label": "Done",
-                "icon": "check",
                 "onPress": { "kind": "navigate", "to": "SSH-AUTH-VERIFYING" }
               }
             }
@@ -423,12 +517,18 @@
           "body": [
             {
               "type": "Status",
-              "props": { "icon": "running", "label": "Holding", "tone": "running" }
+              "props": { "icon": "running", "label": "Holding 2s", "tone": "running" }
             },
-            { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
             {
-              "type": "Text",
-              "props": { "role": "body", "text": "Checking Tailscale SSH approval and connecting." }
+              "type": "Inline",
+              "props": { "gap": "space.4", "align": "center", "wrap": true },
+              "children": [
+                {
+                  "type": "Text",
+                  "props": { "role": "body", "text": "Checking Tailscale SSH approval and connecting to" }
+                },
+                { "type": "Entity", "props": { "bind": "selected", "view": "ref" } }
+              ]
             }
           ],
           "actions": [
@@ -460,14 +560,39 @@
               "type": "Status",
               "props": { "icon": "warning", "label": "Action required", "tone": "warning" }
             },
-            { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
+            {
+              "type": "Inline",
+              "props": { "gap": "space.8", "align": "center" },
+              "children": [
+                { "type": "Text", "props": { "role": "label", "text": "Host" } },
+                { "type": "Entity", "props": { "bind": "selected", "view": "ref" } }
+              ]
+            },
+            {
+              "type": "Stack",
+              "props": { "gap": "space.4" },
+              "children": [
+                { "type": "Text", "props": { "role": "label", "text": "Target" } },
+                { "type": "Entity", "props": { "bind": "selected", "view": "header" } }
+              ]
+            },
             {
               "type": "TextField",
               "id": "cred-password-field",
               "props": {
                 "label": "SSH password",
                 "type": "password",
-                "value": "xxxxxxxxxxxxxxxxxxxx"
+                "value": "xxxxxxxxxxxxxxxxxxxx",
+                "required": true
+              },
+              "slots": {
+                "action": [
+                  {
+                    "type": "IconButton",
+                    "id": "cred-password-reveal",
+                    "props": { "icon": "eye", "label": "Show password", "onPress": { "kind": "custom" } }
+                  }
+                ]
               }
             },
             {
@@ -518,15 +643,39 @@
               "type": "Status",
               "props": { "icon": "warning", "label": "Action required", "tone": "warning" }
             },
-            { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
-            { "type": "Entity", "props": { "bind": "cred", "view": "header" } },
+            {
+              "type": "Stack",
+              "props": { "gap": "space.4" },
+              "children": [
+                { "type": "Text", "props": { "role": "label", "text": "Target" } },
+                { "type": "Entity", "props": { "bind": "selected", "view": "header" } }
+              ]
+            },
+            {
+              "type": "Inline",
+              "props": { "gap": "space.8", "align": "center" },
+              "children": [
+                { "type": "Text", "props": { "role": "label", "text": "SSH key" } },
+                { "type": "Entity", "props": { "bind": "cred", "view": "ref" } }
+              ]
+            },
             {
               "type": "TextField",
               "id": "cred-passphrase-field",
               "props": {
                 "label": "Key passphrase",
                 "type": "password",
-                "value": "xxxxxxxxxxxxxxxxxxxx"
+                "value": "xxxxxxxxxxxxxxxxxxxx",
+                "required": true
+              },
+              "slots": {
+                "action": [
+                  {
+                    "type": "IconButton",
+                    "id": "cred-passphrase-reveal",
+                    "props": { "icon": "eye", "label": "Show passphrase", "onPress": { "kind": "custom" } }
+                  }
+                ]
               }
             },
             {
@@ -578,21 +727,44 @@
               "type": "Status",
               "props": { "icon": "error", "label": "Retry", "tone": "error" }
             },
-            { "type": "Entity", "props": { "bind": "selected", "view": "header" } },
-            { "type": "Entity", "props": { "bind": "cred", "view": "header" } },
+            {
+              "type": "Stack",
+              "props": { "gap": "space.4" },
+              "children": [
+                { "type": "Text", "props": { "role": "label", "text": "Target" } },
+                { "type": "Entity", "props": { "bind": "selected", "view": "header" } }
+              ]
+            },
+            {
+              "type": "Inline",
+              "props": { "gap": "space.8", "align": "center" },
+              "children": [
+                { "type": "Text", "props": { "role": "label", "text": "SSH key" } },
+                { "type": "Entity", "props": { "bind": "cred", "view": "ref" } }
+              ]
+            },
             {
               "type": "TextField",
               "id": "cred-error-field",
               "props": {
                 "label": "Key passphrase",
                 "type": "password",
-                "placeholder": "Enter passphrase"
+                "placeholder": "Enter passphrase",
+                "required": true,
+                "invalid": true
               },
               "slots": {
+                "action": [
+                  {
+                    "type": "IconButton",
+                    "id": "cred-error-reveal",
+                    "props": { "icon": "eye", "label": "Show passphrase", "onPress": { "kind": "custom" } }
+                  }
+                ],
                 "error": [
                   {
                     "type": "Status",
-                    "props": { "icon": "error", "label": "Incorrect passphrase, please try again", "tone": "error" }
+                    "props": { "icon": "error", "label": "Incorrect passphrase — please try again", "tone": "error" }
                   }
                 ]
               }

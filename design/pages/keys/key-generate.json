@@ -19,7 +19,7 @@
               "id": "kg-back",
               "props": {
                 "icon": "back",
-                "label": "Back to keys",
+                "label": "Keys",
                 "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
               }
             }
@@ -37,22 +37,23 @@
             "variant": { "lines": "single", "font": "mono" },
             "props": {
               "label": "Key name",
-              "placeholder": "edge-ed25519",
+              "required": true,
+              "value": "edge-ed25519",
               "helper": "1 to 64 characters, unique across saved keys, case-insensitive."
             }
           },
           {
             "type": "TextField",
             "id": "kg-algorithm",
-            "state": "disabled",
+            "state": "readonly",
             "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Algorithm (fixed)", "value": "ssh-ed25519" }
+            "props": { "label": "Algorithm", "value": "ssh-ed25519", "readonly": true, "badge": "CSPRNG" }
           },
           {
             "type": "TextField",
             "id": "kg-comment",
             "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Comment (optional)", "placeholder": "herdr-anywhere" }
+            "props": { "label": "Comment (optional)", "value": "herdr-anywhere" }
           }
         ]
       },
@@ -65,13 +66,13 @@
             "type": "TextField",
             "id": "kg-pass",
             "variant": { "lines": "single", "font": "sans" },
-            "props": { "label": "Passphrase (optional)", "type": "password" },
+            "props": { "label": "Passphrase (optional)", "type": "password", "value": "correct-horse-battery" },
             "slots": {
               "action": [
                 {
                   "type": "IconButton",
                   "id": "kg-pass-show",
-                  "props": { "icon": "info", "label": "Show passphrase", "onPress": { "kind": "custom" } }
+                  "props": { "icon": "eye", "label": "Show passphrase", "onPress": { "kind": "custom" } }
                 }
               ]
             }
@@ -80,13 +81,13 @@
             "type": "TextField",
             "id": "kg-confirm",
             "variant": { "lines": "single", "font": "sans" },
-            "props": { "label": "Confirm passphrase", "type": "password" },
+            "props": { "label": "Confirm passphrase", "type": "password", "value": "correct-horse-battery" },
             "slots": {
               "action": [
                 {
                   "type": "IconButton",
                   "id": "kg-confirm-show",
-                  "props": { "icon": "info", "label": "Show confirmation", "onPress": { "kind": "custom" } }
+                  "props": { "icon": "eye", "label": "Show confirmation", "onPress": { "kind": "custom" } }
                 }
               ]
             }

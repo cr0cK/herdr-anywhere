@@ -34,7 +34,9 @@
         "when": { "vault": "corrupt" },
         "props": {
           "icon": "error",
-          "label": "Key vault corrupted. Private-key hosts are paused and nothing was wiped; Tailscale SSH and password hosts still work."
+          "title": "Key vault corrupted (fail-closed)",
+          "label": "Vault envelope herdr_anywhere.v1.keys failed integrity parsing.",
+          "detail": "Key-based connections and vault writes are blocked until reset."
         },
         "slots": {
           "actions": [
@@ -58,7 +60,10 @@
         "when": { "vault": "locked" },
         "props": {
           "icon": "lock",
-          "label": "Keychain locked. Your keys are intact; key connections wait until secure storage can be read. Unlock your device, then retry."
+          "title": "Keychain / Keystore locked",
+          "code": true,
+          "label": "Secure storage returned a transient lock error (-25308).",
+          "detail": "Unlock your device or wait for Keychain access, then retry."
         },
         "slots": {
           "actions": [
@@ -87,21 +92,61 @@
         }
       },
       {
-        "type": "Stack",
+        "type": "Card",
         "id": "keys-empty",
+        "variant": { "kind": "flat" },
         "when": { "vault": "empty" },
-        "props": { "gap": "space.12" },
-        "children": [
-          { "type": "Icon", "props": { "name": "key" } },
-          { "type": "Text", "props": { "role": "heading", "text": "Add an SSH private key" } },
-          {
-            "type": "Text",
-            "props": {
-              "role": "body",
-              "text": "Keys are stored encrypted in your device Keychain or Keystore and can be reused across any host profile."
+        "props": {},
+        "slots": {
+          "content": [
+            { "type": "Status", "props": { "icon": "key", "tone": "neutral", "label": "No keys" } },
+            { "type": "Text", "props": { "role": "heading", "text": "Add an SSH private key" } },
+            {
+              "type": "Text",
+              "props": {
+                "role": "body",
+                "text": "Keys are stored encrypted in your device Keychain or Keystore and can be reused across any host profile."
+              }
             }
-          }
-        ]
+          ]
+        }
+      },
+      {
+        "type": "Card",
+        "id": "keys-corrupt-card",
+        "variant": { "kind": "flat" },
+        "when": { "vault": "corrupt" },
+        "slots": {
+          "content": [
+            { "type": "Status", "props": { "icon": "lock", "tone": "blocked", "label": "Blocked" } },
+            { "type": "Text", "props": { "role": "heading", "text": "Private-key hosts paused" } },
+            {
+              "type": "Text",
+              "props": {
+                "role": "body",
+                "text": "No data was wiped automatically. Tailscale SSH and password hosts remain unaffected while the key vault is blocked."
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Card",
+        "id": "keys-locked-card",
+        "variant": { "kind": "flat" },
+        "when": { "vault": "locked" },
+        "slots": {
+          "content": [
+            { "type": "Text", "props": { "role": "heading", "text": "Non-destructive hold" } },
+            {
+              "type": "Text",
+              "props": {
+                "role": "body",
+                "text": "Your stored keys remain intact. Key-based connections are temporarily gated until secure storage can be read."
+              }
+            }
+          ]
+        }
       },
       {
         "type": "Inline",

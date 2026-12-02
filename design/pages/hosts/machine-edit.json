@@ -68,13 +68,13 @@
               {
                 "type": "TextField",
                 "id": "edit-name",
-                "props": { "label": "Display name", "placeholder": "Machine name" }
+                "props": { "label": "Display name", "placeholder": "Machine name", "required": true }
               },
               {
                 "type": "TextField",
                 "id": "edit-address",
                 "variant": { "font": "mono" },
-                "props": { "label": "Host / IP", "placeholder": "host.example.com" }
+                "props": { "label": "Host / IP", "placeholder": "host.example.com", "required": true }
               }
             ]
           },
@@ -114,34 +114,48 @@
               {
                 "type": "TextField",
                 "id": "edit-port",
-                "props": { "label": "Port", "type": "number", "placeholder": "22", "helper": "Between 1 and 65535" }
+                "props": { "label": "Port", "type": "number", "placeholder": "22", "required": true }
               },
               {
                 "type": "TextField",
                 "id": "edit-username",
                 "variant": { "font": "mono" },
-                "props": { "label": "SSH username", "placeholder": "username" }
+                "props": { "label": "SSH username", "placeholder": "username", "required": true }
               },
-              { "type": "Text", "props": { "role": "label", "text": "SSH password" } },
               {
-                "type": "Status",
-                "id": "edit-password-saved",
-                "props": { "icon": "lock", "label": "Saved in Keychain or Keystore", "tone": "neutral" }
+                "type": "TextField",
+                "id": "edit-password",
+                "props": {
+                  "label": "SSH password",
+                  "type": "password",
+                  "value": "saved-password",
+                  "readonly": true,
+                  "helper": "Saved in Keychain or Keystore"
+                },
+                "slots": {
+                  "action": [
+                    {
+                      "type": "IconButton",
+                      "id": "edit-password-reveal",
+                      "props": { "icon": "eye", "label": "Show password", "onPress": { "kind": "custom" } }
+                    }
+                  ]
+                }
               },
               {
                 "type": "Inline",
-                "props": { "gap": "space.12", "wrap": true },
+                "props": { "gap": "space.12" },
                 "children": [
                   {
                     "type": "Button",
                     "id": "edit-change-password",
-                    "variant": { "kind": "secondary" },
+                    "variant": { "kind": "secondary", "width": "fill" },
                     "props": { "label": "Change password", "icon": "edit", "onPress": { "kind": "custom" } }
                   },
                   {
                     "type": "Button",
                     "id": "edit-clear-password",
-                    "variant": { "kind": "destructive-outline" },
+                    "variant": { "kind": "destructive-outline", "width": "fill" },
                     "props": { "label": "Clear", "icon": "delete", "onPress": { "kind": "custom" } }
                   }
                 ]
@@ -168,14 +182,19 @@
                 "props": { "label": "Herdr session (optional)", "placeholder": "default" }
               },
               {
+                "type": "SectionHeader",
+                "id": "edit-advanced",
+                "state": "collapsed",
+                "props": { "label": "Advanced: Custom socket path", "collapsible": true }
+              },
+              {
                 "type": "TextField",
                 "id": "edit-socket",
                 "variant": { "font": "mono" },
-                "priority": "secondary",
+                "when": { "advancedOpen": true },
                 "props": {
                   "label": "Custom socket path",
-                  "placeholder": "~/.config/herdr/herdr.sock",
-                  "helper": "Advanced"
+                  "placeholder": "~/.config/herdr/herdr.sock"
                 }
               },
               {
@@ -235,12 +254,12 @@
         "type": "Inline",
         "id": "edit-actions",
         "when": { "@machine": "typical" },
-        "props": { "gap": "space.12", "wrap": true },
+        "props": { "gap": "space.12" },
         "children": [
           {
             "type": "Button",
             "id": "edit-test",
-            "variant": { "kind": "secondary" },
+            "variant": { "kind": "secondary", "width": "fill" },
             "props": {
               "label": "Test connection",
               "onPress": { "kind": "navigate", "to": "AUT-FORM-TEST-ERROR" }
@@ -249,7 +268,7 @@
           {
             "type": "Button",
             "id": "edit-save",
-            "variant": { "kind": "primary" },
+            "variant": { "kind": "primary", "width": "fill" },
             "props": {
               "label": "Save",
               "icon": "check",
@@ -264,7 +283,7 @@
     {
       "id": "AUT-FORM-PASSWORD-EDIT",
       "label": "Edit password host",
-      "data": { "machine": "typical" }
+      "data": { "machine": "typical/staging" }
     },
     {
       "id": "MACHINE-EDIT-LOADING",

@@ -14,7 +14,9 @@
   "states": [
     "default",
     "focused",
-    "disabled"
+    "disabled",
+    "readonly",
+    "invalid"
   ],
   "slots": {
     "action": {
@@ -61,6 +63,22 @@
     "rows": {
       "type": "number",
       "required": false
+    },
+    "required": {
+      "type": "boolean",
+      "required": false
+    },
+    "invalid": {
+      "type": "boolean",
+      "required": false
+    },
+    "readonly": {
+      "type": "boolean",
+      "required": false
+    },
+    "badge": {
+      "type": "string",
+      "required": false
     }
   },
   "tokens": [
@@ -69,7 +87,9 @@
     "color.on-surface",
     "color.on-surface-muted",
     "color.surface",
+    "color.surface-raised",
     "radius.md",
+    "size.border.thick",
     "size.border.thin",
     "size.control.md",
     "size.focus-ring",

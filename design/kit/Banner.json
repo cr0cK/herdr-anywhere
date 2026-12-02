@@ -30,6 +30,18 @@
       "type": "icon",
       "required": true
     },
+    "title": {
+      "type": "string",
+      "required": false
+    },
+    "code": {
+      "type": "boolean",
+      "required": false
+    },
+    "detail": {
+      "type": "string",
+      "required": false
+    },
     "onDismiss": {
       "type": "action",
       "required": false
@@ -40,6 +52,7 @@
     "color.danger",
     "color.focus",
     "color.on-surface",
+    "color.on-surface-muted",
     "color.primary",
     "color.success",
     "color.surface",
@@ -54,6 +67,8 @@
     "space.16",
     "space.8",
     "type.body",
+    "type.caption",
+    "type.code",
     "type.label"
   ],
   "interactive": true,

@@ -55,7 +55,8 @@
         "when": { "mode": "generated", "@cred": "typical" },
         "props": {
           "icon": "success",
-          "label": "Key generated and saved. The private key is stored in Keychain or Keystore and never shown again. Append the public key below to ~/.ssh/authorized_keys on your host."
+          "title": "Key generated & saved",
+          "label": "Private key stored in Keychain/Keystore and never shown again. Append the public key below to ~/.ssh/authorized_keys on your host."
         }
       },
       {
@@ -81,14 +82,18 @@
             }
           },
           {
-            "type": "CodeBlock",
-            "id": "kd-fingerprint",
-            "props": {
-              "label": "Fingerprint",
-              "value": "SHA256:8nK4pL2vR7wT9zX1cB3dF5gH6jM8nP0qS2uV4yW6mQ9x",
-              "copyable": true,
-              "onCopy": { "kind": "custom" }
-            }
+            "type": "Button",
+            "id": "kd-copy-primary",
+            "when": { "mode": "detail" },
+            "variant": { "kind": "primary", "width": "fill" },
+            "props": { "label": "Copy public key", "icon": "copy", "onPress": { "kind": "custom" } }
+          },
+          {
+            "type": "Button",
+            "id": "kd-copy-secondary",
+            "when": { "mode": "generated" },
+            "variant": { "kind": "secondary", "width": "fill" },
+            "props": { "label": "Copy public key", "icon": "copy", "onPress": { "kind": "custom" } }
           }
         ]
       },
@@ -99,19 +104,22 @@
         "props": { "title": "Identity" },
         "children": [
           {
-            "type": "TextField",
-            "id": "kd-name",
-            "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Key name", "placeholder": "prod-ed25519" },
-            "slots": {
-              "action": [
-                {
-                  "type": "IconButton",
-                  "id": "kd-rename",
-                  "props": { "icon": "check", "label": "Rename key", "onPress": { "kind": "custom" } }
-                }
-              ]
-            }
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "end", "wrap": true },
+            "children": [
+              {
+                "type": "TextField",
+                "id": "kd-name",
+                "variant": { "lines": "single", "font": "mono" },
+                "props": { "label": "Key name", "placeholder": "prod-ed25519", "required": true }
+              },
+              {
+                "type": "Button",
+                "id": "kd-rename",
+                "variant": { "kind": "secondary" },
+                "props": { "label": "Rename", "onPress": { "kind": "custom" } }
+              }
+            ]
           }
         ]
       },
@@ -239,7 +247,7 @@
     {
       "id": "AUT-DELETE-KEY-CONFIRM",
       "label": "Confirm key delete",
-      "data": { "cred": "typical/staging", "hosts": "empty" },
+      "data": { "cred": "typical/prod", "hosts": "empty" },
       "flags": { "mode": "detail", "use": "free" },
       "overlay": {
         "type": "Dialog",
@@ -295,14 +303,14 @@
         "slots": {
           "body": [
             { "type": "Status", "props": { "icon": "blocked", "tone": "blocked", "label": "Blocked" } },
+            { "type": "Entity", "props": { "bind": "cred", "view": "ref" } },
             {
               "type": "Text",
               "props": {
                 "role": "body",
-                "text": "This key is referenced by saved host profiles. Reassign or remove those hosts first:"
+                "text": "is currently referenced by saved host profiles. Reassign or remove those hosts first:"
               }
             },
-            { "type": "Entity", "props": { "bind": "cred", "view": "header" } },
             {
               "type": "Section",
               "id": "kd-inuse-hosts",

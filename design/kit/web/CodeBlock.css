@@ -27,7 +27,7 @@
 }
 
 .code-block__text {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   margin: 0;
   color: var(--color-on-surface);
@@ -37,8 +37,14 @@
   line-height: var(--type-code-line-height);
   letter-spacing: var(--type-code-letter-spacing);
   white-space: pre-wrap;
-  word-break: break-all;
   overflow-wrap: anywhere;
+}
+
+.code-block__copy {
+  display: flex;
+  flex: none;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
 }
 
 .code-block__text:focus-visible {

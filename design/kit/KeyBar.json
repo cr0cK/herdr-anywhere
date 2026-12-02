@@ -1,6 +1,6 @@
 {
   "name": "KeyBar",
-  "description": "A row of terminal keys (Esc, Tab, Ctrl, Alt, arrows) or quick replies shown above the keyboard; scrolls sideways when the keys do not fit.",
+  "description": "A row of terminal keys (Esc, Tab, Ctrl, Alt, arrows) or quick replies shown above the keyboard; wraps onto a second row when the keys do not fit.",
   "variants": {
     "kind": [
       "keys",

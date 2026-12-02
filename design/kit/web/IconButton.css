@@ -17,6 +17,21 @@
   height: var(--size-icon-md);
 }
 
+.icon-button__badge {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: var(--size-border-thin) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  letter-spacing: var(--type-caption-letter-spacing);
+}
+
 .icon-button--outline {
   border: var(--size-border-thin) solid var(--color-border);
 }

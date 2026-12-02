@@ -33,7 +33,8 @@
         "when": { "import": "error" },
         "props": {
           "icon": "error",
-          "label": "Unsupported format: encrypted legacy SEC1 EC key. Encrypted legacy SEC1 EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED) and .ppk files are not supported. Convert with ssh-keygen -p -m RFC4716 or puttygen -O private-openssh."
+          "title": "UNSUPPORTED FORMAT · ENCRYPTED LEGACY SEC1 EC",
+          "label": "Encrypted legacy SEC1 EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED) and .ppk files are not supported. Convert with ssh-keygen -p -m RFC4716 or puttygen -O private-openssh."
         }
       },
       {
@@ -82,13 +83,13 @@
       },
       {
         "type": "Section",
-        "id": "ki-material",
-        "props": { "title": "Key material" },
+        "id": "ki-file-source",
+        "when": { "source": "file" },
+        "props": { "title": "File source" },
         "children": [
           {
             "type": "Stack",
             "id": "ki-file-pick",
-            "when": { "source": "file" },
             "props": { "gap": "space.12" },
             "children": [
               { "type": "Text", "props": { "role": "label", "text": "Private key file" } },
@@ -104,16 +105,38 @@
                 "props": { "gap": "space.12", "align": "center", "wrap": true },
                 "children": [
                   { "type": "Text", "props": { "role": "code", "text": "id_ed25519 · 411 B · UTF-8" } },
-                  { "type": "Status", "props": { "icon": "lock", "tone": "info", "label": "Encrypted" } }
+                  { "type": "Status", "props": { "icon": "lock", "tone": "warning", "label": "Encrypted" } }
                 ]
               }
             ]
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "ki-material",
+        "props": { "title": "Key material" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "ki-name-paste",
+            "when": { "source": "paste", "import": "ok" },
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "Key name", "value": "staging-ed25519", "required": true }
           },
           {
             "type": "TextField",
-            "id": "ki-name",
+            "id": "ki-name-file",
+            "when": { "source": "file" },
             "variant": { "lines": "single", "font": "sans" },
-            "props": { "label": "Key name", "placeholder": "staging-ed25519" }
+            "props": { "label": "Key name", "value": "id_ed25519", "required": true }
+          },
+          {
+            "type": "TextField",
+            "id": "ki-name-error",
+            "when": { "import": "error" },
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "Key name", "value": "legacy-sec1-ec", "required": true }
           },
           {
             "type": "TextField",
@@ -122,6 +145,8 @@
             "variant": { "lines": "multi", "font": "mono" },
             "props": {
               "label": "Private key (max 64 KiB)",
+              "value": "SSH PRIVATE KEY (OpenSSH · aes256-ctr · bcrypt · 464 B)",
+              "required": true,
               "rows": 6,
               "helper": "Supports OpenSSH PEM (unencrypted or aes256-ctr + bcrypt encrypted), PKCS#1 RSA and SEC1 EC."
             }
@@ -131,11 +156,13 @@
             "id": "ki-pem-invalid",
             "when": { "source": "paste", "import": "error" },
             "variant": { "lines": "multi", "font": "mono" },
-            "props": { "label": "Private key (max 64 KiB)", "rows": 6 },
-            "slots": {
-              "error": [
-                { "type": "Status", "props": { "icon": "error", "tone": "error", "label": "Format not supported" } }
-              ]
+            "state": "invalid",
+            "props": {
+              "label": "Private key (max 64 KiB)",
+              "value": "EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED · AES-128-CBC)",
+              "required": true,
+              "invalid": true,
+              "rows": 6
             }
           },
           {
@@ -145,14 +172,16 @@
             "variant": { "lines": "single", "font": "sans" },
             "props": {
               "label": "Passphrase (required for an encrypted key)",
-              "type": "password"
+              "value": "passphrase",
+              "type": "password",
+              "badge": "detected encrypted PEM"
             },
             "slots": {
               "action": [
                 {
                   "type": "IconButton",
                   "id": "ki-pass-show",
-                  "props": { "icon": "info", "label": "Show passphrase", "onPress": { "kind": "custom" } }
+                  "props": { "icon": "eye", "label": "Show passphrase", "onPress": { "kind": "custom" } }
                 }
               ]
             }

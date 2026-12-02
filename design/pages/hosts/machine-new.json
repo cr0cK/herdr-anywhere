@@ -4,7 +4,7 @@
   "title": "Add machine",
   "route": "/machines/new",
   "data": {
-    "keys": { "entity": "key", "cardinality": "many", "local": true }
+    "key": { "entity": "key", "cardinality": "one", "local": true }
   },
   "tree": {
     "fields": [
@@ -33,7 +33,9 @@
         "when": { "test": "ok" },
         "props": {
           "icon": "success",
-          "label": "Test OK. herdr 0.9.0, protocol 22, 18 ms. Bridge ready and host pin staged: Save skips the duplicate host-key check."
+          "title": "TEST OK",
+          "label": "herdr 0.9.0, protocol 22, 18 ms. Bridge ready and host pin staged: Save skips the duplicate host-key check.",
+          "detail": "bridge: python3 -> ~/.config/herdr/herdr.sock · ch2: 24 kinds · pin staged"
         }
       },
       {
@@ -43,7 +45,10 @@
         "when": { "test": "error" },
         "props": {
           "icon": "error",
-          "label": "Test failed: authentication denied. Verify the username, the password and the server's password authentication settings."
+          "title": "TEST FAILED · authDenied",
+          "code": true,
+          "label": "SSH password authentication failed. Verify the username, the password and the server's password authentication settings.",
+          "detail": "user@10.24.8.15:22"
         }
       },
       {
@@ -55,21 +60,21 @@
             "type": "TextField",
             "id": "mn-name",
             "variant": { "lines": "single", "font": "sans" },
-            "props": { "label": "Display name", "placeholder": "Mac Studio" }
+            "props": { "label": "Display name", "placeholder": "Mac Studio", "required": true }
           },
           {
             "type": "TextField",
             "id": "mn-address-tailscale",
             "when": { "mode": "tailscale" },
             "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Tailscale host", "placeholder": "studio.tail91a.ts.net" }
+            "props": { "label": "Tailscale host", "placeholder": "studio.tail91a.ts.net", "required": true }
           },
           {
             "type": "TextField",
             "id": "mn-address",
             "when": { "mode": ["password", "key"] },
             "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Host or IP", "placeholder": "10.24.8.15" }
+            "props": { "label": "Host or IP", "placeholder": "10.24.8.15", "required": true }
           }
         ]
       },
@@ -167,46 +172,77 @@
             }
           },
           {
-            "type": "TextField",
-            "id": "mn-user",
-            "variant": { "lines": "single", "font": "sans" },
-            "props": { "label": "SSH username", "placeholder": "alexis" }
-          },
-          {
-            "type": "TextField",
-            "id": "mn-port-fixed",
-            "when": { "mode": "tailscale" },
-            "state": "disabled",
-            "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Port (fixed)", "value": "22" }
+            "type": "Inline",
+            "id": "mn-user-port",
+            "props": { "gap": "space.12", "align": "start", "wrap": true },
+            "children": [
+              {
+                "type": "TextField",
+                "id": "mn-user",
+                "variant": { "lines": "single", "font": "sans" },
+                "props": { "label": "SSH username", "placeholder": "alexis", "required": true }
+              },
+              {
+                "type": "TextField",
+                "id": "mn-port-fixed",
+                "when": { "mode": "tailscale" },
+                "state": "readonly",
+                "variant": { "lines": "single", "font": "mono" },
+                "props": { "label": "Port", "value": "22", "readonly": true, "badge": "FIXED" }
+              },
+              {
+                "type": "TextField",
+                "id": "mn-port",
+                "when": { "mode": ["password", "key"] },
+                "variant": { "lines": "single", "font": "mono" },
+                "props": { "label": "Port", "type": "number", "value": "22", "helper": "Between 1 and 65535." }
+              }
+            ]
           },
           {
             "type": "TextField",
             "id": "mn-method-fixed",
             "when": { "mode": "tailscale" },
-            "state": "disabled",
+            "state": "readonly",
             "variant": { "lines": "single", "font": "sans" },
-            "props": { "label": "Tailscale method (fixed)", "value": "Tailscale SSH (keyless)" }
-          },
-          {
-            "type": "TextField",
-            "id": "mn-port",
-            "when": { "mode": ["password", "key"] },
-            "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Port", "type": "number", "value": "22", "helper": "Between 1 and 65535." }
+            "props": { "label": "Tailscale method", "value": "Tailscale SSH (keyless)", "readonly": true, "badge": "FIXED" }
           },
           {
             "type": "TextField",
             "id": "mn-password",
-            "when": { "mode": "password" },
+            "when": { "mode": "password", "test": ["none", "ok"] },
             "variant": { "lines": "single", "font": "sans" },
-            "props": { "label": "SSH password", "type": "password" },
+            "props": { "label": "SSH password", "type": "password", "value": "hunter2hunter2", "required": true },
             "slots": {
               "action": [
                 {
                   "type": "IconButton",
                   "id": "mn-password-show",
-                  "props": { "icon": "info", "label": "Show password", "onPress": { "kind": "custom" } }
+                  "props": { "icon": "eye", "label": "Show password", "onPress": { "kind": "custom" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-password-invalid",
+            "when": { "mode": "password", "test": "error" },
+            "state": "invalid",
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "SSH password", "type": "password", "value": "hunter2hunter2", "required": true, "invalid": true },
+            "slots": {
+              "action": [
+                {
+                  "type": "IconButton",
+                  "id": "mn-password-invalid-show",
+                  "props": { "icon": "eye", "label": "Show password", "onPress": { "kind": "custom" } }
+                }
+              ],
+              "error": [
+                {
+                  "type": "Status",
+                  "id": "mn-password-error",
+                  "props": { "label": "Authentication denied", "icon": "error", "tone": "error" }
                 }
               ]
             }
@@ -238,7 +274,7 @@
                 "id": "mn-manage-keys",
                 "variant": { "kind": "ghost" },
                 "props": {
-                  "label": "Manage keys",
+                  "label": "Manage keys →",
                   "icon": "chevron-right",
                   "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
                 }
@@ -246,10 +282,30 @@
             ]
           },
           {
-            "type": "Collection",
-            "id": "mn-key-picker",
+            "type": "Entity",
+            "id": "mn-key-chosen",
             "when": { "mode": "key" },
-            "props": { "bind": "keys", "view": "row", "layout": "stack" }
+            "props": { "bind": "key", "view": "row" }
+          },
+          {
+            "type": "Button",
+            "id": "mn-key-change",
+            "when": { "mode": "key" },
+            "variant": { "kind": "secondary", "width": "fill" },
+            "props": {
+              "label": "Change key",
+              "icon": "key",
+              "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+            }
+          },
+          {
+            "type": "Text",
+            "id": "mn-key-note",
+            "when": { "mode": "key" },
+            "props": {
+              "role": "caption",
+              "text": "If the key has a passphrase, it is asked for on connect and can be remembered in Keychain or Keystore."
+            }
           }
         ]
       },
@@ -265,11 +321,17 @@
             "props": { "label": "Herdr session (optional)", "placeholder": "default" }
           },
           {
+            "type": "SectionHeader",
+            "id": "mn-socket-header",
+            "priority": "secondary",
+            "props": { "label": "Advanced: Custom socket path", "collapsible": true }
+          },
+          {
             "type": "TextField",
             "id": "mn-socket",
             "priority": "secondary",
             "variant": { "lines": "single", "font": "mono" },
-            "props": { "label": "Custom socket path (advanced)", "placeholder": "~/.config/herdr/herdr.sock" }
+            "props": { "label": "Custom socket path", "placeholder": "~/.config/herdr/herdr.sock" }
           },
           {
             "type": "Switch",
@@ -325,31 +387,31 @@
     {
       "id": "SSH-FORM",
       "label": "Tailscale SSH",
-      "data": { "keys": "typical" },
+      "data": { "key": "typical" },
       "flags": { "mode": "tailscale", "test": "none" }
     },
     {
       "id": "AUT-FORM-KEY",
       "label": "Private key",
-      "data": { "keys": "typical" },
+      "data": { "key": "typical" },
       "flags": { "mode": "key", "test": "none" }
     },
     {
       "id": "AUT-FORM-PASSWORD",
       "label": "Password",
-      "data": { "keys": "typical" },
+      "data": { "key": "typical" },
       "flags": { "mode": "password", "test": "none" }
     },
     {
       "id": "SSH-FORM-TEST-OK",
       "label": "Test connection succeeded",
-      "data": { "keys": "typical" },
+      "data": { "key": "typical" },
       "flags": { "mode": "tailscale", "test": "ok" }
     },
     {
       "id": "AUT-FORM-TEST-ERROR",
       "label": "Test connection failed",
-      "data": { "keys": "typical" },
+      "data": { "key": "typical" },
       "flags": { "mode": "password", "test": "error" }
     }
   ],
