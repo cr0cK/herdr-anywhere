@@ -14,12 +14,17 @@
       "statusIcon": { "type": "string" },
       "latencyMs": { "type": "number", "optional": true },
       "detail": { "type": "string", "optional": true },
-      "blockedTag": { "type": "string", "optional": true },
-      "keyId": { "type": "string", "optional": true, "key": true, "ref": "key" }
+      "keyId": { "type": "string", "optional": true, "key": true, "ref": "key" },
+      "transportLabel": { "type": "string" },
+      "port": { "type": "string" },
+      "latency": { "type": "string" },
+      "version": { "type": "string" },
+      "fingerprint": { "type": "string" },
+      "authDetail": { "type": "string" }
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "host" } }
+        { "type": "Tag", "props": { "label": { "bind": "name" }, "icon": "host" } }
       ],
       "row": [
         {
@@ -38,8 +43,7 @@
               { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
             ],
             "tags": [
-              { "type": "Tag", "props": { "label": { "bind": "authTag" } } },
-              { "type": "Tag", "props": { "label": { "bind": "blockedTag" } } }
+              { "type": "Tag", "props": { "label": { "bind": "authTag" } } }
             ]
           }
         }
@@ -54,16 +58,22 @@
                 "type": "Stack",
                 "props": { "gap": "space.8" },
                 "children": [
-                  { "type": "Text", "props": { "role": "caption", "text": { "bind": "target" } } },
-                  { "type": "Text", "props": { "role": "caption", "text": { "bind": "detail" } } },
+                  { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } },
+                  { "type": "KeyValue", "props": { "label": "Transport", "value": { "bind": "transportLabel" } } },
+                  { "type": "KeyValue", "props": { "label": "Port", "value": { "bind": "port" } } },
+                  { "type": "KeyValue", "props": { "label": "Latency", "value": { "bind": "latency" } } },
+                  { "type": "KeyValue", "props": { "label": "herdr version", "value": { "bind": "version" } } },
                   {
-                    "type": "Inline",
-                    "props": { "gap": "space.8", "align": "center", "wrap": true },
-                    "children": [
-                      { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } },
-                      { "type": "Chip", "props": { "label": { "bind": "transport" } } }
-                    ]
-                  }
+                    "type": "KeyValue",
+                    "variant": { "value": "mono" },
+                    "props": { "label": "Host key fingerprint", "value": { "bind": "fingerprint" } },
+                    "slots": {
+                      "action": [
+                        { "type": "IconButton", "props": { "icon": "copy", "label": "Copy host key fingerprint", "onPress": { "kind": "custom" } } }
+                      ]
+                    }
+                  },
+                  { "type": "KeyValue", "props": { "label": "Authentication", "value": { "bind": "authDetail" } } }
                 ]
               }
             ]
@@ -95,11 +105,16 @@
       "stateKind": { "type": "enum", "values": ["info", "success", "warning", "danger"] },
       "stateIcon": { "type": "string" },
       "fingerprint": { "type": "string" },
-      "usage": { "type": "string" }
+      "usage": { "type": "string" },
+      "publicKey": { "type": "string" },
+      "createdAt": { "type": "string" },
+      "origin": { "type": "string" },
+      "passphraseState": { "type": "string" },
+      "usedBy": { "type": "string" }
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "key" } }
+        { "type": "Tag", "props": { "label": { "bind": "name" }, "icon": "key" } }
       ],
       "row": [
         {
@@ -133,16 +148,37 @@
                 "type": "Stack",
                 "props": { "gap": "space.8" },
                 "children": [
-                  { "type": "Text", "props": { "role": "code", "text": { "bind": "fingerprint" } } },
-                  { "type": "Text", "props": { "role": "caption", "text": { "bind": "usage" } } },
                   {
                     "type": "Inline",
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
                     "children": [
-                      { "type": "Chip", "props": { "label": { "bind": "algorithm" } } },
+                      { "type": "Tag", "props": { "label": { "bind": "algorithm" } } },
                       { "type": "Status", "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" }, "kind": { "bind": "stateKind" } } }
                     ]
-                  }
+                  },
+                  {
+                    "type": "KeyValue",
+                    "variant": { "value": "mono" },
+                    "props": { "label": "Fingerprint", "value": { "bind": "fingerprint" } },
+                    "slots": {
+                      "action": [
+                        { "type": "IconButton", "props": { "icon": "copy", "label": "Copy fingerprint", "onPress": { "kind": "custom" } } }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "KeyValue",
+                    "variant": { "value": "mono" },
+                    "props": { "label": "Public key", "value": { "bind": "publicKey" } },
+                    "slots": {
+                      "action": [
+                        { "type": "IconButton", "props": { "icon": "copy", "label": "Copy public key", "onPress": { "kind": "custom" } } }
+                      ]
+                    }
+                  },
+                  { "type": "KeyValue", "props": { "label": "Created", "value": { "bind": "createdAt" } } },
+                  { "type": "KeyValue", "props": { "label": "Origin", "value": { "bind": "origin" } } },
+                  { "type": "KeyValue", "props": { "label": "Passphrase", "value": { "bind": "passphraseState" } } }
                 ]
               }
             ]
@@ -155,7 +191,8 @@
           "props": { "gap": "space.4" },
           "children": [
             { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } },
-            { "type": "Text", "props": { "role": "code", "text": { "bind": "fingerprint" } } }
+            { "type": "Text", "props": { "role": "code", "text": { "bind": "fingerprint" } } },
+            { "type": "Text", "props": { "role": "caption", "text": { "bind": "usedBy" } } }
           ]
         }
       ]
@@ -178,7 +215,7 @@
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "workspace" } }
+        { "type": "Tag", "props": { "label": { "bind": "name" }, "icon": "workspace" } }
       ],
       "row": [
         {
@@ -211,7 +248,7 @@
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "repo" } } },
                   { "type": "Text", "props": { "role": "code", "text": { "bind": "checkout" } } },
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "session" } } },
-                  { "type": "Chip", "props": { "label": { "bind": "counts" } } }
+                  { "type": "Tag", "props": { "label": { "bind": "counts" } } }
                 ]
               }
             ]
@@ -245,11 +282,12 @@
       "activityKind": { "type": "enum", "values": ["info", "success", "warning", "danger"] },
       "activityIcon": { "type": "string" },
       "lastLine": { "type": "string" },
-      "preview": { "type": "string" }
+      "preview": { "type": "string" },
+      "output": { "type": "string" }
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "title" }, "icon": "pane" } }
+        { "type": "Tag", "props": { "label": { "bind": "title" }, "icon": "pane" } }
       ],
       "row": [
         {
@@ -276,17 +314,19 @@
                 "type": "Stack",
                 "props": { "gap": "space.8" },
                 "children": [
-                  { "type": "Text", "props": { "role": "code", "text": { "bind": "preview" } } },
                   {
                     "type": "Inline",
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
                     "children": [
-                      { "type": "Chip", "props": { "label": { "bind": "kind" } } },
+                      { "type": "Tag", "props": { "label": { "bind": "kind" } } },
                       { "type": "Status", "props": { "label": { "bind": "activity" }, "icon": { "bind": "activityIcon" }, "kind": { "bind": "activityKind" } } }
                     ]
                   }
                 ]
               }
+            ],
+            "terminal": [
+              { "type": "Terminal", "variant": { "mode": "preview" }, "props": { "text": { "bind": "output" }, "label": { "bind": "title" } } }
             ]
           }
         }
@@ -322,11 +362,12 @@
       "summary": { "type": "string" },
       "reason": { "type": "string", "optional": true },
       "ci": { "type": "string", "optional": true },
-      "pr": { "type": "string", "optional": true }
+      "pr": { "type": "string", "optional": true },
+      "output": { "type": "string" }
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "agent" } }
+        { "type": "Tag", "props": { "label": { "bind": "name" }, "icon": "agent" } }
       ],
       "row": [
         {
@@ -337,8 +378,7 @@
               { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
             ],
             "tags": [
-              { "type": "Tag", "props": { "label": { "bind": "ci" } } },
-              { "type": "Tag", "props": { "label": { "bind": "pr" } } }
+              { "type": "Tag", "props": { "label": { "bind": "tool" } } }
             ]
           }
         }
@@ -360,13 +400,14 @@
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
                     "children": [
                       { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } },
-                      { "type": "Chip", "props": { "label": { "bind": "tool" } } },
-                      { "type": "Chip", "props": { "label": { "bind": "ci" } } },
-                      { "type": "Chip", "props": { "label": { "bind": "pr" } } }
+                      { "type": "Tag", "props": { "label": { "bind": "tool" } } }
                     ]
                   }
                 ]
               }
+            ],
+            "terminal": [
+              { "type": "Terminal", "variant": { "mode": "preview" }, "props": { "text": { "bind": "output" }, "label": { "bind": "name" } } }
             ]
           }
         }
@@ -397,11 +438,12 @@
       "workspaceId": { "type": "string", "key": true, "ref": "workspace" },
       "hostId": { "type": "string", "key": true, "ref": "host" },
       "paneId": { "type": "string", "key": true, "ref": "pane" },
-      "summary": { "type": "string" }
+      "summary": { "type": "string" },
+      "output": { "type": "string" }
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "terminal" } }
+        { "type": "Tag", "props": { "label": { "bind": "name" }, "icon": "terminal" } }
       ],
       "row": [
         {
@@ -425,10 +467,12 @@
                 "type": "Stack",
                 "props": { "gap": "space.8" },
                 "children": [
-                  { "type": "Text", "props": { "role": "code", "text": { "bind": "summary" } } },
                   { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
                 ]
               }
+            ],
+            "terminal": [
+              { "type": "Terminal", "variant": { "mode": "preview" }, "props": { "text": { "bind": "output" }, "label": { "bind": "name" } } }
             ]
           }
         }

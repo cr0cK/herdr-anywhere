@@ -1,0 +1,71 @@
+{
+  "name": "LockedSheet",
+  "description": "A bottom or side panel the user cannot dismiss: it stays until one of its actions resolves it.",
+  "variants": {
+    "placement": [
+      "bottom",
+      "side"
+    ]
+  },
+  "states": [
+    "default"
+  ],
+  "slots": {
+    "body": {
+      "accepts": [
+        "Text",
+        "Stack",
+        "Inline",
+        "Section",
+        "Entity",
+        "TextField",
+        "Switch",
+        "Status"
+      ],
+      "required": true,
+      "many": true
+    },
+    "actions": {
+      "accepts": [
+        "Button"
+      ],
+      "required": true,
+      "many": true
+    }
+  },
+  "props": {
+    "title": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "tokens": [
+    "color.focus",
+    "color.on-surface-raised",
+    "color.surface-raised",
+    "elevation.lg",
+    "color.border",
+    "radius.lg",
+    "size.border.thin",
+    "size.column.lg",
+    "size.focus-ring",
+    "space.12",
+    "space.16",
+    "space.8",
+    "type.heading"
+  ],
+  "interactive": false,
+  "truncate": false,
+  "dismissible": false,
+  "adapt": {
+    "expanded": {
+      "variant": {
+        "placement": "side"
+      }
+    }
+  },
+  "layer": "drawer",
+  "provenance": {
+    "source": "proposed"
+  }
+}

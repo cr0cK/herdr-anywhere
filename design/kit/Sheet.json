@@ -40,6 +40,7 @@
     }
   },
   "tokens": [
+    "color.focus",
     "color.on-surface-raised",
     "color.surface-raised",
     "elevation.lg",
@@ -47,6 +48,7 @@
     "radius.lg",
     "size.border.thin",
     "size.column.lg",
+    "size.focus-ring",
     "space.12",
     "space.16",
     "space.8",

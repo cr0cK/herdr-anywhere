@@ -55,15 +55,7 @@
   ],
   "interactive": false,
   "truncate": false,
-  "adapt": {
-    "compact": {
-      "overflow": {
-        "slot": "actions",
-        "keep": 1,
-        "into": "Menu"
-      }
-    }
-  },
+  "adapt": {},
   "provenance": {
     "source": "seed"
   }

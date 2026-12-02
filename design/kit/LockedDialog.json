@@ -1,0 +1,86 @@
+{
+  "name": "LockedDialog",
+  "description": "A question or a short task that blocks the page and cannot be dismissed; it may hold a text input and an inline error. At compact it becomes a LockedSheet.",
+  "variants": {
+    "kind": [
+      "default",
+      "destructive"
+    ]
+  },
+  "states": [
+    "default"
+  ],
+  "slots": {
+    "body": {
+      "accepts": [
+        "Text",
+        "Stack",
+        "Inline",
+        "Section",
+        "Entity",
+        "TextField",
+        "Switch",
+        "Status"
+      ],
+      "required": true,
+      "many": true
+    },
+    "input": {
+      "accepts": [
+        "TextField",
+        "Switch"
+      ],
+      "required": false,
+      "many": true
+    },
+    "error": {
+      "accepts": [
+        "Status"
+      ],
+      "required": false,
+      "many": false
+    },
+    "actions": {
+      "accepts": [
+        "Button"
+      ],
+      "required": true,
+      "many": true
+    }
+  },
+  "props": {
+    "title": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "tokens": [
+    "color.border",
+    "color.danger",
+    "color.on-surface-raised",
+    "color.primary",
+    "color.surface-raised",
+    "radius.none",
+    "size.border.thick",
+    "size.border.thin",
+    "size.column.lg",
+    "size.control.md",
+    "space.12",
+    "space.16",
+    "space.24",
+    "space.8",
+    "type.heading"
+  ],
+  "interactive": false,
+  "truncate": false,
+  "dismissible": false,
+  "adapt": {
+    "compact": {
+      "as": "LockedSheet"
+    }
+  },
+  "layer": "modal",
+  "provenance": {
+    "source": "proposed"
+  }
+}

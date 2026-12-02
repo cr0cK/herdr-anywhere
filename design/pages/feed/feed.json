@@ -8,21 +8,759 @@
     "agents": { "entity": "agent", "cardinality": "many" },
     "shells": { "entity": "shell", "cardinality": "many" },
     "panes": { "entity": "pane", "cardinality": "many" },
-    "hosts": { "entity": "host", "cardinality": "many" }
+    "hosts": { "entity": "host", "cardinality": "many" },
+    "agent": { "entity": "agent", "cardinality": "one", "local": true },
+    "pane": { "entity": "pane", "cardinality": "one", "local": true },
+    "pane2": { "entity": "pane", "cardinality": "one", "local": true },
+    "workspace": { "entity": "workspace", "cardinality": "one", "local": true },
+    "host": { "entity": "host", "cardinality": "one", "local": true }
   },
-  "tree": {},
+  "tree": {
+    "summary": [
+      {
+        "type": "AppBar",
+        "id": "bar-feed",
+        "variant": { "kind": "feed" },
+        "when": { "screen": ["feed", "land", "tab"] },
+        "slots": {
+          "actions": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "NAV-HOST-SWITCHER" } } }
+          ],
+          "triage": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Triage", "icon": "blocked", "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" } } }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "bar-term-agents",
+        "variant": { "kind": "page" },
+        "when": { "screen": "term", "back": "agents" },
+        "slots": {
+          "leading": [
+            { "type": "IconButton", "props": { "icon": "back", "label": "Back to agents", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Workspace", "icon": "workspace", "onPress": { "kind": "navigate", "to": "WS-DETAIL" } } }
+          ],
+          "triage": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Triage", "icon": "blocked", "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" } } }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "bar-term-shells",
+        "variant": { "kind": "page" },
+        "when": { "screen": "term", "back": "shells" },
+        "slots": {
+          "leading": [
+            { "type": "IconButton", "props": { "icon": "back", "label": "Back to shells", "onPress": { "kind": "navigate", "to": "FEED-SHELLS" } } }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Workspace", "icon": "workspace", "onPress": { "kind": "navigate", "to": "WS-DETAIL" } } }
+          ],
+          "triage": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Triage", "icon": "blocked", "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" } } }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "bar-land-term",
+        "variant": { "kind": "page" },
+        "when": { "screen": "landterm" },
+        "slots": {
+          "leading": [
+            { "type": "IconButton", "props": { "icon": "back", "label": "Back to rail", "onPress": { "kind": "navigate", "to": "LAND-FEED-SPLIT" } } }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Workspace", "icon": "workspace", "onPress": { "kind": "navigate", "to": "WS-DETAIL" } } }
+          ],
+          "triage": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Triage", "icon": "blocked", "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" } } }
+          ]
+        }
+      },
+      {
+        "type": "AppBar",
+        "id": "bar-dual",
+        "variant": { "kind": "page" },
+        "when": { "screen": "dual" },
+        "slots": {
+          "leading": [
+            { "type": "IconButton", "props": { "icon": "back", "label": "Back to rail", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ],
+          "triage": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Triage", "icon": "blocked", "onPress": { "kind": "navigate", "to": "NAV-TRIAGE" } } }
+          ]
+        }
+      }
+    ],
+    "sections": [
+      {
+        "type": "Button",
+        "id": "agents-trigger",
+        "variant": { "kind": "ghost" },
+        "props": { "label": "Agents menu", "icon": "agent", "onPress": { "kind": "navigate", "to": "NAV-AGENTS" } },
+        "when": { "screen": ["feed", "land", "tab"], "tab": ["agents", "shells"] }
+      },
+      {
+        "type": "Banner",
+        "id": "banner-stale",
+        "variant": { "kind": "warning" },
+        "props": { "label": "Offline: showing the last snapshot. Reconnecting, terminal input is disabled.", "icon": "warning" },
+        "when": { "screen": "feed", "stale": "on" },
+        "slots": {
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "FEED-SYNCING" } } }
+          ]
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "banner-syncing",
+        "variant": { "kind": "info" },
+        "props": { "label": "Syncing the live session. The prior snapshot stays until the new one commits.", "icon": "refresh" },
+        "when": { "@agents": "loading" },
+        "slots": {
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Details", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } } }
+          ]
+        }
+      },
+      { "type": "Progress", "id": "progress-syncing", "props": { "label": "Syncing session" }, "when": { "@agents": "loading" } },
+      {
+        "type": "Banner",
+        "id": "banner-sync-error",
+        "variant": { "kind": "danger" },
+        "props": { "label": "Session sync failed. SSH and the channel are open, but the first snapshot timed out.", "icon": "error" },
+        "when": { "@agents": "error" },
+        "slots": {
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Resync", "icon": "refresh", "onPress": { "kind": "navigate", "to": "FEED-SYNCING" } } },
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Details", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } } }
+          ]
+        }
+      },
+      {
+        "type": "Stack",
+        "id": "feed-empty",
+        "props": { "gap": "space.12" },
+        "when": { "@workspaces": "empty" },
+        "children": [
+          { "type": "Icon", "props": { "name": "workspace" } },
+          { "type": "Text", "props": { "role": "heading", "text": "No open workspaces on active hosts" } },
+          { "type": "Text", "props": { "role": "body", "text": "Create a workspace in Herdr on your desktop or server, or resync." } },
+          {
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Resync", "icon": "refresh", "onPress": { "kind": "navigate", "to": "FEED-SYNCING" } } },
+              { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "scope-host",
+        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "when": { "screen": "feed", "scope": "host" },
+        "children": [
+          { "type": "Text", "props": { "role": "caption", "text": "Scoped to host" } },
+          { "type": "Entity", "props": { "bind": "host", "view": "ref" } },
+          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Clear scope", "icon": "close", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "scope-ws",
+        "props": { "gap": "space.8" },
+        "when": { "screen": "feed", "scope": "ws" },
+        "children": [
+          {
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              { "type": "Text", "props": { "role": "caption", "text": "Scoped to workspace" } },
+              { "type": "Entity", "props": { "bind": "workspace", "view": "ref" } },
+              { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Open workspace", "icon": "chevron-right", "onPress": { "kind": "navigate", "to": "WS-DETAIL" } } },
+              { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Clear scope", "icon": "close", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+            ]
+          },
+          {
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              { "type": "Chip", "variant": { "kind": "filter" }, "state": "selected", "props": { "label": "All", "onPress": { "kind": "custom" } } },
+              { "type": "Chip", "variant": { "kind": "filter" }, "props": { "label": "Blocked", "icon": "blocked", "onPress": { "kind": "custom" } } },
+              { "type": "Chip", "variant": { "kind": "filter" }, "props": { "label": "Working", "icon": "working", "onPress": { "kind": "custom" } } },
+              { "type": "Chip", "variant": { "kind": "filter" }, "props": { "label": "Done", "icon": "success", "onPress": { "kind": "custom" } } }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Segmented",
+        "id": "switch-agents",
+        "props": { "label": "Feed kind", "options": "Agents,Shells", "value": "Agents", "onChange": { "kind": "navigate", "to": "FEED-SHELLS" } },
+        "when": { "screen": "feed", "tab": "agents" }
+      },
+      {
+        "type": "Segmented",
+        "id": "switch-shells",
+        "props": { "label": "Feed kind", "options": "Agents,Shells", "value": "Shells", "onChange": { "kind": "navigate", "to": "FEED-BY-WS" } },
+        "when": { "screen": "feed", "tab": "shells" }
+      },
+      {
+        "type": "Collection",
+        "id": "list-agents",
+        "props": { "bind": "agents", "view": "row", "layout": "stack", "groupBy": "workspaceId" },
+        "when": { "screen": "feed", "list": "agents", "@agents": "typical" }
+      },
+      {
+        "type": "Collection",
+        "id": "list-shells",
+        "props": { "bind": "shells", "view": "row", "layout": "stack", "groupBy": "workspaceId" },
+        "when": { "screen": "feed", "list": "shells", "@shells": "typical" }
+      },
+      {
+        "type": "Collection",
+        "id": "list-inline",
+        "props": { "bind": "panes", "view": "row", "layout": "stack", "groupBy": "workspaceId", "open": "inline", "openView": "card" },
+        "when": { "screen": "feed", "list": "inline", "@panes": "typical" }
+      },
+      {
+        "type": "Inline",
+        "id": "feed-open",
+        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "when": { "screen": "feed", "list": ["agents", "shells"] },
+        "children": [
+          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Open terminal", "icon": "fullscreen", "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" } } },
+          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Expand inline", "icon": "chevron-down", "onPress": { "kind": "navigate", "to": "FEED-INLINE-OPEN" } } }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "feed-open-inline",
+        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "when": { "screen": "feed", "list": "inline" },
+        "children": [
+          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Open fullscreen", "icon": "fullscreen", "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" } } },
+          { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Fold inline", "icon": "chevron-up", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+        ]
+      },
+      {
+        "type": "Grid",
+        "id": "split-shell",
+        "props": { "gap": "space.16", "minColumn": "size.column.md" },
+        "when": { "screen": ["land", "tab"] },
+        "children": [
+          {
+            "type": "Stack",
+            "id": "split-rail",
+            "props": { "gap": "space.8" },
+            "children": [
+              { "type": "Segmented", "props": { "label": "Feed kind", "options": "Agents,Shells", "value": "Agents", "onChange": { "kind": "custom" } } },
+              { "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack", "groupBy": "workspaceId" } }
+            ]
+          },
+          {
+            "type": "Stack",
+            "id": "split-stage",
+            "props": { "gap": "space.8" },
+            "children": [
+              { "type": "Entity", "props": { "bind": "agent", "view": "card" } },
+              {
+                "type": "Inline",
+                "props": { "gap": "space.8", "align": "center", "wrap": true },
+                "children": [
+                  { "type": "Entity", "props": { "bind": "host", "view": "ref" } },
+                  { "type": "Entity", "props": { "bind": "workspace", "view": "ref" } },
+                  { "type": "Button", "id": "stage-full", "variant": { "kind": "ghost" }, "props": { "label": "Full width", "icon": "fullscreen", "onPress": { "kind": "navigate", "to": "LAND-TERM-FULL" } }, "when": { "screen": "land" } },
+                  { "type": "Button", "id": "stage-split", "variant": { "kind": "ghost" }, "props": { "label": "Split 2", "icon": "split", "onPress": { "kind": "navigate", "to": "TAB-DUAL-TERM" } }, "when": { "screen": "tab" } }
+                ]
+              },
+              { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Quick replies", "keys": "y,Enter,n,Esc,Ctrl+C", "onPress": { "kind": "custom" } } },
+              {
+                "type": "Inline",
+                "props": { "gap": "space.8", "align": "center", "wrap": true },
+                "children": [
+                  { "type": "TextField", "props": { "label": "Send to pane", "placeholder": "Ask or send input" } },
+                  { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
+                ]
+              },
+              { "type": "Button", "id": "stage-peek", "variant": { "kind": "secondary" }, "props": { "label": "Jump to next blocked agent", "icon": "blocked", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } }, "when": { "screen": "tab" } }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "term-screen",
+        "props": { "gap": "space.8" },
+        "when": { "screen": "term" },
+        "children": [
+          {
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              { "type": "Entity", "props": { "bind": "pane", "view": "header" } },
+              { "type": "Button", "id": "to-raw", "variant": { "kind": "ghost" }, "props": { "label": "Raw", "icon": "terminal", "onPress": { "kind": "navigate", "to": "TERM-RAW-MODE" } }, "when": { "mode": ["preview", "readable", "live"] } },
+              { "type": "Button", "id": "to-readable", "variant": { "kind": "secondary" }, "props": { "label": "Raw", "icon": "terminal", "onPress": { "kind": "navigate", "to": "TERM-FULL-SHELL" } }, "when": { "mode": "raw" } }
+            ]
+          },
+          {
+            "type": "Inline",
+            "id": "swipe-a",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "when": { "swipe": "a" },
+            "children": [
+              { "type": "IconButton", "props": { "icon": "back", "label": "Previous agent", "onPress": { "kind": "navigate", "to": "TERM-NEXT-BLK" } } },
+              { "type": "Text", "props": { "role": "caption", "text": "Switch agent with two fingers" } },
+              { "type": "IconButton", "props": { "icon": "chevron-right", "label": "Next agent", "onPress": { "kind": "navigate", "to": "TERM-FULL-NEXT" } } }
+            ]
+          },
+          {
+            "type": "Inline",
+            "id": "swipe-b",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "when": { "swipe": "b" },
+            "children": [
+              { "type": "IconButton", "props": { "icon": "back", "label": "Previous agent", "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" } } },
+              { "type": "Text", "props": { "role": "caption", "text": "Switch agent with two fingers" } },
+              { "type": "IconButton", "props": { "icon": "chevron-right", "label": "Next agent", "onPress": { "kind": "navigate", "to": "TERM-NEXT-BLK" } } }
+            ]
+          },
+          {
+            "type": "Inline",
+            "id": "swipe-c",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "when": { "swipe": "c" },
+            "children": [
+              { "type": "IconButton", "props": { "icon": "back", "label": "Previous agent", "onPress": { "kind": "navigate", "to": "TERM-FULL-NEXT" } } },
+              { "type": "Text", "props": { "role": "caption", "text": "Switch agent with two fingers" } },
+              { "type": "IconButton", "props": { "icon": "chevron-right", "label": "Next agent", "onPress": { "kind": "navigate", "to": "TERM-FULL-TRM" } } }
+            ]
+          },
+          {
+            "type": "Inline",
+            "id": "swipe-s",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "when": { "swipe": "s" },
+            "children": [
+              { "type": "IconButton", "props": { "icon": "back", "label": "Previous shell", "onPress": { "kind": "navigate", "to": "TERM-FULL-SHELL" } } },
+              { "type": "Text", "props": { "role": "caption", "text": "Switch shell with two fingers" } },
+              { "type": "IconButton", "props": { "icon": "chevron-right", "label": "Next shell", "onPress": { "kind": "navigate", "to": "TERM-RAW-MODE" } } }
+            ]
+          },
+          {
+            "type": "Banner",
+            "id": "banner-preview-error",
+            "variant": { "kind": "danger" },
+            "props": { "label": "The preview could not be parsed. The last valid read is kept below.", "icon": "error" },
+            "when": { "mode": "error" },
+            "slots": {
+              "actions": [
+                { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "TERM-FULL-PREVIEW" } } }
+              ]
+            }
+          },
+          {
+            "type": "Banner",
+            "id": "banner-closed",
+            "variant": { "kind": "warning" },
+            "props": { "label": "Pane closed on the host. Input is disabled.", "icon": "warning" },
+            "when": { "mode": "closed" }
+          },
+          { "type": "Entity", "id": "term-pane-card", "props": { "bind": "pane", "view": "card" }, "when": { "mode": ["preview", "error", "readable", "live", "raw"] } },
+          {
+            "type": "KeyBar",
+            "id": "keys-replies-yn",
+            "variant": { "mode": "expanded" },
+            "props": { "label": "Quick replies", "keys": "1,2,Enter,Esc", "onPress": { "kind": "custom" } },
+            "when": { "replies": "yesno" }
+          },
+          {
+            "type": "KeyBar",
+            "id": "keys-replies-allow",
+            "variant": { "mode": "expanded" },
+            "props": { "label": "Quick replies", "keys": "y,Enter,n,Esc,Ctrl+C", "onPress": { "kind": "custom" } },
+            "when": { "replies": "allow" }
+          },
+          {
+            "type": "KeyBar",
+            "id": "keys-terminal",
+            "variant": { "mode": "collapsed" },
+            "props": { "label": "Terminal keys", "keys": "Esc,Tab,Ctrl+C,Left,Down,Up,Right,Enter", "onPress": { "kind": "custom" } },
+            "when": { "dock": "raw" }
+          },
+          {
+            "type": "Inline",
+            "id": "input-row",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "when": { "dock": ["replies", "raw"] },
+            "children": [
+              { "type": "TextField", "variant": { "format": "mono" }, "props": { "label": "Send to pane", "placeholder": "Ask or send input" } },
+              { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
+            ]
+          },
+          {
+            "type": "Stack",
+            "id": "closed-box",
+            "props": { "gap": "space.12" },
+            "when": { "mode": "closed" },
+            "children": [
+              { "type": "Text", "props": { "role": "heading", "text": "The pane exited and closed" } },
+              { "type": "Text", "props": { "role": "body", "text": "Return to the live agents list." } },
+              { "type": "Button", "variant": { "kind": "primary", "width": "full" }, "props": { "label": "Return to agents", "icon": "back", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "land-term-screen",
+        "props": { "gap": "space.8" },
+        "when": { "screen": "landterm" },
+        "children": [
+          { "type": "Entity", "props": { "bind": "pane", "view": "header" } },
+          { "type": "Entity", "props": { "bind": "pane", "view": "card" } },
+          { "type": "KeyBar", "variant": { "mode": "collapsed" }, "props": { "label": "Terminal keys", "keys": "Esc,Tab,Ctrl+C,Left,Down,Up,Right,Enter", "onPress": { "kind": "custom" } } },
+          {
+            "type": "Inline",
+            "props": { "gap": "space.8", "align": "center", "wrap": true },
+            "children": [
+              { "type": "TextField", "variant": { "format": "mono" }, "props": { "label": "Direct grid input", "placeholder": "Send to the visible grid" } },
+              { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "dual-screen",
+        "props": { "gap": "space.12" },
+        "when": { "screen": "dual" },
+        "children": [
+          { "type": "Tag", "props": { "label": "Streams 2/2", "icon": "split" } },
+          {
+            "type": "Grid",
+            "props": { "gap": "space.16", "minColumn": "size.column.lg" },
+            "children": [
+              {
+                "type": "Stack",
+                "id": "dual-left",
+                "props": { "gap": "space.8" },
+                "children": [
+                  { "type": "Entity", "props": { "bind": "pane", "view": "header" } },
+                  { "type": "Entity", "props": { "bind": "pane", "view": "card" } },
+                  { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Quick replies left", "keys": "y,Enter,n,Ctrl+C", "onPress": { "kind": "custom" } } },
+                  {
+                    "type": "Inline",
+                    "props": { "gap": "space.8", "align": "center", "wrap": true },
+                    "children": [
+                      { "type": "TextField", "props": { "label": "Send to left pane", "placeholder": "Ask or send input" } },
+                      { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
+                    ]
+                  },
+                  { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Maximize", "icon": "fullscreen", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+                ]
+              },
+              {
+                "type": "Stack",
+                "id": "dual-right",
+                "props": { "gap": "space.8" },
+                "children": [
+                  { "type": "Entity", "props": { "bind": "pane2", "view": "header" } },
+                  { "type": "Entity", "props": { "bind": "pane2", "view": "card" } },
+                  { "type": "KeyBar", "variant": { "mode": "expanded" }, "props": { "label": "Controls right", "keys": "Pause,Ctrl+C", "onPress": { "kind": "custom" } } },
+                  {
+                    "type": "Inline",
+                    "props": { "gap": "space.8", "align": "center", "wrap": true },
+                    "children": [
+                      { "type": "TextField", "props": { "label": "Steer right pane", "placeholder": "Ask or send input" } },
+                      { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Send", "icon": "send", "onPress": { "kind": "custom" } } }
+                    ]
+                  },
+                  { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "Close pane", "icon": "close", "onPress": { "kind": "navigate", "to": "TAB-MASTER-DETAIL" } } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Section",
+            "props": { "title": "Swap right pane (max 2)" },
+            "children": [
+              { "type": "Collection", "props": { "bind": "panes", "view": "ref", "layout": "grid" } }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "states": [
     {
       "id": "FEED-BY-WS",
-      "label": "Feed by workspace",
-      "data": {
-        "workspaces": "typical",
-        "agents": "typical",
-        "shells": "typical",
-        "panes": "typical",
-        "hosts": "typical"
+      "label": "Agents grouped by workspace",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "FEED-SHELLS",
+      "label": "Shells grouped by workspace",
+      "flags": { "screen": "feed", "tab": "shells", "list": "shells" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "FEED-SCOPED-HOST",
+      "label": "Feed scoped to one host",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents", "scope": "host" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical/mbp" }
+    },
+    {
+      "id": "FEED-SCOPED-WS",
+      "label": "Feed scoped to one workspace",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents", "scope": "ws" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical" }
+    },
+    {
+      "id": "WS-DETAIL",
+      "label": "Workspace detail sheet",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical" },
+      "overlay": {
+        "type": "Sheet",
+        "id": "sheet-workspace",
+        "variant": { "placement": "bottom" },
+        "props": { "title": "Workspace" },
+        "slots": {
+          "body": [
+            { "type": "Entity", "props": { "bind": "workspace", "view": "card" } },
+            {
+              "type": "Section",
+              "props": { "title": "Agents" },
+              "children": [
+                { "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack" } }
+              ]
+            },
+            {
+              "type": "Section",
+              "props": { "title": "Shells" },
+              "children": [
+                { "type": "Collection", "props": { "bind": "shells", "view": "row", "layout": "stack" } }
+              ]
+            }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Scope workspace", "icon": "filter", "onPress": { "kind": "navigate", "to": "FEED-SCOPED-WS" } } },
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Close", "icon": "close", "onPress": { "kind": "dismiss", "to": "FEED-BY-WS" } } }
+          ]
+        }
       }
+    },
+    {
+      "id": "FEED-SYNCING",
+      "label": "Syncing the live session",
+      "flags": { "screen": "feed", "tab": "agents" },
+      "data": { "workspaces": "loading", "agents": "loading", "shells": "loading", "panes": "loading", "hosts": "loading", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "FEED-SYNC-ERR",
+      "label": "First sync failed",
+      "flags": { "screen": "feed", "tab": "none" },
+      "data": { "workspaces": "error", "agents": "error", "shells": "error", "panes": "error", "hosts": "error", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "FEED-STALE",
+      "label": "Offline, stale snapshot",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents", "stale": "on" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "NAV-HOME-EMPTY",
+      "label": "Empty feed, no workspaces",
+      "flags": { "screen": "feed", "tab": "none" },
+      "data": { "workspaces": "empty", "agents": "empty", "shells": "empty", "panes": "empty", "hosts": "empty", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "NAV-HOST-SWITCHER",
+      "label": "Hosts switcher",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" },
+      "overlay": {
+        "type": "Sheet",
+        "id": "sheet-hosts",
+        "variant": { "placement": "bottom" },
+        "props": { "title": "Hosts" },
+        "slots": {
+          "body": [
+            { "type": "Stack", "props": { "gap": "space.8" }, "children": [{ "type": "Collection", "props": { "bind": "hosts", "view": "row", "layout": "stack" } }] }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Scope to a host", "icon": "filter", "onPress": { "kind": "navigate", "to": "FEED-SCOPED-HOST" } } },
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Manage hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } },
+            { "type": "Button", "variant": { "kind": "ghost" }, "props": { "label": "SSH keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } },
+            { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Add host", "icon": "add", "onPress": { "kind": "navigate", "to": "SSH-FORM" } } },
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Close", "icon": "close", "onPress": { "kind": "dismiss", "to": "FEED-BY-WS" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NAV-AGENTS",
+      "label": "Agents menu",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" },
+      "overlay": {
+        "type": "Sheet",
+        "id": "sheet-agents",
+        "variant": { "placement": "bottom" },
+        "props": { "title": "Agents" },
+        "slots": {
+          "body": [
+            { "type": "Stack", "props": { "gap": "space.8" }, "children": [{ "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack", "groupBy": "workspaceId" } }] }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Shells", "icon": "terminal", "onPress": { "kind": "navigate", "to": "FEED-SHELLS" } } },
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Close", "icon": "close", "onPress": { "kind": "dismiss", "to": "FEED-BY-WS" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NAV-TRIAGE",
+      "label": "Attention triage",
+      "flags": { "screen": "feed", "tab": "agents", "list": "agents" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical/bastion" },
+      "overlay": {
+        "type": "Sheet",
+        "id": "sheet-triage",
+        "variant": { "placement": "bottom" },
+        "props": { "title": "Needs attention" },
+        "slots": {
+          "body": [
+            {
+              "type": "Section",
+              "props": { "title": "Blocked agents" },
+              "children": [
+                { "type": "Collection", "props": { "bind": "agents", "view": "row", "layout": "stack" } }
+              ]
+            },
+            {
+              "type": "Section",
+              "props": { "title": "Offline or stale hosts" },
+              "children": [
+                { "type": "Entity", "props": { "bind": "host", "view": "row" } }
+              ]
+            }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Manage hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } },
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Close", "icon": "close", "onPress": { "kind": "dismiss", "to": "FEED-BY-WS" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "FEED-INLINE-OPEN",
+      "label": "Inline terminal open in the list",
+      "flags": { "screen": "feed", "tab": "agents", "list": "inline", "inline": "p-vrg07" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TERM-FULL-PREVIEW",
+      "label": "Fullscreen agent preview",
+      "flags": { "screen": "term", "back": "agents", "mode": "preview", "swipe": "a" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TERM-FULL-NEXT",
+      "label": "Fullscreen next agent",
+      "flags": { "screen": "term", "back": "agents", "mode": "preview", "swipe": "b" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-gcp", "pane": "typical/p-gcp", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TERM-NEXT-BLK",
+      "label": "Fullscreen blocked agent on another host",
+      "flags": { "screen": "term", "back": "agents", "mode": "readable", "swipe": "c", "replies": "yesno", "dock": "replies" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-tag", "pane": "typical/p-tag", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TERM-FULL-TRM",
+      "label": "Fullscreen readable agent with quick replies",
+      "flags": { "screen": "term", "back": "agents", "mode": "readable", "swipe": "a", "replies": "allow", "dock": "replies" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TERM-FULL-SHELL",
+      "label": "Fullscreen shell",
+      "flags": { "screen": "term", "back": "shells", "mode": "live", "swipe": "s" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-free", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TERM-RAW-MODE",
+      "label": "Raw terminal shell with keys",
+      "flags": { "screen": "term", "back": "shells", "mode": "raw", "swipe": "s", "dock": "raw" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-free", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "NAV-PANE-PREVIEW-ERROR",
+      "label": "Pane preview parse error",
+      "flags": { "screen": "term", "back": "agents", "mode": "error", "swipe": "a" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TERM-PANE-CLOSED",
+      "label": "Pane closed on the host",
+      "flags": { "screen": "term", "back": "agents", "mode": "closed" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "LAND-FEED-SPLIT",
+      "label": "Landscape rail and live terminal",
+      "viewports": ["landscape"],
+      "flags": { "screen": "land" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical/mbp" }
+    },
+    {
+      "id": "LAND-TERM-FULL",
+      "label": "Landscape full-width raw shell",
+      "viewports": ["landscape"],
+      "flags": { "screen": "landterm" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-free", "pane2": "typical", "workspace": "typical", "host": "typical" }
+    },
+    {
+      "id": "TAB-MASTER-DETAIL",
+      "label": "Tablet master and detail",
+      "viewports": ["tablet"],
+      "flags": { "screen": "tab" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical/a-vrg07", "pane": "typical/p-vrg07", "pane2": "typical", "workspace": "typical/mbp-api", "host": "typical/mbp" }
+    },
+    {
+      "id": "TAB-DUAL-TERM",
+      "label": "Tablet two live terminals",
+      "viewports": ["tablet"],
+      "flags": { "screen": "dual" },
+      "data": { "workspaces": "typical", "agents": "typical", "shells": "typical", "panes": "typical", "hosts": "typical", "agent": "typical", "pane": "typical/p-vrg07", "pane2": "typical/p-gcp", "workspace": "typical", "host": "typical" }
     }
   ],
+  "intent": {
+    "summary": "The home of the app: every agent and shell of the connected hosts grouped by workspace, with blocked work one tap away, and a fullscreen terminal for each pane. Landscape and tablet split it into a rail and a live terminal.",
+    "patterns": [
+      { "pattern": "data-display", "why": "Agents, shells, panes and hosts are collections drawn through their entity views, grouped by workspace." },
+      { "pattern": "app-bar", "why": "The feed bar carries the hosts and agents triggers and the triage cell; terminal screens use the page bar with a back action." },
+      { "pattern": "sheet", "why": "Hosts, agents, triage and workspace detail are short lists over the feed, each with one Close." },
+      { "pattern": "segmented", "why": "Agents and Shells are two views of the same feed." },
+      { "pattern": "terminal", "why": "Pane output is shown in a Terminal whose mode follows the screen: preview, readable, live or raw." },
+      { "pattern": "key-bar", "why": "Quick replies and terminal keys are one tap away under the output." },
+      { "pattern": "banner", "why": "Stale, syncing, sync failed, preview error and pane closed stay in the flow with their next action." },
+      { "pattern": "empty-states", "why": "The empty feed says what is missing and offers Resync and Hosts." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

@@ -4,11 +4,224 @@
   "title": "New machine",
   "route": "/machines/new",
   "data": {
-    "host": { "entity": "host", "cardinality": "one", "local": true }
+    "host": { "entity": "host", "cardinality": "one", "local": true },
+    "key": { "entity": "key", "cardinality": "one", "local": true }
   },
-  "tree": {},
+  "tree": {
+    "fields": [
+      {
+        "type": "Banner",
+        "id": "new-test-ok",
+        "variant": { "kind": "success" },
+        "props": { "label": "Test passed. The host key is pinned, so saving skips the trust prompt.", "icon": "success" },
+        "when": { "test": "ok" }
+      },
+      {
+        "type": "Banner",
+        "id": "new-test-error",
+        "variant": { "kind": "danger" },
+        "props": { "label": "Test failed: authentication denied. Check the username, password and the server's password settings.", "icon": "error" },
+        "when": { "test": "error" }
+      },
+      {
+        "type": "Section",
+        "id": "new-host",
+        "props": { "title": "Host" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "new-name",
+            "variant": { "format": "single" },
+            "props": { "label": "Display name", "placeholder": "Mac Studio" }
+          },
+          {
+            "type": "TextField",
+            "id": "new-address-tailscale",
+            "variant": { "format": "mono" },
+            "props": { "label": "Tailscale host", "placeholder": "studio.tail91a.ts.net" },
+            "when": { "auth": "tailscale" }
+          },
+          {
+            "type": "TextField",
+            "id": "new-address",
+            "variant": { "format": "mono" },
+            "props": { "label": "Host or IP", "placeholder": "10.24.8.15" },
+            "when": { "auth": ["password", "key"] }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "new-connection",
+        "props": { "title": "Connection" },
+        "children": [
+          {
+            "type": "Segmented",
+            "id": "new-auth-tailscale",
+            "props": { "label": "Auth mode", "options": "Tailscale,Password,Key", "value": "Tailscale", "onChange": { "kind": "custom" } },
+            "when": { "auth": "tailscale" }
+          },
+          {
+            "type": "Segmented",
+            "id": "new-auth-password",
+            "props": { "label": "Auth mode", "options": "Tailscale,Password,Key", "value": "Password", "onChange": { "kind": "custom" } },
+            "when": { "auth": "password" }
+          },
+          {
+            "type": "Segmented",
+            "id": "new-auth-key",
+            "props": { "label": "Auth mode", "options": "Tailscale,Password,Key", "value": "Key", "onChange": { "kind": "custom" } },
+            "when": { "auth": "key" }
+          },
+          {
+            "type": "TextField",
+            "id": "new-user",
+            "variant": { "format": "single" },
+            "props": { "label": "SSH username", "placeholder": "alexis" }
+          },
+          {
+            "type": "KeyValue",
+            "id": "new-port-fixed",
+            "variant": { "value": "mono" },
+            "props": { "label": "Port (fixed)", "value": "22" },
+            "when": { "auth": "tailscale" }
+          },
+          {
+            "type": "KeyValue",
+            "id": "new-method-fixed",
+            "variant": { "value": "text" },
+            "props": { "label": "Tailscale method (fixed)", "value": "Tailscale SSH (keyless)" },
+            "when": { "auth": "tailscale" }
+          },
+          {
+            "type": "TextField",
+            "id": "new-port",
+            "variant": { "format": "mono" },
+            "props": { "label": "Port", "value": "22", "helper": "Between 1 and 65535", "type": "number" },
+            "when": { "auth": ["password", "key"] }
+          },
+          {
+            "type": "TextField",
+            "id": "new-password",
+            "variant": { "format": "single" },
+            "props": { "label": "SSH password", "type": "password" },
+            "when": { "auth": "password", "test": ["idle", "ok"] }
+          },
+          {
+            "type": "TextField",
+            "id": "new-password-error",
+            "variant": { "format": "single" },
+            "state": "error",
+            "props": { "label": "SSH password", "type": "password" },
+            "slots": {
+              "error": [
+                { "type": "Status", "props": { "label": "Authentication denied", "icon": "error", "kind": "danger" } }
+              ]
+            },
+            "when": { "auth": "password", "test": "error" }
+          },
+          {
+            "type": "Switch",
+            "id": "new-remember",
+            "props": { "label": "Remember password in the keychain", "value": true, "onChange": { "kind": "custom" } },
+            "when": { "auth": "password" }
+          },
+          {
+            "type": "Text",
+            "id": "new-remember-help",
+            "props": { "role": "caption", "text": "When off, nothing is written to disk. The password stays in memory for the session and is asked again when needed." },
+            "when": { "auth": "password" }
+          },
+          {
+            "type": "Stack",
+            "id": "new-key",
+            "props": { "gap": "space.8" },
+            "when": { "auth": "key" },
+            "children": [
+              { "type": "Text", "props": { "role": "label", "text": "SSH key" } },
+              { "type": "Entity", "props": { "bind": "key", "view": "row" } },
+              {
+                "type": "Button",
+                "variant": { "kind": "ghost" },
+                "props": { "label": "Manage keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "new-session",
+        "props": { "title": "Session" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "new-session-name",
+            "variant": { "format": "single" },
+            "props": { "label": "Herdr session (optional)", "placeholder": "default" }
+          },
+          {
+            "type": "TextField",
+            "id": "new-socket",
+            "variant": { "format": "mono" },
+            "priority": "secondary",
+            "props": { "label": "Custom socket path", "placeholder": "~/.config/herdr/herdr.sock" }
+          },
+          {
+            "type": "Switch",
+            "id": "new-autoconnect",
+            "props": { "label": "Auto-connect on launch", "value": true, "onChange": { "kind": "custom" } }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "Inline",
+        "id": "new-actions",
+        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "variant": { "kind": "ghost" },
+            "props": { "label": "Cancel", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Test connection", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-FORM-TEST-OK" } },
+            "when": { "test": "idle" }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Retry test", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-FORM-TEST-OK" } },
+            "when": { "test": "error" }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Save and connect", "icon": "check", "onPress": { "kind": "submit", "to": "SSH-MACHINES" } }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
-    { "id": "SSH-FORM", "label": "SSH form", "data": { "host": "typical" } }
+    { "id": "SSH-FORM", "label": "Tailscale form", "data": { "host": "typical", "key": "typical" }, "flags": { "auth": "tailscale", "test": "idle" } },
+    { "id": "AUT-FORM-KEY", "label": "Private key form", "data": { "host": "typical", "key": "typical" }, "flags": { "auth": "key", "test": "idle" } },
+    { "id": "AUT-FORM-PASSWORD", "label": "Password form", "data": { "host": "typical", "key": "typical" }, "flags": { "auth": "password", "test": "idle" } },
+    { "id": "SSH-FORM-TEST-OK", "label": "Test connection passed", "data": { "host": "typical", "key": "typical" }, "flags": { "auth": "tailscale", "test": "ok" } },
+    { "id": "AUT-FORM-TEST-ERROR", "label": "Test connection failed", "data": { "host": "typical", "key": "typical" }, "flags": { "auth": "password", "test": "error" } }
   ],
+  "intent": {
+    "summary": "Add a host in one pass: pick how to authenticate, fill only the fields that mode needs, optionally test, then save. Save is the single primary action and stays pinned with Cancel and Test connection.",
+    "patterns": [
+      { "pattern": "forms", "why": "Labelled TextFields in Host, Connection and Session sections, one primary submit." },
+      { "pattern": "segmented", "why": "Auth mode is a single choice among three." },
+      { "pattern": "banner", "why": "Test result stays in the flow above the form, with an icon and text, not color alone." },
+      { "pattern": "button", "why": "Save is the only primary; Test connection and Retry are secondary, Cancel ghost." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

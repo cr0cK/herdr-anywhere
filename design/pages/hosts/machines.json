@@ -5,24 +5,22 @@
   "route": "/machines",
   "sample": true,
   "data": {
-    "hosts": { "entity": "host", "cardinality": "many" }
+    "hosts": { "entity": "host", "cardinality": "many" },
+    "host": { "entity": "host", "cardinality": "one", "local": true }
   },
   "tree": {
     "list": [
       {
         "type": "Banner",
         "id": "machines-secrets",
-        "variant": { "kind": "info" },
+        "variant": { "kind": "neutral" },
         "props": { "label": "2 session secrets are held in memory", "icon": "lock" },
         "slots": {
           "actions": [
             {
               "type": "Button",
               "variant": { "kind": "secondary" },
-              "props": {
-                "label": "Clear session secrets",
-                "onPress": { "kind": "custom" }
-              }
+              "props": { "label": "Clear session secrets", "onPress": { "kind": "custom" } }
             }
           ]
         },
@@ -37,12 +35,13 @@
       {
         "type": "Stack",
         "id": "machines-empty",
-        "props": { "gap": "space.12" },
+        "props": { "gap": "space.12", "align": "start" },
         "when": { "@hosts": "empty" },
         "children": [
           { "type": "Icon", "props": { "name": "host" } },
-          { "type": "Text", "props": { "role": "heading", "text": "No machine yet" } },
-          { "type": "Text", "props": { "role": "body", "text": "Add an SSH host to reach your agents and shells." } }
+          { "type": "Text", "props": { "role": "heading", "text": "Connect a Herdr host" } },
+          { "type": "Text", "props": { "role": "body", "text": "Add a machine through Tailscale SSH, an SSH password or an SSH key." } },
+          { "type": "Text", "props": { "role": "code", "text": "tailscale up --ssh" } }
         ]
       },
       {
@@ -75,61 +74,333 @@
       {
         "type": "Inline",
         "id": "machines-actions",
-        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "props": { "gap": "space.8", "align": "center" },
+        "when": { "@hosts": "typical" },
         "children": [
           {
             "type": "Button",
-            "variant": { "kind": "ghost" },
-            "props": {
-              "label": "SSH keys",
-              "icon": "key",
-              "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
-            }
+            "variant": { "kind": "secondary", "width": "full" },
+            "props": { "label": "Reconnect", "icon": "refresh", "onPress": { "kind": "custom" } }
           },
           {
             "type": "Button",
-            "variant": { "kind": "ghost" },
-            "props": {
-              "label": "Feed",
-              "icon": "blocked",
-              "onPress": { "kind": "navigate", "to": "FEED-BY-WS" }
-            }
-          },
+            "variant": { "kind": "primary", "width": "full" },
+            "props": { "label": "Add host", "icon": "add", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "machines-actions-single",
+        "props": { "gap": "space.8", "align": "center" },
+        "when": { "@hosts": ["empty", "error", "loading"] },
+        "children": [
           {
             "type": "Button",
-            "variant": { "kind": "secondary" },
-            "props": {
-              "label": "Reconnect",
-              "icon": "refresh",
-              "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" }
-            }
-          },
-          {
-            "type": "Button",
-            "variant": { "kind": "primary" },
-            "props": {
-              "label": "Add host",
-              "icon": "add",
-              "onPress": { "kind": "navigate", "to": "SSH-FORM" }
-            }
+            "variant": { "kind": "primary", "width": "full" },
+            "props": { "label": "Add host", "icon": "add", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
           }
         ]
       }
     ]
   },
   "states": [
-    { "id": "SSH-MACHINES", "label": "Machines list", "data": { "hosts": "typical" } },
-    { "id": "MACHINES-EMPTY", "label": "No machine", "data": { "hosts": "empty" } },
-    { "id": "MACHINES-LOADING", "label": "Loading machines", "data": { "hosts": "loading" } },
-    { "id": "MACHINES-ERROR", "label": "Machines failed", "data": { "hosts": "error" } }
+    { "id": "SSH-MACHINES", "label": "Machines list", "data": { "hosts": "typical", "host": "typical" } },
+    { "id": "SSH-EMPTY", "label": "No host yet", "data": { "hosts": "empty", "host": "typical" } },
+    { "id": "MACHINES-EMPTY", "label": "No machine", "data": { "hosts": "empty", "host": "typical" } },
+    { "id": "MACHINES-LOADING", "label": "Loading machines", "data": { "hosts": "loading", "host": "typical" } },
+    { "id": "MACHINES-ERROR", "label": "Machines failed", "data": { "hosts": "error", "host": "typical" } },
+    {
+      "id": "SSH-TOFU-FIRST",
+      "label": "Trust host key, first use",
+      "data": { "hosts": "typical", "host": "typical" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "machines-tofu-first",
+        "variant": { "kind": "default" },
+        "props": { "title": "Trust host key" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "First use", "icon": "info", "kind": "info" } },
+                { "type": "Text", "props": { "role": "body", "text": "Verify this Tailscale SSH fingerprint before trusting it." } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } },
+                { "type": "KeyValue", "variant": { "value": "mono" }, "props": { "label": "Key type", "value": "ssh-ed25519" } },
+                { "type": "KeyValue", "variant": { "value": "mono" }, "props": { "label": "Fingerprint", "value": "SHA256:9xK2pL7vQ3mN8wR4tY6zB1cD5fG0hJ2kM4nP7qS9uVw" } }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Cancel", "onPress": { "kind": "dismiss" } }
+            },
+            {
+              "type": "Button",
+              "variant": { "kind": "primary" },
+              "props": { "label": "Trust and connect", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "SSH-TOFU-MISMATCH",
+      "label": "Host key changed",
+      "data": { "hosts": "typical", "host": "typical/homelab" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "machines-tofu-mismatch",
+        "variant": { "kind": "destructive" },
+        "props": { "title": "Host key changed" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Warning", "icon": "warning", "kind": "danger" } },
+                { "type": "Text", "props": { "role": "body", "text": "The key this host presents differs from the pinned one." } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } },
+                { "type": "KeyValue", "variant": { "value": "mono" }, "props": { "label": "Previous, trusted 2026-11-22", "value": "SHA256:4aB8cD2eF6gH0iJ4kL8mN2oP6qR0sT4uV8wX2yZ6aBc" } },
+                { "type": "KeyValue", "variant": { "value": "mono" }, "props": { "label": "Presented now", "value": "SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy" } }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Cancel, keep the pinned key", "onPress": { "kind": "dismiss" } }
+            },
+            {
+              "type": "Button",
+              "variant": { "kind": "destructive" },
+              "props": { "label": "Replace key", "onPress": { "kind": "destructive", "to": "SSH-MACHINES" } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "SSH-AUTH-CHECK",
+      "label": "Tailscale SSH check",
+      "data": { "hosts": "typical", "host": "typical/build-rig" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "machines-auth-check",
+        "variant": { "kind": "default" },
+        "props": { "title": "Tailscale SSH check" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Action required", "icon": "warning", "kind": "warning" } },
+                { "type": "Text", "props": { "role": "body", "text": "Approve this session in your browser. The approval stays open for 5 minutes." } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } },
+                { "type": "KeyValue", "variant": { "value": "mono" }, "props": { "label": "Approval link", "value": "https://login.tailscale.com/a/c9d4e2f1a8b7" } }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Open browser", "onPress": { "kind": "custom" } }
+            },
+            {
+              "type": "Button",
+              "variant": { "kind": "ghost" },
+              "props": { "label": "Copy URL", "icon": "copy", "onPress": { "kind": "custom" } }
+            },
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Cancel", "onPress": { "kind": "dismiss" } }
+            },
+            {
+              "type": "Button",
+              "variant": { "kind": "primary" },
+              "props": { "label": "I have authenticated", "onPress": { "kind": "navigate", "to": "SSH-AUTH-VERIFYING" } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "SSH-AUTH-VERIFYING",
+      "label": "Verifying approval",
+      "data": { "hosts": "typical", "host": "typical/build-rig" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "machines-auth-verifying",
+        "variant": { "kind": "default" },
+        "props": { "title": "Verifying approval" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Holding, 2s", "icon": "refresh", "kind": "info" } },
+                { "type": "Text", "props": { "role": "body", "text": "Checking the Tailscale SSH approval and connecting to Herdr." } },
+                { "type": "Progress", "props": { "label": "Verifying approval" } }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Cancel", "onPress": { "kind": "dismiss" } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUT-CRED-PASSWORD",
+      "label": "SSH password required",
+      "data": { "hosts": "typical", "host": "typical/staging" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "machines-cred-password",
+        "variant": { "kind": "default" },
+        "props": { "title": "SSH password required" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Action required", "icon": "lock", "kind": "warning" } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } }
+              ]
+            },
+            {
+              "type": "TextField",
+              "variant": { "format": "single" },
+              "props": { "label": "SSH password", "type": "password", "value": "correct-horse-battery" }
+            },
+            {
+              "type": "Switch",
+              "props": { "label": "Remember password in the keychain", "value": false }
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Cancel", "onPress": { "kind": "dismiss" } }
+            },
+            {
+              "type": "Button",
+              "variant": { "kind": "primary" },
+              "props": { "label": "Connect", "onPress": { "kind": "submit", "to": "SSH-MACHINES" } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUT-CRED-PASSPHRASE",
+      "label": "Key passphrase required",
+      "data": { "hosts": "typical", "host": "typical/bastion" },
+      "overlay": {
+        "type": "LockedDialog",
+        "id": "machines-cred-passphrase",
+        "variant": { "kind": "default" },
+        "props": { "title": "Key passphrase required" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Action required", "icon": "lock", "kind": "warning" } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } }
+              ]
+            },
+            {
+              "type": "TextField",
+              "variant": { "format": "single" },
+              "props": { "label": "Key passphrase", "type": "password", "value": "correct-horse-battery" }
+            },
+            {
+              "type": "Switch",
+              "props": { "label": "Remember passphrase in the keychain", "value": false }
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "primary" },
+              "props": { "label": "Unlock and connect", "onPress": { "kind": "submit", "to": "SSH-MACHINES" } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUT-CRED-ERROR",
+      "label": "Passphrase rejected",
+      "data": { "hosts": "typical", "host": "typical/bastion" },
+      "overlay": {
+        "type": "LockedDialog",
+        "id": "machines-cred-error",
+        "variant": { "kind": "default" },
+        "props": { "title": "Key passphrase required" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Retry", "icon": "refresh", "kind": "danger" } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } }
+              ]
+            },
+            {
+              "type": "TextField",
+              "variant": { "format": "single" },
+              "props": { "label": "Key passphrase", "type": "password", "placeholder": "Enter passphrase" },
+              "slots": {
+                "error": [
+                  { "type": "Status", "props": { "label": "Incorrect passphrase, please try again", "icon": "error", "kind": "danger" } }
+                ]
+              }
+            },
+            {
+              "type": "Switch",
+              "props": { "label": "Remember passphrase in the keychain", "value": false }
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "primary" },
+              "props": { "label": "Unlock and connect", "onPress": { "kind": "submit", "to": "SSH-MACHINES" } }
+            }
+          ]
+        }
+      }
+    }
   ],
   "intent": {
-    "summary": "The hub of the app: every SSH host with its live status, one tap from its diagnostics, with Add host as the single primary action and a reminder of the secrets held in memory.",
+    "summary": "The hub of the app: every SSH host with its live status, auth tag and detail, one tap from its diagnostics. Reconnect and Add host sit side by side in the footer, Add host the single primary. Credential, host-key and Tailscale approval prompts are dialogs over the list.",
     "patterns": [
       { "pattern": "data-display", "why": "Hosts are a list of records drawn through the host row view." },
-      { "pattern": "banner", "why": "The session-secrets notice and the load error stay in the flow with their actions." },
-      { "pattern": "empty-states", "why": "Empty, loading and error each say what the list is." },
-      { "pattern": "button", "why": "One primary (Add host), Reconnect and Clear as secondary." }
+      { "pattern": "banner", "why": "The session-secrets notice (neutral) and the load error stay in the flow with their action." },
+      { "pattern": "empty-states", "why": "Empty, loading and error each say what the list is and how to go on." },
+      { "pattern": "button", "why": "One primary (Add host or the dialog's confirm), full-width pair in the footer." },
+      { "pattern": "dialog", "why": "Host key trust, Tailscale approval and credentials block the connection until answered; the passphrase prompt is locked." },
+      { "pattern": "forms", "why": "Password and passphrase dialogs hold a masked field and a remember switch, errors inline." }
     ]
   },
   "provenance": { "source": "hand" }

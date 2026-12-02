@@ -6,9 +6,156 @@
   "data": {
     "key": { "entity": "key", "cardinality": "one" }
   },
-  "tree": {},
+  "tree": {
+    "groups": [
+      {
+        "type": "Banner",
+        "id": "keys-detail-generated",
+        "variant": { "kind": "success" },
+        "props": { "label": "Key generated and saved. The private key is stored in the device Keychain or Keystore and is never shown again. Add the public key to authorized_keys on your host.", "icon": "success" },
+        "when": { "mode": "generated", "@key": "typical" }
+      },
+      {
+        "type": "Section",
+        "id": "keys-detail-info",
+        "props": { "title": "Key" },
+        "when": { "@key": "typical" },
+        "children": [
+          { "type": "Entity", "props": { "bind": "key", "view": "card" } }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "keys-detail-identity",
+        "props": { "title": "Identity" },
+        "when": { "mode": "detail", "@key": "typical" },
+        "children": [
+          { "type": "TextField", "variant": { "format": "single" }, "props": { "label": "Key name", "placeholder": "New key name" } },
+          { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Rename", "icon": "edit", "onPress": { "kind": "custom" } } }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "keys-detail-passphrase",
+        "props": { "title": "Passphrase policy" },
+        "when": { "mode": "detail", "@key": "typical" },
+        "children": [
+          { "type": "Button", "variant": { "kind": "secondary", "width": "full" }, "props": { "label": "Change saved passphrase", "icon": "lock", "onPress": { "kind": "custom" } } },
+          { "type": "Button", "variant": { "kind": "secondary", "width": "full" }, "props": { "label": "Forget saved passphrase", "icon": "delete", "onPress": { "kind": "custom" } } }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "keys-detail-danger",
+        "props": { "title": "Danger zone" },
+        "when": { "mode": "detail", "@key": "typical" },
+        "children": [
+          { "type": "Button", "variant": { "kind": "destructive", "width": "full" }, "props": { "label": "Delete key", "icon": "delete", "onPress": { "kind": "destructive", "confirm": "AUT-DELETE-KEY-CONFIRM" } } }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "keys-detail-generated-actions",
+        "props": { "gap": "space.8", "align": "center" },
+        "when": { "mode": "generated", "@key": "typical" },
+        "children": [
+          { "type": "Button", "variant": { "kind": "secondary", "width": "full" }, "props": { "label": "Done", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } },
+          { "type": "Button", "variant": { "kind": "primary", "width": "full" }, "props": { "label": "Use in new host", "icon": "host", "onPress": { "kind": "navigate", "to": "AUT-FORM-KEY" } } }
+        ]
+      },
+      {
+        "type": "Progress",
+        "id": "keys-detail-loading",
+        "props": { "label": "Loading key" },
+        "when": { "@key": "loading" }
+      },
+      {
+        "type": "Banner",
+        "id": "keys-detail-error",
+        "variant": { "kind": "danger" },
+        "props": { "label": "Key could not be loaded", "icon": "error" },
+        "slots": {
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "custom" } } }
+          ]
+        },
+        "when": { "@key": "error" }
+      }
+    ]
+  },
   "states": [
-    { "id": "AUT-KEY-DETAIL", "label": "Key detail", "data": { "key": "typical" } }
+    { "id": "AUT-KEY-GENERATED", "label": "Key generated and saved", "data": { "key": "typical" }, "flags": { "mode": "generated" } },
+    { "id": "AUT-KEY-DETAIL", "label": "Key detail", "data": { "key": "typical" }, "flags": { "mode": "detail" } },
+    { "id": "KEYS-DETAIL-LOADING", "label": "Loading key", "data": { "key": "loading" }, "flags": { "mode": "detail" } },
+    { "id": "KEYS-DETAIL-ERROR", "label": "Key failed", "data": { "key": "error" }, "flags": { "mode": "detail" } },
+    {
+      "id": "AUT-DELETE-KEY-CONFIRM",
+      "label": "Confirm delete key",
+      "data": { "key": "typical" },
+      "flags": { "mode": "detail" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "keys-delete-confirm",
+        "variant": { "kind": "destructive" },
+        "props": { "title": "Delete SSH key?" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Irreversible", "icon": "warning", "kind": "danger" } },
+                { "type": "Entity", "props": { "bind": "key", "view": "header" } },
+                { "type": "Text", "props": { "role": "body", "text": "This permanently removes the key from the Key Vault. No saved host profile references it." } }
+              ]
+            }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Cancel", "onPress": { "kind": "dismiss" } } },
+            { "type": "Button", "variant": { "kind": "destructive" }, "props": { "label": "Delete key", "icon": "delete", "onPress": { "kind": "destructive", "to": "AUT-KEYS-LIST" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUT-DELETE-KEY-IN-USE",
+      "label": "Delete blocked, key in use",
+      "data": { "key": "typical" },
+      "flags": { "mode": "detail" },
+      "overlay": {
+        "type": "LockedDialog",
+        "id": "keys-delete-in-use",
+        "variant": { "kind": "default" },
+        "props": { "title": "Key in use, cannot delete" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Blocked", "icon": "blocked", "kind": "danger" } },
+                { "type": "Text", "props": { "role": "body", "text": "This key is referenced by saved host profiles. Reassign or remove those hosts first." } },
+                { "type": "Entity", "props": { "bind": "key", "view": "header" } }
+              ]
+            }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "OK", "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" } } },
+            { "type": "Button", "variant": { "kind": "primary" }, "props": { "label": "Manage hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } }
+          ]
+        }
+      }
+    }
   ],
+  "intent": {
+    "summary": "One SSH key: identity, fingerprint and public key to copy, passphrase policy and deletion. Right after generation a success banner explains the private key is never shown again and Use in new host is the single primary. Deleting asks in a locked destructive dialog; a key still referenced by hosts is blocked in a locked dialog that points to the hosts.",
+    "patterns": [
+      { "pattern": "key-value", "why": "Fingerprint and public key are read-only mono values with a copy action." },
+      { "pattern": "dialog", "why": "Delete confirmation and the in-use block are locked dialogs: the user must pick an explicit action." },
+      { "pattern": "banner", "why": "The generated-and-saved notice and the load error stay in the page flow." },
+      { "pattern": "button", "why": "One primary at most per layer; the delete is destructive and confirmed." },
+      { "pattern": "feedback", "why": "Loading and error states say what is missing and offer Retry." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

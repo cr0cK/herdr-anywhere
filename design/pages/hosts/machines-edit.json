@@ -6,9 +6,234 @@
   "data": {
     "host": { "entity": "host", "cardinality": "one", "local": true }
   },
-  "tree": {},
+  "tree": {
+    "fields": [
+      {
+        "type": "Section",
+        "id": "edit-host",
+        "props": { "title": "Host" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "edit-name",
+            "variant": { "format": "single" },
+            "props": { "label": "Display name", "placeholder": "Mac Studio" }
+          },
+          {
+            "type": "TextField",
+            "id": "edit-address",
+            "variant": { "format": "mono" },
+            "props": { "label": "Host or IP", "placeholder": "10.24.8.15" }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "edit-connection",
+        "props": { "title": "Connection" },
+        "children": [
+          {
+            "type": "Segmented",
+            "id": "edit-auth",
+            "props": { "label": "Auth mode", "options": "Tailscale,Password,Key", "value": "Password", "onChange": { "kind": "custom" } }
+          },
+          {
+            "type": "TextField",
+            "id": "edit-port",
+            "variant": { "format": "mono" },
+            "props": { "label": "Port", "placeholder": "22", "helper": "Between 1 and 65535", "type": "number" }
+          },
+          {
+            "type": "TextField",
+            "id": "edit-user",
+            "variant": { "format": "single" },
+            "props": { "label": "SSH username", "placeholder": "alexis" }
+          },
+          {
+            "type": "Stack",
+            "id": "edit-password",
+            "props": { "gap": "space.8" },
+            "children": [
+              {
+                "type": "KeyValue",
+                "id": "edit-password-field",
+                "variant": { "value": "text" },
+                "props": { "label": "SSH password", "value": "Saved in the keychain, never shown" }
+              },
+              {
+                "type": "Inline",
+                "id": "edit-password-actions",
+                "props": { "gap": "space.8", "align": "center", "wrap": true },
+                "children": [
+                  {
+                    "type": "Button",
+                    "variant": { "kind": "secondary" },
+                    "props": { "label": "Replace password", "icon": "edit", "onPress": { "kind": "custom" } }
+                  },
+                  {
+                    "type": "Button",
+                    "variant": { "kind": "ghost" },
+                    "props": { "label": "Clear saved password", "icon": "close", "onPress": { "kind": "custom" } }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Switch",
+            "id": "edit-remember",
+            "props": { "label": "Remember password in the keychain", "value": true, "onChange": { "kind": "custom" } }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "edit-session",
+        "props": { "title": "Session" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "edit-session-name",
+            "variant": { "format": "single" },
+            "props": { "label": "Herdr session (optional)", "placeholder": "default" }
+          },
+          {
+            "type": "TextField",
+            "id": "edit-socket",
+            "variant": { "format": "mono" },
+            "priority": "secondary",
+            "props": { "label": "Custom socket path", "placeholder": "~/.config/herdr/herdr.sock" }
+          },
+          {
+            "type": "Switch",
+            "id": "edit-autoconnect",
+            "props": { "label": "Auto-connect on launch", "value": true, "onChange": { "kind": "custom" } }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "edit-pinned",
+        "props": { "title": "Pinned host key" },
+        "children": [
+          { "type": "Status", "props": { "label": "Verified", "icon": "success", "kind": "success" } },
+          {
+            "type": "KeyValue",
+            "id": "edit-pinned-kind",
+            "variant": { "value": "text" },
+            "props": { "label": "Pin", "value": "Trusted on first use. Connections to this host check against the pinned key." }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "destructive" },
+            "props": { "label": "Forget key", "icon": "key", "onPress": { "kind": "destructive", "confirm": "MACHINES-EDIT-FORGET-CONFIRM" } }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "edit-danger",
+        "props": { "title": "Delete" },
+        "children": [
+          {
+            "type": "Button",
+            "variant": { "kind": "destructive" },
+            "props": { "label": "Delete machine", "icon": "delete", "onPress": { "kind": "destructive", "confirm": "MACHINES-EDIT-DELETE-CONFIRM" } }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "Inline",
+        "id": "edit-actions",
+        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "variant": { "kind": "ghost" },
+            "props": { "label": "Cancel", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Test connection", "icon": "refresh", "onPress": { "kind": "navigate", "to": "AUT-FORM-TEST-ERROR" } }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Save", "icon": "check", "onPress": { "kind": "submit", "to": "SSH-MACHINES" } }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
-    { "id": "AUT-FORM-PASSWORD-EDIT", "label": "Password edit form", "data": { "host": "typical" } }
+    { "id": "AUT-FORM-PASSWORD-EDIT", "label": "Password edit form", "data": { "host": "typical" } },
+    {
+      "id": "MACHINES-EDIT-FORGET-CONFIRM",
+      "label": "Confirm forget host key",
+      "data": { "host": "typical" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "edit-forget-confirm",
+        "variant": { "kind": "destructive" },
+        "props": { "title": "Forget host key?" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Trust prompt returns", "icon": "warning", "kind": "danger" } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } },
+                { "type": "Text", "props": { "role": "body", "text": "The pinned key is removed. Every machine that shares this host and port will ask to trust the key again on its next connection." } }
+              ]
+            }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Cancel", "onPress": { "kind": "dismiss" } } },
+            { "type": "Button", "variant": { "kind": "destructive" }, "props": { "label": "Forget key", "icon": "key", "onPress": { "kind": "destructive", "to": "AUT-FORM-PASSWORD-EDIT" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "MACHINES-EDIT-DELETE-CONFIRM",
+      "label": "Confirm delete machine",
+      "data": { "host": "typical" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "edit-delete-confirm",
+        "variant": { "kind": "destructive" },
+        "props": { "title": "Delete machine?" },
+        "slots": {
+          "body": [
+            {
+              "type": "Stack",
+              "props": { "gap": "space.12", "align": "start" },
+              "children": [
+                { "type": "Status", "props": { "label": "Irreversible", "icon": "warning", "kind": "danger" } },
+                { "type": "Entity", "props": { "bind": "host", "view": "header" } },
+                { "type": "Text", "props": { "role": "body", "text": "The machine and its saved password are removed from this device." } }
+              ]
+            }
+          ],
+          "actions": [
+            { "type": "Button", "variant": { "kind": "secondary" }, "props": { "label": "Cancel", "onPress": { "kind": "dismiss" } } },
+            { "type": "Button", "variant": { "kind": "destructive" }, "props": { "label": "Delete machine", "icon": "delete", "onPress": { "kind": "destructive", "to": "SSH-MACHINES" } } }
+          ]
+        }
+      }
+    }
   ],
+  "intent": {
+    "summary": "Edit a saved machine. The saved password is never echoed: a read-only line says it is saved without showing it, with Replace and Clear actions. Pinned host key and Delete sit below the form, each confirmed in a destructive dialog. Save is the single primary, pinned with Cancel and Test connection.",
+    "patterns": [
+      { "pattern": "forms", "why": "Labelled fields in Host, Connection and Session sections, one primary submit." },
+      { "pattern": "dialog", "why": "Forgetting the key and deleting the machine need an explicit choice in a destructive dialog." },
+      { "pattern": "button", "why": "Save is the only primary; destructive actions are separated and confirmed." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

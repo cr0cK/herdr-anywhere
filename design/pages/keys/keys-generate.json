@@ -4,9 +4,100 @@
   "title": "Generate key",
   "route": "/keys/generate",
   "data": {},
-  "tree": {},
+  "tree": {
+    "fields": [
+      {
+        "type": "Section",
+        "id": "generate-key",
+        "props": { "title": "Key" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "generate-name",
+            "variant": { "format": "single" },
+            "props": {
+              "label": "Key name",
+              "value": "edge-ed25519",
+              "helper": "1 to 64 characters, unique across saved keys (case-insensitive)."
+            }
+          },
+          {
+            "type": "KeyValue",
+            "id": "generate-algorithm",
+            "variant": { "value": "mono" },
+            "props": { "label": "Algorithm (fixed)", "value": "ssh-ed25519" }
+          },
+          {
+            "type": "TextField",
+            "id": "generate-comment",
+            "variant": { "format": "single" },
+            "props": { "label": "Comment (optional)", "value": "herdr-anywhere" }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "generate-passphrase",
+        "props": { "title": "Passphrase" },
+        "children": [
+          {
+            "type": "Switch",
+            "id": "generate-protect",
+            "props": { "label": "Protect with a passphrase", "value": true, "onChange": { "kind": "custom" } }
+          },
+          {
+            "type": "TextField",
+            "id": "generate-pass",
+            "variant": { "format": "single" },
+            "props": { "label": "Passphrase", "type": "password", "value": "correct-horse-battery" },
+            "when": { "passphrase": "on" }
+          },
+          {
+            "type": "TextField",
+            "id": "generate-pass-confirm",
+            "variant": { "format": "single" },
+            "props": { "label": "Confirm passphrase", "type": "password", "value": "correct-horse-battery" },
+            "when": { "passphrase": "on" }
+          },
+          {
+            "type": "Switch",
+            "id": "generate-remember",
+            "props": { "label": "Remember passphrase in the keychain", "value": true, "onChange": { "kind": "custom" } },
+            "when": { "passphrase": "on" }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "Inline",
+        "id": "generate-actions",
+        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "variant": { "kind": "ghost" },
+            "props": { "label": "Cancel", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Generate key", "icon": "check", "onPress": { "kind": "submit", "to": "AUT-KEY-GENERATED" } }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
-    { "id": "AUT-KEY-GENERATE", "label": "Generate key", "data": {} }
+    { "id": "AUT-KEY-GENERATE", "label": "Generate key", "data": {}, "flags": { "passphrase": "on" } }
   ],
+  "intent": {
+    "summary": "Create a new Ed25519 key on the device. Name and comment are free text, the algorithm is shown fixed. A passphrase is optional: the Switch reveals the passphrase, its confirmation and the keychain option. Generate key is the single primary action.",
+    "patterns": [
+      { "pattern": "forms", "why": "Labelled fields in sections, helper under the name, one primary submit." },
+      { "pattern": "text-field", "why": "Name and comment are single-line fields; passphrases are password fields." },
+      { "pattern": "button", "why": "Generate key is the only primary; Cancel is ghost." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

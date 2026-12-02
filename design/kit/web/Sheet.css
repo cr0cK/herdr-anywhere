@@ -50,6 +50,11 @@
   overflow-y: auto;
 }
 
+.sheet__body:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: calc(var(--size-focus-ring) * -1);
+}
+
 .sheet__actions {
   display: flex;
   flex: none;

@@ -2,10 +2,6 @@
   "name": "Dialog",
   "description": "A question or a short task that blocks the page; it may hold a text input and an inline error. At compact it becomes a Sheet.",
   "variants": {
-    "dismissal": [
-      "dismissible",
-      "locked"
-    ],
     "kind": [
       "default",
       "destructive"

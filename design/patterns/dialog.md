@@ -24,7 +24,7 @@ A title, a body, an optional input (TextField, Switch), an optional inline error
 
 ## Variants
 
-- `dismissal`: `dismissible` (default) has exactly one dismiss Button in its actions; `locked` has none (a passphrase asked for a running connection, a key in use): every action moves the flow on.
+- A Dialog is always dismissible: exactly one dismiss Button in its actions. A modal the user cannot dismiss (a passphrase asked for a running connection, a key in use) is a LockedDialog.
 - `kind`: `default`, or `destructive` (danger top rule, role alertdialog) for a deletion or a changed host key.
 
 ## States
@@ -33,7 +33,7 @@ default.
 
 ## Behavior
 
-Exactly one action dismisses a dismissible dialog; a locked one has no dismissal at all, not even Escape. The error is a Status with its text and icon, shown under the input; it never relies on color alone.
+Exactly one action dismisses the dialog. For a dialog with no dismissal at all, not even Escape, use LockedDialog. The error is a Status with its text and icon, shown under the input; it never relies on color alone.
 
 ## Accessibility
 
