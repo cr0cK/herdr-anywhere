@@ -1,0 +1,4653 @@
+{
+  "typical": [
+    {
+      "id": "mbp-api",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    }
+  ],
+  "empty": [],
+  "long": [
+    {
+      "id": "mbp-api",
+      "name": "#1-api-#1-api-#1-api-#1-api-#1-api-#1-api",
+      "hostId": "mbp",
+      "context": "mbp-m3-·-feat/nav-mbp-m3-·-feat/nav-mbp-m3 · feat/nav",
+      "repo": "herdr-api-(Linked-worktree)-herdr-api-(Linked worktree) herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav-(feat/nav)-~/dev/herdr-api-nav (feat/nav) ~/dev/herdr-api-nav (feat/nav)",
+      "session": "default-default-default-default-default-default",
+      "counts": "2-agents-·-2-shells-2-agents-·-2-shells-2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile",
+      "name": "#2-mobile-#2-mobile-#2-mobile-#2-mobile-#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3-·-main-mbp-m3-·-main-mbp-m3-·-main",
+      "checkout": "~/dev/herdr-anywhere/app-(main)-~/dev/herdr-anywhere/app (main) ~/dev/herdr-anywhere/app (main)",
+      "session": "default-default-default-default-default-default",
+      "counts": "1-agent-·-1-shell-1-agent-·-1-shell-1-agent · 1 shell"
+    },
+    {
+      "id": "linux-prod",
+      "name": "#1-prod-#1-prod-#1-prod-#1-prod-#1-prod-#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev-·-main-linux-dev-·-main-linux-dev · main",
+      "repo": "herdr-prod-herdr-prod-herdr-prod-herdr-prod",
+      "session": "default-default-default-default-default-default",
+      "counts": "1-agent-·-0-shells-1-agent-·-0-shells-1-agent · 0 shells"
+    },
+    {
+      "id": "linux-ops",
+      "name": "#3-ops-#3-ops-#3-ops-#3-ops-#3-ops-#3-ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev-·-main-linux-dev-·-main-linux-dev · main",
+      "session": "ops-ops-ops-ops-ops-ops-ops-ops-ops-ops-ops",
+      "counts": "0-agents-·-1-shell-0-agents-·-1-shell-0-agents · 1 shell"
+    }
+  ],
+  "many": [
+    {
+      "id": "mbp-api-1",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-2",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-3",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-4",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-5",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-6",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-7",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-8",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-9",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-10",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-11",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-12",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-13",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-14",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-15",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-16",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-17",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-18",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-19",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-20",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-21",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-22",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-23",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-24",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-25",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-26",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-27",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-28",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-29",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-30",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-31",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-32",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-33",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-34",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-35",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-36",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-37",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-38",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-39",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-40",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-41",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-42",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-43",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-44",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-45",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-46",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-47",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-48",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-49",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-50",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-51",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-52",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-53",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-54",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-55",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-56",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-57",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-58",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-59",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-60",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-61",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-62",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-63",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-64",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-65",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-66",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-67",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-68",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-69",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-70",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-71",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-72",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-73",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-74",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-75",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-76",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-77",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-78",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-79",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-80",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-81",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-82",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-83",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-84",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-85",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-86",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-87",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-88",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-89",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-90",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-91",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-92",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-93",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-94",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-95",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-96",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-97",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-98",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-99",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-100",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-101",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-102",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-103",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-104",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-105",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-106",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-107",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-108",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-109",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-110",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-111",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-112",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-113",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-114",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-115",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-116",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-117",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-118",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-119",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-120",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-121",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-122",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-123",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-124",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-125",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-126",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-127",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-128",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-129",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-130",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-131",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-132",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-133",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-134",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-135",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-136",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-137",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-138",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-139",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-140",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-141",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-142",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-143",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-144",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-145",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-146",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-147",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-148",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-149",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-150",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-151",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-152",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-153",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-154",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-155",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-156",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-157",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-158",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-159",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-160",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-161",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-162",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-163",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-164",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-165",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-166",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-167",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-168",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-169",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-170",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-171",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-172",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-173",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-174",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-175",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-176",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-177",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-178",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-179",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-180",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-181",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-182",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-183",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-184",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-185",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-186",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-187",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-188",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-189",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-190",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-191",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-192",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-193",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-194",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-195",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-196",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-197",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-198",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-199",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-200",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-201",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-202",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-203",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-204",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-205",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-206",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-207",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-208",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-209",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-210",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-211",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-212",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-213",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-214",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-215",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-216",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-217",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-218",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-219",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-220",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-221",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-222",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-223",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-224",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-225",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-226",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-227",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-228",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-229",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-230",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-231",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-232",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-233",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-234",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-235",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-236",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-237",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-238",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-239",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-240",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-241",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-242",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-243",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-244",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-245",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-246",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-247",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-248",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-249",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-250",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-251",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-252",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-253",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-254",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-255",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-256",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-257",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-258",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-259",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-260",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-261",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-262",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-263",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-264",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-265",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-266",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-267",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-268",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-269",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-270",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-271",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-272",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-273",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-274",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-275",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-276",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-277",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-278",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-279",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-280",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-281",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-282",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-283",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-284",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-285",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-286",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-287",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-288",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-289",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-290",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-291",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-292",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-293",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-294",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-295",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-296",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-297",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-298",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-299",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-300",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-301",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-302",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-303",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-304",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-305",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-306",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-307",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-308",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-309",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-310",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-311",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-312",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-313",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-314",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-315",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-316",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-317",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-318",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-319",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-320",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-321",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-322",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-323",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-324",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-325",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-326",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-327",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-328",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-329",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-330",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-331",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-332",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-333",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-334",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-335",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-336",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-337",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-338",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-339",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-340",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-341",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-342",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-343",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-344",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-345",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-346",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-347",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-348",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-349",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-350",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-351",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-352",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-353",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-354",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-355",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-356",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-357",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-358",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-359",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-360",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-361",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-362",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-363",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-364",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-365",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-366",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-367",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-368",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-369",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-370",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-371",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-372",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-373",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-374",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-375",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-376",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-377",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-378",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-379",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-380",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-381",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-382",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-383",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-384",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-385",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-386",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-387",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-388",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-389",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-390",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-391",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-392",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-393",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-394",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-395",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-396",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-397",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-398",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-399",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-400",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-401",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-402",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-403",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-404",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-405",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-406",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-407",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-408",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-409",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-410",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-411",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-412",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-413",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-414",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-415",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-416",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-417",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-418",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-419",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-420",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-421",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-422",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-423",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-424",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-425",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-426",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-427",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-428",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-429",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-430",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-431",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-432",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-433",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-434",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-435",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-436",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-437",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-438",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-439",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-440",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-441",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-442",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-443",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-444",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-445",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-446",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-447",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-448",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-449",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-450",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-451",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-452",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-453",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-454",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-455",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-456",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-457",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-458",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-459",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-460",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-461",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-462",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-463",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-464",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-465",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-466",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-467",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-468",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-469",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-470",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-471",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-472",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-473",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-474",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-475",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-476",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-477",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-478",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-479",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-480",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-481",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-482",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-483",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-484",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-485",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-486",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-487",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-488",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-489",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-490",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-491",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-492",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-493",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-494",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-495",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-496",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    },
+    {
+      "id": "mbp-api-497",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "repo": "herdr-api (Linked worktree)",
+      "checkout": "~/dev/herdr-api-nav (feat/nav)",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile-498",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "checkout": "~/dev/herdr-anywhere/app (main)",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod-499",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "repo": "herdr-prod",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops-500",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    }
+  ],
+  "sparse": [
+    {
+      "id": "mbp-api",
+      "name": "#1 api",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav",
+      "session": "default",
+      "counts": "2 agents · 2 shells"
+    },
+    {
+      "id": "mbp-mobile",
+      "name": "#2 mobile",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main",
+      "session": "default",
+      "counts": "1 agent · 1 shell"
+    },
+    {
+      "id": "linux-prod",
+      "name": "#1 prod",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "default",
+      "counts": "1 agent · 0 shells"
+    },
+    {
+      "id": "linux-ops",
+      "name": "#3 ops",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main",
+      "session": "ops",
+      "counts": "0 agents · 1 shell"
+    }
+  ],
+  "i18n": [
+    {
+      "id": "mbp-api",
+      "name": "#1 api à",
+      "hostId": "mbp",
+      "context": "mbp-m3 · feat/nav àéîõü",
+      "repo": "herdr-api (Linked worktree) àéîõüàéî",
+      "checkout": "~/dev/herdr-api-nav (feat/nav) àéîõüàéî",
+      "session": "default àé",
+      "counts": "2 agents · 2 shells àéîõü"
+    },
+    {
+      "id": "mbp-mobile",
+      "name": "#2 mobile àé",
+      "hostId": "mbp",
+      "context": "mbp-m3 · main àéî",
+      "checkout": "~/dev/herdr-anywhere/app (main) àéîõüàéîõ",
+      "session": "default àé",
+      "counts": "1 agent · 1 shell àéîõü"
+    },
+    {
+      "id": "linux-prod",
+      "name": "#1 prod àé",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main àéîõ",
+      "repo": "herdr-prod àé",
+      "session": "default àé",
+      "counts": "1 agent · 0 shells àéîõü"
+    },
+    {
+      "id": "linux-ops",
+      "name": "#3 ops à",
+      "hostId": "linux-dev",
+      "context": "linux-dev · main àéîõ",
+      "session": "ops ",
+      "counts": "0 agents · 1 shell àéîõü"
+    }
+  ]
+}

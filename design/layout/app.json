@@ -4,15 +4,32 @@
       {
         "type": "Slot"
       }
+    ],
+    "footer": [
+      {
+        "type": "NavBar",
+        "props": { "label": "Primary" },
+        "slots": {
+          "items": [
+            { "type": "IconButton", "props": { "label": "Feed", "icon": "agent", "onPress": { "kind": "navigate", "to": "FEED-BY-WS" } } },
+            { "type": "IconButton", "props": { "label": "Hosts", "icon": "host", "onPress": { "kind": "navigate", "to": "SSH-MACHINES" } } },
+            { "type": "IconButton", "props": { "label": "Keys", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } } }
+          ]
+        }
+      }
     ]
   },
-  "navigation": [],
+  "navigation": [
+    { "label": "Feed", "icon": "agent", "to": "FEED-BY-WS" },
+    { "label": "Hosts", "icon": "host", "to": "SSH-MACHINES" },
+    { "label": "Keys", "icon": "key", "to": "AUT-KEYS-LIST" }
+  ],
   "adapt": {
     "compact": "bottom-bar",
     "medium": "sidebar",
     "expanded": "sidebar"
   },
   "provenance": {
-    "source": "seed"
+    "source": "proposed"
   }
 }

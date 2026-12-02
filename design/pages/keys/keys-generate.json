@@ -1,0 +1,12 @@
+{
+  "id": "keys-generate",
+  "archetype": "form",
+  "title": "Generate key",
+  "route": "/keys/generate",
+  "data": {},
+  "tree": {},
+  "states": [
+    { "id": "AUT-KEY-GENERATE", "label": "Generate key", "data": {} }
+  ],
+  "provenance": { "source": "hand" }
+}

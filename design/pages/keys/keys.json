@@ -1,0 +1,14 @@
+{
+  "id": "keys",
+  "archetype": "list-detail",
+  "title": "SSH keys",
+  "route": "/keys",
+  "data": {
+    "keys": { "entity": "key", "cardinality": "many" }
+  },
+  "tree": {},
+  "states": [
+    { "id": "AUT-KEYS-LIST", "label": "Keys list", "data": { "keys": "typical" } }
+  ],
+  "provenance": { "source": "hand" }
+}

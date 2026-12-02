@@ -1,0 +1,14 @@
+{
+  "id": "machines-diagnostics",
+  "archetype": "dashboard",
+  "title": "Machine diagnostics",
+  "route": "/machines/:id/diagnostics",
+  "data": {
+    "host": { "entity": "host", "cardinality": "one", "local": true }
+  },
+  "tree": {},
+  "states": [
+    { "id": "SSH-DIAG-OK", "label": "Diagnostics OK", "data": { "host": "typical" } }
+  ],
+  "provenance": { "source": "hand" }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "machines-new",
+  "archetype": "form",
+  "title": "New machine",
+  "route": "/machines/new",
+  "data": {
+    "host": { "entity": "host", "cardinality": "one", "local": true }
+  },
+  "tree": {},
+  "states": [
+    { "id": "SSH-FORM", "label": "SSH form", "data": { "host": "typical" } }
+  ],
+  "provenance": { "source": "hand" }
+}

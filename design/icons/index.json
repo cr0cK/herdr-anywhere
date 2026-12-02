@@ -70,5 +70,30 @@
   },
   "notifications": {
     "source": "seed"
-  }
+  },
+  "host": { "source": "proposed" },
+  "key": { "source": "proposed" },
+  "workspace": { "source": "proposed" },
+  "pane": { "source": "proposed" },
+  "terminal": { "source": "proposed" },
+  "agent": { "source": "proposed" },
+  "agent-claude": { "source": "proposed" },
+  "agent-codex": { "source": "proposed" },
+  "agent-agy": { "source": "proposed" },
+  "working": { "source": "proposed" },
+  "blocked": { "source": "proposed" },
+  "idle": { "source": "proposed" },
+  "git-branch": { "source": "proposed" },
+  "pull-request": { "source": "proposed" },
+  "ci": { "source": "proposed" },
+  "chevron-up": { "source": "proposed" },
+  "eye": { "source": "proposed" },
+  "eye-off": { "source": "proposed" },
+  "upload": { "source": "proposed" },
+  "download": { "source": "proposed" },
+  "send": { "source": "proposed" },
+  "keyboard": { "source": "proposed" },
+  "split": { "source": "proposed" },
+  "stop": { "source": "proposed" },
+  "fullscreen": { "source": "proposed" }
 }

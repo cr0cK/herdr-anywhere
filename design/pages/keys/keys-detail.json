@@ -1,0 +1,14 @@
+{
+  "id": "keys-detail",
+  "archetype": "settings",
+  "title": "Key detail",
+  "route": "/keys/:id",
+  "data": {
+    "key": { "entity": "key", "cardinality": "one" }
+  },
+  "tree": {},
+  "states": [
+    { "id": "AUT-KEY-DETAIL", "label": "Key detail", "data": { "key": "typical" } }
+  ],
+  "provenance": { "source": "hand" }
+}

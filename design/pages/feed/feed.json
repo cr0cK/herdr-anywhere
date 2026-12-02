@@ -1,0 +1,28 @@
+{
+  "id": "feed",
+  "archetype": "dashboard",
+  "title": "Feed",
+  "route": "/feed",
+  "data": {
+    "workspaces": { "entity": "workspace", "cardinality": "many" },
+    "agents": { "entity": "agent", "cardinality": "many" },
+    "shells": { "entity": "shell", "cardinality": "many" },
+    "panes": { "entity": "pane", "cardinality": "many" },
+    "hosts": { "entity": "host", "cardinality": "many" }
+  },
+  "tree": {},
+  "states": [
+    {
+      "id": "FEED-BY-WS",
+      "label": "Feed by workspace",
+      "data": {
+        "workspaces": "typical",
+        "agents": "typical",
+        "shells": "typical",
+        "panes": "typical",
+        "hosts": "typical"
+      }
+    }
+  ],
+  "provenance": { "source": "hand" }
+}

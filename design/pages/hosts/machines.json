@@ -1,0 +1,14 @@
+{
+  "id": "machines",
+  "archetype": "list-detail",
+  "title": "Machines",
+  "route": "/machines",
+  "data": {
+    "hosts": { "entity": "host", "cardinality": "many" }
+  },
+  "tree": {},
+  "states": [
+    { "id": "SSH-MACHINES", "label": "Machines list", "data": { "hosts": "typical" } }
+  ],
+  "provenance": { "source": "hand" }
+}

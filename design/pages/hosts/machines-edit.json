@@ -1,0 +1,14 @@
+{
+  "id": "machines-edit",
+  "archetype": "form",
+  "title": "Edit machine",
+  "route": "/machines/:id/edit",
+  "data": {
+    "host": { "entity": "host", "cardinality": "one", "local": true }
+  },
+  "tree": {},
+  "states": [
+    { "id": "AUT-FORM-PASSWORD-EDIT", "label": "Password edit form", "data": { "host": "typical" } }
+  ],
+  "provenance": { "source": "hand" }
+}

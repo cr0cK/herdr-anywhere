@@ -1,0 +1,12 @@
+{
+  "id": "keys-import",
+  "archetype": "form",
+  "title": "Import key",
+  "route": "/keys/import",
+  "data": {},
+  "tree": {},
+  "states": [
+    { "id": "AUT-KEY-IMPORT-PASTE", "label": "Import: paste", "data": {} }
+  ],
+  "provenance": { "source": "hand" }
+}
