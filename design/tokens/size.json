@@ -10,58 +10,49 @@
     "border": {
       "thin": {
         "$type": "dimension",
-        "$value": {
-          "value": 1,
-          "unit": "px"
-        }
+        "$value": { "value": 1, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
       },
       "thick": {
         "$type": "dimension",
-        "$value": {
-          "value": 4,
-          "unit": "px"
-        }
+        "$value": { "value": 4, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
       }
     },
     "focus-ring": {
       "$type": "dimension",
-      "$value": {
-        "value": 2,
-        "unit": "px"
-      }
+      "$value": { "value": 2, "unit": "px" },
+      "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
     },
     "icon": {
       "md": {
         "$type": "dimension",
-        "$value": {
-          "value": 24,
-          "unit": "px"
-        }
+        "$value": { "value": 24, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
       }
     },
     "control": {
       "md": {
         "$type": "dimension",
-        "$value": {
-          "value": 48,
-          "unit": "px"
-        }
+        "$value": { "value": 48, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": { "value": 56, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
       }
     },
     "column": {
       "md": {
         "$type": "dimension",
-        "$value": {
-          "value": 240,
-          "unit": "px"
-        }
+        "$value": { "value": 240, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
       },
       "lg": {
         "$type": "dimension",
-        "$value": {
-          "value": 480,
-          "unit": "px"
-        }
+        "$value": { "value": 480, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
       }
     }
   }

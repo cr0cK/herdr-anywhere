@@ -3,12 +3,257 @@
   "archetype": "list-detail",
   "title": "SSH keys",
   "route": "/keys",
+  "sample": true,
   "data": {
     "keys": { "entity": "key", "cardinality": "many", "local": true }
   },
-  "tree": {},
+  "tree": {
+    "list": [
+      {
+        "type": "AppBar",
+        "id": "keys-bar",
+        "props": { "title": "SSH keys" },
+        "slots": {
+          "leading": [
+            {
+              "type": "IconButton",
+              "id": "keys-back",
+              "props": {
+                "icon": "back",
+                "label": "Back to machines",
+                "onPress": { "kind": "navigate", "to": "MACHINES-TYPICAL" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "keys-corrupt-banner",
+        "variant": { "kind": "danger" },
+        "when": { "vault": "corrupt" },
+        "props": {
+          "icon": "error",
+          "label": "Key vault corrupted (fail-closed). The vault failed its integrity check. Key-based connections and vault writes are blocked until it is reset."
+        },
+        "slots": {
+          "actions": [
+            {
+              "type": "Button",
+              "id": "keys-reset",
+              "variant": { "kind": "destructive" },
+              "props": {
+                "label": "Reset key vault",
+                "icon": "delete",
+                "onPress": { "kind": "destructive", "confirm": "AUT-KEYS-RESET-CONFIRM" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "keys-locked-banner",
+        "variant": { "kind": "warning" },
+        "when": { "vault": "locked" },
+        "props": {
+          "icon": "lock",
+          "label": "Keychain or keystore locked. Secure storage returned a transient lock error. Unlock your device or wait for Keychain access, then retry."
+        },
+        "slots": {
+          "actions": [
+            {
+              "type": "Button",
+              "id": "keys-retry",
+              "variant": { "kind": "primary" },
+              "props": {
+                "label": "Retry read",
+                "icon": "refresh",
+                "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Stack",
+        "id": "keys-empty",
+        "when": { "vault": "empty" },
+        "props": { "gap": "space.12" },
+        "children": [
+          {
+            "type": "Status",
+            "variant": { "kind": "info" },
+            "props": { "icon": "info", "label": "No keys" }
+          },
+          { "type": "Text", "props": { "role": "heading", "text": "Add an SSH private key" } },
+          {
+            "type": "Text",
+            "props": {
+              "role": "body",
+              "text": "Keys are stored encrypted in your device Keychain or Keystore and can be reused across any host profile."
+            }
+          }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "keys-blocked",
+        "when": { "vault": "corrupt" },
+        "props": { "gap": "space.12" },
+        "children": [
+          {
+            "type": "Status",
+            "variant": { "kind": "danger" },
+            "props": { "icon": "error", "label": "Blocked" }
+          },
+          { "type": "Text", "props": { "role": "heading", "text": "Private-key hosts paused" } },
+          {
+            "type": "Text",
+            "props": {
+              "role": "body",
+              "text": "No data was wiped automatically. Tailscale SSH and password hosts remain unaffected while the key vault is blocked."
+            }
+          }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "keys-hold",
+        "when": { "vault": "locked" },
+        "props": { "gap": "space.12" },
+        "children": [
+          { "type": "Text", "props": { "role": "heading", "text": "Non-destructive hold" } },
+          {
+            "type": "Text",
+            "props": {
+              "role": "body",
+              "text": "Your stored keys remain intact. Key-based connections are temporarily gated until secure storage can be read."
+            }
+          }
+        ]
+      },
+      {
+        "type": "Collection",
+        "id": "keys-collection",
+        "when": { "vault": "ok" },
+        "props": { "bind": "keys", "view": "row", "layout": "stack" }
+      }
+    ],
+    "actions": [
+      {
+        "type": "Inline",
+        "id": "keys-actions",
+        "when": { "vault": ["ok", "empty"] },
+        "props": { "gap": "space.12", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "id": "keys-import",
+            "variant": { "kind": "secondary" },
+            "props": {
+              "label": "Import key",
+              "icon": "share",
+              "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-PASTE" }
+            }
+          },
+          {
+            "type": "Button",
+            "id": "keys-generate",
+            "variant": { "kind": "primary" },
+            "props": {
+              "label": "Generate key",
+              "icon": "add",
+              "onPress": { "kind": "navigate", "to": "AUT-KEY-GENERATE" }
+            }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
-    { "id": "KEYS-LIST", "label": "Key list", "data": { "keys": "typical" } }
+    {
+      "id": "AUT-KEYS-EMPTY",
+      "label": "Empty vault",
+      "data": { "keys": "empty" },
+      "flags": { "vault": "empty" }
+    },
+    {
+      "id": "AUT-KEYS-LIST",
+      "label": "Saved keys",
+      "data": { "keys": "typical" },
+      "flags": { "vault": "ok" }
+    },
+    {
+      "id": "AUT-KEYS-CORRUPT",
+      "label": "Vault corrupted (fail-closed)",
+      "data": { "keys": "empty" },
+      "flags": { "vault": "corrupt" }
+    },
+    {
+      "id": "AUT-KEYS-LOCKED",
+      "label": "Keychain or keystore locked",
+      "data": { "keys": "empty" },
+      "flags": { "vault": "locked" }
+    },
+    {
+      "id": "AUT-KEYS-RESET-CONFIRM",
+      "label": "Confirm vault reset",
+      "data": { "keys": "empty" },
+      "flags": { "vault": "corrupt" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "keys-reset-dialog",
+        "props": { "title": "Confirm vault reset?" },
+        "slots": {
+          "body": [
+            {
+              "type": "Status",
+              "variant": { "kind": "danger" },
+              "props": { "icon": "warning", "label": "Irreversible" }
+            },
+            {
+              "type": "Text",
+              "props": {
+                "role": "body",
+                "text": "This clears the corrupted key vault so you can generate or import keys again."
+              }
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "id": "keys-reset-cancel",
+              "variant": { "kind": "secondary" },
+              "props": {
+                "label": "Cancel",
+                "onPress": { "kind": "dismiss", "to": "AUT-KEYS-CORRUPT" }
+              }
+            },
+            {
+              "type": "Button",
+              "id": "keys-reset-confirm",
+              "variant": { "kind": "destructive" },
+              "props": {
+                "label": "Confirm reset",
+                "onPress": { "kind": "destructive", "to": "AUT-KEYS-EMPTY" }
+              }
+            }
+          ]
+        }
+      }
+    }
   ],
+  "intent": {
+    "summary": "The SSH key vault: saved keys as rows, with generate and import as the page actions. The vault can also be empty, corrupted (fail-closed, reset behind a confirm) or locked (retry only). Rebuilds mockup AUT-KEYS-*.",
+    "patterns": [
+      { "pattern": "data-display", "why": "Keys are drawn only through the row view of the key entity." },
+      { "pattern": "feedback", "why": "Vault corrupt and locked are page states the person must act on: Banner with its action; the label and icon carry the status, not color." },
+      { "pattern": "empty-states", "why": "The empty vault says what to do next: generate or import." },
+      { "pattern": "overlays", "why": "The destructive vault reset is confirmed in a Dialog with one dismissal." },
+      { "pattern": "button", "why": "One primary per state: Generate key, or Retry read when locked." },
+      { "pattern": "navigation", "why": "AppBar with a back IconButton to machines." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }
