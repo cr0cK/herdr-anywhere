@@ -58,8 +58,8 @@
 
 .terminal__cursor {
   display: inline-block;
-  width: 1ch;
-  height: 1em;
+  width: var(--space-8);
+  height: var(--type-code-font-size);
   vertical-align: text-bottom;
   background: var(--color-on-terminal);
 }

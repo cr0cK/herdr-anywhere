@@ -10,7 +10,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion",
@@ -21,7 +23,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging",
@@ -32,7 +36,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault",
@@ -44,7 +50,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop",
@@ -56,7 +64,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy",
@@ -66,7 +76,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     }
   ],
   "empty": [],
@@ -81,7 +93,9 @@
       "stateTone": "running",
       "usage": "2-hosts-2-hosts-2-hosts-2-hosts-2-hosts-2 hosts",
       "origin": "Generated-in-app-Generated-in-app-Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519-·-2-hosts-ED25519-·-2-hosts-ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519-AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion",
@@ -92,7 +106,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1-host-1-host-1-host-1-host-1-host-1-host",
-      "origin": "Imported-from-clipboard-Imported-from-clipboard Imported from clipboard"
+      "origin": "Imported-from-clipboard-Imported-from-clipboard Imported from clipboard",
+      "summary": "RSA-·-1-host-RSA-·-1-host-RSA-·-1-host-RSA · 1 host",
+      "publicKey": "ssh-rsa-AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging",
@@ -103,7 +119,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused-unused-unused-unused-unused-unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519-·-unused-ED25519-·-unused-ED25519 · unused",
+      "publicKey": "ssh-ed25519-AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault",
@@ -115,7 +133,9 @@
       "stateTone": "blocked",
       "usage": "unused-unused-unused-unused-unused-unused",
       "origin": "Generated-in-app-Generated-in-app-Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519-·-unused-ED25519-·-unused-ED25519 · unused",
+      "publicKey": "ssh-ed25519-AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop",
@@ -127,7 +147,9 @@
       "stateTone": "success",
       "usage": "1-host-1-host-1-host-1-host-1-host-1-host",
       "origin": "Generated-in-app-Generated-in-app-Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519-·-1-host-ED25519-·-1-host-ED25519 · 1 host",
+      "publicKey": "ssh-ed25519-AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy",
@@ -137,7 +159,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused-unused-unused-unused-unused-unused"
+      "usage": "unused-unused-unused-unused-unused-unused",
+      "summary": "RSA-·-unused-RSA-·-unused-RSA-·-unused-RSA · unused",
+      "publicKey": "ssh-rsa-AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     }
   ],
   "many": [
@@ -151,7 +175,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-2",
@@ -162,7 +188,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-3",
@@ -173,7 +201,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-4",
@@ -185,7 +215,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-5",
@@ -197,7 +229,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-6",
@@ -207,7 +241,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-7",
@@ -219,7 +255,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-8",
@@ -230,7 +268,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-9",
@@ -241,7 +281,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-10",
@@ -253,7 +295,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-11",
@@ -265,7 +309,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-12",
@@ -275,7 +321,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-13",
@@ -287,7 +335,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-14",
@@ -298,7 +348,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-15",
@@ -309,7 +361,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-16",
@@ -321,7 +375,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-17",
@@ -333,7 +389,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-18",
@@ -343,7 +401,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-19",
@@ -355,7 +415,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-20",
@@ -366,7 +428,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-21",
@@ -377,7 +441,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-22",
@@ -389,7 +455,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-23",
@@ -401,7 +469,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-24",
@@ -411,7 +481,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-25",
@@ -423,7 +495,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-26",
@@ -434,7 +508,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-27",
@@ -445,7 +521,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-28",
@@ -457,7 +535,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-29",
@@ -469,7 +549,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-30",
@@ -479,7 +561,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-31",
@@ -491,7 +575,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-32",
@@ -502,7 +588,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-33",
@@ -513,7 +601,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-34",
@@ -525,7 +615,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-35",
@@ -537,7 +629,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-36",
@@ -547,7 +641,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-37",
@@ -559,7 +655,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-38",
@@ -570,7 +668,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-39",
@@ -581,7 +681,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-40",
@@ -593,7 +695,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-41",
@@ -605,7 +709,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-42",
@@ -615,7 +721,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-43",
@@ -627,7 +735,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-44",
@@ -638,7 +748,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-45",
@@ -649,7 +761,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-46",
@@ -661,7 +775,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-47",
@@ -673,7 +789,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-48",
@@ -683,7 +801,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-49",
@@ -695,7 +815,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-50",
@@ -706,7 +828,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-51",
@@ -717,7 +841,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-52",
@@ -729,7 +855,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-53",
@@ -741,7 +869,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-54",
@@ -751,7 +881,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-55",
@@ -763,7 +895,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-56",
@@ -774,7 +908,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-57",
@@ -785,7 +921,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-58",
@@ -797,7 +935,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-59",
@@ -809,7 +949,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-60",
@@ -819,7 +961,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-61",
@@ -831,7 +975,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-62",
@@ -842,7 +988,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-63",
@@ -853,7 +1001,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-64",
@@ -865,7 +1015,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-65",
@@ -877,7 +1029,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-66",
@@ -887,7 +1041,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-67",
@@ -899,7 +1055,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-68",
@@ -910,7 +1068,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-69",
@@ -921,7 +1081,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-70",
@@ -933,7 +1095,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-71",
@@ -945,7 +1109,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-72",
@@ -955,7 +1121,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-73",
@@ -967,7 +1135,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-74",
@@ -978,7 +1148,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-75",
@@ -989,7 +1161,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-76",
@@ -1001,7 +1175,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-77",
@@ -1013,7 +1189,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-78",
@@ -1023,7 +1201,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-79",
@@ -1035,7 +1215,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-80",
@@ -1046,7 +1228,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-81",
@@ -1057,7 +1241,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-82",
@@ -1069,7 +1255,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-83",
@@ -1081,7 +1269,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-84",
@@ -1091,7 +1281,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-85",
@@ -1103,7 +1295,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-86",
@@ -1114,7 +1308,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-87",
@@ -1125,7 +1321,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-88",
@@ -1137,7 +1335,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-89",
@@ -1149,7 +1349,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-90",
@@ -1159,7 +1361,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-91",
@@ -1171,7 +1375,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-92",
@@ -1182,7 +1388,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-93",
@@ -1193,7 +1401,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-94",
@@ -1205,7 +1415,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-95",
@@ -1217,7 +1429,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-96",
@@ -1227,7 +1441,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-97",
@@ -1239,7 +1455,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-98",
@@ -1250,7 +1468,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-99",
@@ -1261,7 +1481,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-100",
@@ -1273,7 +1495,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-101",
@@ -1285,7 +1509,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-102",
@@ -1295,7 +1521,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-103",
@@ -1307,7 +1535,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-104",
@@ -1318,7 +1548,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-105",
@@ -1329,7 +1561,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-106",
@@ -1341,7 +1575,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-107",
@@ -1353,7 +1589,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-108",
@@ -1363,7 +1601,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-109",
@@ -1375,7 +1615,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-110",
@@ -1386,7 +1628,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-111",
@@ -1397,7 +1641,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-112",
@@ -1409,7 +1655,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-113",
@@ -1421,7 +1669,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-114",
@@ -1431,7 +1681,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-115",
@@ -1443,7 +1695,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-116",
@@ -1454,7 +1708,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-117",
@@ -1465,7 +1721,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-118",
@@ -1477,7 +1735,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-119",
@@ -1489,7 +1749,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-120",
@@ -1499,7 +1761,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-121",
@@ -1511,7 +1775,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-122",
@@ -1522,7 +1788,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-123",
@@ -1533,7 +1801,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-124",
@@ -1545,7 +1815,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-125",
@@ -1557,7 +1829,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-126",
@@ -1567,7 +1841,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-127",
@@ -1579,7 +1855,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-128",
@@ -1590,7 +1868,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-129",
@@ -1601,7 +1881,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-130",
@@ -1613,7 +1895,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-131",
@@ -1625,7 +1909,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-132",
@@ -1635,7 +1921,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-133",
@@ -1647,7 +1935,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-134",
@@ -1658,7 +1948,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-135",
@@ -1669,7 +1961,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-136",
@@ -1681,7 +1975,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-137",
@@ -1693,7 +1989,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-138",
@@ -1703,7 +2001,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-139",
@@ -1715,7 +2015,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-140",
@@ -1726,7 +2028,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-141",
@@ -1737,7 +2041,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-142",
@@ -1749,7 +2055,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-143",
@@ -1761,7 +2069,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-144",
@@ -1771,7 +2081,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-145",
@@ -1783,7 +2095,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-146",
@@ -1794,7 +2108,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-147",
@@ -1805,7 +2121,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-148",
@@ -1817,7 +2135,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-149",
@@ -1829,7 +2149,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-150",
@@ -1839,7 +2161,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-151",
@@ -1851,7 +2175,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-152",
@@ -1862,7 +2188,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-153",
@@ -1873,7 +2201,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-154",
@@ -1885,7 +2215,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-155",
@@ -1897,7 +2229,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-156",
@@ -1907,7 +2241,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-157",
@@ -1919,7 +2255,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-158",
@@ -1930,7 +2268,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-159",
@@ -1941,7 +2281,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-160",
@@ -1953,7 +2295,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-161",
@@ -1965,7 +2309,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-162",
@@ -1975,7 +2321,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-163",
@@ -1987,7 +2335,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-164",
@@ -1998,7 +2348,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-165",
@@ -2009,7 +2361,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-166",
@@ -2021,7 +2375,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-167",
@@ -2033,7 +2389,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-168",
@@ -2043,7 +2401,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-169",
@@ -2055,7 +2415,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-170",
@@ -2066,7 +2428,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-171",
@@ -2077,7 +2441,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-172",
@@ -2089,7 +2455,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-173",
@@ -2101,7 +2469,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-174",
@@ -2111,7 +2481,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-175",
@@ -2123,7 +2495,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-176",
@@ -2134,7 +2508,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-177",
@@ -2145,7 +2521,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-178",
@@ -2157,7 +2535,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-179",
@@ -2169,7 +2549,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-180",
@@ -2179,7 +2561,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-181",
@@ -2191,7 +2575,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-182",
@@ -2202,7 +2588,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-183",
@@ -2213,7 +2601,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-184",
@@ -2225,7 +2615,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-185",
@@ -2237,7 +2629,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-186",
@@ -2247,7 +2641,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-187",
@@ -2259,7 +2655,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-188",
@@ -2270,7 +2668,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-189",
@@ -2281,7 +2681,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-190",
@@ -2293,7 +2695,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-191",
@@ -2305,7 +2709,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-192",
@@ -2315,7 +2721,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-193",
@@ -2327,7 +2735,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-194",
@@ -2338,7 +2748,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-195",
@@ -2349,7 +2761,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-196",
@@ -2361,7 +2775,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-197",
@@ -2373,7 +2789,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-198",
@@ -2383,7 +2801,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-199",
@@ -2395,7 +2815,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-200",
@@ -2406,7 +2828,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-201",
@@ -2417,7 +2841,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-202",
@@ -2429,7 +2855,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-203",
@@ -2441,7 +2869,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-204",
@@ -2451,7 +2881,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-205",
@@ -2463,7 +2895,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-206",
@@ -2474,7 +2908,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-207",
@@ -2485,7 +2921,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-208",
@@ -2497,7 +2935,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-209",
@@ -2509,7 +2949,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-210",
@@ -2519,7 +2961,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-211",
@@ -2531,7 +2975,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-212",
@@ -2542,7 +2988,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-213",
@@ -2553,7 +3001,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-214",
@@ -2565,7 +3015,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-215",
@@ -2577,7 +3029,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-216",
@@ -2587,7 +3041,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-217",
@@ -2599,7 +3055,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-218",
@@ -2610,7 +3068,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-219",
@@ -2621,7 +3081,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-220",
@@ -2633,7 +3095,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-221",
@@ -2645,7 +3109,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-222",
@@ -2655,7 +3121,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-223",
@@ -2667,7 +3135,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-224",
@@ -2678,7 +3148,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-225",
@@ -2689,7 +3161,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-226",
@@ -2701,7 +3175,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-227",
@@ -2713,7 +3189,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-228",
@@ -2723,7 +3201,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-229",
@@ -2735,7 +3215,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-230",
@@ -2746,7 +3228,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-231",
@@ -2757,7 +3241,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-232",
@@ -2769,7 +3255,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-233",
@@ -2781,7 +3269,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-234",
@@ -2791,7 +3281,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-235",
@@ -2803,7 +3295,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-236",
@@ -2814,7 +3308,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-237",
@@ -2825,7 +3321,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-238",
@@ -2837,7 +3335,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-239",
@@ -2849,7 +3349,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-240",
@@ -2859,7 +3361,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-241",
@@ -2871,7 +3375,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-242",
@@ -2882,7 +3388,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-243",
@@ -2893,7 +3401,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-244",
@@ -2905,7 +3415,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-245",
@@ -2917,7 +3429,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-246",
@@ -2927,7 +3441,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-247",
@@ -2939,7 +3455,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-248",
@@ -2950,7 +3468,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-249",
@@ -2961,7 +3481,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-250",
@@ -2973,7 +3495,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-251",
@@ -2985,7 +3509,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-252",
@@ -2995,7 +3521,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-253",
@@ -3007,7 +3535,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-254",
@@ -3018,7 +3548,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-255",
@@ -3029,7 +3561,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-256",
@@ -3041,7 +3575,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-257",
@@ -3053,7 +3589,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-258",
@@ -3063,7 +3601,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-259",
@@ -3075,7 +3615,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-260",
@@ -3086,7 +3628,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-261",
@@ -3097,7 +3641,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-262",
@@ -3109,7 +3655,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-263",
@@ -3121,7 +3669,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-264",
@@ -3131,7 +3681,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-265",
@@ -3143,7 +3695,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-266",
@@ -3154,7 +3708,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-267",
@@ -3165,7 +3721,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-268",
@@ -3177,7 +3735,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-269",
@@ -3189,7 +3749,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-270",
@@ -3199,7 +3761,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-271",
@@ -3211,7 +3775,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-272",
@@ -3222,7 +3788,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-273",
@@ -3233,7 +3801,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-274",
@@ -3245,7 +3815,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-275",
@@ -3257,7 +3829,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-276",
@@ -3267,7 +3841,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-277",
@@ -3279,7 +3855,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-278",
@@ -3290,7 +3868,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-279",
@@ -3301,7 +3881,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-280",
@@ -3313,7 +3895,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-281",
@@ -3325,7 +3909,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-282",
@@ -3335,7 +3921,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-283",
@@ -3347,7 +3935,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-284",
@@ -3358,7 +3948,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-285",
@@ -3369,7 +3961,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-286",
@@ -3381,7 +3975,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-287",
@@ -3393,7 +3989,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-288",
@@ -3403,7 +4001,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-289",
@@ -3415,7 +4015,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-290",
@@ -3426,7 +4028,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-291",
@@ -3437,7 +4041,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-292",
@@ -3449,7 +4055,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-293",
@@ -3461,7 +4069,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-294",
@@ -3471,7 +4081,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-295",
@@ -3483,7 +4095,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-296",
@@ -3494,7 +4108,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-297",
@@ -3505,7 +4121,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-298",
@@ -3517,7 +4135,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-299",
@@ -3529,7 +4149,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-300",
@@ -3539,7 +4161,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-301",
@@ -3551,7 +4175,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-302",
@@ -3562,7 +4188,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-303",
@@ -3573,7 +4201,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-304",
@@ -3585,7 +4215,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-305",
@@ -3597,7 +4229,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-306",
@@ -3607,7 +4241,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-307",
@@ -3619,7 +4255,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-308",
@@ -3630,7 +4268,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-309",
@@ -3641,7 +4281,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-310",
@@ -3653,7 +4295,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-311",
@@ -3665,7 +4309,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-312",
@@ -3675,7 +4321,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-313",
@@ -3687,7 +4335,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-314",
@@ -3698,7 +4348,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-315",
@@ -3709,7 +4361,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-316",
@@ -3721,7 +4375,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-317",
@@ -3733,7 +4389,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-318",
@@ -3743,7 +4401,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-319",
@@ -3755,7 +4415,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-320",
@@ -3766,7 +4428,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-321",
@@ -3777,7 +4441,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-322",
@@ -3789,7 +4455,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-323",
@@ -3801,7 +4469,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-324",
@@ -3811,7 +4481,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-325",
@@ -3823,7 +4495,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-326",
@@ -3834,7 +4508,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-327",
@@ -3845,7 +4521,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-328",
@@ -3857,7 +4535,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-329",
@@ -3869,7 +4549,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-330",
@@ -3879,7 +4561,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-331",
@@ -3891,7 +4575,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-332",
@@ -3902,7 +4588,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-333",
@@ -3913,7 +4601,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-334",
@@ -3925,7 +4615,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-335",
@@ -3937,7 +4629,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-336",
@@ -3947,7 +4641,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-337",
@@ -3959,7 +4655,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-338",
@@ -3970,7 +4668,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-339",
@@ -3981,7 +4681,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-340",
@@ -3993,7 +4695,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-341",
@@ -4005,7 +4709,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-342",
@@ -4015,7 +4721,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-343",
@@ -4027,7 +4735,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-344",
@@ -4038,7 +4748,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-345",
@@ -4049,7 +4761,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-346",
@@ -4061,7 +4775,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-347",
@@ -4073,7 +4789,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-348",
@@ -4083,7 +4801,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-349",
@@ -4095,7 +4815,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-350",
@@ -4106,7 +4828,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-351",
@@ -4117,7 +4841,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-352",
@@ -4129,7 +4855,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-353",
@@ -4141,7 +4869,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-354",
@@ -4151,7 +4881,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-355",
@@ -4163,7 +4895,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-356",
@@ -4174,7 +4908,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-357",
@@ -4185,7 +4921,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-358",
@@ -4197,7 +4935,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-359",
@@ -4209,7 +4949,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-360",
@@ -4219,7 +4961,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-361",
@@ -4231,7 +4975,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-362",
@@ -4242,7 +4988,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-363",
@@ -4253,7 +5001,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-364",
@@ -4265,7 +5015,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-365",
@@ -4277,7 +5029,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-366",
@@ -4287,7 +5041,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-367",
@@ -4299,7 +5055,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-368",
@@ -4310,7 +5068,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-369",
@@ -4321,7 +5081,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-370",
@@ -4333,7 +5095,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-371",
@@ -4345,7 +5109,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-372",
@@ -4355,7 +5121,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-373",
@@ -4367,7 +5135,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-374",
@@ -4378,7 +5148,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-375",
@@ -4389,7 +5161,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-376",
@@ -4401,7 +5175,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-377",
@@ -4413,7 +5189,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-378",
@@ -4423,7 +5201,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-379",
@@ -4435,7 +5215,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-380",
@@ -4446,7 +5228,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-381",
@@ -4457,7 +5241,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-382",
@@ -4469,7 +5255,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-383",
@@ -4481,7 +5269,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-384",
@@ -4491,7 +5281,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-385",
@@ -4503,7 +5295,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-386",
@@ -4514,7 +5308,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-387",
@@ -4525,7 +5321,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-388",
@@ -4537,7 +5335,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-389",
@@ -4549,7 +5349,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-390",
@@ -4559,7 +5361,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-391",
@@ -4571,7 +5375,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-392",
@@ -4582,7 +5388,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-393",
@@ -4593,7 +5401,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-394",
@@ -4605,7 +5415,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-395",
@@ -4617,7 +5429,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-396",
@@ -4627,7 +5441,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-397",
@@ -4639,7 +5455,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-398",
@@ -4650,7 +5468,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-399",
@@ -4661,7 +5481,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-400",
@@ -4673,7 +5495,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-401",
@@ -4685,7 +5509,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-402",
@@ -4695,7 +5521,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-403",
@@ -4707,7 +5535,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-404",
@@ -4718,7 +5548,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-405",
@@ -4729,7 +5561,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-406",
@@ -4741,7 +5575,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-407",
@@ -4753,7 +5589,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-408",
@@ -4763,7 +5601,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-409",
@@ -4775,7 +5615,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-410",
@@ -4786,7 +5628,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-411",
@@ -4797,7 +5641,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-412",
@@ -4809,7 +5655,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-413",
@@ -4821,7 +5669,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-414",
@@ -4831,7 +5681,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-415",
@@ -4843,7 +5695,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-416",
@@ -4854,7 +5708,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-417",
@@ -4865,7 +5721,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-418",
@@ -4877,7 +5735,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-419",
@@ -4889,7 +5749,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-420",
@@ -4899,7 +5761,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-421",
@@ -4911,7 +5775,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-422",
@@ -4922,7 +5788,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-423",
@@ -4933,7 +5801,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-424",
@@ -4945,7 +5815,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-425",
@@ -4957,7 +5829,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-426",
@@ -4967,7 +5841,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-427",
@@ -4979,7 +5855,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-428",
@@ -4990,7 +5868,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-429",
@@ -5001,7 +5881,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-430",
@@ -5013,7 +5895,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-431",
@@ -5025,7 +5909,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-432",
@@ -5035,7 +5921,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-433",
@@ -5047,7 +5935,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-434",
@@ -5058,7 +5948,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-435",
@@ -5069,7 +5961,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-436",
@@ -5081,7 +5975,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-437",
@@ -5093,7 +5989,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-438",
@@ -5103,7 +6001,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-439",
@@ -5115,7 +6015,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-440",
@@ -5126,7 +6028,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-441",
@@ -5137,7 +6041,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-442",
@@ -5149,7 +6055,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-443",
@@ -5161,7 +6069,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-444",
@@ -5171,7 +6081,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-445",
@@ -5183,7 +6095,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-446",
@@ -5194,7 +6108,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-447",
@@ -5205,7 +6121,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-448",
@@ -5217,7 +6135,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-449",
@@ -5229,7 +6149,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-450",
@@ -5239,7 +6161,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-451",
@@ -5251,7 +6175,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-452",
@@ -5262,7 +6188,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-453",
@@ -5273,7 +6201,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-454",
@@ -5285,7 +6215,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-455",
@@ -5297,7 +6229,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-456",
@@ -5307,7 +6241,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-457",
@@ -5319,7 +6255,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-458",
@@ -5330,7 +6268,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-459",
@@ -5341,7 +6281,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-460",
@@ -5353,7 +6295,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-461",
@@ -5365,7 +6309,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-462",
@@ -5375,7 +6321,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-463",
@@ -5387,7 +6335,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-464",
@@ -5398,7 +6348,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-465",
@@ -5409,7 +6361,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-466",
@@ -5421,7 +6375,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-467",
@@ -5433,7 +6389,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-468",
@@ -5443,7 +6401,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-469",
@@ -5455,7 +6415,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-470",
@@ -5466,7 +6428,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-471",
@@ -5477,7 +6441,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-472",
@@ -5489,7 +6455,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-473",
@@ -5501,7 +6469,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-474",
@@ -5511,7 +6481,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-475",
@@ -5523,7 +6495,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-476",
@@ -5534,7 +6508,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-477",
@@ -5545,7 +6521,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-478",
@@ -5557,7 +6535,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-479",
@@ -5569,7 +6549,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-480",
@@ -5579,7 +6561,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-481",
@@ -5591,7 +6575,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-482",
@@ -5602,7 +6588,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-483",
@@ -5613,7 +6601,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-484",
@@ -5625,7 +6615,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-485",
@@ -5637,7 +6629,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-486",
@@ -5647,7 +6641,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-487",
@@ -5659,7 +6655,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-488",
@@ -5670,7 +6668,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-489",
@@ -5681,7 +6681,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-490",
@@ -5693,7 +6695,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-491",
@@ -5705,7 +6709,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-492",
@@ -5715,7 +6721,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-493",
@@ -5727,7 +6735,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-494",
@@ -5738,7 +6748,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging-495",
@@ -5749,7 +6761,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault-496",
@@ -5761,7 +6775,9 @@
       "stateTone": "blocked",
       "usage": "unused",
       "origin": "Generated in-app",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop-497",
@@ -5773,7 +6789,9 @@
       "stateTone": "success",
       "usage": "1 host",
       "origin": "Generated in-app",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy-498",
@@ -5783,7 +6801,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     },
     {
       "id": "prod-499",
@@ -5795,7 +6815,9 @@
       "stateTone": "running",
       "usage": "2 hosts",
       "origin": "Generated in-app",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion-500",
@@ -5806,7 +6828,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host",
-      "origin": "Imported from clipboard"
+      "origin": "Imported from clipboard",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     }
   ],
   "sparse": [
@@ -5818,7 +6842,9 @@
       "state": "In use",
       "stateIcon": "key",
       "stateTone": "running",
-      "usage": "2 hosts"
+      "usage": "2 hosts",
+      "summary": "ED25519 · 2 hosts",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519"
     },
     {
       "id": "bastion",
@@ -5828,7 +6854,9 @@
       "state": "Ask passphrase",
       "stateIcon": "password",
       "stateTone": "warning",
-      "usage": "1 host"
+      "usage": "1 host",
+      "summary": "RSA · 1 host",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa"
     },
     {
       "id": "staging",
@@ -5838,7 +6866,9 @@
       "state": "Unencrypted",
       "stateIcon": "warning",
       "stateTone": "warning",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519"
     },
     {
       "id": "vault",
@@ -5848,7 +6878,9 @@
       "state": "Locked",
       "stateIcon": "lock",
       "stateTone": "blocked",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "ED25519 · unused",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519"
     },
     {
       "id": "laptop",
@@ -5858,7 +6890,9 @@
       "state": "Saved",
       "stateIcon": "check",
       "stateTone": "success",
-      "usage": "1 host"
+      "usage": "1 host",
+      "summary": "ED25519 · 1 host",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519"
     },
     {
       "id": "legacy",
@@ -5868,7 +6902,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused"
+      "usage": "unused",
+      "summary": "RSA · unused",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa"
     }
   ],
   "i18n": [
@@ -5882,7 +6918,9 @@
       "stateTone": "running",
       "usage": "2 hosts àé",
       "origin": "Generated in-app àéîõ",
-      "created": "2026-11-30"
+      "created": "2026-11-30",
+      "summary": "ED25519 · 2 hosts àéîõü",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK8nK4pL2vQ9xTzR1mWc7YdHb3EeUo5FgJi0aSlNtXyZ prod-ed25519 àéîõüàéîõüàéîõüàéîõüàéîõüàé"
     },
     {
       "id": "bastion",
@@ -5893,7 +6931,9 @@
       "stateIcon": "password",
       "stateTone": "warning",
       "usage": "1 host à",
-      "origin": "Imported from clipboard àéîõüà"
+      "origin": "Imported from clipboard àéîõüà",
+      "summary": "RSA · 1 host àéî",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4aB8cD2eFgH6jK1mN9pQrStUvWxYz0aBc3dEf7gHiJkLmNoPqRsTuVwXyZ bastion-rsa àéîõüàéîõüàéîõüàéîõüàéîõüàéîõüàé"
     },
     {
       "id": "staging",
@@ -5904,7 +6944,9 @@
       "stateIcon": "warning",
       "stateTone": "warning",
       "usage": "unused à",
-      "created": "2026-11-12"
+      "created": "2026-11-12",
+      "summary": "ED25519 · unused àéîõ",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL7zY9xW1vUtSrQpOnMlKjIhGfEdCbAz9yXwVuTsRqPo staging-ed25519 àéîõüàéîõüàéîõüàéîõüàéîõüàéî"
     },
     {
       "id": "vault",
@@ -5916,7 +6958,9 @@
       "stateTone": "blocked",
       "usage": "unused à",
       "origin": "Generated in-app àéîõ",
-      "created": "2026-11-20"
+      "created": "2026-11-20",
+      "summary": "ED25519 · unused àéîõ",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM5mT3rQ8dPlWwEeRrTtYyUuIiOoPpAaSsDdFfGgHhJj vault-ed25519 àéîõüàéîõüàéîõüàéîõüàéîõüàéî"
     },
     {
       "id": "laptop",
@@ -5928,7 +6972,9 @@
       "stateTone": "success",
       "usage": "1 host à",
       "origin": "Generated in-app àéîõ",
-      "created": "2026-11-25"
+      "created": "2026-11-25",
+      "summary": "ED25519 · 1 host àéîõ",
+      "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9cF1hN6sVvTeBbNnMmCcXxZzLlKkJjHhGgFfDdSsAa laptop-ed25519 àéîõüàéîõüàéîõüàéîõüàéîõüàéî"
     },
     {
       "id": "legacy",
@@ -5938,7 +6984,9 @@
       "state": "Corrupt",
       "stateIcon": "error",
       "stateTone": "error",
-      "usage": "unused à"
+      "usage": "unused à",
+      "summary": "RSA · unused àéî",
+      "publicKey": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC2qH6tJ3nKlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123 legacy-rsa àéîõüàéîõüàéîõüàéîõüàéîõüàé"
     }
   ]
 }

@@ -6,13 +6,504 @@
   "data": {
     "host": { "entity": "host", "cardinality": "one" }
   },
-  "tree": {},
+  "tree": {
+    "summary": [
+      {
+        "type": "AppBar",
+        "id": "diag-bar",
+        "props": { "title": "Diagnostics" },
+        "slots": {
+          "leading": [
+            {
+              "type": "IconButton",
+              "id": "diag-back",
+              "props": {
+                "icon": "back",
+                "label": "Back to hosts",
+                "onPress": { "kind": "navigate", "to": "SSH-MACHINES" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Progress",
+        "id": "diag-loading",
+        "when": { "@host": "loading" },
+        "props": { "label": "Loading diagnostics" }
+      },
+      {
+        "type": "Banner",
+        "id": "diag-error",
+        "variant": { "kind": "danger" },
+        "when": { "@host": "error" },
+        "props": { "icon": "error", "label": "Diagnostics could not be loaded." },
+        "slots": {
+          "actions": [
+            {
+              "type": "Button",
+              "id": "diag-error-retry",
+              "variant": { "kind": "primary" },
+              "props": {
+                "label": "Retry",
+                "icon": "refresh",
+                "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "diag-fatal-mismatch",
+        "variant": { "kind": "danger" },
+        "when": { "@host": "typical", "case": "mismatch" },
+        "props": {
+          "icon": "error",
+          "label": "Fatal, host key mismatch. Auto-reconnect is paused. Verify the host key with tailscale status."
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "diag-fatal-keyfail",
+        "variant": { "kind": "danger" },
+        "when": { "@host": "typical", "case": "keyfail" },
+        "props": {
+          "icon": "error",
+          "label": "Fatal, key decryption failed. The stored passphrase could not decrypt the key. Unlock with a fresh passphrase, update the key in the vault, or edit the profile."
+        }
+      },
+      {
+        "type": "Entity",
+        "id": "diag-header",
+        "when": { "@host": "typical", "case": ["ok", "mismatch", "connected", "keyfail", "disc"] },
+        "props": { "bind": "host", "view": "header" }
+      }
+    ],
+    "sections": [
+      {
+        "type": "Section",
+        "id": "diag-checks",
+        "when": { "@host": "typical" },
+        "props": { "title": "Checks" },
+        "children": [
+          {
+            "type": "Stack",
+            "props": { "gap": "space.8" },
+            "children": [
+              {
+                "type": "Status",
+                "id": "diag-check-conn-ok",
+                "when": { "case": ["ok", "connected"] },
+                "props": { "icon": "success", "label": "Connection passed", "tone": "success" }
+              },
+              {
+                "type": "Status",
+                "id": "diag-check-auth-ok",
+                "when": { "case": ["ok", "connected"] },
+                "props": { "icon": "success", "label": "Authentication passed", "tone": "success" }
+              },
+              {
+                "type": "Status",
+                "id": "diag-check-pin-ok",
+                "when": { "case": ["ok", "connected"] },
+                "props": { "icon": "success", "label": "Host key verified", "tone": "success" }
+              },
+              {
+                "type": "Status",
+                "id": "diag-check-conn-disc",
+                "when": { "case": "disc" },
+                "props": { "icon": "idle", "label": "Connection not active", "tone": "idle" }
+              },
+              {
+                "type": "Status",
+                "id": "diag-check-pin-disc",
+                "when": { "case": "disc" },
+                "props": { "icon": "info", "label": "No host key pinned", "tone": "info" }
+              },
+              {
+                "type": "Status",
+                "id": "diag-check-pin-fail",
+                "when": { "case": "mismatch" },
+                "props": { "icon": "error", "label": "Host key check failed", "tone": "error" }
+              },
+              {
+                "type": "Status",
+                "id": "diag-check-retry-fail",
+                "when": { "case": ["mismatch", "keyfail"] },
+                "props": { "icon": "warning", "label": "Auto-retry disabled", "tone": "warning" }
+              },
+              {
+                "type": "Status",
+                "id": "diag-check-key-fail",
+                "when": { "case": "keyfail" },
+                "props": { "icon": "error", "label": "Key decryption failed", "tone": "error" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "diag-details",
+        "when": { "@host": "typical" },
+        "props": { "title": "Details" },
+        "children": [
+          {
+            "type": "CodeBlock",
+            "id": "diag-details-ok",
+            "when": { "case": "ok" },
+            "props": {
+              "label": "Connection details",
+              "value": "Server: herdr 0.9.0 (proto 22)\nAuth: Tailscale SSH (none)\nPing RTT: 18 ms\nChannels: 1 SSH | RPC 1/6 | CH2 24 kinds | Pane 1/2\nBridge: python3 -> ~/.config/herdr/herdr.sock\nHost pin: SHA256:9xK2pL7v...9uVw (v1)",
+              "copyable": true,
+              "onCopy": { "kind": "custom" }
+            }
+          },
+          {
+            "type": "CodeBlock",
+            "id": "diag-details-connected",
+            "when": { "case": "connected" },
+            "props": {
+              "label": "Connection details",
+              "value": "Auth: Public key (prod-ed25519)\nServer: herdr 0.9.0 (proto 22)\nPing RTT: 21 ms\nChannels: 1 SSH | RPC 1/6 | CH2 24 kinds | Pane 0/2\nBridge: python3 -> ~/.config/herdr/herdr.sock\nHost pin: SHA256:3vR8kL1p...9wXz (v1)",
+              "copyable": true,
+              "onCopy": { "kind": "custom" }
+            }
+          },
+          {
+            "type": "CodeBlock",
+            "id": "diag-details-disc",
+            "when": { "case": "disc" },
+            "props": {
+              "label": "Connection details",
+              "value": "Intent: userDisconnected\nHost pin: none (first use on next connect)",
+              "copyable": true,
+              "onCopy": { "kind": "custom" }
+            }
+          },
+          {
+            "type": "CodeBlock",
+            "id": "diag-details-mismatch",
+            "when": { "case": "mismatch" },
+            "props": {
+              "label": "Connection details",
+              "value": "Error: hostKeyMismatch\nSession: ci\nAuto-retry: disabled (fatal)",
+              "copyable": true,
+              "onCopy": { "kind": "custom" }
+            }
+          },
+          {
+            "type": "CodeBlock",
+            "id": "diag-details-keyfail",
+            "when": { "case": "keyfail" },
+            "props": {
+              "label": "Connection details",
+              "value": "Error: keyDecryptFailed\nAuth: Public key (bastion-rsa)\nKey FP: SHA256:4aB8cD2e...yZ6aBc\nHost pin: SHA256:4aB8cD2e...aBc (v1)\nAuto-retry: disabled (fatal)",
+              "copyable": true,
+              "onCopy": { "kind": "custom" }
+            }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "diag-pin",
+        "when": { "@host": "typical", "case": ["ok", "mismatch", "connected", "keyfail"] },
+        "props": { "title": "Host key pin (TOFU)" },
+        "children": [
+          {
+            "type": "Card",
+            "id": "diag-pin-card",
+            "variant": { "kind": "flat" },
+            "slots": {
+              "content": [
+                {
+                  "type": "Status",
+                  "props": { "icon": "check", "label": "Verified", "tone": "success" }
+                },
+                {
+                  "type": "Text",
+                  "id": "diag-pin-ok",
+                  "when": { "case": "ok" },
+                  "props": { "role": "code", "text": "ssh-ed25519 SHA256:9xK2pL7v...9uVw (v1)" }
+                },
+                {
+                  "type": "Text",
+                  "id": "diag-pin-connected",
+                  "when": { "case": "connected" },
+                  "props": { "role": "code", "text": "ssh-ed25519 SHA256:3vR8kL1p...9wXz (v1)" }
+                },
+                {
+                  "type": "Text",
+                  "id": "diag-pin-mismatch",
+                  "when": { "case": "mismatch" },
+                  "props": { "role": "code", "text": "ssh-ed25519 SHA256:4aB8cD2e...6aBc (v1)" }
+                },
+                {
+                  "type": "Text",
+                  "id": "diag-pin-keyfail",
+                  "when": { "case": "keyfail" },
+                  "props": { "role": "code", "text": "ssh-rsa SHA256:4aB8cD2e...aBc (v1)" }
+                }
+              ]
+            }
+          },
+          {
+            "type": "Button",
+            "id": "diag-forget",
+            "variant": { "kind": "destructive-outline" },
+            "props": {
+              "label": "Forget key",
+              "icon": "delete",
+              "onPress": { "kind": "destructive", "confirm": "MACHINE-DIAGNOSTICS-FORGET" }
+            }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "diag-actions-ok",
+        "when": { "@host": "typical", "case": "ok" },
+        "props": { "gap": "space.12", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "id": "diag-ok-feed",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Open feed", "icon": "chevron-right", "onPress": { "kind": "navigate", "to": "FEED-SCOPED-HOST" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-ok-ping",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Ping now", "icon": "refresh", "onPress": { "kind": "custom" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-ok-edit",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-ok-disconnect",
+            "variant": { "kind": "destructive-outline" },
+            "props": { "label": "Disconnect", "onPress": { "kind": "navigate", "to": "SSH-DIAG-DISC" } }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "diag-actions-connected",
+        "when": { "@host": "typical", "case": "connected" },
+        "props": { "gap": "space.12", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "id": "diag-conn-feed",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Open feed", "icon": "chevron-right", "onPress": { "kind": "navigate", "to": "FEED-SCOPED-HOST" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-conn-ping",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Ping now", "icon": "refresh", "onPress": { "kind": "custom" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-conn-vault",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Key vault", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-conn-edit",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-conn-disconnect",
+            "variant": { "kind": "destructive-outline" },
+            "props": { "label": "Disconnect", "onPress": { "kind": "custom" } }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "diag-actions-disc",
+        "when": { "@host": "typical", "case": "disc" },
+        "props": { "gap": "space.12", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "id": "diag-disc-connect",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Connect", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-disc-edit",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "diag-actions-mismatch",
+        "when": { "@host": "typical", "case": "mismatch" },
+        "props": { "gap": "space.12", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "id": "diag-mismatch-retry",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-mismatch-review",
+            "variant": { "kind": "destructive-outline" },
+            "props": { "label": "Review key change", "icon": "warning", "onPress": { "kind": "navigate", "to": "SSH-TOFU-MISMATCH" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-mismatch-edit",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "diag-actions-keyfail",
+        "when": { "@host": "typical", "case": "keyfail" },
+        "props": { "gap": "space.12", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "id": "diag-keyfail-unlock",
+            "variant": { "kind": "primary" },
+            "props": { "label": "Unlock", "icon": "lock", "onPress": { "kind": "navigate", "to": "AUT-CRED-PASSPHRASE" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-keyfail-vault",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Open key vault", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
+          },
+          {
+            "type": "Button",
+            "id": "diag-keyfail-edit",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Edit profile", "icon": "edit", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD-EDIT" } }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
     {
-      "id": "MACHINE-DIAGNOSTICS-TYPICAL",
-      "label": "Typical",
-      "data": { "host": "typical" }
+      "id": "SSH-DIAG-OK",
+      "label": "Tailscale host connected",
+      "data": { "host": "typical/mbp" },
+      "flags": { "case": "ok" }
+    },
+    {
+      "id": "SSH-DIAG-DISC",
+      "label": "Host disconnected",
+      "data": { "host": "typical/mbp" },
+      "flags": { "case": "disc" }
+    },
+    {
+      "id": "SSH-DIAG-ERR",
+      "label": "Host key mismatch, fatal",
+      "data": { "host": "typical/homelab" },
+      "flags": { "case": "mismatch" }
+    },
+    {
+      "id": "AUT-DIAG-CONNECTED",
+      "label": "Key host connected",
+      "data": { "host": "typical/prod" },
+      "flags": { "case": "connected" }
+    },
+    {
+      "id": "AUT-DIAG-ERROR",
+      "label": "Key decryption failed, fatal",
+      "data": { "host": "typical/bastion" },
+      "flags": { "case": "keyfail" }
+    },
+    {
+      "id": "MACHINE-DIAGNOSTICS-LOADING",
+      "label": "Loading diagnostics",
+      "data": { "host": "loading" },
+      "flags": { "case": "ok" }
+    },
+    {
+      "id": "MACHINE-DIAGNOSTICS-ERROR",
+      "label": "Diagnostics failed to load",
+      "data": { "host": "error" },
+      "flags": { "case": "ok" }
+    },
+    {
+      "id": "MACHINE-DIAGNOSTICS-FORGET",
+      "label": "Forget host key confirmation",
+      "data": { "host": "typical/mbp" },
+      "flags": { "case": "ok" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "diag-forget-dialog",
+        "variant": { "kind": "destructive" },
+        "props": { "title": "Forget host key?" },
+        "slots": {
+          "body": [
+            {
+              "type": "Status",
+              "props": { "icon": "warning", "label": "Shared pin", "tone": "warning" }
+            },
+            { "type": "Entity", "props": { "bind": "host", "view": "ref" } },
+            {
+              "type": "Text",
+              "props": {
+                "role": "body",
+                "text": "The pinned fingerprint is removed. Profiles sharing this host and port also lose it and disconnect without auto-reconnect. The next connection asks you to trust the key again."
+              }
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "id": "diag-forget-cancel",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Cancel", "onPress": { "kind": "dismiss", "to": "SSH-DIAG-OK" } }
+            },
+            {
+              "type": "Button",
+              "id": "diag-forget-confirm",
+              "variant": { "kind": "destructive" },
+              "props": {
+                "label": "Forget key",
+                "icon": "delete",
+                "onPress": { "kind": "destructive", "to": "SSH-DIAG-DISC" }
+              }
+            }
+          ]
+        }
+      }
     }
   ],
+  "intent": {
+    "summary": "Diagnostics of one host: its connection status, the checks that passed or failed, copyable connection details, the pinned host key with its forget confirmation, and the actions that recover or change the connection. Rebuilds mockup SSH-DIAG-OK, SSH-DIAG-DISC, SSH-DIAG-ERR, AUT-DIAG-CONNECTED and AUT-DIAG-ERROR.",
+    "patterns": [
+      { "pattern": "data-display", "why": "The host is drawn only through its header and ref views; each check is a Status with a label and an icon." },
+      { "pattern": "feedback", "why": "A fatal error is a danger Banner in the flow; loading is a Progress and a failed load a Banner with Retry." },
+      { "pattern": "overlays", "why": "Forgetting the pinned key is confirmed in a destructive Dialog with one Cancel as its dismissal." },
+      { "pattern": "button", "why": "One primary per state: Open feed, Connect, Retry or Unlock; Forget and Disconnect are destructive outlines." },
+      { "pattern": "navigation", "why": "AppBar with a back action to the hosts list." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

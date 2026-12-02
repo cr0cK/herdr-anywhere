@@ -4,15 +4,128 @@
   "title": "Generate key",
   "route": "/keys/generate",
   "data": {
-    "key": { "entity": "key", "cardinality": "one", "local": true }
+    "cred": { "entity": "key", "cardinality": "one", "local": true }
   },
-  "tree": {},
+  "tree": {
+    "fields": [
+      {
+        "type": "AppBar",
+        "id": "kg-bar",
+        "props": { "title": "Generate ED25519" },
+        "slots": {
+          "leading": [
+            {
+              "type": "IconButton",
+              "id": "kg-back",
+              "props": {
+                "icon": "back",
+                "label": "Back to keys",
+                "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Section",
+        "id": "kg-key",
+        "props": { "title": "Key" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "kg-name",
+            "variant": { "lines": "single", "font": "mono" },
+            "props": {
+              "label": "Key name",
+              "placeholder": "edge-ed25519",
+              "helper": "1 to 64 characters, unique across saved keys, case-insensitive."
+            }
+          },
+          {
+            "type": "TextField",
+            "id": "kg-algorithm",
+            "state": "disabled",
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Algorithm (fixed)", "value": "ssh-ed25519" }
+          },
+          {
+            "type": "TextField",
+            "id": "kg-comment",
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Comment (optional)", "placeholder": "herdr-anywhere" }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "kg-passphrase",
+        "props": { "title": "Passphrase" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "kg-pass",
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "Passphrase (optional)", "type": "password" },
+            "slots": {
+              "action": [
+                {
+                  "type": "IconButton",
+                  "id": "kg-pass-show",
+                  "props": { "icon": "info", "label": "Show passphrase", "onPress": { "kind": "custom" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "TextField",
+            "id": "kg-confirm",
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "Confirm passphrase", "type": "password" },
+            "slots": {
+              "action": [
+                {
+                  "type": "IconButton",
+                  "id": "kg-confirm-show",
+                  "props": { "icon": "info", "label": "Show confirmation", "onPress": { "kind": "custom" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "Switch",
+            "id": "kg-remember",
+            "props": { "label": "Remember passphrase in Keychain or Keystore", "value": true, "onChange": { "kind": "custom" } }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "Button",
+        "id": "kg-generate",
+        "variant": { "kind": "primary", "width": "fill" },
+        "props": {
+          "label": "Generate key",
+          "icon": "key",
+          "onPress": { "kind": "submit", "to": "AUT-KEY-GENERATED" }
+        }
+      }
+    ]
+  },
   "states": [
     {
-      "id": "KEY-GENERATE-TYPICAL",
-      "label": "Typical",
-      "data": { "key": "typical" }
+      "id": "AUT-KEY-GENERATE",
+      "label": "Generate ED25519 key",
+      "data": { "cred": "typical" }
     }
   ],
+  "intent": {
+    "summary": "Generate an ED25519 key: name and optional comment, the fixed algorithm shown disabled, an optional passphrase with confirmation and a Keychain switch, then one primary Generate key. Rebuilds mockup AUT-KEY-GENERATE.",
+    "patterns": [
+      { "pattern": "forms", "why": "Short text in TextField, the fixed algorithm disabled, an on/off setting in Switch, one primary submit." },
+      { "pattern": "button", "why": "Generate key is the one primary at fill width." },
+      { "pattern": "navigation", "why": "One AppBar with a back IconButton to the keys list." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

@@ -4,16 +4,382 @@
   "title": "Key",
   "route": "/keys/:id",
   "data": {
-    "key": { "entity": "key", "cardinality": "one" },
+    "cred": { "entity": "key", "cardinality": "one" },
     "hosts": { "entity": "host", "cardinality": "many" }
   },
-  "tree": {},
+  "tree": {
+    "groups": [
+      {
+        "type": "AppBar",
+        "id": "kd-bar",
+        "props": { "title": "Key" },
+        "slots": {
+          "leading": [
+            {
+              "type": "IconButton",
+              "id": "kd-back",
+              "props": {
+                "icon": "back",
+                "label": "Back to keys",
+                "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Status",
+        "id": "kd-loading",
+        "when": { "@cred": "loading" },
+        "props": { "icon": "refresh", "label": "Loading key", "tone": "info" }
+      },
+      {
+        "type": "Stack",
+        "id": "kd-error",
+        "when": { "@cred": "error" },
+        "props": { "gap": "space.12" },
+        "children": [
+          { "type": "Status", "props": { "icon": "error", "label": "Could not load this key", "tone": "error" } },
+          {
+            "type": "Button",
+            "id": "kd-retry",
+            "variant": { "kind": "secondary" },
+            "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "custom" } }
+          }
+        ]
+      },
+      {
+        "type": "Banner",
+        "id": "kd-generated-banner",
+        "variant": { "kind": "success" },
+        "when": { "mode": "generated", "@cred": "typical" },
+        "props": {
+          "icon": "success",
+          "label": "Key generated and saved. The private key is stored in Keychain or Keystore and never shown again. Append the public key below to ~/.ssh/authorized_keys on your host."
+        }
+      },
+      {
+        "type": "Entity",
+        "id": "kd-header",
+        "when": { "@cred": "typical" },
+        "props": { "bind": "cred", "view": "header" }
+      },
+      {
+        "type": "Section",
+        "id": "kd-public",
+        "when": { "@cred": "typical" },
+        "props": { "title": "Public key (authorized_keys)" },
+        "children": [
+          {
+            "type": "CodeBlock",
+            "id": "kd-pubkey",
+            "props": {
+              "label": "Add to authorized_keys",
+              "value": "ssh-ed25519 AAAA...example-public-key... herdr-anywhere",
+              "copyable": true,
+              "onCopy": { "kind": "custom" }
+            }
+          },
+          {
+            "type": "CodeBlock",
+            "id": "kd-fingerprint",
+            "props": {
+              "label": "Fingerprint",
+              "value": "SHA256:8nK4pL2vR7wT9zX1cB3dF5gH6jM8nP0qS2uV4yW6mQ9x",
+              "copyable": true,
+              "onCopy": { "kind": "custom" }
+            }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "kd-identity",
+        "when": { "mode": "detail", "@cred": "typical" },
+        "props": { "title": "Identity" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "kd-name",
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Key name", "placeholder": "prod-ed25519" },
+            "slots": {
+              "action": [
+                {
+                  "type": "IconButton",
+                  "id": "kd-rename",
+                  "props": { "icon": "check", "label": "Rename key", "onPress": { "kind": "custom" } }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "kd-hosts",
+        "when": { "mode": "detail", "@cred": "typical" },
+        "props": { "title": "Used by" },
+        "children": [
+          {
+            "type": "Collection",
+            "id": "kd-hosts-list",
+            "when": { "@hosts": ["typical", "long", "many", "sparse", "i18n"] },
+            "props": { "bind": "hosts", "view": "row", "layout": "stack" }
+          },
+          {
+            "type": "Text",
+            "id": "kd-hosts-empty",
+            "when": { "@hosts": "empty" },
+            "props": { "role": "body", "text": "No saved host profile uses this key." }
+          },
+          {
+            "type": "Status",
+            "id": "kd-hosts-loading",
+            "when": { "@hosts": "loading" },
+            "props": { "icon": "refresh", "label": "Loading hosts", "tone": "info" }
+          },
+          {
+            "type": "Status",
+            "id": "kd-hosts-error",
+            "when": { "@hosts": "error" },
+            "props": { "icon": "error", "label": "Could not load hosts", "tone": "error" }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "kd-passphrase",
+        "when": { "mode": "detail", "@cred": "typical" },
+        "props": { "title": "Passphrase policy" },
+        "children": [
+          {
+            "type": "Button",
+            "id": "kd-pass-change",
+            "variant": { "kind": "secondary", "width": "fill" },
+            "props": { "label": "Change saved passphrase", "icon": "lock", "onPress": { "kind": "custom" } }
+          },
+          {
+            "type": "Button",
+            "id": "kd-pass-forget",
+            "variant": { "kind": "secondary", "width": "fill" },
+            "props": { "label": "Forget saved passphrase", "icon": "close", "onPress": { "kind": "custom" } }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "kd-danger",
+        "when": { "mode": "detail", "@cred": "typical" },
+        "props": { "title": "Delete" },
+        "children": [
+          {
+            "type": "Button",
+            "id": "kd-delete-free",
+            "when": { "use": "free" },
+            "variant": { "kind": "destructive-outline", "width": "fill" },
+            "props": {
+              "label": "Delete key",
+              "icon": "delete",
+              "onPress": { "kind": "destructive", "confirm": "AUT-DELETE-KEY-CONFIRM" }
+            }
+          },
+          {
+            "type": "Button",
+            "id": "kd-delete-inuse",
+            "when": { "use": "inuse" },
+            "variant": { "kind": "destructive-outline", "width": "fill" },
+            "props": {
+              "label": "Delete key",
+              "icon": "delete",
+              "onPress": { "kind": "navigate", "to": "AUT-DELETE-KEY-IN-USE" }
+            }
+          }
+        ]
+      },
+      {
+        "type": "Inline",
+        "id": "kd-generated-actions",
+        "when": { "mode": "generated", "@cred": "typical" },
+        "props": { "gap": "space.12" },
+        "children": [
+          {
+            "type": "Button",
+            "id": "kd-done",
+            "variant": { "kind": "secondary", "width": "fill" },
+            "props": { "label": "Done", "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" } }
+          },
+          {
+            "type": "Button",
+            "id": "kd-use",
+            "variant": { "kind": "primary", "width": "fill" },
+            "props": {
+              "label": "Use in new host",
+              "icon": "server",
+              "onPress": { "kind": "navigate", "to": "AUT-FORM-KEY" }
+            }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
     {
-      "id": "KEY-DETAIL-TYPICAL",
-      "label": "Typical",
-      "data": { "key": "typical", "hosts": "typical" }
+      "id": "AUT-KEY-GENERATED",
+      "label": "Key generated",
+      "data": { "cred": "typical/laptop", "hosts": "empty" },
+      "flags": { "mode": "generated" }
+    },
+    {
+      "id": "AUT-KEY-DETAIL",
+      "label": "Key detail, in use",
+      "data": { "cred": "typical/prod", "hosts": "typical" },
+      "flags": { "mode": "detail", "use": "inuse" }
+    },
+    {
+      "id": "AUT-DELETE-KEY-CONFIRM",
+      "label": "Confirm key delete",
+      "data": { "cred": "typical/staging", "hosts": "empty" },
+      "flags": { "mode": "detail", "use": "free" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "kd-delete-dialog",
+        "variant": { "kind": "destructive" },
+        "props": { "title": "Delete SSH key?" },
+        "slots": {
+          "body": [
+            { "type": "Status", "props": { "icon": "warning", "tone": "error", "label": "Irreversible" } },
+            {
+              "type": "Text",
+              "props": {
+                "role": "body",
+                "text": "Permanently remove this key from the key vault? No saved host profiles reference it."
+              }
+            },
+            { "type": "Entity", "props": { "bind": "cred", "view": "header" } }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "id": "kd-delete-cancel",
+              "variant": { "kind": "secondary" },
+              "props": {
+                "label": "Cancel",
+                "onPress": { "kind": "dismiss", "to": "AUT-KEY-DETAIL" }
+              }
+            },
+            {
+              "type": "Button",
+              "id": "kd-delete-confirm",
+              "variant": { "kind": "destructive" },
+              "props": {
+                "label": "Delete key",
+                "icon": "delete",
+                "onPress": { "kind": "destructive", "to": "AUT-KEYS-LIST" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AUT-DELETE-KEY-IN-USE",
+      "label": "Key in use, cannot delete",
+      "data": { "cred": "typical/prod", "hosts": "typical" },
+      "flags": { "mode": "detail", "use": "inuse" },
+      "overlay": {
+        "type": "Dialog",
+        "id": "kd-inuse-dialog",
+        "variant": { "kind": "blocking" },
+        "props": { "title": "Key in use, cannot delete" },
+        "slots": {
+          "body": [
+            { "type": "Status", "props": { "icon": "blocked", "tone": "blocked", "label": "Blocked" } },
+            {
+              "type": "Text",
+              "props": {
+                "role": "body",
+                "text": "This key is referenced by saved host profiles. Reassign or remove those hosts first:"
+              }
+            },
+            { "type": "Entity", "props": { "bind": "cred", "view": "header" } },
+            {
+              "type": "Section",
+              "id": "kd-inuse-hosts",
+              "props": { "title": "Hosts using this key" },
+              "children": [
+                {
+                  "type": "Collection",
+                  "id": "kd-inuse-list",
+                  "props": { "bind": "hosts", "view": "row", "layout": "stack" }
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "Button",
+              "id": "kd-inuse-ok",
+              "variant": { "kind": "secondary" },
+              "props": {
+                "label": "OK",
+                "onPress": { "kind": "dismiss", "to": "AUT-KEY-DETAIL" }
+              }
+            },
+            {
+              "type": "Button",
+              "id": "kd-inuse-manage",
+              "variant": { "kind": "primary" },
+              "props": {
+                "label": "Manage hosts",
+                "icon": "server",
+                "onPress": { "kind": "navigate", "to": "SSH-MACHINES" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "KEY-DETAIL-LOADING",
+      "label": "Loading",
+      "data": { "cred": "loading", "hosts": "loading" },
+      "flags": { "mode": "detail", "use": "free" }
+    },
+    {
+      "id": "KEY-DETAIL-ERROR",
+      "label": "Key failed to load",
+      "data": { "cred": "error", "hosts": "error" },
+      "flags": { "mode": "detail", "use": "free" }
+    },
+    {
+      "id": "KEY-DETAIL-EMPTY",
+      "label": "No host uses this key",
+      "data": { "cred": "typical/staging", "hosts": "empty" },
+      "flags": { "mode": "detail", "use": "free" }
+    },
+    {
+      "id": "KEY-DETAIL-HOSTS-LOADING",
+      "label": "Hosts loading",
+      "data": { "cred": "typical/prod", "hosts": "loading" },
+      "flags": { "mode": "detail", "use": "inuse" }
+    },
+    {
+      "id": "KEY-DETAIL-HOSTS-ERROR",
+      "label": "Hosts failed to load",
+      "data": { "cred": "typical/prod", "hosts": "error" },
+      "flags": { "mode": "detail", "use": "inuse" }
     }
   ],
+  "intent": {
+    "summary": "One SSH key: header, public key and fingerprint with copy, the hosts using it, passphrase policy and delete. Right after generation the same page shows a success banner and Done or Use in new host. Delete is confirmed in a destructive Dialog, or blocked by a Dialog listing the hosts. Rebuilds mockup AUT-KEY-GENERATED, AUT-KEY-DETAIL, AUT-DELETE-KEY-CONFIRM, AUT-DELETE-KEY-IN-USE.",
+    "patterns": [
+      { "pattern": "data-display", "why": "The key header and the host rows come only from entity views; fingerprint and public key sit in CodeBlock with copy." },
+      { "pattern": "overlays", "why": "Delete is a destructive Dialog with one Cancel dismissal; an in-use key opens a blocking Dialog with OK as its dismissal." },
+      { "pattern": "feedback", "why": "Generation success is a Banner; blocked and irreversible are Status with icon and label." },
+      { "pattern": "button", "why": "Delete is destructive-outline on the page; one primary per layer (Use in new host, Manage hosts)." },
+      { "pattern": "navigation", "why": "One AppBar with a back IconButton to the keys list." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

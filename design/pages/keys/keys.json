@@ -20,8 +20,8 @@
               "id": "keys-back",
               "props": {
                 "icon": "back",
-                "label": "Back to machines",
-                "onPress": { "kind": "navigate", "to": "MACHINES-TYPICAL" }
+                "label": "Back to hosts",
+                "onPress": { "kind": "navigate", "to": "SSH-MACHINES" }
               }
             }
           ]
@@ -34,14 +34,14 @@
         "when": { "vault": "corrupt" },
         "props": {
           "icon": "error",
-          "label": "Key vault corrupted (fail-closed). The vault failed its integrity check. Key-based connections and vault writes are blocked until it is reset."
+          "label": "Key vault corrupted. Private-key hosts are paused and nothing was wiped; Tailscale SSH and password hosts still work."
         },
         "slots": {
           "actions": [
             {
               "type": "Button",
               "id": "keys-reset",
-              "variant": { "kind": "destructive" },
+              "variant": { "kind": "destructive-outline" },
               "props": {
                 "label": "Reset key vault",
                 "icon": "delete",
@@ -58,7 +58,7 @@
         "when": { "vault": "locked" },
         "props": {
           "icon": "lock",
-          "label": "Keychain or keystore locked. Secure storage returned a transient lock error. Unlock your device or wait for Keychain access, then retry."
+          "label": "Keychain locked. Your keys are intact; key connections wait until secure storage can be read. Unlock your device, then retry."
         },
         "slots": {
           "actions": [
@@ -76,16 +76,23 @@
         }
       },
       {
+        "type": "Banner",
+        "id": "keys-quarantine-banner",
+        "variant": { "kind": "warning" },
+        "when": { "vault": "ok", "quarantine": "on" },
+        "props": {
+          "icon": "warning",
+          "label": "One malformed key entry was set aside untouched. Your other keys loaded cleanly.",
+          "onDismiss": { "kind": "dismiss" }
+        }
+      },
+      {
         "type": "Stack",
         "id": "keys-empty",
         "when": { "vault": "empty" },
         "props": { "gap": "space.12" },
         "children": [
-          {
-            "type": "Status",
-            "variant": { "kind": "info" },
-            "props": { "icon": "info", "label": "No keys" }
-          },
+          { "type": "Icon", "props": { "name": "key" } },
           { "type": "Text", "props": { "role": "heading", "text": "Add an SSH private key" } },
           {
             "type": "Text",
@@ -97,39 +104,18 @@
         ]
       },
       {
-        "type": "Stack",
-        "id": "keys-blocked",
-        "when": { "vault": "corrupt" },
-        "props": { "gap": "space.12" },
+        "type": "Inline",
+        "id": "keys-secrets",
+        "when": { "vault": "ok" },
+        "props": { "gap": "space.12", "align": "center", "wrap": true },
         "children": [
+          { "type": "Icon", "props": { "name": "lock" } },
+          { "type": "Text", "props": { "role": "caption", "text": "1 passphrase held in memory" } },
           {
-            "type": "Status",
-            "variant": { "kind": "danger" },
-            "props": { "icon": "error", "label": "Blocked" }
-          },
-          { "type": "Text", "props": { "role": "heading", "text": "Private-key hosts paused" } },
-          {
-            "type": "Text",
-            "props": {
-              "role": "body",
-              "text": "No data was wiped automatically. Tailscale SSH and password hosts remain unaffected while the key vault is blocked."
-            }
-          }
-        ]
-      },
-      {
-        "type": "Stack",
-        "id": "keys-hold",
-        "when": { "vault": "locked" },
-        "props": { "gap": "space.12" },
-        "children": [
-          { "type": "Text", "props": { "role": "heading", "text": "Non-destructive hold" } },
-          {
-            "type": "Text",
-            "props": {
-              "role": "body",
-              "text": "Your stored keys remain intact. Key-based connections are temporarily gated until secure storage can be read."
-            }
+            "type": "Button",
+            "id": "keys-clear-secrets",
+            "variant": { "kind": "ghost" },
+            "props": { "label": "Clear session secrets", "onPress": { "kind": "custom" } }
           }
         ]
       },
@@ -145,22 +131,22 @@
         "type": "Inline",
         "id": "keys-actions",
         "when": { "vault": ["ok", "empty"] },
-        "props": { "gap": "space.12", "wrap": true },
+        "props": { "gap": "space.12" },
         "children": [
           {
             "type": "Button",
             "id": "keys-import",
-            "variant": { "kind": "secondary" },
+            "variant": { "kind": "secondary", "width": "fill" },
             "props": {
               "label": "Import key",
-              "icon": "share",
+              "icon": "copy",
               "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-PASTE" }
             }
           },
           {
             "type": "Button",
             "id": "keys-generate",
-            "variant": { "kind": "primary" },
+            "variant": { "kind": "primary", "width": "fill" },
             "props": {
               "label": "Generate key",
               "icon": "add",
@@ -185,6 +171,12 @@
       "flags": { "vault": "ok" }
     },
     {
+      "id": "AUT-KEYS-QUARANTINE",
+      "label": "Saved keys, one entry quarantined",
+      "data": { "keys": "typical" },
+      "flags": { "vault": "ok", "quarantine": "on" }
+    },
+    {
       "id": "AUT-KEYS-CORRUPT",
       "label": "Vault corrupted (fail-closed)",
       "data": { "keys": "empty" },
@@ -204,13 +196,13 @@
       "overlay": {
         "type": "Dialog",
         "id": "keys-reset-dialog",
+        "variant": { "kind": "destructive" },
         "props": { "title": "Confirm vault reset?" },
         "slots": {
           "body": [
             {
               "type": "Status",
-              "variant": { "kind": "danger" },
-              "props": { "icon": "warning", "label": "Irreversible" }
+              "props": { "icon": "warning", "tone": "error", "label": "Irreversible" }
             },
             {
               "type": "Text",
@@ -245,14 +237,14 @@
     }
   ],
   "intent": {
-    "summary": "The SSH key vault: saved keys as rows, with generate and import as the page actions. The vault can also be empty, corrupted (fail-closed, reset behind a confirm) or locked (retry only). Rebuilds mockup AUT-KEYS-*.",
+    "summary": "The SSH key vault: saved keys as rows, with import and generate as the page actions. The vault can also be empty, corrupted (fail-closed, reset behind a confirm) or locked (retry only); a quarantined entry shows one dismissible warning. Rebuilds mockup AUT-KEYS-*.",
     "patterns": [
       { "pattern": "data-display", "why": "Keys are drawn only through the row view of the key entity." },
-      { "pattern": "feedback", "why": "Vault corrupt and locked are page states the person must act on: Banner with its action; the label and icon carry the status, not color." },
-      { "pattern": "empty-states", "why": "The empty vault says what to do next: generate or import." },
+      { "pattern": "feedback", "why": "Vault corrupt, locked and quarantine are Banners in the flow with their action or one dismissal; the label and icon carry the status, not color." },
+      { "pattern": "empty-states", "why": "The empty vault says what to do next with a heading and the two page actions, no status bar." },
       { "pattern": "overlays", "why": "The destructive vault reset is confirmed in a Dialog with one dismissal." },
-      { "pattern": "button", "why": "One primary per state: Generate key, or Retry read when locked." },
-      { "pattern": "navigation", "why": "AppBar with a back IconButton to machines." }
+      { "pattern": "button", "why": "One primary per state: Generate key, or Retry read when locked; Import and Generate share the row at fill width." },
+      { "pattern": "navigation", "why": "One AppBar with a back IconButton to hosts." }
     ]
   },
   "provenance": { "source": "hand" }

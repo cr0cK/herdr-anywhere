@@ -28,9 +28,7 @@ export default function ListItem({ state, props, slots }: KitProps) {
   return (
     <div className="list-item" data-state={state}>
       {press && press.kind === 'navigate' && press.to && !disabled ? (
-        <a className="list-item__main" href={press.to}>
-          {main}
-        </a>
+        <span className="list-item__main">{main}</span>
       ) : press ? (
         <button type="button" className="list-item__main" disabled={disabled}>
           {main}

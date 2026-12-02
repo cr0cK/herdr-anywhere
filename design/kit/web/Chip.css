@@ -38,6 +38,7 @@
   border: var(--size-border-thin) solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  text-decoration: none;
 }
 
 .chip[data-tone="info"] .chip__icon,

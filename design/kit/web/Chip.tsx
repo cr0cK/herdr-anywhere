@@ -21,6 +21,20 @@ export default function Chip({ variant, state, props }: KitProps) {
   );
 
   if (variant.kind === 'action') {
+    const press = props.onPress as { kind?: string; to?: string } | undefined;
+    if (press && press.kind === 'navigate' && press.to && state !== 'disabled') {
+      return (
+        <a
+          className="chip chip--action"
+          href={press.to}
+          data-state={state}
+          data-tone={tone}
+          aria-current={state === 'selected' ? 'page' : undefined}
+        >
+          {content}
+        </a>
+      );
+    }
     return (
       <button
         type="button"

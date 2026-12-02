@@ -4,15 +4,215 @@
   "title": "Import key",
   "route": "/keys/import",
   "data": {
-    "key": { "entity": "key", "cardinality": "one", "local": true }
+    "cred": { "entity": "key", "cardinality": "one", "local": true }
   },
-  "tree": {},
+  "tree": {
+    "fields": [
+      {
+        "type": "AppBar",
+        "id": "ki-bar",
+        "props": { "title": "Import key" },
+        "slots": {
+          "leading": [
+            {
+              "type": "IconButton",
+              "id": "ki-back",
+              "props": {
+                "icon": "back",
+                "label": "Back to keys",
+                "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "ki-error",
+        "variant": { "kind": "danger" },
+        "when": { "import": "error" },
+        "props": {
+          "icon": "error",
+          "label": "Unsupported format: encrypted legacy SEC1 EC key. Encrypted legacy SEC1 EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED) and .ppk files are not supported. Convert with ssh-keygen -p -m RFC4716 or puttygen -O private-openssh."
+        }
+      },
+      {
+        "type": "SegmentedControl",
+        "id": "ki-source-paste",
+        "when": { "source": "paste" },
+        "slots": {
+          "segments": [
+            {
+              "type": "Chip",
+              "id": "ki-seg-paste-paste",
+              "variant": { "kind": "action" },
+              "state": "selected",
+              "props": { "label": "Paste key", "icon": "copy", "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-PASTE" } }
+            },
+            {
+              "type": "Chip",
+              "id": "ki-seg-paste-file",
+              "variant": { "kind": "action" },
+              "props": { "label": "Import file", "icon": "add", "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-FILE" } }
+            }
+          ]
+        }
+      },
+      {
+        "type": "SegmentedControl",
+        "id": "ki-source-file",
+        "when": { "source": "file" },
+        "slots": {
+          "segments": [
+            {
+              "type": "Chip",
+              "id": "ki-seg-file-paste",
+              "variant": { "kind": "action" },
+              "props": { "label": "Paste key", "icon": "copy", "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-PASTE" } }
+            },
+            {
+              "type": "Chip",
+              "id": "ki-seg-file-file",
+              "variant": { "kind": "action" },
+              "state": "selected",
+              "props": { "label": "Import file", "icon": "add", "onPress": { "kind": "navigate", "to": "AUT-KEY-IMPORT-FILE" } }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Section",
+        "id": "ki-material",
+        "props": { "title": "Key material" },
+        "children": [
+          {
+            "type": "Stack",
+            "id": "ki-file-pick",
+            "when": { "source": "file" },
+            "props": { "gap": "space.12" },
+            "children": [
+              { "type": "Text", "props": { "role": "label", "text": "Private key file" } },
+              {
+                "type": "Button",
+                "id": "ki-choose-file",
+                "variant": { "kind": "secondary", "width": "fill" },
+                "props": { "label": "Choose key file", "icon": "add", "onPress": { "kind": "custom" } }
+              },
+              {
+                "type": "Inline",
+                "id": "ki-chosen",
+                "props": { "gap": "space.12", "align": "center", "wrap": true },
+                "children": [
+                  { "type": "Text", "props": { "role": "code", "text": "id_ed25519 · 411 B · UTF-8" } },
+                  { "type": "Status", "props": { "icon": "lock", "tone": "info", "label": "Encrypted" } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "TextField",
+            "id": "ki-name",
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "Key name", "placeholder": "staging-ed25519" }
+          },
+          {
+            "type": "TextField",
+            "id": "ki-pem",
+            "when": { "source": "paste", "import": "ok" },
+            "variant": { "lines": "multi", "font": "mono" },
+            "props": {
+              "label": "Private key (max 64 KiB)",
+              "rows": 6,
+              "helper": "Supports OpenSSH PEM (unencrypted or aes256-ctr + bcrypt encrypted), PKCS#1 RSA and SEC1 EC."
+            }
+          },
+          {
+            "type": "TextField",
+            "id": "ki-pem-invalid",
+            "when": { "source": "paste", "import": "error" },
+            "variant": { "lines": "multi", "font": "mono" },
+            "props": { "label": "Private key (max 64 KiB)", "rows": 6 },
+            "slots": {
+              "error": [
+                { "type": "Status", "props": { "icon": "error", "tone": "error", "label": "Format not supported" } }
+              ]
+            }
+          },
+          {
+            "type": "TextField",
+            "id": "ki-pass",
+            "when": { "import": "ok" },
+            "variant": { "lines": "single", "font": "sans" },
+            "props": {
+              "label": "Passphrase (required for an encrypted key)",
+              "type": "password"
+            },
+            "slots": {
+              "action": [
+                {
+                  "type": "IconButton",
+                  "id": "ki-pass-show",
+                  "props": { "icon": "info", "label": "Show passphrase", "onPress": { "kind": "custom" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "Switch",
+            "id": "ki-remember-paste",
+            "when": { "source": "paste", "import": "ok" },
+            "props": { "label": "Remember passphrase in Keychain or Keystore", "value": true, "onChange": { "kind": "custom" } }
+          },
+          {
+            "type": "Switch",
+            "id": "ki-remember-file",
+            "when": { "source": "file" },
+            "props": { "label": "Remember passphrase in Keychain or Keystore", "value": false, "onChange": { "kind": "custom" } }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "Button",
+        "id": "ki-save",
+        "variant": { "kind": "primary", "width": "fill" },
+        "props": {
+          "label": "Verify and save key",
+          "icon": "check",
+          "onPress": { "kind": "submit", "to": "AUT-KEY-DETAIL" }
+        }
+      }
+    ]
+  },
   "states": [
     {
-      "id": "KEY-IMPORT-TYPICAL",
-      "label": "Typical",
-      "data": { "key": "typical" }
+      "id": "AUT-KEY-IMPORT-PASTE",
+      "label": "Paste a key",
+      "data": { "cred": "typical" },
+      "flags": { "source": "paste", "import": "ok" }
+    },
+    {
+      "id": "AUT-KEY-IMPORT-FILE",
+      "label": "Import a file",
+      "data": { "cred": "typical" },
+      "flags": { "source": "file", "import": "ok" }
+    },
+    {
+      "id": "AUT-KEY-IMPORT-ERROR",
+      "label": "Unsupported key format",
+      "data": { "cred": "typical" },
+      "flags": { "source": "paste", "import": "error" }
     }
   ],
+  "intent": {
+    "summary": "Import an SSH key by pasting it or choosing a file, switched with a segmented control, then name it, give the passphrase and Verify and save. An unsupported format shows a danger Banner with the cause and the fix, and the field in error. Rebuilds mockup AUT-KEY-IMPORT-*.",
+    "patterns": [
+      { "pattern": "forms", "why": "Short text in TextField (multiline mono for the key), one of two sources in a SegmentedControl of action Chips, one primary Verify and save." },
+      { "pattern": "feedback", "why": "The unsupported format is a danger Banner in the flow plus a Status with icon and text on the field." },
+      { "pattern": "button", "why": "Verify and save key is the one primary at fill width; Choose key file is secondary." },
+      { "pattern": "navigation", "why": "One AppBar with a back IconButton to the keys list." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

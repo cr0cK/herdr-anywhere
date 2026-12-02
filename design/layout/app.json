@@ -3,13 +3,11 @@
     "footer": [
       {
         "type": "NavBar",
-        "props": { "label": "Primary" },
-        "slots": {
-          "items": [
-            { "type": "IconButton", "props": { "label": "Feed", "icon": "home", "onPress": { "kind": "navigate", "to": "FEED-TYPICAL" } } },
-            { "type": "IconButton", "props": { "label": "Hosts", "icon": "server", "onPress": { "kind": "navigate", "to": "MACHINES-TYPICAL" } } },
-            { "type": "IconButton", "props": { "label": "Keys", "icon": "key", "onPress": { "kind": "navigate", "to": "KEYS-LIST" } } }
-          ]
+        "props": {
+          "label": "Primary",
+          "onFeed": { "kind": "navigate", "to": "FEED-BY-WS" },
+          "onHosts": { "kind": "navigate", "to": "SSH-MACHINES" },
+          "onKeys": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
         }
       }
     ],
@@ -20,9 +18,9 @@
     ]
   },
   "navigation": [
-    { "label": "Feed", "icon": "home", "to": "FEED-TYPICAL" },
-    { "label": "Hosts", "icon": "server", "to": "MACHINES-TYPICAL" },
-    { "label": "Keys", "icon": "key", "to": "KEYS-LIST" }
+    { "label": "Feed", "icon": "home", "to": "FEED-BY-WS" },
+    { "label": "Hosts", "icon": "server", "to": "SSH-MACHINES" },
+    { "label": "Keys", "icon": "key", "to": "AUT-KEYS-LIST" }
   ],
   "adapt": {
     "compact": "bottom-bar",
@@ -30,6 +28,6 @@
     "expanded": "sidebar"
   },
   "provenance": {
-    "source": "proposed"
+    "source": "hand"
   }
 }

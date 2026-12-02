@@ -4,16 +4,364 @@
   "title": "Add machine",
   "route": "/machines/new",
   "data": {
-    "host": { "entity": "host", "cardinality": "one", "local": true },
-    "keys": { "entity": "key", "cardinality": "many" }
+    "keys": { "entity": "key", "cardinality": "many", "local": true }
   },
-  "tree": {},
+  "tree": {
+    "fields": [
+      {
+        "type": "AppBar",
+        "id": "mn-bar",
+        "props": { "title": "New host" },
+        "slots": {
+          "leading": [
+            {
+              "type": "IconButton",
+              "id": "mn-back",
+              "props": {
+                "icon": "back",
+                "label": "Back to hosts",
+                "onPress": { "kind": "navigate", "to": "SSH-MACHINES" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "mn-test-ok",
+        "variant": { "kind": "success" },
+        "when": { "test": "ok" },
+        "props": {
+          "icon": "success",
+          "label": "Test OK. herdr 0.9.0, protocol 22, 18 ms. Bridge ready and host pin staged: Save skips the duplicate host-key check."
+        }
+      },
+      {
+        "type": "Banner",
+        "id": "mn-test-error",
+        "variant": { "kind": "danger" },
+        "when": { "test": "error" },
+        "props": {
+          "icon": "error",
+          "label": "Test failed: authentication denied. Verify the username, the password and the server's password authentication settings."
+        }
+      },
+      {
+        "type": "Section",
+        "id": "mn-host",
+        "props": { "title": "Host" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "mn-name",
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "Display name", "placeholder": "Mac Studio" }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-address-tailscale",
+            "when": { "mode": "tailscale" },
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Tailscale host", "placeholder": "studio.tail91a.ts.net" }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-address",
+            "when": { "mode": ["password", "key"] },
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Host or IP", "placeholder": "10.24.8.15" }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "mn-connection",
+        "props": { "title": "Connection" },
+        "children": [
+          {
+            "type": "Text",
+            "props": { "role": "label", "text": "Auth mode" }
+          },
+          {
+            "type": "SegmentedControl",
+            "id": "mn-mode-tailscale",
+            "when": { "mode": "tailscale" },
+            "slots": {
+              "segments": [
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-ts-tailscale",
+                  "variant": { "kind": "action" },
+                  "state": "selected",
+                  "props": { "label": "Tailscale", "icon": "network", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
+                },
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-ts-password",
+                  "variant": { "kind": "action" },
+                  "props": { "label": "Password", "icon": "password", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD" } }
+                },
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-ts-key",
+                  "variant": { "kind": "action" },
+                  "props": { "label": "Key", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-FORM-KEY" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "SegmentedControl",
+            "id": "mn-mode-password",
+            "when": { "mode": "password" },
+            "slots": {
+              "segments": [
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-pw-tailscale",
+                  "variant": { "kind": "action" },
+                  "props": { "label": "Tailscale", "icon": "network", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
+                },
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-pw-password",
+                  "variant": { "kind": "action" },
+                  "state": "selected",
+                  "props": { "label": "Password", "icon": "password", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD" } }
+                },
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-pw-key",
+                  "variant": { "kind": "action" },
+                  "props": { "label": "Key", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-FORM-KEY" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "SegmentedControl",
+            "id": "mn-mode-key",
+            "when": { "mode": "key" },
+            "slots": {
+              "segments": [
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-key-tailscale",
+                  "variant": { "kind": "action" },
+                  "props": { "label": "Tailscale", "icon": "network", "onPress": { "kind": "navigate", "to": "SSH-FORM" } }
+                },
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-key-password",
+                  "variant": { "kind": "action" },
+                  "props": { "label": "Password", "icon": "password", "onPress": { "kind": "navigate", "to": "AUT-FORM-PASSWORD" } }
+                },
+                {
+                  "type": "Chip",
+                  "id": "mn-seg-key-key",
+                  "variant": { "kind": "action" },
+                  "state": "selected",
+                  "props": { "label": "Key", "icon": "key", "onPress": { "kind": "navigate", "to": "AUT-FORM-KEY" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-user",
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "SSH username", "placeholder": "alexis" }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-port-fixed",
+            "when": { "mode": "tailscale" },
+            "state": "disabled",
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Port (fixed)", "value": "22" }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-method-fixed",
+            "when": { "mode": "tailscale" },
+            "state": "disabled",
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "Tailscale method (fixed)", "value": "Tailscale SSH (keyless)" }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-port",
+            "when": { "mode": ["password", "key"] },
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Port", "type": "number", "value": "22", "helper": "Between 1 and 65535." }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-password",
+            "when": { "mode": "password" },
+            "variant": { "lines": "single", "font": "sans" },
+            "props": { "label": "SSH password", "type": "password" },
+            "slots": {
+              "action": [
+                {
+                  "type": "IconButton",
+                  "id": "mn-password-show",
+                  "props": { "icon": "info", "label": "Show password", "onPress": { "kind": "custom" } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "Switch",
+            "id": "mn-remember",
+            "when": { "mode": "password" },
+            "props": { "label": "Remember password in Keychain or Keystore", "value": true, "onChange": { "kind": "custom" } }
+          },
+          {
+            "type": "Text",
+            "id": "mn-remember-help",
+            "when": { "mode": "password" },
+            "props": {
+              "role": "caption",
+              "text": "When off, no password is written to disk: it stays in memory for the active session and is asked for when needed."
+            }
+          },
+          {
+            "type": "Inline",
+            "id": "mn-key-head",
+            "when": { "mode": "key" },
+            "props": { "gap": "space.12", "align": "center", "wrap": true },
+            "children": [
+              { "type": "Text", "props": { "role": "label", "text": "SSH key" } },
+              {
+                "type": "Button",
+                "id": "mn-manage-keys",
+                "variant": { "kind": "ghost" },
+                "props": {
+                  "label": "Manage keys",
+                  "icon": "chevron-right",
+                  "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+                }
+              }
+            ]
+          },
+          {
+            "type": "Collection",
+            "id": "mn-key-picker",
+            "when": { "mode": "key" },
+            "props": { "bind": "keys", "view": "row", "layout": "stack" }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "id": "mn-session",
+        "props": { "title": "Session" },
+        "children": [
+          {
+            "type": "TextField",
+            "id": "mn-session-name",
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Herdr session (optional)", "placeholder": "default" }
+          },
+          {
+            "type": "TextField",
+            "id": "mn-socket",
+            "priority": "secondary",
+            "variant": { "lines": "single", "font": "mono" },
+            "props": { "label": "Custom socket path (advanced)", "placeholder": "~/.config/herdr/herdr.sock" }
+          },
+          {
+            "type": "Switch",
+            "id": "mn-autoconnect",
+            "props": { "label": "Auto-connect on launch", "value": true, "onChange": { "kind": "custom" } }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "Inline",
+        "id": "mn-actions",
+        "props": { "gap": "space.12" },
+        "children": [
+          {
+            "type": "Button",
+            "id": "mn-test",
+            "when": { "test": ["none", "ok"] },
+            "variant": { "kind": "secondary", "width": "fill" },
+            "props": {
+              "label": "Test connection",
+              "icon": "refresh",
+              "onPress": { "kind": "navigate", "to": "SSH-FORM-TEST-OK" }
+            }
+          },
+          {
+            "type": "Button",
+            "id": "mn-retry",
+            "when": { "test": "error" },
+            "variant": { "kind": "secondary", "width": "fill" },
+            "props": {
+              "label": "Retry test",
+              "icon": "refresh",
+              "onPress": { "kind": "navigate", "to": "SSH-FORM-TEST-OK" }
+            }
+          },
+          {
+            "type": "Button",
+            "id": "mn-save",
+            "variant": { "kind": "primary", "width": "fill" },
+            "props": {
+              "label": "Save and connect",
+              "icon": "check",
+              "onPress": { "kind": "submit", "to": "SSH-MACHINES" }
+            }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
     {
-      "id": "MACHINE-NEW-TYPICAL",
-      "label": "Typical",
-      "data": { "host": "typical", "keys": "typical" }
+      "id": "SSH-FORM",
+      "label": "Tailscale SSH",
+      "data": { "keys": "typical" },
+      "flags": { "mode": "tailscale", "test": "none" }
+    },
+    {
+      "id": "AUT-FORM-KEY",
+      "label": "Private key",
+      "data": { "keys": "typical" },
+      "flags": { "mode": "key", "test": "none" }
+    },
+    {
+      "id": "AUT-FORM-PASSWORD",
+      "label": "Password",
+      "data": { "keys": "typical" },
+      "flags": { "mode": "password", "test": "none" }
+    },
+    {
+      "id": "SSH-FORM-TEST-OK",
+      "label": "Test connection succeeded",
+      "data": { "keys": "typical" },
+      "flags": { "mode": "tailscale", "test": "ok" }
+    },
+    {
+      "id": "AUT-FORM-TEST-ERROR",
+      "label": "Test connection failed",
+      "data": { "keys": "typical" },
+      "flags": { "mode": "password", "test": "error" }
     }
   ],
+  "intent": {
+    "summary": "Add a host: name, address, an auth mode chosen with a segmented control (Tailscale with a fixed port, password, or a saved key picked from the vault), session options, then Test connection with its result Banner and one primary Save. Rebuilds mockup SSH-FORM, AUT-FORM-* and SSH-FORM-TEST-OK.",
+    "patterns": [
+      { "pattern": "forms", "why": "Short text in TextField, on/off settings in Switch, one of a few options in a SegmentedControl of action Chips, one primary Save." },
+      { "pattern": "feedback", "why": "The connection test result is a Banner in the flow, success or danger, with icon and text." },
+      { "pattern": "data-display", "why": "Saved keys are drawn only through the row view of the key entity." },
+      { "pattern": "button", "why": "Save and connect is the one primary; Test connection and Retry test are secondary at fill width in the same row." },
+      { "pattern": "navigation", "why": "One AppBar with a back IconButton to hosts." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

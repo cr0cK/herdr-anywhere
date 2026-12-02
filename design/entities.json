@@ -15,16 +15,29 @@
       "detail": { "type": "string" },
       "latency": { "type": "string", "optional": true },
       "keyId": { "type": "string", "key": true, "ref": "key", "optional": true },
-      "blocked": { "type": "number", "optional": true }
+      "blocked": { "type": "number", "optional": true },
+      "hostKeyFingerprint": { "type": "string" }
     },
     "views": {
       "ref": [
-        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "server", "tone": "neutral" } }
+        {
+          "type": "Inline",
+          "props": { "gap": "space.4", "align": "center", "wrap": true },
+          "children": [
+            { "type": "Icon", "props": { "name": "server" } },
+            { "type": "Text", "props": { "role": "label", "text": { "bind": "name" } } }
+          ]
+        }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "address" }, "icon": "server" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "address" },
+            "icon": "server",
+            "onPress": { "kind": "custom" }
+          },
           "slots": {
             "trailing": [
               {
@@ -99,22 +112,40 @@
       "stateTone": { "type": "enum", "values": ["success", "warning", "blocked", "error", "running"] },
       "usage": { "type": "string" },
       "origin": { "type": "string", "optional": true },
-      "created": { "type": "date", "optional": true }
+      "created": { "type": "date", "optional": true },
+      "summary": { "type": "string" },
+      "publicKey": { "type": "string" }
     },
     "views": {
       "ref": [
-        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "key", "tone": "neutral" } }
+        {
+          "type": "Inline",
+          "props": { "gap": "space.4", "align": "center", "wrap": true },
+          "children": [
+            { "type": "Icon", "props": { "name": "key" } },
+            { "type": "Text", "props": { "role": "label", "text": { "bind": "name" } } }
+          ]
+        }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "usage" }, "meta": { "bind": "fingerprint" }, "icon": "key" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "summary" },
+            "meta": { "bind": "fingerprint" },
+            "icon": "key",
+            "onPress": { "kind": "custom" }
+          },
           "slots": {
             "trailing": [
               {
                 "type": "Status",
                 "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" }, "tone": { "bind": "stateTone" } }
               }
+            ],
+            "actions": [
+              { "type": "IconButton", "props": { "icon": "more", "label": "Key actions", "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" } } }
             ]
           }
         }
@@ -180,12 +211,24 @@
     },
     "views": {
       "ref": [
-        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "workspace", "tone": "neutral" } }
+        {
+          "type": "Inline",
+          "props": { "gap": "space.4", "align": "center", "wrap": true },
+          "children": [
+            { "type": "Icon", "props": { "name": "workspace" } },
+            { "type": "Text", "props": { "role": "label", "text": { "bind": "name" } } }
+          ]
+        }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "branch" }, "icon": "workspace" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "branch" },
+            "icon": "workspace",
+            "onPress": { "kind": "custom" }
+          },
           "slots": {
             "trailing": [
               { "type": "Status", "props": { "label": { "bind": "host" }, "icon": "server", "tone": "neutral" } }
@@ -252,12 +295,24 @@
     },
     "views": {
       "ref": [
-        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "agent", "tone": "neutral" } }
+        {
+          "type": "Inline",
+          "props": { "gap": "space.4", "align": "center", "wrap": true },
+          "children": [
+            { "type": "Icon", "props": { "name": "agent" } },
+            { "type": "Text", "props": { "role": "label", "text": { "bind": "name" } } }
+          ]
+        }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "agent" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "lastLine" },
+            "icon": "agent",
+            "onPress": { "kind": "custom" }
+          },
           "slots": {
             "trailing": [
               {
@@ -277,13 +332,14 @@
               { "type": "Text", "props": { "role": "code", "text": { "bind": "lastLine" } } },
               {
                 "type": "Inline",
+                "props": { "wrap": true },
                 "children": [
                   {
                     "type": "Status",
                     "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
                   },
                   { "type": "Status", "props": { "label": { "bind": "tool" }, "icon": { "bind": "toolIcon" }, "tone": "neutral" } },
-                  { "type": "Status", "props": { "label": { "bind": "pr" }, "icon": "pr", "tone": "neutral" } },
+                  { "type": "Text", "props": { "role": "caption", "text": { "bind": "pr" } } },
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "updated" } } }
                 ]
               }
@@ -324,12 +380,24 @@
     },
     "views": {
       "ref": [
-        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "terminal", "tone": "neutral" } }
+        {
+          "type": "Inline",
+          "props": { "gap": "space.4", "align": "center", "wrap": true },
+          "children": [
+            { "type": "Icon", "props": { "name": "terminal" } },
+            { "type": "Text", "props": { "role": "label", "text": { "bind": "name" } } }
+          ]
+        }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "terminal" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "lastLine" },
+            "icon": "terminal",
+            "onPress": { "kind": "custom" }
+          },
           "slots": {
             "trailing": [
               {
@@ -400,7 +468,14 @@
     },
     "views": {
       "ref": [
-        { "type": "Status", "props": { "label": { "bind": "title" }, "icon": "terminal", "tone": "neutral" } }
+        {
+          "type": "Inline",
+          "props": { "gap": "space.4", "align": "center", "wrap": true },
+          "children": [
+            { "type": "Icon", "props": { "name": "terminal" } },
+            { "type": "Text", "props": { "role": "label", "text": { "bind": "title" } } }
+          ]
+        }
       ],
       "row": [
         {

@@ -53,8 +53,7 @@
   color: var(--color-on-danger);
 }
 
-.button--destructive-outline {
-  border-color: var(--color-danger);
+.button--destructive.button--outline {
   background: transparent;
   color: var(--color-danger);
 }
