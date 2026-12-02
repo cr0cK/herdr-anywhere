@@ -1,0 +1,54 @@
+{
+  "name": "SectionHeader",
+  "description": "The header of a group in a list or form: a label, an optional count, an optional trailing action and, when collapsible, a chevron; the whole label area is then a 48px toggle.",
+  "variants": {},
+  "states": [
+    "default",
+    "collapsed",
+    "pressed"
+  ],
+  "slots": {
+    "actions": {
+      "accepts": [
+        "IconButton"
+      ],
+      "required": false,
+      "many": false
+    }
+  },
+  "props": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "count": {
+      "type": "number",
+      "required": false
+    },
+    "collapsible": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "tokens": [
+    "color.focus",
+    "color.on-surface",
+    "color.on-surface-muted",
+    "color.surface-raised",
+    "radius.md",
+    "size.control.md",
+    "size.focus-ring",
+    "size.icon.md",
+    "space.4",
+    "space.8",
+    "space.12",
+    "type.caption",
+    "type.label"
+  ],
+  "interactive": true,
+  "truncate": true,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

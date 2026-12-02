@@ -1,7 +1,8 @@
 ---
 component: Button
 provenance:
-  source: seed
+  source: extracted
+  from: [HerdrPrimaryButton, HerdrSecondaryButton, HerdrDangerButton, HerdrDangerOutlineButton]
 ---
 
 # Button
@@ -24,7 +25,7 @@ A label, and an optional leading icon.
 
 ## Variants
 
-`primary` is the one action the page exists for; `secondary` the others; `ghost` a quiet action beside a primary; `destructive` an action that deletes or cannot be undone.
+`primary` is the one action the page exists for; `secondary` the others; `ghost` a quiet action beside a primary; `destructive` an action that deletes or cannot be undone; `destructive-outline` the same action when it must not dominate the page. Axis `width`: `hug` (default) or `fill`. Buttons of one row set to `fill` share the row in equal widths (a pair such as Import / Generate); alone, `fill` spans the container.
 
 ## States
 

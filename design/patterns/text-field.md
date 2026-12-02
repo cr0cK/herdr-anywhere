@@ -8,23 +8,25 @@ provenance:
 
 ## Purpose
 
-A single line of text typed by the person.
+Text typed or pasted by the person: one line, or several for a pasted block.
 
 ## Use when
 
-A short free value is asked: a title, a name, an email, a password.
+A free value is asked: a title, a host, a password, a fingerprint, a pasted private key.
 
 ## Do not use when
 
-The value is one of a few choices (use Chip), or is long text.
+The value is one of a few choices (use Chip or Switch).
 
 ## Anatomy
 
-A label above, the input, an optional helper, and an error slot.
+A label above, a box holding the input and an optional trailing `action` slot (an IconButton, 48), an optional helper, and an `error` slot below.
 
 ## Variants
 
-The `type` prop selects the keyboard: text, email, password, number.
+- `lines`: `single` (default), `multi` (a textarea, `rows` default 6, for a private key).
+- `font`: `sans` (default), `mono` (the `code` role, for fingerprints, addresses, keys).
+- The `type` prop selects the keyboard: text, email, password, number. A secure field is `type: password` with a show/hide IconButton in `action`.
 
 ## States
 
@@ -32,11 +34,11 @@ default, focused, disabled; an error is a Status in its `error` slot.
 
 ## Behavior
 
-Validation runs on submit, or when the field is left; the error says what to fix.
+Validation runs on submit, or when the field is left; the error says what to fix. The box is at least 48 high. A secure field hides its value until the action button toggles it; paste and browse actions sit in the same slot.
 
 ## Accessibility
 
-The label is always visible and tied to the input; an error is announced with its icon and text, never by color alone.
+The label is always visible and tied to the input. Helper text is the input's description. An error is announced with its icon and text, never by color alone, and the input is marked invalid. The action is a labeled IconButton.
 
 ## Layer
 
@@ -44,4 +46,4 @@ Base.
 
 ## Adaptation
 
-Fills the width of its container.
+Fills the width of its container at every size class.

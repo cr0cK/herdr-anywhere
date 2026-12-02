@@ -8,7 +8,10 @@
       "name": { "type": "string" },
       "address": { "type": "string" },
       "auth": { "type": "enum", "values": ["Tailscale", "Password", "Key"] },
+      "authIcon": { "type": "enum", "values": ["network", "password", "key"] },
       "status": { "type": "enum", "values": ["Live", "Credentials required", "Auth check", "Error"] },
+      "statusIcon": { "type": "enum", "values": ["success", "password", "info", "error"] },
+      "statusTone": { "type": "enum", "values": ["success", "warning", "info", "error"] },
       "detail": { "type": "string" },
       "latency": { "type": "string", "optional": true },
       "keyId": { "type": "string", "key": true, "ref": "key", "optional": true },
@@ -16,15 +19,18 @@
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "home" } }
+        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "server", "tone": "neutral" } }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "address" }, "icon": "home" },
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "address" }, "icon": "server" },
           "slots": {
             "trailing": [
-              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+              {
+                "type": "Status",
+                "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+              }
             ]
           }
         }
@@ -40,8 +46,14 @@
               {
                 "type": "Inline",
                 "children": [
-                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
-                  { "type": "Chip", "props": { "label": { "bind": "auth" }, "icon": "lock" } }
+                  {
+                    "type": "Status",
+                    "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+                  },
+                  {
+                    "type": "Status",
+                    "props": { "label": { "bind": "auth" }, "icon": { "bind": "authIcon" }, "tone": "neutral" }
+                  }
                 ]
               }
             ]
@@ -57,15 +69,21 @@
             {
               "type": "Inline",
               "children": [
-                { "type": "Chip", "props": { "label": { "bind": "status" } } },
-                { "type": "Chip", "props": { "label": { "bind": "auth" }, "icon": "lock" } }
+                {
+                  "type": "Status",
+                  "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+                },
+                {
+                  "type": "Status",
+                  "props": { "label": { "bind": "auth" }, "icon": { "bind": "authIcon" }, "tone": "neutral" }
+                }
               ]
             }
           ]
         }
       ]
     },
-    "provenance": { "source": "proposed" }
+    "provenance": { "source": "hand" }
   },
   "key": {
     "label": "SSH key",
@@ -77,21 +95,26 @@
       "keyType": { "type": "enum", "values": ["ED25519", "RSA"] },
       "fingerprint": { "type": "string" },
       "state": { "type": "enum", "values": ["Saved", "Ask passphrase", "Unencrypted", "Locked", "Corrupt", "In use"] },
+      "stateIcon": { "type": "enum", "values": ["check", "password", "warning", "lock", "error", "key"] },
+      "stateTone": { "type": "enum", "values": ["success", "warning", "blocked", "error", "running"] },
       "usage": { "type": "string" },
       "origin": { "type": "string", "optional": true },
       "created": { "type": "date", "optional": true }
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "lock" } }
+        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "key", "tone": "neutral" } }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "fingerprint" }, "icon": "lock" },
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "usage" }, "meta": { "bind": "fingerprint" }, "icon": "key" },
           "slots": {
             "trailing": [
-              { "type": "Chip", "props": { "label": { "bind": "state" } } }
+              {
+                "type": "Status",
+                "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" }, "tone": { "bind": "stateTone" } }
+              }
             ]
           }
         }
@@ -107,8 +130,11 @@
               {
                 "type": "Inline",
                 "children": [
-                  { "type": "Chip", "props": { "label": { "bind": "keyType" } } },
-                  { "type": "Chip", "props": { "label": { "bind": "state" }, "icon": "lock" } }
+                  { "type": "Status", "props": { "label": { "bind": "keyType" }, "icon": "key", "tone": "neutral" } },
+                  {
+                    "type": "Status",
+                    "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" }, "tone": { "bind": "stateTone" } }
+                  }
                 ]
               }
             ]
@@ -125,15 +151,18 @@
             {
               "type": "Inline",
               "children": [
-                { "type": "Chip", "props": { "label": { "bind": "keyType" } } },
-                { "type": "Chip", "props": { "label": { "bind": "state" }, "icon": "lock" } }
+                { "type": "Status", "props": { "label": { "bind": "keyType" }, "icon": "key", "tone": "neutral" } },
+                {
+                  "type": "Status",
+                  "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" }, "tone": { "bind": "stateTone" } }
+                }
               ]
             }
           ]
         }
       ]
     },
-    "provenance": { "source": "proposed" }
+    "provenance": { "source": "hand" }
   },
   "workspace": {
     "label": "Workspace",
@@ -151,15 +180,15 @@
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "filter" } }
+        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "workspace", "tone": "neutral" } }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "branch" }, "icon": "filter" },
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "branch" }, "icon": "workspace" },
           "slots": {
             "trailing": [
-              { "type": "Chip", "props": { "label": { "bind": "host" } } }
+              { "type": "Status", "props": { "label": { "bind": "host" }, "icon": "server", "tone": "neutral" } }
             ]
           }
         }
@@ -174,9 +203,9 @@
               {
                 "type": "Inline",
                 "children": [
-                  { "type": "Chip", "props": { "label": { "bind": "host" }, "icon": "home" } },
-                  { "type": "Chip", "props": { "label": { "bind": "agents" }, "icon": "user" } },
-                  { "type": "Chip", "props": { "label": { "bind": "shells" }, "icon": "menu" } }
+                  { "type": "Status", "props": { "label": { "bind": "host" }, "icon": "server", "tone": "neutral" } },
+                  { "type": "Status", "props": { "label": { "bind": "agents" }, "icon": "agent", "tone": "neutral" } },
+                  { "type": "Status", "props": { "label": { "bind": "shells" }, "icon": "terminal", "tone": "neutral" } }
                 ]
               }
             ]
@@ -201,7 +230,7 @@
         }
       ]
     },
-    "provenance": { "source": "proposed" }
+    "provenance": { "source": "hand" }
   },
   "agent": {
     "label": "Agent",
@@ -211,7 +240,10 @@
       "id": { "type": "string", "unique": true },
       "name": { "type": "string" },
       "tool": { "type": "enum", "values": ["claude", "codex", "agy"] },
+      "toolIcon": { "type": "enum", "values": ["tool-claude", "tool-codex", "tool-agy"] },
       "status": { "type": "enum", "values": ["Blocked", "Running", "Done"] },
+      "statusIcon": { "type": "enum", "values": ["blocked", "running", "check"] },
+      "statusTone": { "type": "enum", "values": ["blocked", "running", "success"] },
       "lastLine": { "type": "string" },
       "updated": { "type": "string" },
       "workspace": { "type": "string", "key": true, "ref": "workspace" },
@@ -220,15 +252,18 @@
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "user" } }
+        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "agent", "tone": "neutral" } }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "user" },
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "agent" },
           "slots": {
             "trailing": [
-              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+              {
+                "type": "Status",
+                "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+              }
             ]
           }
         }
@@ -243,9 +278,12 @@
               {
                 "type": "Inline",
                 "children": [
-                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
-                  { "type": "Chip", "props": { "label": { "bind": "tool" }, "icon": "user" } },
-                  { "type": "Chip", "props": { "label": { "bind": "pr" } } },
+                  {
+                    "type": "Status",
+                    "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+                  },
+                  { "type": "Status", "props": { "label": { "bind": "tool" }, "icon": { "bind": "toolIcon" }, "tone": "neutral" } },
+                  { "type": "Status", "props": { "label": { "bind": "pr" }, "icon": "pr", "tone": "neutral" } },
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "updated" } } }
                 ]
               }
@@ -257,14 +295,17 @@
         {
           "type": "Inline",
           "children": [
-            { "type": "Chip", "props": { "label": { "bind": "status" } } },
-            { "type": "Chip", "props": { "label": { "bind": "tool" }, "icon": "user" } },
+            {
+              "type": "Status",
+              "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+            },
+            { "type": "Status", "props": { "label": { "bind": "tool" }, "icon": { "bind": "toolIcon" }, "tone": "neutral" } },
             { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } }
           ]
         }
       ]
     },
-    "provenance": { "source": "proposed" }
+    "provenance": { "source": "hand" }
   },
   "shell": {
     "label": "Shell",
@@ -274,6 +315,8 @@
       "id": { "type": "string", "unique": true },
       "name": { "type": "string" },
       "status": { "type": "enum", "values": ["Active", "Idle"] },
+      "statusIcon": { "type": "enum", "values": ["running", "idle"] },
+      "statusTone": { "type": "enum", "values": ["running", "idle"] },
       "lastLine": { "type": "string" },
       "updated": { "type": "string" },
       "workspace": { "type": "string", "key": true, "ref": "workspace" },
@@ -281,15 +324,18 @@
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "name" }, "icon": "menu" } }
+        { "type": "Status", "props": { "label": { "bind": "name" }, "icon": "terminal", "tone": "neutral" } }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "menu" },
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "lastLine" }, "icon": "terminal" },
           "slots": {
             "trailing": [
-              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+              {
+                "type": "Status",
+                "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+              }
             ]
           }
         }
@@ -304,7 +350,10 @@
               {
                 "type": "Inline",
                 "children": [
-                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                  {
+                    "type": "Status",
+                    "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+                  },
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "updated" } } }
                 ]
               }
@@ -319,7 +368,10 @@
             {
               "type": "Inline",
               "children": [
-                { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                {
+                  "type": "Status",
+                  "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+                },
                 { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } }
               ]
             },
@@ -328,7 +380,7 @@
         }
       ]
     },
-    "provenance": { "source": "proposed" }
+    "provenance": { "source": "hand" }
   },
   "pane": {
     "label": "Pane",
@@ -339,6 +391,8 @@
       "title": { "type": "string" },
       "kind": { "type": "enum", "values": ["Agent", "Shell"] },
       "status": { "type": "enum", "values": ["Blocked", "Running", "Idle", "Done"] },
+      "statusIcon": { "type": "enum", "values": ["blocked", "running", "idle", "check"] },
+      "statusTone": { "type": "enum", "values": ["blocked", "running", "idle", "success"] },
       "workspace": { "type": "string", "key": true, "ref": "workspace" },
       "position": { "type": "string" },
       "preview": { "type": "string" },
@@ -346,15 +400,18 @@
     },
     "views": {
       "ref": [
-        { "type": "Chip", "props": { "label": { "bind": "title" }, "icon": "info" } }
+        { "type": "Status", "props": { "label": { "bind": "title" }, "icon": "terminal", "tone": "neutral" } }
       ],
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "title" }, "subtitle": { "bind": "position" }, "icon": "info" },
+          "props": { "title": { "bind": "title" }, "subtitle": { "bind": "position" }, "icon": "terminal" },
           "slots": {
             "trailing": [
-              { "type": "Chip", "props": { "label": { "bind": "status" } } }
+              {
+                "type": "Status",
+                "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+              }
             ]
           }
         }
@@ -369,7 +426,10 @@
               {
                 "type": "Inline",
                 "children": [
-                  { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                  {
+                    "type": "Status",
+                    "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+                  },
                   { "type": "Text", "props": { "role": "caption", "text": { "bind": "revision" } } }
                 ]
               }
@@ -384,7 +444,10 @@
             {
               "type": "Inline",
               "children": [
-                { "type": "Chip", "props": { "label": { "bind": "status" } } },
+                {
+                  "type": "Status",
+                  "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "tone": { "bind": "statusTone" } }
+                },
                 { "type": "Text", "props": { "role": "heading", "text": { "bind": "title" } } }
               ]
             },
@@ -393,6 +456,6 @@
         }
       ]
     },
-    "provenance": { "source": "proposed" }
+    "provenance": { "source": "hand" }
   }
 }

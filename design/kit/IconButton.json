@@ -1,10 +1,17 @@
 {
   "name": "IconButton",
-  "description": "An action drawn as an icon alone; its label is its accessible name.",
-  "variants": {},
+  "description": "An action drawn as an icon alone; its label is its accessible name. 48px touch target at every size.",
+  "variants": {
+    "kind": [
+      "ghost",
+      "outline",
+      "filled"
+    ]
+  },
   "states": [
     "default",
     "pressed",
+    "selected",
     "disabled"
   ],
   "slots": {},
@@ -23,10 +30,16 @@
     }
   },
   "tokens": [
+    "color.border",
     "color.focus",
+    "color.on-selected",
     "color.on-surface",
-    "color.surface",
+    "color.on-surface-raised",
+    "color.primary",
+    "color.selected",
+    "color.surface-raised",
     "radius.md",
+    "size.border.thin",
     "size.control.md",
     "size.focus-ring",
     "size.icon.md"

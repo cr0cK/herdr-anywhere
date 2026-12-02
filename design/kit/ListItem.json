@@ -1,6 +1,6 @@
 {
   "name": "ListItem",
-  "description": "One row of a list: a title, an optional subtitle and icon, and one trailing control.",
+  "description": "One row of a list: a pressable body (icon, title, subtitle, mono meta line), a trailing status or control that wraps below when space is short, and optional row actions.",
   "variants": {},
   "states": [
     "default",
@@ -12,11 +12,17 @@
       "accepts": [
         "Chip",
         "Status",
-        "Switch",
-        "IconButton"
+        "Switch"
       ],
       "required": false,
       "many": false
+    },
+    "actions": {
+      "accepts": [
+        "IconButton"
+      ],
+      "required": false,
+      "many": true
     }
   },
   "props": {
@@ -25,6 +31,10 @@
       "required": true
     },
     "subtitle": {
+      "type": "string",
+      "required": false
+    },
+    "meta": {
       "type": "string",
       "required": false
     },
@@ -38,16 +48,25 @@
     }
   },
   "tokens": [
+    "color.border",
+    "color.focus",
     "color.on-surface",
     "color.on-surface-muted",
     "color.surface",
     "color.surface-raised",
+    "radius.md",
+    "size.border.thin",
+    "size.column.md",
+    "size.control.lg",
     "size.control.md",
+    "size.focus-ring",
     "size.icon.md",
+    "space.4",
+    "space.8",
     "space.12",
-    "space.16",
     "type.body",
-    "type.caption"
+    "type.caption",
+    "type.code"
   ],
   "interactive": true,
   "truncate": true,

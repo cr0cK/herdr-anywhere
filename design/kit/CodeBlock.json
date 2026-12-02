@@ -1,0 +1,48 @@
+{
+  "name": "CodeBlock",
+  "description": "Read-only monospace text on several lines (key, fingerprint, host key, log lines, error excerpt) with an optional label and copy button. Long values wrap; nothing is cut.",
+  "variants": {},
+  "states": [
+    "default"
+  ],
+  "slots": {},
+  "props": {
+    "value": {
+      "type": "string",
+      "required": true
+    },
+    "label": {
+      "type": "string",
+      "required": false
+    },
+    "copyable": {
+      "type": "boolean",
+      "required": false
+    },
+    "onCopy": {
+      "type": "action",
+      "required": false
+    }
+  },
+  "tokens": [
+    "color.border",
+    "color.focus",
+    "color.on-surface",
+    "color.on-surface-muted",
+    "color.surface-raised",
+    "radius.md",
+    "size.border.thin",
+    "size.focus-ring",
+    "space.12",
+    "space.4",
+    "space.8",
+    "type.caption",
+    "type.code"
+  ],
+  "interactive": true,
+  "truncate": false,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

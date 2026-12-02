@@ -1,12 +1,72 @@
 .nav-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-around;
+  box-sizing: border-box;
   gap: var(--space-8);
-  min-height: var(--size-control-md);
   margin: 0;
-  padding: var(--space-8) var(--space-16);
-  border-top: var(--size-border-thin) solid var(--color-border);
+  padding: var(--space-8);
   background: var(--color-surface);
   color: var(--color-on-surface);
+}
+
+.nav-bar--bottom {
+  flex-direction: row;
+  border-top: var(--size-border-thin) solid var(--color-border);
+}
+
+.nav-bar--rail {
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
+  border-right: var(--size-border-thin) solid var(--color-border);
+}
+
+.nav-bar__item {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-control-md);
+  min-height: var(--size-control-md);
+  padding: var(--space-8);
+  border: var(--size-border-thick) solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-on-surface);
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  letter-spacing: var(--type-caption-letter-spacing);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-bar--bottom .nav-bar__item {
+  flex: 1 1 0;
+}
+
+.nav-bar__icon {
+  flex: none;
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
+}
+
+.nav-bar__item[data-selected="true"] {
+  border-color: transparent;
+  background: var(--color-selected);
+  color: var(--color-on-selected);
+  font-weight: var(--type-weight-bold);
+}
+
+.nav-bar--bottom .nav-bar__item[data-selected="true"] {
+  border-top-color: var(--color-primary);
+}
+
+.nav-bar--rail .nav-bar__item[data-selected="true"] {
+  border-left-color: var(--color-primary);
+}
+
+.nav-bar__item:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: var(--size-focus-ring);
 }

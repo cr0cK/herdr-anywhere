@@ -1,29 +1,71 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
-  min-height: var(--size-control-md);
+  flex-shrink: 0;
+  gap: var(--space-4);
   margin: 0;
-  padding: var(--space-8) var(--space-16);
-  border: var(--size-border-thin) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
   color: var(--color-on-surface);
   font-family: var(--type-label-font-family);
   font-size: var(--type-label-font-size);
   font-weight: var(--type-label-font-weight);
   line-height: var(--type-label-line-height);
   letter-spacing: var(--type-label-letter-spacing);
+  white-space: nowrap;
 }
 
 .chip__icon {
   width: var(--size-icon-md);
   height: var(--size-icon-md);
+  color: var(--color-on-surface-muted);
 }
 
-.chip[data-state="selected"] {
+/* Display: a read-only attribute or status, flat so it never looks pressable. */
+.chip--display {
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  cursor: inherit;
+}
+
+/* Action: a pressable filter or choice. */
+.chip--action {
+  min-height: var(--size-control-md);
+  min-width: var(--size-control-md);
+  justify-content: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-16);
+  border: var(--size-border-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.chip[data-tone="info"] .chip__icon,
+.chip[data-tone="success"] .chip__icon,
+.chip[data-tone="running"] .chip__icon {
+  color: var(--color-status-running);
+}
+
+.chip[data-tone="warning"] .chip__icon,
+.chip[data-tone="blocked"] .chip__icon {
+  color: var(--color-status-blocked);
+}
+
+.chip[data-tone="error"] .chip__icon {
+  color: var(--color-status-error);
+}
+
+.chip[data-tone="idle"] .chip__icon {
+  color: var(--color-status-idle);
+}
+
+.chip--action[data-state="selected"] {
   border-color: var(--color-primary);
   background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.chip--action[data-state="selected"] .chip__icon {
   color: var(--color-on-primary);
 }
 
@@ -31,6 +73,6 @@
   opacity: 0.5;
 }
 
-.chip:focus-visible {
+.chip--action:focus-visible {
   outline: var(--size-focus-ring) solid var(--color-focus);
 }

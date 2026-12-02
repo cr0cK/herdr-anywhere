@@ -1,7 +1,12 @@
 {
   "name": "Sheet",
   "description": "A panel that slides up from the bottom edge: the compact form of a Dialog.",
-  "variants": {},
+  "variants": {
+    "dismissal": [
+      "dismissible",
+      "blocking"
+    ]
+  },
   "states": [
     "default"
   ],
@@ -36,12 +41,15 @@
   },
   "tokens": [
     "color.on-surface-raised",
+    "color.primary",
     "color.surface-raised",
     "elevation.lg",
     "radius.lg",
+    "size.border.thick",
     "space.12",
     "space.16",
     "space.8",
+    "type.body",
     "type.heading"
   ],
   "interactive": false,

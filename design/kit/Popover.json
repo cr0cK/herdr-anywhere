@@ -1,0 +1,49 @@
+{
+  "name": "Popover",
+  "description": "A titled panel anchored under its trigger: a list of selectable rows, the chosen one marked by an icon and text, with an optional footer action.",
+  "variants": {},
+  "states": [
+    "default"
+  ],
+  "slots": {
+    "rows": {
+      "accepts": [
+        "ListItem"
+      ],
+      "required": true,
+      "many": true
+    },
+    "footer": {
+      "accepts": [
+        "Button"
+      ],
+      "required": false,
+      "many": true
+    }
+  },
+  "props": {
+    "title": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "tokens": [
+    "color.on-surface-raised",
+    "color.surface-raised",
+    "elevation.md",
+    "radius.md",
+    "size.column.lg",
+    "size.control.md",
+    "space.12",
+    "space.16",
+    "space.8",
+    "type.heading"
+  ],
+  "interactive": false,
+  "truncate": false,
+  "adapt": {},
+  "layer": "popover",
+  "provenance": {
+    "source": "proposed"
+  }
+}

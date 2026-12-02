@@ -1,14 +1,7 @@
 {
   "name": "Status",
-  "description": "A short status: its label and icon carry it, the color only reinforces it.",
-  "variants": {
-    "kind": [
-      "info",
-      "success",
-      "warning",
-      "danger"
-    ]
-  },
+  "description": "A compact read-only status: an icon and a text label name it, the tone only reinforces it.",
+  "variants": {},
   "states": [
     "default"
   ],
@@ -21,21 +14,36 @@
     "icon": {
       "type": "icon",
       "required": true
+    },
+    "tone": {
+      "type": [
+        "neutral",
+        "info",
+        "success",
+        "warning",
+        "error",
+        "running",
+        "blocked",
+        "idle"
+      ],
+      "required": false
     }
   },
   "tokens": [
-    "color.danger",
     "color.info",
-    "color.on-danger",
-    "color.on-info",
-    "color.on-success",
-    "color.on-warning",
+    "color.on-surface-muted",
+    "color.on-surface-raised",
+    "color.status-blocked",
+    "color.status-error",
+    "color.status-idle",
+    "color.status-running",
     "color.success",
+    "color.surface-raised",
     "color.warning",
     "radius.sm",
     "size.icon.md",
-    "space.12",
     "space.4",
+    "space.8",
     "type.label"
   ],
   "interactive": false,

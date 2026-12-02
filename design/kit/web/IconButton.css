@@ -17,8 +17,26 @@
   height: var(--size-icon-md);
 }
 
+.icon-button--outline {
+  border: var(--size-border-thin) solid var(--color-border);
+}
+
+.icon-button--filled {
+  background: var(--color-surface-raised);
+  color: var(--color-on-surface-raised);
+}
+
 .icon-button[data-state="pressed"] {
-  background: var(--color-surface);
+  opacity: 0.85;
+}
+
+.icon-button[data-state="selected"] {
+  background: var(--color-selected);
+  color: var(--color-on-selected);
+}
+
+.icon-button--outline[data-state="selected"] {
+  border-color: var(--color-primary);
 }
 
 .icon-button[data-state="disabled"] {

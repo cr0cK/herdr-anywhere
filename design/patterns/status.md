@@ -8,23 +8,23 @@ provenance:
 
 ## Purpose
 
-A short status carried by text and an icon.
+A compact, read-only status carried by an icon and a text label, with a tone that reinforces it.
 
 ## Use when
 
-An item or a field has a state worth naming: online, failed, a validation error.
+An entity or a field has a state worth naming: agent running, blocked (needs input), idle, error, done; a shell state; a host connected, disconnected, checking or in error; a validation message.
 
 ## Do not use when
 
-The message needs actions (use a Banner), or is transient (use a Toast).
+The message needs actions (use a Banner), is transient (use a Toast), or is an attribute that may be pressed (use a Chip).
 
 ## Anatomy
 
-An icon, and a label.
+An icon, then a label, on a flat raised surface.
 
 ## Variants
 
-`info`, `success`, `warning`, `danger`.
+None. The `tone` prop takes `neutral` (default), `info`, `success`, `warning`, `error`, `running`, `blocked`, `idle`, the same list as Chip. The tone colors the icon only; the label stays in the surface text color.
 
 ## States
 
@@ -32,11 +32,11 @@ default.
 
 ## Behavior
 
-None; it is not interactive.
+None; it is not interactive and has no touch target.
 
 ## Accessibility
 
-The label and the icon are required so a status is never shown by color alone.
+The icon and the label are required so a status is never shown by color alone. The icon is decorative; the label is the accessible name.
 
 ## Layer
 

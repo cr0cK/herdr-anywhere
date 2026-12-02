@@ -1,6 +1,6 @@
 {
   "name": "AppBar",
-  "description": "The bar at the top of a page: a title, an optional leading action, and the page actions.",
+  "description": "The single flat bar at the top of a page: a leading back or menu action, a title (text with optional subtitle, or switcher triggers) and up to two trailing actions.",
   "variants": {},
   "states": [
     "default"
@@ -13,10 +13,17 @@
       "required": false,
       "many": false
     },
+    "title": {
+      "accepts": [
+        "Button",
+        "IconButton"
+      ],
+      "required": false,
+      "many": true
+    },
     "actions": {
       "accepts": [
-        "IconButton",
-        "Button"
+        "IconButton"
       ],
       "required": false,
       "many": true
@@ -25,19 +32,26 @@
   "props": {
     "title": {
       "type": "string",
-      "required": true
+      "required": false
+    },
+    "subtitle": {
+      "type": "string",
+      "required": false
     }
   },
   "tokens": [
+    "color.border",
     "color.on-surface",
+    "color.on-surface-muted",
     "color.surface",
+    "size.border.thin",
     "size.control.md",
-    "space.16",
     "space.8",
+    "type.label",
     "type.title"
   ],
   "interactive": false,
-  "truncate": false,
+  "truncate": true,
   "adapt": {
     "compact": {
       "overflow": {

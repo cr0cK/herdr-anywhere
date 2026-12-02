@@ -1,0 +1,32 @@
+.segmented-control {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  border: var(--size-border-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.segmented-control > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.segmented-control .chip--action {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: inherit;
+  color: inherit;
+}
+
+/* Selected is shown by weight and a thick underline, never by color alone. */
+.segmented-control .chip--action[data-state="selected"] {
+  border-bottom: var(--size-border-thick) solid var(--color-primary);
+  background: inherit;
+  color: inherit;
+  font-weight: var(--type-weight-bold);
+}
+
+.segmented-control .chip--action[data-state="selected"] .chip__icon {
+  color: inherit;
+}

@@ -20,7 +20,7 @@ The message must stay, or holds the only copy of the information (use a Banner).
 
 ## Anatomy
 
-An icon, a label, and an optional action.
+A flat bordered surface: an icon and a label that carry the tone (the border color never carries it alone), and at most one optional action (48 target). It has no dismissal of its own: it leaves by itself, or the page supplies the one dismissal.
 
 ## Variants
 

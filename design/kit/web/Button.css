@@ -1,5 +1,6 @@
 .button {
   display: inline-flex;
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
@@ -7,26 +8,36 @@
   min-height: var(--size-control-md);
   margin: 0;
   padding: var(--space-8) var(--space-16);
-  border: 0;
+  border: var(--size-border-thin) solid transparent;
   border-radius: var(--radius-md);
   font-family: var(--type-label-font-family);
   font-size: var(--type-label-font-size);
   font-weight: var(--type-label-font-weight);
   line-height: var(--type-label-line-height);
   letter-spacing: var(--type-label-letter-spacing);
+  cursor: pointer;
+}
+
+.button--fill {
+  display: flex;
+  flex: 1 1 0;
+  width: 100%;
 }
 
 .button__icon {
+  flex: none;
   width: var(--size-icon-md);
   height: var(--size-icon-md);
 }
 
 .button--primary {
+  border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
 .button--secondary {
+  border-color: var(--color-border);
   background: var(--color-surface);
   color: var(--color-on-surface);
 }
@@ -37,8 +48,15 @@
 }
 
 .button--destructive {
+  border-color: var(--color-danger);
   background: var(--color-danger);
   color: var(--color-on-danger);
+}
+
+.button--destructive-outline {
+  border-color: var(--color-danger);
+  background: transparent;
+  color: var(--color-danger);
 }
 
 .button[data-state="pressed"] {
@@ -47,8 +65,10 @@
 
 .button[data-state="disabled"] {
   opacity: 0.5;
+  cursor: auto;
 }
 
 .button:focus-visible {
   outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: var(--size-focus-ring);
 }

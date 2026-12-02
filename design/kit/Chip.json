@@ -1,7 +1,12 @@
 {
   "name": "Chip",
-  "description": "A compact label for a filter, a choice or an attribute.",
-  "variants": {},
+  "description": "A compact label: a read-only attribute or status (display), or a pressable filter or choice (action).",
+  "variants": {
+    "kind": [
+      "display",
+      "action"
+    ]
+  },
   "states": [
     "default",
     "selected",
@@ -17,6 +22,19 @@
       "type": "icon",
       "required": false
     },
+    "tone": {
+      "type": [
+        "neutral",
+        "info",
+        "success",
+        "warning",
+        "error",
+        "running",
+        "blocked",
+        "idle"
+      ],
+      "required": false
+    },
     "onPress": {
       "type": "action",
       "required": false
@@ -27,14 +45,22 @@
     "color.focus",
     "color.on-primary",
     "color.on-surface",
+    "color.on-surface-muted",
     "color.primary",
+    "color.status-blocked",
+    "color.status-error",
+    "color.status-idle",
+    "color.status-running",
     "color.surface",
+    "color.surface-raised",
     "radius.lg",
+    "radius.sm",
     "size.border.thin",
     "size.control.md",
     "size.focus-ring",
     "size.icon.md",
     "space.16",
+    "space.4",
     "space.8",
     "type.label"
   ],

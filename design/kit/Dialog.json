@@ -1,7 +1,13 @@
 {
   "name": "Dialog",
-  "description": "A question or a short task that blocks the page; at compact it becomes a Sheet.",
-  "variants": {},
+  "description": "A question or a short decision that blocks the page: confirm, destructive confirm, or a blocking notice that must be answered.",
+  "variants": {
+    "kind": [
+      "confirm",
+      "destructive",
+      "blocking"
+    ]
+  },
   "states": [
     "default"
   ],
@@ -35,24 +41,24 @@
     }
   },
   "tokens": [
+    "color.danger",
     "color.on-surface-raised",
+    "color.primary",
     "color.surface-raised",
     "elevation.lg",
     "radius.lg",
+    "size.border.thick",
     "size.column.lg",
+    "size.column.md",
     "space.12",
     "space.16",
-    "space.24",
     "space.8",
+    "type.body",
     "type.heading"
   ],
   "interactive": false,
   "truncate": false,
-  "adapt": {
-    "compact": {
-      "as": "Sheet"
-    }
-  },
+  "adapt": {},
   "layer": "modal",
   "provenance": {
     "source": "seed"

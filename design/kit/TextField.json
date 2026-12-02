@@ -1,13 +1,29 @@
 {
   "name": "TextField",
-  "description": "A labeled single-line text input; an error is a Status in its error slot.",
-  "variants": {},
+  "description": "A labeled text input, single or multi line, optionally monospaced, with a trailing action slot; an error is a Status (icon and text) in its error slot.",
+  "variants": {
+    "lines": [
+      "single",
+      "multi"
+    ],
+    "font": [
+      "sans",
+      "mono"
+    ]
+  },
   "states": [
     "default",
     "focused",
     "disabled"
   ],
   "slots": {
+    "action": {
+      "accepts": [
+        "IconButton"
+      ],
+      "required": false,
+      "many": false
+    },
     "error": {
       "accepts": [
         "Status"
@@ -41,6 +57,10 @@
         "number"
       ],
       "required": false
+    },
+    "rows": {
+      "type": "number",
+      "required": false
     }
   },
   "tokens": [
@@ -58,6 +78,7 @@
     "space.8",
     "type.body",
     "type.caption",
+    "type.code",
     "type.label"
   ],
   "interactive": true,

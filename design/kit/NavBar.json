@@ -1,38 +1,76 @@
 {
   "name": "NavBar",
-  "description": "The primary navigation: a few top-level destinations, one IconButton each.",
-  "variants": {},
+  "description": "The primary navigation: Feed, Hosts and Keys, each with an icon and a text label. Bottom bar at compact, sidebar rail from medium. The selected destination shows a mark, bold text and aria-current.",
+  "variants": {
+    "placement": [
+      "bottom",
+      "rail"
+    ]
+  },
   "states": [
     "default"
   ],
-  "slots": {
-    "items": {
-      "accepts": [
-        "IconButton"
-      ],
-      "required": true,
-      "many": true
-    }
-  },
+  "slots": {},
   "props": {
     "label": {
       "type": "string",
       "required": true
+    },
+    "selected": {
+      "type": ["feed", "hosts", "keys"],
+      "required": false
+    },
+    "onFeed": {
+      "type": "action",
+      "required": false
+    },
+    "onHosts": {
+      "type": "action",
+      "required": false
+    },
+    "onKeys": {
+      "type": "action",
+      "required": false
     }
   },
   "tokens": [
     "color.border",
+    "color.focus",
+    "color.on-selected",
     "color.on-surface",
+    "color.primary",
+    "color.selected",
     "color.surface",
+    "radius.md",
+    "size.border.thick",
     "size.border.thin",
     "size.control.md",
-    "space.16",
-    "space.8"
+    "size.focus-ring",
+    "size.icon.md",
+    "space.8",
+    "type.caption",
+    "type.weight.bold"
   ],
-  "interactive": false,
+  "interactive": true,
   "truncate": false,
-  "adapt": {},
+  "adapt": {
+    "compact": {
+      "variant": {
+        "placement": "bottom"
+      }
+    },
+    "medium": {
+      "variant": {
+        "placement": "rail"
+      }
+    },
+    "expanded": {
+      "variant": {
+        "placement": "rail"
+      }
+    }
+  },
   "provenance": {
-    "source": "seed"
+    "source": "proposed"
   }
 }

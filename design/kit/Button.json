@@ -6,7 +6,12 @@
       "primary",
       "secondary",
       "ghost",
-      "destructive"
+      "destructive",
+      "destructive-outline"
+    ],
+    "width": [
+      "hug",
+      "fill"
     ]
   },
   "states": [
@@ -31,6 +36,7 @@
   },
   "tokens": [
     "color.danger",
+    "color.border",
     "color.focus",
     "color.on-danger",
     "color.on-primary",
@@ -38,6 +44,7 @@
     "color.primary",
     "color.surface",
     "radius.md",
+    "size.border.thin",
     "size.control.md",
     "size.focus-ring",
     "size.icon.md",
@@ -49,6 +56,7 @@
   "truncate": false,
   "adapt": {},
   "provenance": {
-    "source": "seed"
+    "source": "extracted",
+    "from": ["HerdrPrimaryButton", "HerdrSecondaryButton", "HerdrDangerButton", "HerdrDangerOutlineButton"]
   }
 }

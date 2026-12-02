@@ -1,10 +1,11 @@
 import type { KitProps } from './types';
 
 export default function Button({ variant, state, props }: KitProps) {
+  const width = variant.width === 'fill' ? ' button--fill' : '';
   return (
     <button
       type="button"
-      className={`button button--${variant.kind ?? 'primary'}`}
+      className={`button button--${variant.kind ?? 'primary'}${width}`}
       data-state={state}
       disabled={state === 'disabled'}
     >

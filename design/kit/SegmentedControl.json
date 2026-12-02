@@ -1,0 +1,32 @@
+{
+  "name": "SegmentedControl",
+  "description": "A joined row of 2 to 4 mutually exclusive choices; exactly one is selected.",
+  "variants": {},
+  "states": [
+    "default"
+  ],
+  "slots": {
+    "segments": {
+      "accepts": [
+        "Chip"
+      ],
+      "required": true,
+      "many": true
+    }
+  },
+  "props": {},
+  "tokens": [
+    "color.border",
+    "color.primary",
+    "radius.lg",
+    "size.border.thin",
+    "size.border.thick",
+    "type.weight.bold"
+  ],
+  "interactive": false,
+  "truncate": false,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

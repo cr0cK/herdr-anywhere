@@ -14,30 +14,78 @@
 .text-field__label {
   font-size: var(--type-label-font-size);
   font-weight: var(--type-label-font-weight);
+  line-height: var(--type-label-line-height);
 }
 
-.text-field__input {
+.text-field__box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   min-height: var(--size-control-md);
-  margin: 0;
-  padding: var(--space-8) var(--space-12);
+  padding-right: var(--space-4);
   border: var(--size-border-thin) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+.text-field--multi .text-field__box {
+  align-items: flex-start;
+  padding-top: var(--space-4);
+}
+
+.text-field__input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-control-md);
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  background: none;
   color: var(--color-on-surface);
   font: inherit;
+  line-height: inherit;
+}
+
+.text-field--multi .text-field__input {
+  min-height: 0;
+  resize: none;
+  overflow: auto;
+}
+
+.text-field--mono .text-field__input {
+  font-family: var(--type-code-font-family);
+  font-size: var(--type-code-font-size);
+  font-weight: var(--type-code-font-weight);
+  line-height: var(--type-code-line-height);
+  letter-spacing: var(--type-code-letter-spacing);
+}
+
+.text-field__input:focus-visible {
+  outline: none;
+}
+
+.text-field__input::placeholder {
+  color: var(--color-on-surface-muted);
+}
+
+.text-field__action {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.text-field__box:focus-within {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+}
+
+.text-field[data-state="focused"] .text-field__box {
+  outline: var(--size-focus-ring) solid var(--color-focus);
 }
 
 .text-field__helper {
   color: var(--color-on-surface-muted);
   font-size: var(--type-caption-font-size);
-}
-
-.text-field__input:focus-visible {
-  outline: var(--size-focus-ring) solid var(--color-focus);
-}
-
-.text-field[data-state="focused"] .text-field__input {
-  outline: var(--size-focus-ring) solid var(--color-focus);
+  line-height: var(--type-caption-line-height);
 }
 
 .text-field[data-state="disabled"] {

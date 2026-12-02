@@ -29,26 +29,36 @@
     "icon": {
       "type": "icon",
       "required": true
+    },
+    "onDismiss": {
+      "type": "action",
+      "required": false
     }
   },
   "tokens": [
+    "color.border",
     "color.danger",
-    "color.info",
-    "color.on-danger",
-    "color.on-info",
-    "color.on-success",
-    "color.on-warning",
+    "color.focus",
+    "color.on-surface",
+    "color.primary",
     "color.success",
+    "color.surface",
     "color.warning",
     "radius.md",
+    "size.border.thin",
     "size.column.md",
+    "size.control.md",
+    "size.focus-ring",
     "size.icon.md",
     "space.12",
     "space.16",
-    "type.body"
+    "space.8",
+    "type.body",
+    "type.label"
   ],
-  "interactive": false,
+  "interactive": true,
   "truncate": false,
+  "dismissible": true,
   "adapt": {},
   "provenance": {
     "source": "seed"

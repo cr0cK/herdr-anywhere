@@ -1,6 +1,6 @@
 {
   "name": "Menu",
-  "description": "A short list of actions opened from a control, drawn over the page.",
+  "description": "A short list of actions of one record or control (rename, copy, delete), each row 48 high with an icon and a label, drawn over the page. Choosing one of several values belongs to Popover.",
   "variants": {},
   "states": [
     "default"
@@ -8,15 +8,19 @@
   "slots": {
     "items": {
       "accepts": [
-        "ListItem",
-        "IconButton",
-        "Button"
+        "Button",
+        "ListItem"
       ],
       "required": false,
       "many": true
     }
   },
-  "props": {},
+  "props": {
+    "label": {
+      "type": "string",
+      "required": true
+    }
+  },
   "tokens": [
     "color.on-surface-raised",
     "color.surface-raised",

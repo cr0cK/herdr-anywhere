@@ -20,7 +20,7 @@ The choice needs a submit (use a form), or has more than two values.
 
 ## Anatomy
 
-A label, and a track with a thumb.
+One pressable row (at least 48 px high) of a label, the words On or Off, and a track with a thumb. The state shows by thumb position and the On/Off text, never by color alone.
 
 ## Variants
 

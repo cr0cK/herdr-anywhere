@@ -1,0 +1,22 @@
+.key-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-8);
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-top: var(--size-border-thin) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.key-bar > * {
+  flex-shrink: 0;
+  min-height: var(--size-control-md);
+  min-width: var(--size-control-md);
+}
+
+/* A toggled key (Ctrl, Alt) also underlines its label: the mark never relies on color alone. */
+.key-bar [aria-pressed="true"] {
+  text-decoration: underline;
+}

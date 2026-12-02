@@ -1,0 +1,61 @@
+{
+  "name": "Terminal",
+  "description": "A pane's terminal output in monospace: a few read-only lines that open the pane (preview), or the full output with scrollback (full), with a prompt line and a raw input indicator.",
+  "variants": {
+    "form": [
+      "preview",
+      "full"
+    ]
+  },
+  "states": [
+    "live",
+    "closed",
+    "error"
+  ],
+  "slots": {},
+  "props": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "lines": {
+      "type": "string",
+      "required": false
+    },
+    "prompt": {
+      "type": "string",
+      "required": false
+    },
+    "raw": {
+      "type": "boolean",
+      "required": false
+    },
+    "onPress": {
+      "type": "action",
+      "required": false
+    }
+  },
+  "tokens": [
+    "color.border",
+    "color.focus",
+    "color.on-terminal",
+    "color.on-terminal-muted",
+    "color.terminal",
+    "radius.md",
+    "radius.sm",
+    "size.border.thin",
+    "size.control.md",
+    "size.focus-ring",
+    "space.12",
+    "space.4",
+    "space.8",
+    "type.code",
+    "type.label"
+  ],
+  "interactive": true,
+  "truncate": true,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}
