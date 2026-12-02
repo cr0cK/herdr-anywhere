@@ -1,7 +1,12 @@
 {
   "name": "NavBar",
   "description": "The primary navigation: a few top-level destinations, one IconButton each.",
-  "variants": {},
+  "variants": {
+    "placement": [
+      "bar",
+      "rail"
+    ]
+  },
   "states": [
     "default"
   ],
@@ -31,7 +36,18 @@
   ],
   "interactive": false,
   "truncate": false,
-  "adapt": {},
+  "adapt": {
+    "medium": {
+      "variant": {
+        "placement": "rail"
+      }
+    },
+    "expanded": {
+      "variant": {
+        "placement": "rail"
+      }
+    }
+  },
   "provenance": {
     "source": "seed"
   }

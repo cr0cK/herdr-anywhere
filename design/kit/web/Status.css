@@ -1,32 +1,41 @@
 .status {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
+  width: auto;
+  max-width: 100%;
   gap: var(--space-4);
   margin: 0;
-  padding: var(--space-4) var(--space-12);
+  padding: var(--space-4);
+  border: var(--size-border-thin) solid currentColor;
   border-radius: var(--radius-sm);
-  font-family: var(--type-label-font-family);
-  font-size: var(--type-label-font-size);
-  font-weight: var(--type-label-font-weight);
-  line-height: var(--type-label-line-height);
-  letter-spacing: var(--type-label-letter-spacing);
+  box-shadow: none;
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  letter-spacing: var(--type-caption-letter-spacing);
+  white-space: nowrap;
 }
 
 .status__icon {
-  width: var(--size-icon-md);
-  height: var(--size-icon-md);
+  flex: none;
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
 }
 
+/* Calm tones: outline only, color on text and border. */
 .status--info {
-  background: var(--color-info);
-  color: var(--color-on-info);
+  background: var(--color-surface);
+  color: var(--color-info);
 }
 
 .status--success {
-  background: var(--color-success);
-  color: var(--color-on-success);
+  background: var(--color-surface);
+  color: var(--color-success);
 }
 
+/* Alarming tones: solid fill so they outweigh the calm ones. */
 .status--warning {
   background: var(--color-warning);
   color: var(--color-on-warning);

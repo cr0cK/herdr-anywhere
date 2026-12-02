@@ -1,0 +1,51 @@
+{
+  "name": "Segmented",
+  "description": "A single-choice control: two to four joined segments, exactly one selected.",
+  "variants": {},
+  "states": [
+    "default",
+    "disabled"
+  ],
+  "slots": {},
+  "props": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "options": {
+      "type": "string",
+      "required": true
+    },
+    "value": {
+      "type": "string",
+      "required": true
+    },
+    "onChange": {
+      "type": "action",
+      "required": false
+    }
+  },
+  "tokens": [
+    "color.border",
+    "color.focus",
+    "color.on-primary",
+    "color.on-surface",
+    "color.primary",
+    "color.surface",
+    "radius.none",
+    "size.border.thick",
+    "size.border.thin",
+    "size.control.md",
+    "size.focus-ring",
+    "size.icon.md",
+    "space.16",
+    "space.8",
+    "type.label"
+  ],
+  "interactive": true,
+  "truncate": false,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

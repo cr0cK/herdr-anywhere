@@ -1,0 +1,50 @@
+{
+  "name": "KeyValue",
+  "description": "A labelled read-only value for detail screens, with long values wrapped and an optional copy action.",
+  "variants": {
+    "value": [
+      "text",
+      "mono"
+    ]
+  },
+  "states": [
+    "default"
+  ],
+  "slots": {
+    "action": {
+      "accepts": [
+        "IconButton"
+      ],
+      "required": false,
+      "many": false
+    }
+  },
+  "props": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "value": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "tokens": [
+    "color.on-surface",
+    "color.on-surface-muted",
+    "color.surface",
+    "size.control.md",
+    "space.4",
+    "space.12",
+    "space.16",
+    "type.caption",
+    "type.body",
+    "type.code"
+  ],
+  "interactive": false,
+  "truncate": false,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

@@ -20,11 +20,12 @@ The content needs the whole screen (use a page).
 
 ## Anatomy
 
-A title, a body, and the actions.
+A header with the title, a scrollable body, and the actions.
 
 ## Variants
 
-None.
+`placement`: `bottom` (default, full width at the bottom edge) or `side` (a panel of one large column
+against the right edge, full height).
 
 ## States
 
@@ -32,7 +33,8 @@ default.
 
 ## Behavior
 
-Exactly one action dismisses it.
+Exactly one action dismisses it, when it is dismissible; the sheet draws no dismissal control of its
+own, the action is a node of the page. The body scrolls, the header and the actions stay in view.
 
 ## Accessibility
 
@@ -44,4 +46,4 @@ role=dialog, aria-modal, focus is trapped and returned on close.
 
 ## Adaptation
 
-The compact form of a Dialog; at medium and expanded it stays at the bottom edge.
+The compact form of a Dialog; at compact and medium it stays at the bottom edge; at expanded it becomes a side panel.

@@ -1,7 +1,12 @@
 {
   "name": "IconButton",
   "description": "An action drawn as an icon alone; its label is its accessible name.",
-  "variants": {},
+  "variants": {
+    "label": [
+      "hidden",
+      "visible"
+    ]
+  },
   "states": [
     "default",
     "pressed",
@@ -26,10 +31,14 @@
     "color.focus",
     "color.on-surface",
     "color.surface",
-    "radius.md",
+    "size.border.thick",
+    "size.border.thin",
     "size.control.md",
     "size.focus-ring",
-    "size.icon.md"
+    "size.icon.md",
+    "space.4",
+    "space.8",
+    "type.caption"
   ],
   "interactive": true,
   "truncate": false,

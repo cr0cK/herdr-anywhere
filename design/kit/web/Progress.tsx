@@ -1,10 +1,14 @@
 import type { KitProps } from './types';
 
 export default function Progress({ props }: KitProps) {
-  const value = typeof props.value === 'number' ? props.value : undefined;
+  const value =
+    typeof props.value === 'number' ? Math.min(100, Math.max(0, props.value)) : undefined;
   return (
     <div className="progress">
-      <span className="progress__label">{String(props.label)}</span>
+      <span className="progress__head">
+        <span className="progress__label">{String(props.label)}</span>
+        {value !== undefined ? <span className="progress__value">{`${Math.round(value)}%`}</span> : null}
+      </span>
       <progress
         className="progress__bar"
         max={100}

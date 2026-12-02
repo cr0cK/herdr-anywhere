@@ -25,9 +25,19 @@
       "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
     },
     "icon": {
+      "sm": {
+        "$type": "dimension",
+        "$value": { "value": 16, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
+      },
       "md": {
         "$type": "dimension",
         "$value": { "value": 24, "unit": "px" },
+        "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": { "value": 32, "unit": "px" },
         "$extensions": { "studio": { "provenance": { "source": "proposed" } } }
       }
     },

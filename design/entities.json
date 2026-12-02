@@ -8,10 +8,13 @@
       "name": { "type": "string" },
       "target": { "type": "string" },
       "transport": { "type": "enum", "values": ["tailscale", "password", "key"] },
+      "authTag": { "type": "enum", "values": ["TS", "KEY", "PWD"] },
       "status": { "type": "enum", "values": ["connected", "disconnected", "authenticating", "credentials", "error"] },
+      "statusKind": { "type": "enum", "values": ["info", "success", "warning", "danger"] },
       "statusIcon": { "type": "string" },
       "latencyMs": { "type": "number", "optional": true },
       "detail": { "type": "string", "optional": true },
+      "blockedTag": { "type": "string", "optional": true },
       "keyId": { "type": "string", "optional": true, "key": true, "ref": "key" }
     },
     "views": {
@@ -21,10 +24,22 @@
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "target" }, "icon": "host" },
+          "variant": { "subtitle": "mono" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "target" },
+            "meta": { "bind": "detail" },
+            "icon": "host",
+            "chevron": true,
+            "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" }
+          },
           "slots": {
             "trailing": [
-              { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } }
+              { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
+            ],
+            "tags": [
+              { "type": "Tag", "props": { "label": { "bind": "authTag" } } },
+              { "type": "Tag", "props": { "label": { "bind": "blockedTag" } } }
             ]
           }
         }
@@ -45,7 +60,7 @@
                     "type": "Inline",
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
                     "children": [
-                      { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } },
+                      { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } },
                       { "type": "Chip", "props": { "label": { "bind": "transport" } } }
                     ]
                   }
@@ -77,6 +92,7 @@
       "name": { "type": "string" },
       "algorithm": { "type": "enum", "values": ["ed25519", "rsa"] },
       "state": { "type": "enum", "values": ["saved", "locked", "unencrypted", "corrupt"] },
+      "stateKind": { "type": "enum", "values": ["info", "success", "warning", "danger"] },
       "stateIcon": { "type": "string" },
       "fingerprint": { "type": "string" },
       "usage": { "type": "string" }
@@ -88,10 +104,21 @@
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "fingerprint" }, "icon": "key" },
+          "variant": { "subtitle": "mono" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "fingerprint" },
+            "meta": { "bind": "usage" },
+            "icon": "key",
+            "chevron": true,
+            "onPress": { "kind": "navigate", "to": "AUT-KEY-DETAIL" }
+          },
           "slots": {
             "trailing": [
-              { "type": "Status", "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" } } }
+              { "type": "Status", "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" }, "kind": { "bind": "stateKind" } } }
+            ],
+            "tags": [
+              { "type": "Tag", "props": { "label": { "bind": "algorithm" } } }
             ]
           }
         }
@@ -113,7 +140,7 @@
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
                     "children": [
                       { "type": "Chip", "props": { "label": { "bind": "algorithm" } } },
-                      { "type": "Status", "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" } } }
+                      { "type": "Status", "props": { "label": { "bind": "state" }, "icon": { "bind": "stateIcon" }, "kind": { "bind": "stateKind" } } }
                     ]
                   }
                 ]
@@ -156,10 +183,16 @@
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "context" }, "icon": "workspace" },
+          "props": {
+            "title": { "bind": "name" },
+            "subtitle": { "bind": "context" },
+            "meta": { "bind": "checkout" },
+            "icon": "workspace",
+            "chevron": true
+          },
           "slots": {
-            "trailing": [
-              { "type": "Chip", "props": { "label": { "bind": "counts" } } }
+            "tags": [
+              { "type": "Tag", "props": { "label": { "bind": "counts" } } }
             ]
           }
         }
@@ -209,6 +242,7 @@
       "workspaceId": { "type": "string", "key": true, "ref": "workspace" },
       "hostId": { "type": "string", "key": true, "ref": "host" },
       "activity": { "type": "enum", "values": ["working", "blocked", "idle", "done"] },
+      "activityKind": { "type": "enum", "values": ["info", "success", "warning", "danger"] },
       "activityIcon": { "type": "string" },
       "lastLine": { "type": "string" },
       "preview": { "type": "string" }
@@ -220,10 +254,14 @@
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "title" }, "subtitle": { "bind": "lastLine" }, "icon": "pane" },
+          "variant": { "subtitle": "mono" },
+          "props": { "title": { "bind": "title" }, "subtitle": { "bind": "lastLine" }, "icon": "pane", "chevron": true },
           "slots": {
             "trailing": [
-              { "type": "Status", "props": { "label": { "bind": "activity" }, "icon": { "bind": "activityIcon" } } }
+              { "type": "Status", "props": { "label": { "bind": "activity" }, "icon": { "bind": "activityIcon" }, "kind": { "bind": "activityKind" } } }
+            ],
+            "tags": [
+              { "type": "Tag", "props": { "label": { "bind": "kind" } } }
             ]
           }
         }
@@ -244,7 +282,7 @@
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
                     "children": [
                       { "type": "Chip", "props": { "label": { "bind": "kind" } } },
-                      { "type": "Status", "props": { "label": { "bind": "activity" }, "icon": { "bind": "activityIcon" } } }
+                      { "type": "Status", "props": { "label": { "bind": "activity" }, "icon": { "bind": "activityIcon" }, "kind": { "bind": "activityKind" } } }
                     ]
                   }
                 ]
@@ -259,7 +297,7 @@
           "props": { "gap": "space.8", "align": "center", "wrap": true },
           "children": [
             { "type": "Text", "props": { "role": "heading", "text": { "bind": "title" } } },
-            { "type": "Status", "props": { "label": { "bind": "activity" }, "icon": { "bind": "activityIcon" } } }
+            { "type": "Status", "props": { "label": { "bind": "activity" }, "icon": { "bind": "activityIcon" }, "kind": { "bind": "activityKind" } } }
           ]
         }
       ]
@@ -274,7 +312,9 @@
       "id": { "type": "string", "unique": true },
       "name": { "type": "string" },
       "tool": { "type": "enum", "values": ["claude", "codex", "agy"] },
+      "toolIcon": { "type": "string" },
       "status": { "type": "enum", "values": ["working", "blocked", "idle", "done"] },
+      "statusKind": { "type": "enum", "values": ["info", "success", "warning", "danger"] },
       "statusIcon": { "type": "string" },
       "workspaceId": { "type": "string", "key": true, "ref": "workspace" },
       "hostId": { "type": "string", "key": true, "ref": "host" },
@@ -291,10 +331,14 @@
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "summary" }, "icon": "agent" },
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "summary" }, "icon": { "bind": "toolIcon" }, "chevron": true },
           "slots": {
             "trailing": [
-              { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } }
+              { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
+            ],
+            "tags": [
+              { "type": "Tag", "props": { "label": { "bind": "ci" } } },
+              { "type": "Tag", "props": { "label": { "bind": "pr" } } }
             ]
           }
         }
@@ -315,7 +359,7 @@
                     "type": "Inline",
                     "props": { "gap": "space.8", "align": "center", "wrap": true },
                     "children": [
-                      { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } },
+                      { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } },
                       { "type": "Chip", "props": { "label": { "bind": "tool" } } },
                       { "type": "Chip", "props": { "label": { "bind": "ci" } } },
                       { "type": "Chip", "props": { "label": { "bind": "pr" } } }
@@ -333,7 +377,7 @@
           "props": { "gap": "space.8", "align": "center", "wrap": true },
           "children": [
             { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } },
-            { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } }
+            { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
           ]
         }
       ]
@@ -348,6 +392,7 @@
       "id": { "type": "string", "unique": true },
       "name": { "type": "string" },
       "status": { "type": "enum", "values": ["running", "idle", "done"] },
+      "statusKind": { "type": "enum", "values": ["info", "success", "warning", "danger"] },
       "statusIcon": { "type": "string" },
       "workspaceId": { "type": "string", "key": true, "ref": "workspace" },
       "hostId": { "type": "string", "key": true, "ref": "host" },
@@ -361,10 +406,11 @@
       "row": [
         {
           "type": "ListItem",
-          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "summary" }, "icon": "terminal" },
+          "variant": { "subtitle": "mono" },
+          "props": { "title": { "bind": "name" }, "subtitle": { "bind": "summary" }, "icon": "terminal", "chevron": true },
           "slots": {
             "trailing": [
-              { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } }
+              { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
             ]
           }
         }
@@ -380,7 +426,7 @@
                 "props": { "gap": "space.8" },
                 "children": [
                   { "type": "Text", "props": { "role": "code", "text": { "bind": "summary" } } },
-                  { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } }
+                  { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
                 ]
               }
             ]
@@ -393,7 +439,7 @@
           "props": { "gap": "space.8", "align": "center", "wrap": true },
           "children": [
             { "type": "Text", "props": { "role": "heading", "text": { "bind": "name" } } },
-            { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" } } }
+            { "type": "Status", "props": { "label": { "bind": "status" }, "icon": { "bind": "statusIcon" }, "kind": { "bind": "statusKind" } } }
           ]
         }
       ]

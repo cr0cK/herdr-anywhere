@@ -24,7 +24,7 @@ A row of IconButtons inside a nav landmark.
 
 ## Variants
 
-None.
+placement: bar (default, a row at the bottom edge) or rail (a column at the leading edge).
 
 ## States
 
@@ -44,4 +44,4 @@ Sticky, at the bottom edge at compact.
 
 ## Adaptation
 
-The layout draws it as a bottom bar at compact and a sidebar at medium and expanded.
+Bottom bar at compact; at medium and expanded the placement becomes rail. The selected item is an IconButton in the pressed state (border and fill, not color only).

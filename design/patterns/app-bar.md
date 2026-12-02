@@ -20,11 +20,11 @@ The product navigation (use NavBar).
 
 ## Anatomy
 
-An optional leading IconButton, the title, and the actions.
+An optional leading IconButton, the title, and the actions. The feed kind has no title: the actions slot holds the Hosts and Agents popover triggers (Button or Menu), and the triage slot holds the !N cell (Button or Status) at the far end.
 
 ## Variants
 
-None.
+- `kind`: `page` (default: back, title, actions), `feed` (popover triggers and the triage cell, no title), `minimal` (title only, for the empty state; no actions). The title is optional so the bar never repeats the layout's page title. Every pressable child keeps a 48 target.
 
 ## States
 

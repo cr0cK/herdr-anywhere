@@ -5,6 +5,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -14,6 +15,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -23,6 +25,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -32,6 +35,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -44,6 +48,7 @@
       "name": "prod-ed25519-prod-ed25519-prod-ed25519-prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success-success-success-success-success-success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x-SHA256:8nK4pL2v…mQ9x SHA256:8nK4pL2v…mQ9x",
       "usage": "2-hosts-2-hosts-2-hosts-2-hosts-2-hosts-2 hosts"
@@ -53,6 +58,7 @@
       "name": "bastion-rsa-bastion-rsa-bastion-rsa-bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock-lock-lock-lock-lock-lock-lock-lock-lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc-SHA256:4aB8cD2e…aBc-SHA256:4aB8cD2e…aBc",
       "usage": "1-host-1-host-1-host-1-host-1-host-1-host"
@@ -62,6 +68,7 @@
       "name": "staging-ed25519-staging-ed25519-staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning-warning-warning-warning-warning-warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy-SHA256:7zY9xW1v…zXy-SHA256:7zY9xW1v…zXy",
       "usage": "unused-unused-unused-unused-unused-unused"
@@ -71,6 +78,7 @@
       "name": "legacy-malformed-legacy-malformed-legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error-error-error-error-error-error-error",
       "fingerprint": "SHA256:unknown-SHA256:unknown-SHA256:unknown",
       "usage": "quarantined-quarantined-quarantined-quarantined"
@@ -82,6 +90,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -91,6 +100,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -100,6 +110,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -109,6 +120,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -118,6 +130,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -127,6 +140,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -136,6 +150,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -145,6 +160,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -154,6 +170,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -163,6 +180,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -172,6 +190,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -181,6 +200,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -190,6 +210,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -199,6 +220,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -208,6 +230,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -217,6 +240,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -226,6 +250,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -235,6 +260,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -244,6 +270,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -253,6 +280,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -262,6 +290,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -271,6 +300,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -280,6 +310,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -289,6 +320,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -298,6 +330,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -307,6 +340,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -316,6 +350,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -325,6 +360,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -334,6 +370,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -343,6 +380,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -352,6 +390,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -361,6 +400,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -370,6 +410,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -379,6 +420,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -388,6 +430,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -397,6 +440,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -406,6 +450,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -415,6 +460,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -424,6 +470,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -433,6 +480,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -442,6 +490,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -451,6 +500,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -460,6 +510,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -469,6 +520,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -478,6 +530,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -487,6 +540,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -496,6 +550,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -505,6 +560,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -514,6 +570,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -523,6 +580,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -532,6 +590,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -541,6 +600,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -550,6 +610,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -559,6 +620,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -568,6 +630,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -577,6 +640,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -586,6 +650,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -595,6 +660,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -604,6 +670,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -613,6 +680,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -622,6 +690,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -631,6 +700,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -640,6 +710,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -649,6 +720,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -658,6 +730,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -667,6 +740,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -676,6 +750,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -685,6 +760,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -694,6 +770,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -703,6 +780,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -712,6 +790,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -721,6 +800,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -730,6 +810,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -739,6 +820,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -748,6 +830,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -757,6 +840,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -766,6 +850,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -775,6 +860,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -784,6 +870,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -793,6 +880,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -802,6 +890,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -811,6 +900,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -820,6 +910,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -829,6 +920,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -838,6 +930,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -847,6 +940,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -856,6 +950,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -865,6 +960,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -874,6 +970,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -883,6 +980,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -892,6 +990,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -901,6 +1000,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -910,6 +1010,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -919,6 +1020,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -928,6 +1030,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -937,6 +1040,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -946,6 +1050,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -955,6 +1060,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -964,6 +1070,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -973,6 +1080,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -982,6 +1090,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -991,6 +1100,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1000,6 +1110,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1009,6 +1120,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1018,6 +1130,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1027,6 +1140,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1036,6 +1150,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1045,6 +1160,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1054,6 +1170,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1063,6 +1180,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1072,6 +1190,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1081,6 +1200,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1090,6 +1210,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1099,6 +1220,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1108,6 +1230,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1117,6 +1240,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1126,6 +1250,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1135,6 +1260,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1144,6 +1270,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1153,6 +1280,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1162,6 +1290,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1171,6 +1300,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1180,6 +1310,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1189,6 +1320,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1198,6 +1330,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1207,6 +1340,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1216,6 +1350,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1225,6 +1360,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1234,6 +1370,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1243,6 +1380,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1252,6 +1390,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1261,6 +1400,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1270,6 +1410,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1279,6 +1420,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1288,6 +1430,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1297,6 +1440,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1306,6 +1450,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1315,6 +1460,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1324,6 +1470,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1333,6 +1480,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1342,6 +1490,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1351,6 +1500,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1360,6 +1510,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1369,6 +1520,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1378,6 +1530,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1387,6 +1540,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1396,6 +1550,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1405,6 +1560,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1414,6 +1570,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1423,6 +1580,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1432,6 +1590,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1441,6 +1600,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1450,6 +1610,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1459,6 +1620,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1468,6 +1630,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1477,6 +1640,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1486,6 +1650,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1495,6 +1660,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1504,6 +1670,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1513,6 +1680,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1522,6 +1690,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1531,6 +1700,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1540,6 +1710,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1549,6 +1720,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1558,6 +1730,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1567,6 +1740,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1576,6 +1750,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1585,6 +1760,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1594,6 +1770,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1603,6 +1780,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1612,6 +1790,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1621,6 +1800,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1630,6 +1810,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1639,6 +1820,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1648,6 +1830,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1657,6 +1840,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1666,6 +1850,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1675,6 +1860,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1684,6 +1870,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1693,6 +1880,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1702,6 +1890,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1711,6 +1900,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1720,6 +1910,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1729,6 +1920,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1738,6 +1930,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1747,6 +1940,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1756,6 +1950,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1765,6 +1960,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1774,6 +1970,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1783,6 +1980,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1792,6 +1990,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1801,6 +2000,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1810,6 +2010,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1819,6 +2020,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1828,6 +2030,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1837,6 +2040,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1846,6 +2050,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1855,6 +2060,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1864,6 +2070,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1873,6 +2080,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1882,6 +2090,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1891,6 +2100,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1900,6 +2110,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1909,6 +2120,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1918,6 +2130,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1927,6 +2140,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1936,6 +2150,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1945,6 +2160,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1954,6 +2170,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1963,6 +2180,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -1972,6 +2190,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -1981,6 +2200,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -1990,6 +2210,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -1999,6 +2220,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2008,6 +2230,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2017,6 +2240,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2026,6 +2250,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2035,6 +2260,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2044,6 +2270,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2053,6 +2280,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2062,6 +2290,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2071,6 +2300,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2080,6 +2310,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2089,6 +2320,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2098,6 +2330,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2107,6 +2340,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2116,6 +2350,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2125,6 +2360,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2134,6 +2370,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2143,6 +2380,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2152,6 +2390,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2161,6 +2400,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2170,6 +2410,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2179,6 +2420,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2188,6 +2430,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2197,6 +2440,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2206,6 +2450,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2215,6 +2460,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2224,6 +2470,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2233,6 +2480,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2242,6 +2490,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2251,6 +2500,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2260,6 +2510,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2269,6 +2520,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2278,6 +2530,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2287,6 +2540,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2296,6 +2550,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2305,6 +2560,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2314,6 +2570,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2323,6 +2580,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2332,6 +2590,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2341,6 +2600,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2350,6 +2610,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2359,6 +2620,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2368,6 +2630,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2377,6 +2640,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2386,6 +2650,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2395,6 +2660,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2404,6 +2670,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2413,6 +2680,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2422,6 +2690,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2431,6 +2700,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2440,6 +2710,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2449,6 +2720,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2458,6 +2730,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2467,6 +2740,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2476,6 +2750,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2485,6 +2760,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2494,6 +2770,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2503,6 +2780,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2512,6 +2790,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2521,6 +2800,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2530,6 +2810,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2539,6 +2820,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2548,6 +2830,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2557,6 +2840,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2566,6 +2850,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2575,6 +2860,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2584,6 +2870,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2593,6 +2880,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2602,6 +2890,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2611,6 +2900,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2620,6 +2910,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2629,6 +2920,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2638,6 +2930,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2647,6 +2940,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2656,6 +2950,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2665,6 +2960,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2674,6 +2970,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2683,6 +2980,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2692,6 +2990,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2701,6 +3000,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2710,6 +3010,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2719,6 +3020,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2728,6 +3030,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2737,6 +3040,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2746,6 +3050,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2755,6 +3060,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2764,6 +3070,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2773,6 +3080,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2782,6 +3090,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2791,6 +3100,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2800,6 +3110,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2809,6 +3120,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2818,6 +3130,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2827,6 +3140,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2836,6 +3150,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2845,6 +3160,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2854,6 +3170,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2863,6 +3180,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2872,6 +3190,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2881,6 +3200,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2890,6 +3210,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2899,6 +3220,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2908,6 +3230,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2917,6 +3240,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2926,6 +3250,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2935,6 +3260,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2944,6 +3270,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2953,6 +3280,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2962,6 +3290,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -2971,6 +3300,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -2980,6 +3310,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -2989,6 +3320,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -2998,6 +3330,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3007,6 +3340,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3016,6 +3350,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3025,6 +3360,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3034,6 +3370,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3043,6 +3380,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3052,6 +3390,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3061,6 +3400,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3070,6 +3410,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3079,6 +3420,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3088,6 +3430,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3097,6 +3440,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3106,6 +3450,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3115,6 +3460,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3124,6 +3470,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3133,6 +3480,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3142,6 +3490,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3151,6 +3500,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3160,6 +3510,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3169,6 +3520,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3178,6 +3530,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3187,6 +3540,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3196,6 +3550,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3205,6 +3560,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3214,6 +3570,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3223,6 +3580,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3232,6 +3590,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3241,6 +3600,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3250,6 +3610,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3259,6 +3620,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3268,6 +3630,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3277,6 +3640,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3286,6 +3650,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3295,6 +3660,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3304,6 +3670,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3313,6 +3680,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3322,6 +3690,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3331,6 +3700,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3340,6 +3710,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3349,6 +3720,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3358,6 +3730,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3367,6 +3740,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3376,6 +3750,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3385,6 +3760,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3394,6 +3770,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3403,6 +3780,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3412,6 +3790,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3421,6 +3800,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3430,6 +3810,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3439,6 +3820,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3448,6 +3830,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3457,6 +3840,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3466,6 +3850,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3475,6 +3860,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3484,6 +3870,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3493,6 +3880,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3502,6 +3890,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3511,6 +3900,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3520,6 +3910,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3529,6 +3920,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3538,6 +3930,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3547,6 +3940,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3556,6 +3950,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3565,6 +3960,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3574,6 +3970,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3583,6 +3980,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3592,6 +3990,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3601,6 +4000,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3610,6 +4010,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3619,6 +4020,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3628,6 +4030,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3637,6 +4040,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3646,6 +4050,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3655,6 +4060,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3664,6 +4070,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3673,6 +4080,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3682,6 +4090,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3691,6 +4100,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3700,6 +4110,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3709,6 +4120,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3718,6 +4130,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3727,6 +4140,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3736,6 +4150,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3745,6 +4160,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3754,6 +4170,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3763,6 +4180,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3772,6 +4190,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3781,6 +4200,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3790,6 +4210,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3799,6 +4220,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3808,6 +4230,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3817,6 +4240,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3826,6 +4250,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3835,6 +4260,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3844,6 +4270,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3853,6 +4280,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3862,6 +4290,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3871,6 +4300,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3880,6 +4310,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3889,6 +4320,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3898,6 +4330,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3907,6 +4340,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3916,6 +4350,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3925,6 +4360,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3934,6 +4370,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3943,6 +4380,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3952,6 +4390,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3961,6 +4400,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -3970,6 +4410,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -3979,6 +4420,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -3988,6 +4430,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -3997,6 +4440,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4006,6 +4450,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4015,6 +4460,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4024,6 +4470,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4033,6 +4480,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4042,6 +4490,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4051,6 +4500,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4060,6 +4510,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4069,6 +4520,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4078,6 +4530,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4087,6 +4540,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4096,6 +4550,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4105,6 +4560,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4114,6 +4570,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4123,6 +4580,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4132,6 +4590,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4141,6 +4600,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4150,6 +4610,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4159,6 +4620,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4168,6 +4630,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4177,6 +4640,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4186,6 +4650,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4195,6 +4660,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4204,6 +4670,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4213,6 +4680,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4222,6 +4690,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4231,6 +4700,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4240,6 +4710,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4249,6 +4720,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4258,6 +4730,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4267,6 +4740,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4276,6 +4750,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4285,6 +4760,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4294,6 +4770,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4303,6 +4780,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4312,6 +4790,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4321,6 +4800,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4330,6 +4810,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4339,6 +4820,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4348,6 +4830,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4357,6 +4840,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4366,6 +4850,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4375,6 +4860,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4384,6 +4870,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4393,6 +4880,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4402,6 +4890,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4411,6 +4900,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4420,6 +4910,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4429,6 +4920,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4438,6 +4930,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4447,6 +4940,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4456,6 +4950,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4465,6 +4960,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4474,6 +4970,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4483,6 +4980,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4492,6 +4990,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4501,6 +5000,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4510,6 +5010,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4519,6 +5020,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4528,6 +5030,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4537,6 +5040,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4546,6 +5050,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4555,6 +5060,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4564,6 +5070,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4573,6 +5080,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4584,6 +5092,7 @@
       "name": "prod-ed25519",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x",
       "usage": "2 hosts"
@@ -4593,6 +5102,7 @@
       "name": "bastion-rsa",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock",
       "fingerprint": "SHA256:4aB8cD2e…aBc",
       "usage": "1 host"
@@ -4602,6 +5112,7 @@
       "name": "staging-ed25519",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning",
       "fingerprint": "SHA256:7zY9xW1v…zXy",
       "usage": "unused"
@@ -4611,6 +5122,7 @@
       "name": "legacy-malformed",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error",
       "fingerprint": "SHA256:unknown",
       "usage": "quarantined"
@@ -4622,6 +5134,7 @@
       "name": "prod-ed25519 àéî",
       "algorithm": "ed25519",
       "state": "saved",
+      "stateKind": "success",
       "stateIcon": "success àé",
       "fingerprint": "SHA256:8nK4pL2v…mQ9x àéîõü",
       "usage": "2 hosts àé"
@@ -4631,6 +5144,7 @@
       "name": "bastion-rsa àéî",
       "algorithm": "rsa",
       "state": "locked",
+      "stateKind": "warning",
       "stateIcon": "lock à",
       "fingerprint": "SHA256:4aB8cD2e…aBc àéîõü",
       "usage": "1 host à"
@@ -4640,6 +5154,7 @@
       "name": "staging-ed25519 àéîõ",
       "algorithm": "ed25519",
       "state": "unencrypted",
+      "stateKind": "warning",
       "stateIcon": "warning àé",
       "fingerprint": "SHA256:7zY9xW1v…zXy àéîõü",
       "usage": "unused à"
@@ -4649,6 +5164,7 @@
       "name": "legacy-malformed àéîõ",
       "algorithm": "rsa",
       "state": "corrupt",
+      "stateKind": "danger",
       "stateIcon": "error à",
       "fingerprint": "SHA256:unknown àéîõ",
       "usage": "quarantined àéî"

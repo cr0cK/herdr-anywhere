@@ -7,11 +7,16 @@
       "secondary",
       "ghost",
       "destructive"
+    ],
+    "width": [
+      "inline",
+      "full"
     ]
   },
   "states": [
     "default",
     "pressed",
+    "loading",
     "disabled"
   ],
   "slots": {},
@@ -30,6 +35,7 @@
     }
   },
   "tokens": [
+    "color.border",
     "color.danger",
     "color.focus",
     "color.on-danger",
@@ -38,6 +44,7 @@
     "color.primary",
     "color.surface",
     "radius.md",
+    "size.border.thin",
     "size.control.md",
     "size.focus-ring",
     "size.icon.md",

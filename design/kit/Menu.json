@@ -1,6 +1,6 @@
 {
   "name": "Menu",
-  "description": "A short list of actions opened from a control, drawn over the page.",
+  "description": "A short list of rows opened from a control, drawn over the page, with an optional heading and footer actions.",
   "variants": {},
   "states": [
     "default"
@@ -14,18 +14,34 @@
       ],
       "required": false,
       "many": true
+    },
+    "footer": {
+      "accepts": [
+        "Button"
+      ],
+      "required": false,
+      "many": true
     }
   },
-  "props": {},
+  "props": {
+    "heading": {
+      "type": "string",
+      "required": false
+    }
+  },
   "tokens": [
+    "color.border",
+    "color.on-surface-muted",
     "color.on-surface-raised",
     "color.surface-raised",
     "elevation.md",
     "radius.md",
+    "size.border.thin",
     "size.column.md",
     "size.control.md",
     "space.16",
-    "space.8"
+    "space.8",
+    "type.caption"
   ],
   "interactive": false,
   "truncate": false,

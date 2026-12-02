@@ -1,0 +1,88 @@
+.terminal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-8);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  border: var(--size-border-thin) solid var(--color-border);
+  min-width: 0;
+}
+
+.terminal__output {
+  margin: 0;
+  overflow: auto;
+  white-space: pre;
+  font-family: var(--type-code-font-family);
+  font-size: var(--type-code-font-size);
+  font-weight: var(--type-code-font-weight);
+  line-height: var(--type-code-line-height);
+  letter-spacing: var(--type-code-letter-spacing);
+  color: inherit;
+}
+
+.terminal--preview .terminal__output {
+  color: var(--color-on-surface-muted);
+}
+
+.terminal--live {
+  border-color: var(--color-primary);
+}
+
+.terminal--readable .terminal__output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.terminal--raw {
+  background: var(--color-background);
+  color: var(--color-on-background);
+}
+
+.terminal__prompt {
+  margin: 0;
+  display: flex;
+  gap: var(--space-8);
+  font-family: var(--type-code-font-family);
+  font-size: var(--type-code-font-size);
+  font-weight: var(--type-code-font-weight);
+  line-height: var(--type-code-line-height);
+  letter-spacing: var(--type-code-letter-spacing);
+}
+
+.terminal__prompt::before {
+  content: ">";
+  color: var(--color-primary);
+}
+
+.terminal__notice {
+  margin: 0;
+  padding: var(--space-8);
+  border-left: var(--size-border-thick) solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-on-surface-raised);
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  letter-spacing: var(--type-caption-letter-spacing);
+}
+
+.terminal[data-state="loading"] .terminal__output {
+  opacity: 0.5;
+}
+
+.terminal[data-state="closed"] {
+  border-style: solid;
+  border-color: var(--color-border);
+}
+
+.terminal[data-state="closed"] .terminal__output {
+  color: var(--color-on-surface-muted);
+  opacity: 0.5;
+}
+
+.terminal__output:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+}

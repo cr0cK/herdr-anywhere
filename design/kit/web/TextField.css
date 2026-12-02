@@ -14,30 +14,80 @@
 .text-field__label {
   font-size: var(--type-label-font-size);
   font-weight: var(--type-label-font-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.text-field__control {
+  display: flex;
+  align-items: stretch;
+  border: var(--size-border-thin) solid var(--color-border);
+  border-radius: var(--radius-none);
+  background: var(--color-surface);
 }
 
 .text-field__input {
+  flex: 1;
+  min-width: 0;
   min-height: var(--size-control-md);
   margin: 0;
   padding: var(--space-8) var(--space-12);
-  border: var(--size-border-thin) solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: var(--radius-none);
   background: var(--color-surface);
   color: var(--color-on-surface);
   font: inherit;
+  resize: none;
+}
+
+.text-field[data-format="mono"] .text-field__input,
+.text-field[data-format="area"] .text-field__input {
+  font-family: var(--type-code-font-family);
+  font-size: var(--type-code-font-size);
+  font-weight: var(--type-code-font-weight);
+  line-height: var(--type-code-line-height);
+  letter-spacing: var(--type-code-letter-spacing);
+}
+
+.text-field__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-control-md);
+  min-width: var(--size-control-md);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: var(--size-border-thin) solid var(--color-border);
+  border-radius: var(--radius-none);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+.text-field__icon {
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
 }
 
 .text-field__helper {
   color: var(--color-on-surface-muted);
   font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
 }
 
-.text-field__input:focus-visible {
+.text-field__input:focus-visible,
+.text-field__toggle:focus-visible {
   outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: 0;
 }
 
 .text-field[data-state="focused"] .text-field__input {
   outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.text-field[data-state="error"] .text-field__control {
+  border-bottom: var(--size-border-thick) solid var(--color-on-surface);
 }
 
 .text-field[data-state="disabled"] {

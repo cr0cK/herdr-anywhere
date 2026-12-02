@@ -24,11 +24,12 @@ A label above, the input, an optional helper, and an error slot.
 
 ## Variants
 
-The `type` prop selects the keyboard: text, email, password, number.
+`format`: single (default), mono (code font, for hosts, paths, ports, keys), area (multi-line mono paste area, for a PEM key).
+The `type` prop selects the keyboard: text, email, password, number. A password shows a trailing show/hide control (48px target, eye icon).
 
 ## States
 
-default, focused, disabled; an error is a Status in its `error` slot.
+default, focused, error, disabled; an error is a Status in its `error` slot, and the field gets a thick bottom border and `aria-invalid`.
 
 ## Behavior
 

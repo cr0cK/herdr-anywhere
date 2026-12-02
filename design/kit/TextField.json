@@ -1,17 +1,13 @@
 {
   "name": "TextField",
-  "description": "A labeled single-line text input; an error is a Status in its error slot.",
-  "variants": {},
-  "states": [
-    "default",
-    "focused",
-    "disabled"
-  ],
+  "description": "A labeled text input: single line, mono, or multi-line paste area; password gets a show/hide control; helper text below; an error is a Status in its error slot.",
+  "variants": {
+    "format": ["single", "mono", "area"]
+  },
+  "states": ["default", "focused", "error", "disabled"],
   "slots": {
     "error": {
-      "accepts": [
-        "Status"
-      ],
+      "accepts": ["Status"],
       "required": false,
       "many": false
     }
@@ -34,12 +30,7 @@
       "required": false
     },
     "type": {
-      "type": [
-        "text",
-        "email",
-        "password",
-        "number"
-      ],
+      "type": ["text", "email", "password", "number"],
       "required": false
     }
   },
@@ -49,15 +40,18 @@
     "color.on-surface",
     "color.on-surface-muted",
     "color.surface",
-    "radius.md",
+    "radius.none",
+    "size.border.thick",
     "size.border.thin",
     "size.control.md",
     "size.focus-ring",
+    "size.icon.md",
     "space.12",
     "space.4",
     "space.8",
     "type.body",
     "type.caption",
+    "type.code",
     "type.label"
   ],
   "interactive": true,

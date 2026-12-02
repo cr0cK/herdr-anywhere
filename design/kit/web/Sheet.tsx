@@ -1,9 +1,17 @@
 import type { KitProps } from './types';
 
-export default function Sheet({ props, slots }: KitProps) {
+export default function Sheet({ variant, props, slots }: KitProps) {
+  const side = variant.placement === 'side';
   return (
-    <section className="sheet" role="dialog" aria-modal="true" aria-label={String(props.title)}>
-      <h2 className="sheet__title">{String(props.title)}</h2>
+    <section
+      className={side ? 'sheet sheet--side' : 'sheet'}
+      role="dialog"
+      aria-modal="true"
+      aria-label={String(props.title)}
+    >
+      <header className="sheet__header">
+        <h2 className="sheet__title">{String(props.title)}</h2>
+      </header>
       <div className="sheet__body">{slots.body}</div>
       <div className="sheet__actions">{slots.actions}</div>
     </section>

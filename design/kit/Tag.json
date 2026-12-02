@@ -1,0 +1,36 @@
+{
+  "name": "Tag",
+  "description": "A compact read-only label: auth type, count, CI result, PR, branch, tool. Never pressable.",
+  "variants": {},
+  "states": [
+    "default"
+  ],
+  "slots": {},
+  "props": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "icon": {
+      "type": "icon",
+      "required": false
+    }
+  },
+  "tokens": [
+    "color.border",
+    "color.on-surface",
+    "color.surface",
+    "radius.none",
+    "size.border.thin",
+    "size.icon.sm",
+    "space.4",
+    "space.8",
+    "type.caption"
+  ],
+  "interactive": false,
+  "truncate": false,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

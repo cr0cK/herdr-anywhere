@@ -1,7 +1,12 @@
 {
   "name": "Chip",
-  "description": "A compact label for a filter, a choice or an attribute.",
-  "variants": {},
+  "description": "A compact label: a read-only tag (auth type, count, branch, tool, scope) or a selectable filter.",
+  "variants": {
+    "kind": [
+      "tag",
+      "filter"
+    ]
+  },
   "states": [
     "default",
     "selected",
@@ -29,7 +34,8 @@
     "color.on-surface",
     "color.primary",
     "color.surface",
-    "radius.lg",
+    "radius.none",
+    "size.border.thick",
     "size.border.thin",
     "size.control.md",
     "size.focus-ring",
@@ -42,6 +48,6 @@
   "truncate": false,
   "adapt": {},
   "provenance": {
-    "source": "seed"
+    "source": "proposed"
   }
 }

@@ -1,8 +1,9 @@
 {
   "name": "Banner",
-  "description": "A message that stays in the flow of the page, with its actions.",
+  "description": "A thin neutral row in the page flow: icon, text, an optional compact outlined action and an optional dismissal control. Tone only tints the border and icon.",
   "variants": {
     "kind": [
+      "neutral",
       "info",
       "success",
       "warning",
@@ -19,6 +20,13 @@
       ],
       "required": false,
       "many": true
+    },
+    "dismiss": {
+      "accepts": [
+        "IconButton"
+      ],
+      "required": false,
+      "many": false
     }
   },
   "props": {
@@ -32,23 +40,25 @@
     }
   },
   "tokens": [
+    "color.border",
     "color.danger",
     "color.info",
-    "color.on-danger",
-    "color.on-info",
-    "color.on-success",
-    "color.on-warning",
+    "color.on-surface-raised",
     "color.success",
+    "color.surface-raised",
     "color.warning",
-    "radius.md",
+    "radius.none",
+    "size.border.thin",
     "size.column.md",
     "size.icon.md",
+    "space.4",
+    "space.8",
     "space.12",
-    "space.16",
-    "type.body"
+    "type.caption"
   ],
   "interactive": false,
   "truncate": false,
+  "dismissible": true,
   "adapt": {},
   "provenance": {
     "source": "seed"

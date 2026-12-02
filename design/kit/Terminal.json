@@ -1,0 +1,65 @@
+{
+  "name": "Terminal",
+  "description": "A monospace viewport of pane output: lines of agent or shell text sized in columns, with an optional prompt line and an inline notice row.",
+  "variants": {
+    "mode": [
+      "preview",
+      "live",
+      "readable",
+      "raw"
+    ]
+  },
+  "states": [
+    "default",
+    "loading",
+    "error",
+    "closed"
+  ],
+  "slots": {},
+  "props": {
+    "text": {
+      "type": "string",
+      "required": true
+    },
+    "columns": {
+      "type": "number",
+      "required": false
+    },
+    "prompt": {
+      "type": "string",
+      "required": false
+    },
+    "notice": {
+      "type": "string",
+      "required": false
+    },
+    "label": {
+      "type": "string",
+      "required": false
+    }
+  },
+  "tokens": [
+    "color.background",
+    "color.border",
+    "color.focus",
+    "color.on-background",
+    "color.on-surface",
+    "color.on-surface-muted",
+    "color.on-surface-raised",
+    "color.primary",
+    "color.surface",
+    "color.surface-raised",
+    "size.border.thick",
+    "size.border.thin",
+    "size.focus-ring",
+    "space.8",
+    "type.caption",
+    "type.code"
+  ],
+  "interactive": false,
+  "truncate": false,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

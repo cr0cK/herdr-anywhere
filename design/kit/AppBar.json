@@ -1,11 +1,25 @@
 {
   "name": "AppBar",
   "description": "The bar at the top of a page: a title, an optional leading action, and the page actions.",
-  "variants": {},
+  "variants": {
+    "kind": [
+      "page",
+      "feed",
+      "minimal"
+    ]
+  },
   "states": [
     "default"
   ],
   "slots": {
+    "triage": {
+      "accepts": [
+        "Button",
+        "Status"
+      ],
+      "required": false,
+      "many": false
+    },
     "leading": {
       "accepts": [
         "IconButton"
@@ -16,7 +30,8 @@
     "actions": {
       "accepts": [
         "IconButton",
-        "Button"
+        "Button",
+        "Menu"
       ],
       "required": false,
       "many": true
@@ -25,12 +40,14 @@
   "props": {
     "title": {
       "type": "string",
-      "required": true
+      "required": false
     }
   },
   "tokens": [
+    "color.border",
     "color.on-surface",
     "color.surface",
+    "size.border.thin",
     "size.control.md",
     "space.16",
     "space.8",

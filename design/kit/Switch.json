@@ -30,15 +30,14 @@
     "color.on-surface-muted",
     "color.primary",
     "color.surface",
-    "radius.lg",
     "size.border.thin",
     "size.control.md",
     "size.focus-ring",
     "size.icon.md",
     "space.12",
-    "space.16",
     "space.4",
-    "type.body"
+    "type.body",
+    "type.caption"
   ],
   "interactive": true,
   "truncate": false,

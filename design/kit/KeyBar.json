@@ -1,0 +1,49 @@
+{
+  "name": "KeyBar",
+  "description": "A collapsible grid of key buttons: the terminal special keys (Esc, Tab, Ctrl, arrows) or the quick replies of an agent (y/n, 1/2/3).",
+  "variants": {
+    "mode": [
+      "collapsed",
+      "expanded"
+    ]
+  },
+  "states": [
+    "default",
+    "disabled"
+  ],
+  "slots": {},
+  "props": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "keys": {
+      "type": "string",
+      "required": true
+    },
+    "onPress": {
+      "type": "action",
+      "required": false
+    }
+  },
+  "tokens": [
+    "color.border",
+    "color.focus",
+    "color.on-primary",
+    "color.on-surface",
+    "color.primary",
+    "color.surface",
+    "radius.none",
+    "size.border.thin",
+    "size.control.md",
+    "size.focus-ring",
+    "space.8",
+    "type.code"
+  ],
+  "interactive": true,
+  "truncate": false,
+  "adapt": {},
+  "provenance": {
+    "source": "proposed"
+  }
+}

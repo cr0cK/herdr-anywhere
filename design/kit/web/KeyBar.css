@@ -1,0 +1,55 @@
+.key-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.key-bar__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.key-bar__toggle,
+.key-bar__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-control-md);
+  min-height: var(--size-control-md);
+  margin: 0;
+  padding: var(--space-8);
+  border: var(--size-border-thin) solid var(--color-border);
+  border-radius: var(--radius-none);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--type-code-font-family);
+  font-size: var(--type-code-font-size);
+  font-weight: var(--type-code-font-weight);
+  line-height: var(--type-code-line-height);
+  letter-spacing: var(--type-code-letter-spacing);
+}
+
+.key-bar__toggle {
+  align-self: flex-start;
+}
+
+.key-bar[data-mode="expanded"] .key-bar__toggle {
+  border-color: var(--color-primary);
+}
+
+.key-bar__key:active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.key-bar[data-state="disabled"] {
+  opacity: 0.5;
+}
+
+.key-bar__toggle:focus-visible,
+.key-bar__key:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+}

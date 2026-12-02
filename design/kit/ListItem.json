@@ -1,10 +1,20 @@
 {
   "name": "ListItem",
-  "description": "One row of a list: a title, an optional subtitle and icon, and one trailing control.",
-  "variants": {},
+  "description": "One row of a list: optional leading icon, a title, optional subtitle, detail line and tags, a trailing control and an optional chevron. The row can be opened.",
+  "variants": {
+    "kind": [
+      "item",
+      "section"
+    ],
+    "subtitle": [
+      "text",
+      "mono"
+    ]
+  },
   "states": [
     "default",
     "pressed",
+    "selected",
     "disabled"
   ],
   "slots": {
@@ -17,6 +27,13 @@
       ],
       "required": false,
       "many": false
+    },
+    "tags": {
+      "accepts": [
+        "Tag"
+      ],
+      "required": false,
+      "many": true
     }
   },
   "props": {
@@ -28,8 +45,16 @@
       "type": "string",
       "required": false
     },
+    "meta": {
+      "type": "string",
+      "required": false
+    },
     "icon": {
       "type": "icon",
+      "required": false
+    },
+    "chevron": {
+      "type": "boolean",
       "required": false
     },
     "onPress": {
@@ -38,16 +63,27 @@
     }
   },
   "tokens": [
+    "color.border",
+    "color.focus",
     "color.on-surface",
     "color.on-surface-muted",
+    "color.primary",
     "color.surface",
     "color.surface-raised",
+    "size.border.thick",
+    "size.border.thin",
     "size.control.md",
+    "size.focus-ring",
     "size.icon.md",
     "space.12",
     "space.16",
+    "space.32",
+    "space.4",
+    "space.48",
+    "space.8",
     "type.body",
-    "type.caption"
+    "type.caption",
+    "type.code"
   ],
   "interactive": true,
   "truncate": true,

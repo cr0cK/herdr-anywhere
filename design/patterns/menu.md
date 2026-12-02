@@ -20,7 +20,7 @@ The choices are the destinations of the product (use NavBar).
 
 ## Anatomy
 
-A list of entries, drawn over the page.
+An optional heading, a list of rows (each at least 48 high), and an optional footer of Buttons, drawn over the page. Used for the hosts and agents popovers.
 
 ## Variants
 
@@ -32,11 +32,11 @@ default.
 
 ## Behavior
 
-Pressing an entry runs it and closes the menu.
+Pressing an entry runs it and closes the menu. The selected row is marked by a leading icon, never by color alone. The menu draws no dismissal control: when dismissible, the page provides exactly one (the control that opened it).
 
 ## Accessibility
 
-Entries are native actions, reachable by keyboard; the first takes focus when it opens.
+Entries are native actions, reachable by keyboard; the first takes focus when it opens. The heading names the menu.
 
 ## Layer
 

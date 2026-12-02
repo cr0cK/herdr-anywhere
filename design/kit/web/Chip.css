@@ -2,11 +2,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: var(--size-control-md);
   margin: 0;
-  padding: var(--space-8) var(--space-16);
+  padding: 0 var(--space-8);
   border: var(--size-border-thin) solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-none);
   background: var(--color-surface);
   color: var(--color-on-surface);
   font-family: var(--type-label-font-family);
@@ -14,6 +13,14 @@
   font-weight: var(--type-label-font-weight);
   line-height: var(--type-label-line-height);
   letter-spacing: var(--type-label-letter-spacing);
+}
+
+.chip[data-kind="filter"] {
+  min-height: var(--size-control-md);
+  min-width: var(--size-control-md);
+  justify-content: center;
+  padding: var(--space-8) var(--space-16);
+  border-bottom: var(--size-border-thick) solid var(--color-border);
 }
 
 .chip__icon {
@@ -27,10 +34,15 @@
   color: var(--color-on-primary);
 }
 
+.chip[data-kind="filter"][data-state="selected"] {
+  border-bottom-color: var(--color-on-primary);
+}
+
 .chip[data-state="disabled"] {
   opacity: 0.5;
 }
 
 .chip:focus-visible {
   outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: 0;
 }

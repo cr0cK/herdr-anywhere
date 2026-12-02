@@ -1,17 +1,32 @@
 {
   "name": "Card",
-  "description": "A surface that groups related content, optionally titled and pressable as a whole.",
+  "description": "A flat bordered surface that groups a record: optional title and header, body, optional embedded terminal and footer. The expandable kind folds its body behind a 48px control.",
   "variants": {
     "kind": [
       "flat",
-      "raised"
+      "expandable"
     ]
   },
   "states": [
     "default",
-    "pressed"
+    "expanded",
+    "pressed",
+    "disabled"
   ],
   "slots": {
+    "header": {
+      "accepts": [
+        "Text",
+        "Inline",
+        "Chip",
+        "Status",
+        "Icon",
+        "IconButton",
+        "Button"
+      ],
+      "required": false,
+      "many": true
+    },
     "content": {
       "accepts": [
         "Text",
@@ -30,9 +45,32 @@
         "Progress",
         "Switch",
         "TextField",
+        "Segmented",
+        "KeyValue",
+        "KeyBar",
         "Card"
       ],
       "required": true,
+      "many": true
+    },
+    "terminal": {
+      "accepts": [
+        "Terminal"
+      ],
+      "required": false,
+      "many": false
+    },
+    "footer": {
+      "accepts": [
+        "Text",
+        "Inline",
+        "Button",
+        "IconButton",
+        "Chip",
+        "Status",
+        "KeyBar"
+      ],
+      "required": false,
       "many": true
     }
   },
@@ -47,20 +85,27 @@
     }
   },
   "tokens": [
+    "color.border",
+    "color.focus",
     "color.on-surface",
+    "color.on-surface-muted",
     "color.on-surface-raised",
     "color.surface",
     "color.surface-raised",
-    "elevation.sm",
-    "radius.md",
+    "radius.none",
+    "size.border.thin",
+    "size.control.md",
+    "size.focus-ring",
+    "size.icon.md",
+    "space.8",
     "space.12",
     "space.16",
     "type.heading"
   ],
-  "interactive": false,
+  "interactive": true,
   "truncate": false,
   "adapt": {},
   "provenance": {
-    "source": "seed"
+    "source": "proposed"
   }
 }

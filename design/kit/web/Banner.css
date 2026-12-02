@@ -2,18 +2,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
   margin: 0;
-  padding: var(--space-12) var(--space-16);
-  border-radius: var(--radius-md);
-  font-family: var(--type-body-font-family);
-  font-size: var(--type-body-font-size);
-  font-weight: var(--type-body-font-weight);
-  line-height: var(--type-body-line-height);
-  letter-spacing: var(--type-body-letter-spacing);
+  padding: var(--space-4) var(--space-12);
+  border: var(--size-border-thin) solid var(--color-border);
+  border-radius: var(--radius-none);
+  box-shadow: none;
+  background: var(--color-surface-raised);
+  color: var(--color-on-surface-raised);
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  letter-spacing: var(--type-caption-letter-spacing);
 }
 
 .banner__icon {
+  flex: none;
   width: var(--size-icon-md);
   height: var(--size-icon-md);
 }
@@ -23,22 +28,52 @@
   min-width: var(--size-column-md);
 }
 
+.banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+/* Compact outlined action: same button, outline instead of fill. */
+.banner__actions .button {
+  border: var(--size-border-thin) solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.banner__dismiss {
+  display: flex;
+}
+
+/* Tones only tint the border and the icon; the text stays neutral. */
 .banner--info {
-  background: var(--color-info);
-  color: var(--color-on-info);
+  border-color: var(--color-info);
+}
+
+.banner--info .banner__icon {
+  color: var(--color-info);
 }
 
 .banner--success {
-  background: var(--color-success);
-  color: var(--color-on-success);
+  border-color: var(--color-success);
+}
+
+.banner--success .banner__icon {
+  color: var(--color-success);
 }
 
 .banner--warning {
-  background: var(--color-warning);
-  color: var(--color-on-warning);
+  border-color: var(--color-warning);
+}
+
+.banner--warning .banner__icon {
+  color: var(--color-warning);
 }
 
 .banner--danger {
-  background: var(--color-danger);
-  color: var(--color-on-danger);
+  border-color: var(--color-danger);
+}
+
+.banner--danger .banner__icon {
+  color: var(--color-danger);
 }

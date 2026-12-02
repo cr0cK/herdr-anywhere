@@ -12,3 +12,26 @@
   color: var(--color-on-surface-raised);
   box-shadow: var(--elevation-md);
 }
+
+.menu__heading {
+  padding: var(--space-8);
+  font-family: var(--type-caption-font-family);
+  font-size: var(--type-caption-font-size);
+  font-weight: var(--type-caption-font-weight);
+  line-height: var(--type-caption-line-height);
+  color: var(--color-on-surface-muted);
+}
+
+.menu__items {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: var(--size-border-thin) solid var(--color-border);
+}

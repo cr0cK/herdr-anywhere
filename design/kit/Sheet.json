@@ -1,7 +1,12 @@
 {
   "name": "Sheet",
   "description": "A panel that slides up from the bottom edge: the compact form of a Dialog.",
-  "variants": {},
+  "variants": {
+    "placement": [
+      "bottom",
+      "side"
+    ]
+  },
   "states": [
     "default"
   ],
@@ -38,7 +43,10 @@
     "color.on-surface-raised",
     "color.surface-raised",
     "elevation.lg",
+    "color.border",
     "radius.lg",
+    "size.border.thin",
+    "size.column.lg",
     "space.12",
     "space.16",
     "space.8",
@@ -46,7 +54,13 @@
   ],
   "interactive": false,
   "truncate": false,
-  "adapt": {},
+  "adapt": {
+    "expanded": {
+      "variant": {
+        "placement": "side"
+      }
+    }
+  },
   "layer": "drawer",
   "provenance": {
     "source": "seed"

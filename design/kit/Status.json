@@ -1,14 +1,7 @@
 {
   "name": "Status",
-  "description": "A short status: its label and icon carry it, the color only reinforces it.",
-  "variants": {
-    "kind": [
-      "info",
-      "success",
-      "warning",
-      "danger"
-    ]
-  },
+  "description": "A compact status: its label and icon carry it, the tone (outline for calm, solid for alarming) only reinforces it.",
+  "variants": {},
   "states": [
     "default"
   ],
@@ -21,22 +14,25 @@
     "icon": {
       "type": "icon",
       "required": true
+    },
+    "kind": {
+      "type": ["info", "success", "warning", "danger"],
+      "required": false
     }
   },
   "tokens": [
     "color.danger",
     "color.info",
     "color.on-danger",
-    "color.on-info",
-    "color.on-success",
     "color.on-warning",
     "color.success",
+    "color.surface",
     "color.warning",
     "radius.sm",
-    "size.icon.md",
-    "space.12",
+    "size.border.thin",
+    "size.icon.sm",
     "space.4",
-    "type.label"
+    "type.caption"
   ],
   "interactive": false,
   "truncate": false,

@@ -10,3 +10,14 @@
   background: var(--color-surface);
   color: var(--color-on-surface);
 }
+
+/* rail: a vertical strip at the leading edge at medium and expanded */
+.nav-bar[data-placement="rail"] {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 0;
+  min-width: var(--size-control-md);
+  border-top: 0;
+  border-right: var(--size-border-thin) solid var(--color-border);
+}

@@ -24,11 +24,11 @@ A label, and an optional leading icon.
 
 ## Variants
 
-`primary` is the one action the page exists for; `secondary` the others; `ghost` a quiet action beside a primary; `destructive` an action that deletes or cannot be undone.
+`primary` is the one action the page exists for; `secondary` the others; `ghost` a quiet action beside a primary; `destructive` an action that deletes or cannot be undone. Width axis: `inline` (content width) or `full`, which fills its row; several `full` buttons in one row share it equally (footer bars, e.g. Reconnect + Add host).
 
 ## States
 
-default, pressed, disabled.
+default, pressed, loading (label kept, marked busy, not repeatable), disabled.
 
 ## Behavior
 

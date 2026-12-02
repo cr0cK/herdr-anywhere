@@ -24,7 +24,7 @@ An icon, and a label.
 
 ## Variants
 
-`info`, `success`, `warning`, `danger`.
+No variant axis. The tone is the `kind` prop (`info` by default, `success`, `warning`, `danger`), so a view can bind it to record data.
 
 ## States
 
