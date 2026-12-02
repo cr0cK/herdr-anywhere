@@ -3,12 +3,134 @@
   "archetype": "list-detail",
   "title": "Machines",
   "route": "/machines",
+  "sample": true,
   "data": {
     "hosts": { "entity": "host", "cardinality": "many" }
   },
-  "tree": {},
+  "tree": {
+    "list": [
+      {
+        "type": "Banner",
+        "id": "machines-secrets",
+        "variant": { "kind": "info" },
+        "props": { "label": "2 session secrets are held in memory", "icon": "lock" },
+        "slots": {
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": {
+                "label": "Clear session secrets",
+                "onPress": { "kind": "custom" }
+              }
+            }
+          ]
+        },
+        "when": { "@hosts": "typical" }
+      },
+      {
+        "type": "Collection",
+        "id": "machines-hosts",
+        "props": { "bind": "hosts", "view": "row", "layout": "stack" },
+        "when": { "@hosts": "typical" }
+      },
+      {
+        "type": "Stack",
+        "id": "machines-empty",
+        "props": { "gap": "space.12" },
+        "when": { "@hosts": "empty" },
+        "children": [
+          { "type": "Icon", "props": { "name": "host" } },
+          { "type": "Text", "props": { "role": "heading", "text": "No machine yet" } },
+          { "type": "Text", "props": { "role": "body", "text": "Add an SSH host to reach your agents and shells." } }
+        ]
+      },
+      {
+        "type": "Stack",
+        "id": "machines-loading",
+        "props": { "gap": "space.12" },
+        "when": { "@hosts": "loading" },
+        "children": [
+          { "type": "Progress", "props": { "label": "Loading machines" } }
+        ]
+      },
+      {
+        "type": "Banner",
+        "id": "machines-error",
+        "variant": { "kind": "danger" },
+        "props": { "label": "Machines could not be loaded", "icon": "error" },
+        "slots": {
+          "actions": [
+            {
+              "type": "Button",
+              "variant": { "kind": "secondary" },
+              "props": { "label": "Retry", "icon": "refresh", "onPress": { "kind": "custom" } }
+            }
+          ]
+        },
+        "when": { "@hosts": "error" }
+      }
+    ],
+    "actions": [
+      {
+        "type": "Inline",
+        "id": "machines-actions",
+        "props": { "gap": "space.8", "align": "center", "wrap": true },
+        "children": [
+          {
+            "type": "Button",
+            "variant": { "kind": "ghost" },
+            "props": {
+              "label": "SSH keys",
+              "icon": "key",
+              "onPress": { "kind": "navigate", "to": "AUT-KEYS-LIST" }
+            }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "ghost" },
+            "props": {
+              "label": "Feed",
+              "icon": "blocked",
+              "onPress": { "kind": "navigate", "to": "FEED-BY-WS" }
+            }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "secondary" },
+            "props": {
+              "label": "Reconnect",
+              "icon": "refresh",
+              "onPress": { "kind": "navigate", "to": "SSH-DIAG-OK" }
+            }
+          },
+          {
+            "type": "Button",
+            "variant": { "kind": "primary" },
+            "props": {
+              "label": "Add host",
+              "icon": "add",
+              "onPress": { "kind": "navigate", "to": "SSH-FORM" }
+            }
+          }
+        ]
+      }
+    ]
+  },
   "states": [
-    { "id": "SSH-MACHINES", "label": "Machines list", "data": { "hosts": "typical" } }
+    { "id": "SSH-MACHINES", "label": "Machines list", "data": { "hosts": "typical" } },
+    { "id": "MACHINES-EMPTY", "label": "No machine", "data": { "hosts": "empty" } },
+    { "id": "MACHINES-LOADING", "label": "Loading machines", "data": { "hosts": "loading" } },
+    { "id": "MACHINES-ERROR", "label": "Machines failed", "data": { "hosts": "error" } }
   ],
+  "intent": {
+    "summary": "The hub of the app: every SSH host with its live status, one tap from its diagnostics, with Add host as the single primary action and a reminder of the secrets held in memory.",
+    "patterns": [
+      { "pattern": "data-display", "why": "Hosts are a list of records drawn through the host row view." },
+      { "pattern": "banner", "why": "The session-secrets notice and the load error stay in the flow with their actions." },
+      { "pattern": "empty-states", "why": "Empty, loading and error each say what the list is." },
+      { "pattern": "button", "why": "One primary (Add host), Reconnect and Clear as secondary." }
+    ]
+  },
   "provenance": { "source": "hand" }
 }

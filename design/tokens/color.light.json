@@ -12,11 +12,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1,
-          1,
-          1
+          0.949,
+          0.9569,
+          0.9686
         ],
-        "hex": "#ffffff"
+        "hex": "#f2f4f7"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:128"
+          }
+        }
       }
     },
     "on-background": {
@@ -29,6 +37,14 @@
           0.1529
         ],
         "hex": "#111827"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:119"
+          }
+        }
       }
     },
     "surface": {
@@ -36,11 +52,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9529,
-          0.9569,
-          0.9647
+          1,
+          1,
+          1
         ],
-        "hex": "#f3f4f6"
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:129"
+          }
+        }
       }
     },
     "on-surface": {
@@ -53,6 +77,14 @@
           0.1529
         ],
         "hex": "#111827"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:119"
+          }
+        }
       }
     },
     "on-surface-muted": {
@@ -65,6 +97,14 @@
           0.3882
         ],
         "hex": "#4b5563"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:132"
+          }
+        }
       }
     },
     "surface-raised": {
@@ -72,11 +112,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1,
-          1,
-          1
+          0.9647,
+          0.9725,
+          0.9804
         ],
-        "hex": "#ffffff"
+        "hex": "#f6f8fa"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:130"
+          }
+        }
       }
     },
     "on-surface-raised": {
@@ -89,6 +137,14 @@
           0.1529
         ],
         "hex": "#111827"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:119"
+          }
+        }
       }
     },
     "primary": {
@@ -96,11 +152,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1137,
-          0.3059,
-          0.8471
+          0.0667,
+          0.3686,
+          0.349
         ],
-        "hex": "#1d4ed8"
+        "hex": "#115e59"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:135"
+          }
+        }
       }
     },
     "on-primary": {
@@ -113,6 +177,14 @@
           1
         ],
         "hex": "#ffffff"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:136"
+          }
+        }
       }
     },
     "danger": {
@@ -125,6 +197,14 @@
           0.1098
         ],
         "hex": "#b91c1c"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:142"
+          }
+        }
       }
     },
     "on-danger": {
@@ -137,6 +217,14 @@
           1
         ],
         "hex": "#ffffff"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:143"
+          }
+        }
       }
     },
     "warning": {
@@ -144,11 +232,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9922,
-          0.902,
-          0.5412
+          0.5725,
+          0.251,
+          0.0549
         ],
-        "hex": "#fde68a"
+        "hex": "#92400e"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:140"
+          }
+        }
       }
     },
     "on-warning": {
@@ -156,11 +252,18 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.2706,
-          0.102,
-          0.0118
+          1,
+          1,
+          1
         ],
-        "hex": "#451a03"
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "success": {
@@ -168,11 +271,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0863,
-          0.3961,
-          0.2039
+          0.0784,
+          0.3255,
+          0.1765
         ],
-        "hex": "#166534"
+        "hex": "#14532d"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:138"
+          }
+        }
       }
     },
     "on-success": {
@@ -185,6 +296,13 @@
           1
         ],
         "hex": "#ffffff"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "info": {
@@ -197,6 +315,13 @@
           0.6863
         ],
         "hex": "#1e40af"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "on-info": {
@@ -209,6 +334,13 @@
           1
         ],
         "hex": "#ffffff"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "border": {
@@ -216,11 +348,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.4196,
-          0.4471,
-          0.502
+          0.4549,
+          0.5137,
+          0.6039
         ],
-        "hex": "#6b7280"
+        "hex": "#74839a"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "hand",
+            "from": "app/lib/src/design_system/herdr_theme.dart:134"
+          }
+        }
       }
     },
     "focus": {
@@ -228,11 +368,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.1137,
-          0.3059,
-          0.8471
+          0.0667,
+          0.3686,
+          0.349
         ],
-        "hex": "#1d4ed8"
+        "hex": "#115e59"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:135"
+          }
+        }
       }
     }
   }

@@ -12,11 +12,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0431,
-          0.0588,
-          0.098
+          0.0353,
+          0.051,
+          0.0706
         ],
-        "hex": "#0b0f19"
+        "hex": "#090d12"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:88"
+          }
+        }
       }
     },
     "on-background": {
@@ -24,11 +32,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9529,
-          0.9569,
-          0.9647
+          0.902,
+          0.9294,
+          0.9529
         ],
-        "hex": "#f3f4f6"
+        "hex": "#e6edf3"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:79"
+          }
+        }
       }
     },
     "surface": {
@@ -36,11 +52,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0863,
-          0.1059,
-          0.149
+          0.0588,
+          0.0824,
+          0.1137
         ],
-        "hex": "#161b26"
+        "hex": "#0f151d"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:89"
+          }
+        }
       }
     },
     "on-surface": {
@@ -48,11 +72,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9529,
-          0.9569,
-          0.9647
+          0.902,
+          0.9294,
+          0.9529
         ],
-        "hex": "#f3f4f6"
+        "hex": "#e6edf3"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:79"
+          }
+        }
       }
     },
     "on-surface-muted": {
@@ -60,11 +92,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.6118,
-          0.6392,
-          0.6863
+          0.6235,
+          0.6902,
+          0.7647
         ],
-        "hex": "#9ca3af"
+        "hex": "#9fb0c3"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:92"
+          }
+        }
       }
     },
     "surface-raised": {
@@ -72,11 +112,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
+          0.0863,
           0.1216,
-          0.149,
-          0.2
+          0.1686
         ],
-        "hex": "#1f2633"
+        "hex": "#161f2b"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:90"
+          }
+        }
       }
     },
     "on-surface-raised": {
@@ -84,11 +132,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9529,
-          0.9569,
-          0.9647
+          0.902,
+          0.9294,
+          0.9529
         ],
-        "hex": "#f3f4f6"
+        "hex": "#e6edf3"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:79"
+          }
+        }
       }
     },
     "primary": {
@@ -96,11 +152,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.5765,
-          0.7725,
-          0.9922
+          0.0784,
+          0.7216,
+          0.651
         ],
-        "hex": "#93c5fd"
+        "hex": "#14b8a6"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:95"
+          }
+        }
       }
     },
     "on-primary": {
@@ -108,11 +172,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0431,
-          0.0588,
-          0.098
+          0.0157,
+          0.1843,
+          0.1804
         ],
-        "hex": "#0b0f19"
+        "hex": "#042f2e"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:96"
+          }
+        }
       }
     },
     "danger": {
@@ -120,11 +192,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9882,
-          0.6471,
-          0.6471
+          0.9725,
+          0.4431,
+          0.4431
         ],
-        "hex": "#fca5a5"
+        "hex": "#f87171"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:102"
+          }
+        }
       }
     },
     "on-danger": {
@@ -132,11 +212,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.2706,
-          0.0392,
-          0.0392
+          0.0784,
+          0.0196,
+          0.0196
         ],
-        "hex": "#450a0a"
+        "hex": "#140505"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:103"
+          }
+        }
       }
     },
     "warning": {
@@ -144,11 +232,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.9882,
-          0.8275,
-          0.302
+          0.9608,
+          0.6196,
+          0.0431
         ],
-        "hex": "#fcd34d"
+        "hex": "#f59e0b"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:100"
+          }
+        }
       }
     },
     "on-warning": {
@@ -161,6 +257,13 @@
           0.0902
         ],
         "hex": "#1c1917"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "success": {
@@ -168,11 +271,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.5255,
-          0.9373,
-          0.6745
+          0.1333,
+          0.7725,
+          0.3686
         ],
-        "hex": "#86efac"
+        "hex": "#22c55e"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:98"
+          }
+        }
       }
     },
     "on-success": {
@@ -185,6 +296,13 @@
           0.0863
         ],
         "hex": "#052e16"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "info": {
@@ -197,6 +315,13 @@
           0.9882
         ],
         "hex": "#a5b4fc"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "on-info": {
@@ -209,6 +334,13 @@
           0.2941
         ],
         "hex": "#1e1b4b"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "proposed"
+          }
+        }
       }
     },
     "border": {
@@ -216,11 +348,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.5451,
-          0.5843,
-          0.6549
+          0.3843,
+          0.4627,
+          0.5529
         ],
-        "hex": "#8b95a7"
+        "hex": "#62768d"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "hand",
+            "from": "app/lib/src/design_system/herdr_theme.dart:94"
+          }
+        }
       }
     },
     "focus": {
@@ -228,11 +368,19 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.5765,
-          0.7725,
-          0.9922
+          0.0784,
+          0.7216,
+          0.651
         ],
-        "hex": "#93c5fd"
+        "hex": "#14b8a6"
+      },
+      "$extensions": {
+        "studio": {
+          "provenance": {
+            "source": "extracted",
+            "from": "app/lib/src/design_system/herdr_theme.dart:95"
+          }
+        }
       }
     }
   }
