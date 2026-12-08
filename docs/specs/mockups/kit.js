@@ -1096,22 +1096,65 @@
     // FeedTombstoneAccordion: TERM-PANE-CLOSED.
     'x-feed-tombstone-accordion': mk({
       name: 'FeedTombstoneAccordion', source: N + 'feed_pane_stage.dart#FeedTombstoneAccordion',
-      summary: 'TERM-PANE-CLOSED: 40dp CLOSED header, PANE CLOSED ON HOST banner, return card',
-      attrs: { glyph: ['none', 'claude', 'codex', 'agy', 'generic'] }, props: ['name', 'return-target', 'return-label'],
+      summary: 'TERM-PANE-CLOSED: 40dp CLOSED header, PANE CLOSED ON HOST banner, return card (return-action footer = the button moves to the pinned footer bar, nav-change)',
+      attrs: { glyph: ['none', 'claude', 'codex', 'agy', 'generic'], 'return-action': ['card', 'footer'] }, props: ['name', 'return-target', 'return-label'],
       sample: '',
       html: `<div class="h"><x-herdr-chip tone="neutral" label="CLOSED"></x-herdr-chip><x-herdr-agent-icon glyph="{{glyph}}"></x-herdr-agent-icon><span class="n">{{name}}</span></div>
         <x-herdr-banner tone="warn" title="PANE CLOSED ON HOST" message="Targeted pane stream closed cleanly. Input disabled."></x-herdr-banner>
-        <div class="p"><x-herdr-card variant="muted"><div class="t">{{name}} exited and closed</div><div class="s">Return to {{return-target}} to inspect active sessions.</div>
-        <x-herdr-primary-button density="landscape" label="{{return-label}}"></x-herdr-primary-button></x-herdr-card></div>`,
+        <div class="p"><x-herdr-card variant="muted"><div class="t">{{name}} exited and closed</div><div class="s s1">Return to {{return-target}} to inspect active sessions.</div><div class="s s2">Return to the live {{return-target}} list.</div>
+        <x-herdr-primary-button class="b" density="landscape" label="{{return-label}}"></x-herdr-primary-button></x-herdr-card></div>`,
       css: `:host { display: flex; flex-direction: column; align-items: stretch; }
         .h { display: flex; align-items: center; gap: var(--space-6); height: var(--h-tier1-portrait); padding: 0 var(--space-10); background: var(--color-surface-elevated); border-bottom: 1px solid var(--color-border); }
         :host([glyph="none"]) x-herdr-agent-icon { display: none; }
         .n { flex: 1 1 0; ${F('acc-name')} color: var(--color-fg); ${ELL} }
         .p { padding: var(--space-12); }
         .t { ${F('mono-body')} font-weight: var(--font-weight-bold); color: var(--color-fg); }
-        .s { ${F('body-sm')} font-size: var(--font-size-12); color: var(--color-muted); margin: var(--space-6) 0 var(--space-10); }`,
+        .s { ${F('body-sm')} font-size: var(--font-size-12); color: var(--color-muted); margin: var(--space-6) 0 var(--space-10); }
+        .s2 { display: none; }
+        :host([return-action="footer"]) .s1, :host([return-action="footer"]) .b { display: none; }
+        :host([return-action="footer"]) .s2 { display: block; }`,
     }),
 
+  });
+})();
+
+  // ==== nav-change: the owner's redesign (branch docs/nav-change): 2-popover top bar and title-only bars ====
+  // No Dart widget renders these yet; everything below is `new`.
+(() => {
+  const K = window.KIT, C = K.components;
+  const F = (n) => `font: var(--text-${n}); font-variant-ligatures: none;`;
+  const ELL = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;';
+  const RESET = ':host, *, *::before, *::after { box-sizing: border-box; }\n';
+  const mk = (def) => Object.assign({}, def, { css: RESET + def.css });
+  const tokens = {
+    'w-popover-max': '164px', 'ls-bar-title': '0.46px',
+    'text-bar-title': 'var(--font-weight-bold) var(--font-size-11-5)/1 var(--font-mono)',
+  };
+  Object.assign(K.tokens, tokens);
+  K.newTokens = [...(K.newTokens || []), ...Object.keys(tokens)];
+
+  // x-text bar-title: the static title a bar shows where there is no ribbon (HOSTS (0), NEW HOST, mbp-m3)
+  C['x-text'].attrs.variant.push('bar-title');
+  C['x-text'].new = Object.assign({}, C['x-text'].new, { variant: [...((C['x-text'].new || {}).variant || []), 'bar-title'] });
+  C['x-text'].css += `
+    :host([variant="bar-title"]) { ${F('bar-title')} letter-spacing: var(--ls-bar-title); color: var(--color-fg); padding: 0 var(--space-12); display: flex; align-items: center; align-self: stretch; line-height: 1.5; ${ELL} }`;
+
+  Object.assign(C, {
+    'x-herdr-popover-button': mk({
+      name: 'HerdrPopoverButton', source: 'new',
+      summary: 'Top bar popover trigger (ALL HOSTS ▾, AGENTS (4) ▾): mono label, caret, right rule; open = accent rule and ▴. No widget renders it yet',
+      attrs: { density: ['portrait', 'landscape'], open: ['false', 'true'] }, props: ['label'], sample: '',
+      html: '<span class="t">{{label}}</span><span class="c"></span>',
+      css: `:host { display: flex; align-items: center; align-self: stretch; flex: none; gap: var(--space-6); max-width: var(--w-popover-max); padding: 0 var(--space-10); background: transparent; color: var(--color-fg);
+          border-right: 1px solid var(--color-border); }
+        :host([density="landscape"]) { padding: 0 var(--space-8); }
+        .t { ${F('cell')} line-height: 1.5; color: inherit; ${ELL} }
+        .c { flex: none; font-size: var(--font-size-10); color: var(--color-muted); }
+        .c::before { content: "▾"; }
+        :host([open="true"]) { background: var(--color-surface-elevated); color: var(--color-accent); border-bottom: var(--border-width-accent) solid var(--color-accent); }
+        :host([open="true"]) .c { color: var(--color-accent); }
+        :host([open="true"]) .c::before { content: "▴"; }`,
+    }),
   });
 })();
 // end NAV

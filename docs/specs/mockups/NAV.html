@@ -73,74 +73,90 @@
 </head>
 <body>
 
-<!-- 1 · SSH (CLI Reskin) -->
+<!-- 1 · Hosts, Form & Auth -->
 
-<template data-state id="SSH-EMPTY" data-screen="1 · SSH (CLI Reskin)" data-summary="Zero hosts onboarding" data-label="SSH — empty state (CLI)" data-route="/machines" data-rules="SSH 7.1, 0px CLI design system" data-kind="edge">
+<template data-state id="SSH-EMPTY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Zero hosts onboarding (minimal header)" data-label="SSH — empty state (CLI)" data-route="/machines" data-rules="SSH 7.1, AUT 4.2, NAV 4.0 0px CLI design system, 0 hosts hides Agents popover &amp; !0" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-top-bar-cell-button slot="leading" label="HOSTS (0)" active="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="KEYS"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">HOSTS (0)</x-text>
       </x-herdr-top-bar>
-      <x-herdr-telemetry-bar>
-        <x-text variant="inherit">TAILSCALE SSH · PASSWORD · KEY │ PROTOCOL 22</x-text>
-        <x-text slot="trailing" variant="inherit">MULTI-AUTH</x-text>
-      </x-herdr-telemetry-bar>
-      <x-padding all="12"><x-herdr-card padding="16">
-        <x-column cross="start" gap="12">
-          <x-herdr-chip tone="neutral" label="NO HOSTS"></x-herdr-chip>
-          <x-text variant="title">Connect a Herdr host</x-text>
-          <x-text variant="body-muted">Add a machine using Tailscale SSH (keyless), SSH password, or an imported Ed25519 key in Key Vault. No extra host daemon needed.</x-text>
-          <x-herdr-primary-button label="+ ADD HOST" expanded="true" data-goto="SSH-FORM"></x-herdr-primary-button>
-        </x-column>
-      </x-herdr-card></x-padding>
+      <x-padding all="12"><x-herdr-card padding="16"><x-column cross="start" gap="12">
+        <x-herdr-chip tone="neutral" label="NO HOSTS"></x-herdr-chip>
+        <x-text variant="title">Connect a Herdr host</x-text>
+        <x-text variant="body-muted">Add a machine via Tailscale SSH (tailscale up --ssh), SSH password, or an SSH key.</x-text>
+      </x-column></x-herdr-card></x-padding>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-primary-button label="+ ADD HOST" data-goto="SSH-FORM"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
 </template>
 
-<template data-state id="SSH-MACHINES" data-screen="1 · SSH (CLI Reskin)" data-summary="Multi-host CLI list" data-label="SSH — hosts table (CLI)" data-route="/machines" data-rules="SSH 7.1, 1-tap host details (zero redundant row buttons)" data-kind="happy">
+<template data-state id="SSH-MACHINES" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Multi-auth host list (2-popover header, uniform 56px rows, pinned footer)" data-label="Hosts — multi-auth list (CLI)" data-route="/machines" data-rules="NAV 4.0 2-popover topbar (zero action buttons), uniform 56px rows, footer actions" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-top-bar-cell-button slot="leading" label="‹ FEED" right-border="true" data-goto="FEED-BY-WS"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="HOSTS (4)" active="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="KEYS" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="RECONNECT" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="+ ADD" tone="accent" data-goto="SSH-FORM"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="HOSTS"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
+      <x-herdr-telemetry-bar>
+        <x-text variant="inherit">2 SESSION SECRETS IN RAM</x-text>
+        <x-herdr-inline-cli-button slot="trailing" variant="secondary" size="bar" label="CLEAR SESSION SECRETS"></x-herdr-inline-cli-button>
+      </x-herdr-telemetry-bar>
       <x-expanded><x-scroll>
-        <x-herdr-cli-row tone="ok" title="MacBook Pro M3" meta="alexis@mbp-m3.tail91a.ts.net:22 │ herdr 0.9.0" data-goto="SSH-DIAG-OK">
+        <x-herdr-cli-row tone="ok" title="MacBook Pro M3" subtitle="alexis@mbp-m3.tail91a.ts.net · herdr 0.9.0" data-goto="SSH-DIAG-OK">
           <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE" value="18ms"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
         </x-herdr-cli-row>
-        <x-herdr-cli-row tone="ok" title="Linux Devbox" meta="alexis@linux-dev.tail91a.ts.net:22 │ 24ms">
+        <x-herdr-cli-row tone="ok" title="Linux Devbox" subtitle="alexis@linux-dev.tail91a.ts.net · 24ms">
           <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="danger" label="BLK" value="1"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
         </x-herdr-cli-row>
-        <x-herdr-cli-row tone="warn" title="Build Rig" meta="build-rig.tail91a.ts.net:22 │ check approval req" data-goto="SSH-AUTH-CHECK">
+        <x-herdr-cli-row tone="ok" title="Prod API" subtitle="alice@prod.example.com:2222 · prod-ed25519" data-goto="AUT-DIAG-CONNECTED">
+          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE" value="21ms"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="accent" label="KEY"></x-herdr-chip>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="warn" title="Staging Box" subtitle="deploy@10.24.8.15:2222 · SSH credentials required" data-goto="AUT-CRED-PASSWORD">
+          <x-herdr-chip slot="leading-chips" tone="warn" label="CRED"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="neutral" label="PWD"></x-herdr-chip>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="alexis@build-rig.tail91a.ts.net · Tailscale check required" data-goto="SSH-AUTH-CHECK">
           <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
         </x-herdr-cli-row>
-        <x-herdr-cli-row tone="danger" title="Homelab" meta="100.88.14.9:22 │ hostKeyMismatch — retry paused" data-goto="SSH-DIAG-ERR">
+        <x-herdr-cli-row tone="danger" title="Bastion EU" subtitle="ci@bastion.example.com:2222 · Passphrase rejected" data-goto="AUT-DIAG-ERROR">
+          <x-herdr-chip slot="leading-chips" tone="danger" label="ERR"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="accent" label="KEY"></x-herdr-chip>
+          <x-row-chevron slot="trailing" glyph="›" tone="accent"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="danger" title="Homelab" subtitle="alexis@100.88.14.9 · Host key mismatch" data-goto="SSH-DIAG-ERR">
           <x-herdr-chip slot="leading-chips" tone="danger" label="ERR"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸" tone="accent"></x-row-chevron>
+          <x-row-chevron slot="trailing" glyph="›" tone="accent"></x-row-chevron>
         </x-herdr-cli-row>
       </x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-secondary-button label="RECONNECT"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="+ ADD HOST" data-goto="SSH-FORM"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
 </template>
 
-<template data-state id="SSH-FORM" data-screen="1 · SSH (CLI Reskin)" data-summary="Add / Edit Tailscale host form" data-label="SSH — add / edit host (CLI)" data-route="/machines/new" data-rules="SSH 7.2 Form contract, 0px inputs" data-kind="happy">
+<template data-state id="SSH-FORM" data-screen="1 · Hosts, Form &amp; Auth" data-summary="New Host — Tailscale SSH fixed port 22" data-label="Host Form — Tailscale SSH (New Host)" data-route="/machines/new" data-rules="SSH 7.2, AUT 4.1, NAV 4.0 HerdrFormSection + HerdrFooterBar" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="NEW HOST" active="true"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">NEW HOST</x-text>
       </x-herdr-top-bar>
       <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
         <x-herdr-form-section title="HOST" spacing="12">
@@ -173,15 +189,155 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-FORM-TEST-OK" data-screen="1 · SSH (CLI Reskin)" data-summary="Inline probe passed with staged pin" data-label="SSH — probe passed (CLI)" data-route="/machines/new#ok" data-rules="SSH 7.2 Staged trust commits without re-prompting TOFU" data-kind="happy">
+<template data-state id="AUT-FORM-KEY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Private Key mode, editable port + key picker" data-label="Host Form — Private Key Auth" data-route="/machines/new?auth=privateKey" data-rules="AUT 2.1, 4.1–4.2, NAV 4.0" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="NEW HOST" active="true"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">NEW HOST</x-text>
       </x-herdr-top-bar>
       <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
-        <x-herdr-banner tone="ok" title="TEST OK · herdr 0.9.0 · PROTO 22 · 18ms" message="bridge: python3 · ch2: 24 kinds"></x-herdr-banner>
+        <x-herdr-form-section title="HOST" spacing="12">
+          <x-herdr-text-field label="Display Name" value="Prod API" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Host / IP" value="prod.example.com" required="true"></x-herdr-text-field>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="CONNECTION" spacing="12">
+          <x-herdr-segmented-control>
+            <x-herdr-segment label="TAILSCALE"></x-herdr-segment>
+            <x-herdr-segment label="PASSWORD"></x-herdr-segment>
+            <x-herdr-segment label="KEY" selected="true"></x-herdr-segment>
+          </x-herdr-segmented-control>
+          <x-row gap="10" cross="start">
+            <x-expanded><x-herdr-text-field label="Port" value="22" required="true"></x-herdr-text-field></x-expanded>
+            <x-expanded><x-herdr-text-field label="SSH Username" value="alice" required="true"></x-herdr-text-field></x-expanded>
+          </x-row>
+          <x-herdr-select-field label="SSH Key" value="prod-ed25519 · SHA256:8nK4pL…mQ9x" status-label="SAVED" status-tone="ok" label-action="slot">
+            <x-herdr-inline-cli-button slot="label-action" variant="accent" size="inline" label="MANAGE KEYS →" data-goto="AUT-KEYS-LIST"></x-herdr-inline-cli-button>
+          </x-herdr-select-field>
+          <x-text variant="caption">Encrypted Ed25519 key · passphrase stored in Keychain/Keystore.</x-text>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="SESSION" spacing="12">
+          <x-herdr-text-field label="Herdr Session (Optional)" value="default"></x-herdr-text-field>
+          <x-herdr-collapsible-section title="ADVANCED" subtitle="Custom socket path"></x-herdr-collapsible-section>
+          <x-herdr-switch title="AUTO-CONNECT ON LAUNCH" on="true"></x-herdr-switch>
+        </x-herdr-form-section>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-secondary-button label="TEST CONNECTION"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-FORM-PASSWORD" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Password mode, port 2222, SHOW/HIDE + Remember" data-label="Host Form — Password Auth" data-route="/machines/new?auth=password" data-rules="AUT 2.1, 3.2, 4.1–4.2, NAV 4.0" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">NEW HOST</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-form-section title="HOST" spacing="12">
+          <x-herdr-text-field label="Display Name" value="Staging Box" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Host / IP" value="10.24.8.15" required="true"></x-herdr-text-field>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="CONNECTION" spacing="12">
+          <x-herdr-segmented-control>
+            <x-herdr-segment label="TAILSCALE"></x-herdr-segment>
+            <x-herdr-segment label="PASSWORD" selected="true"></x-herdr-segment>
+            <x-herdr-segment label="KEY"></x-herdr-segment>
+          </x-herdr-segmented-control>
+          <x-row gap="10" cross="start">
+            <x-expanded><x-herdr-text-field label="Port" value="2222" required="true"></x-herdr-text-field></x-expanded>
+            <x-expanded><x-herdr-text-field label="SSH Username" value="deploy" required="true"></x-herdr-text-field></x-expanded>
+          </x-row>
+          <x-herdr-text-field label="SSH Password" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
+          <x-herdr-switch title="REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE" on="true"></x-herdr-switch>
+          <x-text variant="caption">When OFF, no password is written to disk — kept in RAM for the active session and prompted via modal when needed.</x-text>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="SESSION" spacing="12">
+          <x-herdr-text-field label="Herdr Session (Optional)" value="default"></x-herdr-text-field>
+          <x-herdr-collapsible-section title="ADVANCED" subtitle="Custom socket path"></x-herdr-collapsible-section>
+          <x-herdr-switch title="AUTO-CONNECT ON LAUNCH" on="true"></x-herdr-switch>
+        </x-herdr-form-section>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-secondary-button label="TEST CONNECTION"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-FORM-PASSWORD-EDIT" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Edit mode — saved password never echoed in cleartext" data-label="Host Form — Edit Host (Non-Echoing Password)" data-route="/machines/:id/edit" data-rules="AUT 3.4, 4.2, NAV 4.0 Pinned Host Key + Delete Machine" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">EDIT: BUILD CACHE</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-form-section title="HOST" spacing="12">
+          <x-herdr-text-field label="Display Name" value="Build Cache" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Host / IP" value="cache.internal" required="true"></x-herdr-text-field>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="CONNECTION" spacing="12">
+          <x-herdr-segmented-control>
+            <x-herdr-segment label="TAILSCALE"></x-herdr-segment>
+            <x-herdr-segment label="PASSWORD" selected="true"></x-herdr-segment>
+            <x-herdr-segment label="KEY"></x-herdr-segment>
+          </x-herdr-segmented-control>
+          <x-row gap="10" cross="start">
+            <x-expanded><x-herdr-text-field label="Port" value="2222" required="true"></x-herdr-text-field></x-expanded>
+            <x-expanded><x-herdr-text-field label="SSH Username" value="runner" required="true"></x-herdr-text-field></x-expanded>
+          </x-row>
+          <x-column cross="stretch" gap="8">
+            <x-text variant="label">SSH Password</x-text>
+            <x-herdr-read-only-badge label="Saved in Keychain/Keystore"></x-herdr-read-only-badge>
+            <x-row gap="8">
+              <x-expanded><x-herdr-secondary-button label="CHANGE PASSWORD"></x-herdr-secondary-button></x-expanded>
+              <x-expanded><x-herdr-danger-outline-button label="CLEAR"></x-herdr-danger-outline-button></x-expanded>
+            </x-row>
+          </x-column>
+          <x-herdr-switch title="REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE" on="true"></x-herdr-switch>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="SESSION" spacing="12">
+          <x-herdr-text-field label="Herdr Session (Optional)" value="default"></x-herdr-text-field>
+          <x-herdr-collapsible-section title="ADVANCED" subtitle="Custom socket path"></x-herdr-collapsible-section>
+          <x-herdr-switch title="AUTO-CONNECT ON LAUNCH" on="true"></x-herdr-switch>
+        </x-herdr-form-section>
+        <x-column cross="stretch" gap="12">
+          <x-herdr-card>
+            <x-column cross="stretch" gap="8">
+              <x-row main="space-between">
+                <x-text variant="title">Pinned Host Key</x-text>
+                <x-herdr-status-pill tone="ok" label="VERIFIED"></x-herdr-status-pill>
+              </x-row>
+              <x-text variant="mono-muted">ssh-ed25519 • SHA256:2fK8qW3z…7vLm (v1)</x-text>
+              <x-herdr-danger-outline-button label="FORGET KEY" expanded="true"></x-herdr-danger-outline-button>
+            </x-column>
+          </x-herdr-card>
+          <x-herdr-danger-outline-button label="DELETE MACHINE" expanded="true"></x-herdr-danger-outline-button>
+        </x-column>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-secondary-button label="TEST CONNECTION"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="SAVE"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="SSH-FORM-TEST-OK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Probe passed — staged trust, TEST CONNECTION hidden" data-label="Host Form — Test Connection Passed" data-route="/machines/new#ok" data-rules="SSH 7.2, AUT 3.3, NAV 4.0 TEST OK banner + single SAVE footer" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">NEW HOST</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-banner tone="ok" title="TEST OK · herdr 0.9.0 · PROTO 22 · 18ms" message="bridge: python3 → ~/.config/herdr/herdr.sock · ch2: 24 kinds · pin staged — Save skips duplicate TOFU"></x-herdr-banner>
         <x-herdr-form-section title="HOST" spacing="12">
           <x-herdr-text-field label="Display Name" value="Mac Studio" required="true"></x-herdr-text-field>
           <x-herdr-text-field label="Tailscale Host" value="studio.tail91a.ts.net" required="true"></x-herdr-text-field>
@@ -211,29 +367,32 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-TOFU-FIRST" data-screen="1 · SSH (CLI Reskin)" data-summary="TOFU first-use host key modal" data-label="SSH — TOFU first use (CLI)" data-route="/machines#tofu" data-rules="SSH 5 & 7.3 TOFU returns to caller" data-kind="edge">
+<template data-state id="AUT-FORM-TEST-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Probe failed — authDenied banner + editable form" data-label="Host Form — Test Connection Failed" data-route="/machines/new#test-error" data-rules="AUT 3.2–3.3, 4.2, NAV 4.0" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="NEW HOST" active="true"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">NEW HOST</x-text>
       </x-herdr-top-bar>
       <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-banner tone="danger" title="TEST FAILED · authDenied" message="SSH password authentication failed for deploy@10.24.8.15:2222. Verify username, password, and server PasswordAuthentication / PAM settings."></x-herdr-banner>
         <x-herdr-form-section title="HOST" spacing="12">
-          <x-herdr-text-field label="Display Name" value="Mac Studio" required="true"></x-herdr-text-field>
-          <x-herdr-text-field label="Tailscale Host" value="studio.tail91a.ts.net" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Display Name" value="Staging Box" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Host / IP" value="10.24.8.15" required="true"></x-herdr-text-field>
         </x-herdr-form-section>
         <x-herdr-form-section title="CONNECTION" spacing="12">
           <x-herdr-segmented-control>
-            <x-herdr-segment label="TAILSCALE" selected="true"></x-herdr-segment>
-            <x-herdr-segment label="PASSWORD"></x-herdr-segment>
+            <x-herdr-segment label="TAILSCALE"></x-herdr-segment>
+            <x-herdr-segment label="PASSWORD" selected="true"></x-herdr-segment>
             <x-herdr-segment label="KEY"></x-herdr-segment>
           </x-herdr-segmented-control>
-          <x-herdr-text-field label="SSH Username" value="alexis" required="true"></x-herdr-text-field>
           <x-row gap="10" cross="start">
-            <x-expanded><x-herdr-text-field label="Port" value="22" read-only="true" trailing-tag="FIXED"></x-herdr-text-field></x-expanded>
-            <x-expanded><x-herdr-text-field label="Tailscale Method" value="Tailscale SSH (Keyless)" read-only="true" trailing-tag="FIXED"></x-herdr-text-field></x-expanded>
+            <x-expanded><x-herdr-text-field label="Port" value="2222" required="true"></x-herdr-text-field></x-expanded>
+            <x-expanded><x-herdr-text-field label="SSH Username" value="deploy" required="true"></x-herdr-text-field></x-expanded>
           </x-row>
+          <x-herdr-text-field label="SSH Password" value="incorrect-password" error="authDenied" visibility-toggle="show"></x-herdr-text-field>
+          <x-herdr-switch title="REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE" on="true"></x-herdr-switch>
+          <x-text variant="caption">When OFF, no password is written to disk — kept in RAM for the active session and prompted via modal when needed.</x-text>
         </x-herdr-form-section>
         <x-herdr-form-section title="SESSION" spacing="12">
           <x-herdr-text-field label="Herdr Session (Optional)" value="default"></x-herdr-text-field>
@@ -242,9 +401,19 @@
         </x-herdr-form-section>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom" constrained="true">
-        <x-herdr-secondary-button label="TEST CONNECTION" data-goto="SSH-TOFU-FIRST"></x-herdr-secondary-button>
+        <x-herdr-secondary-button label="RETRY TEST"></x-herdr-secondary-button>
         <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
       </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="SSH-TOFU-FIRST" data-screen="1 · Hosts, Form &amp; Auth" data-summary="TOFU first-use host key modal" data-label="Modal — TOFU First Use" data-route="/machines#tofu" data-rules="SSH 5 & 7.3 TOFU returns to caller" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-text slot="leading" variant="bar-title">HOSTS</x-text>
+      </x-herdr-top-bar>
     </x-herdr-scaffold>
     <x-herdr-modal-dialog title="TRUST HOST KEY (TOFU)" badge-tone="warn" badge-label="FIRST USE">
       <x-column cross="stretch" gap="12">
@@ -263,36 +432,12 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-TOFU-MISMATCH" data-screen="1 · SSH (CLI Reskin)" data-summary="TOFU key mismatch warning" data-label="SSH — TOFU mismatch (CLI)" data-route="/machines#mismatch" data-rules="SSH 5 & 7.3 Key Mismatch returns to caller" data-kind="error">
+<template data-state id="SSH-TOFU-MISMATCH" data-screen="1 · Hosts, Form &amp; Auth" data-summary="TOFU key mismatch warning" data-label="Modal — TOFU Host Key Changed" data-route="/machines#mismatch" data-rules="SSH 5 & 7.3 Key Mismatch returns to caller" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="homelab" active="true"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">HOSTS</x-text>
       </x-herdr-top-bar>
-      <x-herdr-banner tone="danger" title="FATAL: hostKeyMismatch" message="Auto-reconnect paused. Verify host key via tailscale status."></x-herdr-banner>
-      <x-expanded><x-scroll><x-padding all="12"><x-column cross="stretch" gap="12">
-        <x-herdr-key-value-list>
-          <x-herdr-key-value-row label="Target" value="alexis@100.88.14.9:22" font="mono"></x-herdr-key-value-row>
-          <x-herdr-key-value-row label="Session" value="ci"></x-herdr-key-value-row>
-          <x-herdr-key-value-row label="Auto-Retry" value="Disabled (fatal)"></x-herdr-key-value-row>
-        </x-herdr-key-value-list>
-        <x-herdr-card>
-          <x-column cross="stretch" gap="8">
-            <x-row main="space-between">
-              <x-text variant="title">Host Key Pin (TOFU)</x-text>
-              <x-herdr-status-pill tone="ok" label="VERIFIED"></x-herdr-status-pill>
-            </x-row>
-            <x-text variant="mono-muted">ssh-ed25519 • SHA256:4aB8cD2e…6aBc (v1)</x-text>
-            <x-herdr-danger-outline-button label="FORGET KEY" expanded="true"></x-herdr-danger-outline-button>
-          </x-column>
-        </x-herdr-card>
-      </x-column></x-padding></x-scroll></x-expanded>
-      <x-herdr-footer-bar slot="bottom">
-        <x-herdr-danger-button label="REVIEW KEY CHANGE" data-goto="SSH-TOFU-MISMATCH"></x-herdr-danger-button>
-        <x-herdr-primary-button label="RETRY"></x-herdr-primary-button>
-        <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
-      </x-herdr-footer-bar>
     </x-herdr-scaffold>
     <x-herdr-modal-dialog title="HOST KEY CHANGED" badge-tone="danger" badge-label="WARNING" destructive="true">
       <x-column cross="stretch" gap="12">
@@ -304,45 +449,18 @@
       </x-column>
       <x-herdr-dialog-actions slot="actions">
         <x-herdr-primary-button label="CANCEL (SAFE)" data-goto="SSH-DIAG-ERR"></x-herdr-primary-button>
-        <x-herdr-danger-outline-button label="REPLACE &amp; TRUST NEW KEY"></x-herdr-danger-outline-button>
+        <x-herdr-danger-outline-button label="REPLACE KEY"></x-herdr-danger-outline-button>
       </x-herdr-dialog-actions>
     </x-herdr-modal-dialog>
   </x-device>
 </template>
 
-<template data-state id="SSH-AUTH-CHECK" data-screen="1 · SSH (CLI Reskin)" data-summary="Tailscale check mode approval" data-label="SSH — Tailscale check mode (CLI)" data-route="/machines#auth" data-rules="SSH 3.2 & 7.3 Auth Check" data-kind="edge">
+<template data-state id="SSH-AUTH-CHECK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Tailscale check mode approval" data-label="Modal — Tailscale SSH Check" data-route="/machines#auth" data-rules="SSH 3.2 & 7.3 Auth Check" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-top-bar-cell-button slot="leading" label="‹ FEED" right-border="true" data-goto="FEED-BY-WS"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="HOSTS (4)" active="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="KEYS" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="RECONNECT" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="+ ADD" tone="accent" data-goto="SSH-FORM"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">HOSTS</x-text>
       </x-herdr-top-bar>
-      <x-expanded><x-scroll>
-        <x-herdr-cli-row tone="ok" title="MacBook Pro M3" meta="alexis@mbp-m3.tail91a.ts.net:22 │ herdr 0.9.0" data-goto="SSH-DIAG-OK">
-          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE" value="18ms"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="ok" title="Linux Devbox" meta="alexis@linux-dev.tail91a.ts.net:22 │ 24ms">
-          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="danger" label="BLK" value="1"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="warn" title="Build Rig" meta="build-rig.tail91a.ts.net:22 │ check approval req" data-goto="SSH-AUTH-CHECK">
-          <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="danger" title="Homelab" meta="100.88.14.9:22 │ hostKeyMismatch — retry paused" data-goto="SSH-DIAG-ERR">
-          <x-herdr-chip slot="leading-chips" tone="danger" label="ERR"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸" tone="accent"></x-row-chevron>
-        </x-herdr-cli-row>
-      </x-scroll></x-expanded>
     </x-herdr-scaffold>
     <x-herdr-modal-dialog title="TAILSCALE SSH CHECK" badge-tone="warn" badge-label="ACTION REQ">
       <x-column cross="stretch" gap="12">
@@ -359,39 +477,12 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-AUTH-VERIFYING" data-screen="1 · SSH (CLI Reskin)" data-summary="Held Tailscale check verifying + 2s return" data-label="SSH — Tailscale check verifying (CLI)" data-route="/machines#auth-verifying" data-rules="SSH 3.2 & 7.3 Verifying held handshake" data-kind="edge">
+<template data-state id="SSH-AUTH-VERIFYING" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Held Tailscale check verifying" data-label="Modal — Tailscale Check Verifying" data-route="/machines#auth-verifying" data-rules="SSH 3.2 & 7.3 Verifying held handshake" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-top-bar-cell-button slot="leading" label="‹ FEED" right-border="true" data-goto="FEED-BY-WS"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="HOSTS (4)" active="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="KEYS" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="RECONNECT" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="+ ADD" tone="accent" data-goto="SSH-FORM"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">HOSTS</x-text>
       </x-herdr-top-bar>
-      <x-expanded><x-scroll>
-        <x-herdr-cli-row tone="ok" title="MacBook Pro M3" meta="alexis@mbp-m3.tail91a.ts.net:22 │ herdr 0.9.0" data-goto="SSH-DIAG-OK">
-          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE" value="18ms"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="ok" title="Linux Devbox" meta="alexis@linux-dev.tail91a.ts.net:22 │ 24ms">
-          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="danger" label="BLK" value="1"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="warn" title="Build Rig" meta="build-rig.tail91a.ts.net:22 │ check approval req" data-goto="SSH-AUTH-CHECK">
-          <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="danger" title="Homelab" meta="100.88.14.9:22 │ hostKeyMismatch — retry paused" data-goto="SSH-DIAG-ERR">
-          <x-herdr-chip slot="leading-chips" tone="danger" label="ERR"></x-herdr-chip>
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
-          <x-row-chevron slot="trailing" glyph="▸" tone="accent"></x-row-chevron>
-        </x-herdr-cli-row>
-      </x-scroll></x-expanded>
     </x-herdr-scaffold>
     <x-herdr-modal-dialog title="VERIFYING APPROVAL…" badge-tone="warn" badge-label="HOLDING 2s">
       <x-column cross="stretch" gap="12">
@@ -404,13 +495,85 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-DIAG-OK" data-screen="1 · SSH (CLI Reskin)" data-summary="Connected transport diagnostics" data-label="SSH — diagnostics connected (CLI)" data-route="/machines/:id/diagnostics" data-rules="SSH 7.4 In-place Diagnostics actions" data-kind="happy">
+<template data-state id="AUT-CRED-PASSWORD" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Non-dismissible runtime SSH password modal" data-label="Modal — SSH Password Required" data-route="/machines#cred-pwd" data-rules="AUT 3.1–3.2, 4.1–4.2, NAV 4.0" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-text slot="leading" variant="bar-title">HOSTS (7)</x-text>
+      </x-herdr-top-bar>
+    </x-herdr-scaffold>
+    <x-herdr-modal-dialog title="SSH PASSWORD REQUIRED" badge-tone="warn" badge-label="ACTION REQ">
+      <x-column cross="stretch" gap="12">
+        <x-herdr-key-value-list>
+          <x-herdr-key-value-row label="Host" value="Staging Box"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Target" value="deploy@10.24.8.15:2222" font="mono"></x-herdr-key-value-row>
+        </x-herdr-key-value-list>
+        <x-herdr-text-field label="SSH Password" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
+        <x-herdr-switch title="REMEMBER PASSWORD IN KEYCHAIN/KEYSTORE"></x-herdr-switch>
+      </x-column>
+      <x-herdr-dialog-actions slot="actions">
+        <x-herdr-secondary-button label="CANCEL"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="CONNECT"></x-herdr-primary-button>
+      </x-herdr-dialog-actions>
+    </x-herdr-modal-dialog>
+  </x-device>
+</template>
+
+<template data-state id="AUT-CRED-PASSPHRASE" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Non-dismissible runtime key passphrase modal" data-label="Modal — Key Passphrase Required" data-route="/machines#cred-key" data-rules="AUT 3.1–3.2, 4.1–4.2, NAV 4.0" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-text slot="leading" variant="bar-title">HOSTS (7)</x-text>
+      </x-herdr-top-bar>
+    </x-herdr-scaffold>
+    <x-herdr-modal-dialog title="KEY PASSPHRASE REQUIRED" badge-tone="warn" badge-label="ACTION REQ">
+      <x-column cross="stretch" gap="12">
+        <x-herdr-key-value-list>
+          <x-herdr-key-value-row label="Target" value="ci@bastion.example.com:2222" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="SSH Key" value="bastion-rsa · SHA256:4aB8…aBc" font="mono"></x-herdr-key-value-row>
+        </x-herdr-key-value-list>
+        <x-herdr-text-field label="Key Passphrase" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
+        <x-herdr-switch title="REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE"></x-herdr-switch>
+      </x-column>
+      <x-herdr-dialog-actions slot="actions">
+        <x-herdr-secondary-button label="CANCEL"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="UNLOCK &amp; CONNECT"></x-herdr-primary-button>
+      </x-herdr-dialog-actions>
+    </x-herdr-modal-dialog>
+  </x-device>
+</template>
+
+<template data-state id="AUT-CRED-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Wrong passphrase inline error staying open for retry" data-label="Modal — Key Passphrase Error (Retry)" data-route="/machines#cred-err" data-rules="AUT 3.2, 4.2, NAV 4.0" data-kind="error">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-text slot="leading" variant="bar-title">HOSTS (7)</x-text>
+      </x-herdr-top-bar>
+    </x-herdr-scaffold>
+    <x-herdr-modal-dialog title="KEY PASSPHRASE REQUIRED" badge-tone="danger" badge-label="RETRY" destructive="true">
+      <x-column cross="stretch" gap="12">
+        <x-herdr-banner tone="danger" title="Incorrect passphrase — please try again"></x-herdr-banner>
+        <x-herdr-key-value-list>
+          <x-herdr-key-value-row label="Target" value="ci@bastion.example.com:2222" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="SSH Key" value="bastion-rsa · SHA256:4aB8…aBc" font="mono"></x-herdr-key-value-row>
+        </x-herdr-key-value-list>
+        <x-herdr-text-field label="Key Passphrase" value="" error="Incorrect passphrase" visibility-toggle="show"></x-herdr-text-field>
+        <x-herdr-switch title="REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE"></x-herdr-switch>
+      </x-column>
+      <x-herdr-dialog-actions slot="actions">
+        <x-herdr-secondary-button label="CANCEL"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="UNLOCK &amp; CONNECT"></x-herdr-primary-button>
+      </x-herdr-dialog-actions>
+    </x-herdr-modal-dialog>
+  </x-device>
+</template>
+
+<template data-state id="SSH-DIAG-OK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Connected transport details (Tailscale)" data-label="Host Details — Connected (Tailscale)" data-route="/machines/:id/diagnostics" data-rules="SSH 7.4, NAV 4.0 Sub-screen nav-only topbar, pinned 4-btn footer" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="mbp-m3" active="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="FEED ›" tone="accent" data-goto="FEED-SCOPED-HOST"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
       </x-herdr-top-bar>
       <x-expanded><x-scroll><x-padding all="12"><x-column cross="stretch" gap="12">
         <x-herdr-key-value-list>
@@ -437,20 +600,21 @@
         </x-herdr-card>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-primary-button label="PING NOW"></x-herdr-primary-button>
+        <x-herdr-primary-button label="OPEN FEED" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
+        <x-herdr-secondary-button label="PING NOW"></x-herdr-secondary-button>
         <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
-        <x-herdr-secondary-button label="DISCONNECT" data-goto="SSH-DIAG-DISC"></x-herdr-secondary-button>
+        <x-herdr-danger-outline-button label="DISCONNECT" data-goto="SSH-DIAG-DISC"></x-herdr-danger-outline-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
 </template>
 
-<template data-state id="SSH-DIAG-DISC" data-screen="1 · SSH (CLI Reskin)" data-summary="In-place disconnected diagnostics" data-label="SSH — diagnostics disconnected (CLI)" data-route="/machines/:id/diagnostics#disconnected" data-rules="SSH 7.4 Disconnect &amp; Forget Key remain in place" data-kind="edge">
+<template data-state id="SSH-DIAG-DISC" data-screen="1 · Hosts, Form &amp; Auth" data-summary="In-place disconnected / awaiting challenge details" data-label="Host Details — Disconnected" data-route="/machines/:id/diagnostics#disconnected" data-rules="SSH 7.4, NAV 4.0" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="mbp-m3" active="true"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
       </x-herdr-top-bar>
       <x-expanded><x-scroll><x-padding all="12"><x-column cross="stretch" gap="12">
         <x-herdr-key-value-list>
@@ -470,12 +634,12 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-DIAG-ERR" data-screen="1 · SSH (CLI Reskin)" data-summary="Fatal hostKeyMismatch diagnostics" data-label="SSH — diagnostics error (CLI)" data-route="/machines/:id/diagnostics#err" data-rules="SSH 7.4 Error Diagnostics" data-kind="error">
+<template data-state id="SSH-DIAG-ERR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Fatal hostKeyMismatch details" data-label="Host Details — Host Key Mismatch" data-route="/machines/:id/diagnostics#err" data-rules="SSH 7.4, NAV 4.0" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="leading" label="homelab" active="true"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">homelab</x-text>
       </x-herdr-top-bar>
       <x-herdr-banner tone="danger" title="FATAL: hostKeyMismatch" message="Auto-reconnect paused. Verify host key via tailscale status."></x-herdr-banner>
       <x-expanded><x-scroll><x-padding all="12"><x-column cross="stretch" gap="12">
@@ -504,18 +668,412 @@
   </x-device>
 </template>
 
-
-<!-- 2 · NAV (Agents, Shells & Workspaces) -->
-
-<template data-state id="FEED-BY-WS" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents list grouped by non-empty Workspaces" data-label="NAV — Agents list grouped by workspace" data-route="/feed" data-rules="3 entities (WS/Agents/Shells), Option A switch bar, hide empty WS" data-kind="happy">
+<template data-state id="AUT-DIAG-CONNECTED" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Classic SSH connected details (custom :2222, Auth Key Vault link, 4-btn footer)" data-label="Host Details — Connected (Public Key)" data-route="/machines/:id/diagnostics#key" data-rules="AUT 1, 4.2, NAV 4.0 Sub-screen nav-only topbar + 4-btn footer" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">Prod API</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding all="12"><x-column cross="stretch" gap="12">
+        <x-herdr-key-value-list>
+          <x-herdr-key-value-row label="Status">
+            <x-herdr-chip slot="value" tone="ok" label="CONNECTED"></x-herdr-chip>
+          </x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Endpoint" value="alice@prod.example.com:2222" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Auth Mode">
+            <x-container slot="value"><x-row gap="8">
+              <x-text variant="mono">Public Key (prod-ed25519)</x-text>
+              <x-herdr-inline-cli-button variant="accent" size="inline" label="KEY VAULT →" data-goto="AUT-KEY-DETAIL"></x-herdr-inline-cli-button>
+            </x-row></x-container>
+          </x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Server" value="herdr 0.9.0 (proto 22)" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Ping RTT" value="21 ms"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Channels" value="1 SSH │ RPC 1/6 │ CH2 24 kinds │ Pane 0/2" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Bridge" value="python3 → ~/.config/herdr/herdr.sock" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Host Pin" value="SHA256:3vR8kL1p…9wXz (v1)" font="mono"></x-herdr-key-value-row>
+        </x-herdr-key-value-list>
+        <x-herdr-card>
+          <x-column cross="stretch" gap="8">
+            <x-row main="space-between">
+              <x-text variant="title">Host Key Pin (TOFU)</x-text>
+              <x-herdr-status-pill tone="ok" label="VERIFIED"></x-herdr-status-pill>
+            </x-row>
+            <x-text variant="mono-muted">ssh-ed25519 • SHA256:3vR8kL1p…9wXz (v1)</x-text>
+            <x-herdr-danger-outline-button label="FORGET KEY" expanded="true"></x-herdr-danger-outline-button>
+          </x-column>
+        </x-herdr-card>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-primary-button label="OPEN FEED"></x-herdr-primary-button>
+        <x-herdr-secondary-button label="PING NOW"></x-herdr-secondary-button>
+        <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
+        <x-herdr-danger-outline-button label="DISCONNECT"></x-herdr-danger-outline-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-DIAG-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Classic SSH keyDecryptFailed details with UNLOCK + OPEN KEY VAULT" data-label="Host Details — Key Decrypt Error" data-route="/machines/:id/diagnostics#error" data-rules="AUT 3.1–3.2, 4.2, NAV 4.0 7-Phase Footer Table" data-kind="error">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">Bastion EU</x-text>
+      </x-herdr-top-bar>
+      <x-herdr-banner tone="danger" title="FATAL: keyDecryptFailed" message="Stored passphrase for bastion-rsa could not decrypt the key. Unlock with a fresh passphrase, update the key in Key Vault, or edit the profile."></x-herdr-banner>
+      <x-expanded><x-scroll><x-padding all="12"><x-column cross="stretch" gap="12">
+        <x-herdr-key-value-list>
+          <x-herdr-key-value-row label="Endpoint" value="ci@bastion.example.com:2222" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Auth Mode" value="Public Key (bastion-rsa)"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Key FP" value="SHA256:4aB8cD2e…yZ6aBc" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Host Pin" value="SHA256:4aB8cD2e…aBc (v1)" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Auto-Retry" value="Disabled (fatal)"></x-herdr-key-value-row>
+        </x-herdr-key-value-list>
+        <x-herdr-card>
+          <x-column cross="stretch" gap="8">
+            <x-row main="space-between">
+              <x-text variant="title">Host Key Pin (TOFU)</x-text>
+              <x-herdr-status-pill tone="ok" label="VERIFIED"></x-herdr-status-pill>
+            </x-row>
+            <x-text variant="mono-muted">ssh-rsa • SHA256:4aB8cD2e…aBc (v1)</x-text>
+            <x-herdr-danger-outline-button label="FORGET KEY" expanded="true"></x-herdr-danger-outline-button>
+          </x-column>
+        </x-herdr-card>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-primary-button label="UNLOCK" data-goto="AUT-CRED-PASSPHRASE"></x-herdr-primary-button>
+        <x-herdr-secondary-button label="OPEN KEY VAULT" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
+        <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+
+<!-- 2 · SSH Key Vault -->
+
+<template data-state id="AUT-KEYS-EMPTY" data-screen="2 · SSH Key Vault" data-summary="Zero keys — Generate Ed25519 or Import Key" data-label="Key Vault — Empty State" data-route="/keys" data-rules="AUT 4.2, NAV 4.0" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">SSH KEYS (0)</x-text>
+      </x-herdr-top-bar>
+      <x-padding all="12"><x-herdr-card padding="16">
+        <x-column cross="start" gap="12">
+          <x-herdr-chip tone="neutral" label="NO KEYS"></x-herdr-chip>
+          <x-text variant="title">Add an SSH private key</x-text>
+          <x-text variant="body-muted">Keys are stored encrypted in your device Keychain/Keystore and can be reused across any host profile.</x-text>
+        </x-column>
+      </x-herdr-card></x-padding>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-secondary-button label="IMPORT KEY" data-goto="AUT-KEY-IMPORT-PASTE"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="+ GENERATE KEY" data-goto="AUT-KEY-GENERATE"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEYS-LIST" data-screen="2 · SSH Key Vault" data-summary="Saved keys (uniform 56px rows, nav-only topbar, pinned footer)" data-label="Key Vault — Saved Keys List" data-route="/keys" data-rules="AUT 2.2, 3.1, 4.2, NAV 4.0 uniform 56px rows + footer actions" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">SSH KEYS (3)</x-text>
+      </x-herdr-top-bar>
+      <x-herdr-telemetry-bar>
+        <x-text variant="inherit">1 PASSPHRASE IN RAM</x-text>
+        <x-herdr-inline-cli-button slot="trailing" variant="secondary" size="bar" label="CLEAR SESSION SECRETS"></x-herdr-inline-cli-button>
+      </x-herdr-telemetry-bar>
+      <x-expanded><x-scroll>
+        <x-herdr-cli-row tone="ok" title="prod-ed25519" subtitle="SHA256:8nK4pL2v…mQ9x · 2 hosts" data-goto="AUT-KEY-DETAIL">
+          <x-herdr-chip slot="trailing-chips" tone="accent" label="ED25519"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="ok" label="SAVED"></x-herdr-chip>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="warn" title="bastion-rsa" subtitle="SHA256:4aB8cD2e…aBc · 1 host">
+          <x-herdr-chip slot="trailing-chips" tone="neutral" label="RSA"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="warn" label="ASK PASSPHRASE"></x-herdr-chip>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="neutral" title="staging-ed25519" subtitle="SHA256:7zY9xW1v…zXy · unused">
+          <x-herdr-chip slot="trailing-chips" tone="accent" label="ED25519"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="neutral" label="UNENCRYPTED"></x-herdr-chip>
+          <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
+        </x-herdr-cli-row>
+      </x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-secondary-button label="IMPORT KEY" data-goto="AUT-KEY-IMPORT-PASTE"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="+ GENERATE KEY" data-goto="AUT-KEY-GENERATE"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEYS-CORRUPT" data-screen="2 · SSH Key Vault" data-summary="Fail-closed corrupt vault with confirmation reset" data-label="Key Vault — Corrupted (Fail-Closed)" data-route="/keys#corrupt" data-rules="AUT 2.3, 4.2, NAV 4.0" data-kind="error">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">SSH KEYS</x-text>
+      </x-herdr-top-bar>
+      <x-herdr-banner tone="danger" title="KEY VAULT CORRUPTED (FAIL-CLOSED)" message="Vault envelope (herdr_anywhere.v1.keys) failed integrity parsing. Key-based connections and vault writes are blocked until reset.">
+        <x-herdr-inline-cli-button slot="actions" variant="danger" size="bar" label="RESET KEY VAULT"></x-herdr-inline-cli-button>
+      </x-herdr-banner>
+      <x-padding all="12"><x-herdr-card padding="16">
+        <x-column cross="start" gap="12">
+          <x-herdr-chip tone="danger" label="BLOCKED"></x-herdr-chip>
+          <x-text variant="title">Private-key hosts paused</x-text>
+          <x-text variant="body-muted">No data was wiped automatically. Tailscale SSH and Password hosts remain unaffected while the Key Vault is blocked.</x-text>
+        </x-column>
+      </x-herdr-card></x-padding>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEYS-LOCKED" data-screen="2 · SSH Key Vault" data-summary="Transient secure-storage lock — Retry Read only" data-label="Key Vault — Keychain/Keystore Locked" data-route="/keys#locked" data-rules="AUT 2.3, 4.2, NAV 4.0" data-kind="error">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">SSH KEYS</x-text>
+      </x-herdr-top-bar>
+      <x-herdr-banner tone="warn" title="KEYCHAIN / KEYSTORE LOCKED" message="Secure storage returned a transient lock error (-25308). Unlock your device or wait for Keychain access, then retry.">
+        <x-herdr-inline-cli-button slot="actions" variant="accent" size="bar" label="RETRY" data-goto="AUT-KEYS-LIST"></x-herdr-inline-cli-button>
+      </x-herdr-banner>
+      <x-padding all="12"><x-herdr-card padding="16">
+        <x-column cross="start" gap="12">
+          <x-text variant="title">Non-destructive hold</x-text>
+          <x-text variant="body-muted">Your stored keys remain intact. Key-based connections are temporarily gated until secure storage can be read.</x-text>
+        </x-column>
+      </x-herdr-card></x-padding>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEY-GENERATE" data-screen="2 · SSH Key Vault" data-summary="In-app Ed25519 CSPRNG generation form" data-label="Key Vault — Generate Ed25519 Key" data-route="/keys/generate" data-rules="AUT 2.2, 4.1–4.2, NAV 4.0" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="AUT-KEYS-LIST"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">GENERATE ED25519</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-form-section title="KEY" spacing="12">
+          <x-herdr-text-field label="Key Name" value="edge-ed25519" required="true" hint="1–64 chars, case-insensitive unique across saved keys."></x-herdr-text-field>
+          <x-herdr-read-only-badge field-label="Algorithm" trailing-tag="FIXED" label="ssh-ed25519" badge-text="CSPRNG" badge-tone="accent"></x-herdr-read-only-badge>
+          <x-herdr-text-field label="Comment (Optional)" value="herdr-anywhere"></x-herdr-text-field>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="PASSPHRASE" spacing="12">
+          <x-herdr-text-field label="Passphrase (Optional)" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
+          <x-herdr-text-field label="Confirm Passphrase" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
+          <x-herdr-switch title="REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE" on="true"></x-herdr-switch>
+        </x-herdr-form-section>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-primary-button label="GENERATE KEY" data-goto="AUT-KEY-GENERATED"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEY-GENERATED" data-screen="2 · SSH Key Vault" data-summary="Post-generation public key copy — private PEM hidden" data-label="Key Vault — Key Generated &amp; Saved" data-route="/keys/:id#generated" data-rules="AUT 2.2, 3.4, 4.2, NAV 4.0" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="AUT-KEYS-LIST"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">KEY: edge-ed25519</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-banner tone="ok" title="KEY GENERATED &amp; SAVED" message="Private key stored in Keychain/Keystore and never shown again. Append the public key below to ~/.ssh/authorized_keys on your host."></x-herdr-banner>
+        <x-herdr-form-section title="PUBLIC KEY (AUTHORIZED_KEYS)" spacing="12">
+          <x-herdr-mono-box text="ssh-ed25519 AAAA...example-public-key... herdr-anywhere"></x-herdr-mono-box>
+          <x-herdr-primary-button label="COPY PUBLIC KEY" expanded="true"></x-herdr-primary-button>
+        </x-herdr-form-section>
+        <x-herdr-key-value-list>
+          <x-herdr-key-value-row label="Name" value="edge-ed25519"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Key Type" value="ssh-ed25519" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Fingerprint" value="SHA256:9mQ2wR4tY6uI8oP0aS2dF4gH6jK8lZ0xC2vB4nM6qW8" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Passphrase" value="Encrypted · Saved in Keychain/Keystore"></x-herdr-key-value-row>
+        </x-herdr-key-value-list>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-secondary-button label="DONE" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="USE IN NEW HOST"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEY-IMPORT-PASTE" data-screen="2 · SSH Key Vault" data-summary="Paste PEM mode + conditional passphrase section" data-label="Key Vault — Import Key (Paste PEM)" data-route="/keys/import" data-rules="AUT 2.2, 4.1–4.2, NAV 4.0" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="AUT-KEYS-LIST"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">IMPORT KEY</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-segmented-control>
+          <x-herdr-segment label="PASTE PEM" selected="true"></x-herdr-segment>
+          <x-herdr-segment label="IMPORT FILE"></x-herdr-segment>
+        </x-herdr-segmented-control>
+        <x-herdr-form-section title="KEY MATERIAL" spacing="12">
+          <x-herdr-text-field label="Key Name" value="staging-ed25519" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Private Key PEM" value="SSH PRIVATE KEY (OpenSSH · aes256-ctr · bcrypt · 464 B)" required="true" trailing-tag="MAX 64 KiB" hint="Supports OpenSSH PEM (unencrypted or aes256-ctr + bcrypt encrypted), PKCS#1 RSA, and SEC1 EC." lines="multi"></x-herdr-text-field>
+          <x-herdr-text-field label="Passphrase (Detected encrypted PEM)" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
+          <x-herdr-switch title="REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE" on="true"></x-herdr-switch>
+        </x-herdr-form-section>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-primary-button label="VERIFY &amp; SAVE KEY"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEY-IMPORT-FILE" data-screen="2 · SSH Key Vault" data-summary="Native file_selector picker for extensionless keys" data-label="Key Vault — Import Key (File Picker)" data-route="/keys/import?mode=file" data-rules="AUT 2.2, 4.1–4.2, NAV 4.0" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="AUT-KEYS-LIST"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">IMPORT KEY</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-segmented-control>
+          <x-herdr-segment label="PASTE PEM"></x-herdr-segment>
+          <x-herdr-segment label="IMPORT FILE" selected="true"></x-herdr-segment>
+        </x-herdr-segmented-control>
+        <x-herdr-form-section title="FILE SOURCE" spacing="12">
+          <x-column cross="stretch" gap="8">
+            <x-text variant="label">Private Key File</x-text>
+            <x-herdr-secondary-button label="CHOOSE KEY FILE" expanded="true"></x-herdr-secondary-button>
+            <x-herdr-read-only-badge label="id_ed25519 · 411 B · UTF-8" badge-text="ENCRYPTED" badge-tone="warn"></x-herdr-read-only-badge>
+          </x-column>
+          <x-herdr-text-field label="Key Name" value="id_ed25519" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Passphrase (Required to verify key)" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
+          <x-herdr-switch title="REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE"></x-herdr-switch>
+        </x-herdr-form-section>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-primary-button label="VERIFY &amp; SAVE KEY"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEY-IMPORT-ERROR" data-screen="2 · SSH Key Vault" data-summary="Unsupported format rejection (encrypted SEC1 EC / .ppk / PKCS#8 / &gt;64 KiB)" data-label="Key Vault — Import Validation Error" data-route="/keys/import#error" data-rules="AUT 2.2, 4.2, NAV 4.0" data-kind="error">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="AUT-KEYS-LIST"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">IMPORT KEY</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-banner tone="danger" title="UNSUPPORTED FORMAT · ENCRYPTED LEGACY SEC1 EC" message="Encrypted legacy SEC1 EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED) and .ppk are unsupported formats. Convert with ssh-keygen -p -m RFC4716 or puttygen -O private-openssh."></x-herdr-banner>
+        <x-herdr-segmented-control>
+          <x-herdr-segment label="PASTE PEM" selected="true"></x-herdr-segment>
+          <x-herdr-segment label="IMPORT FILE"></x-herdr-segment>
+        </x-herdr-segmented-control>
+        <x-herdr-form-section title="KEY MATERIAL" spacing="12">
+          <x-herdr-text-field label="Key Name" value="legacy-sec1-ec" required="true"></x-herdr-text-field>
+          <x-herdr-text-field label="Private Key PEM" value="EC PRIVATE KEY (Proc-Type: 4,ENCRYPTED · AES-128-CBC)" required="true" trailing-tag="MAX 64 KiB" error="ENCRYPTED LEGACY SEC1 EC" lines="multi"></x-herdr-text-field>
+        </x-herdr-form-section>
+      </x-column></x-padding></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" constrained="true">
+        <x-herdr-primary-button label="VERIFY &amp; SAVE KEY"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-KEY-DETAIL" data-screen="2 · SSH Key Vault" data-summary="Inspect/rename key, copy public key, passphrase &amp; delete" data-label="Key Vault — Key Detail" data-route="/keys/:id" data-rules="AUT 2.2–2.3, 3.4, 4.2, NAV 4.0" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="AUT-KEYS-LIST"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">KEY: prod-ed25519</x-text>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll><x-padding x="14" y="16"><x-column cross="stretch" gap="16">
+        <x-herdr-key-value-list>
+          <x-herdr-key-value-row label="Key Type" value="ssh-ed25519" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Origin" value="Generated in-app"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Created" value="2026-11-30 14:05 UTC"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Fingerprint" value="SHA256:8nK4pL2vR7wT9zX1cB3dF5gH6jM8nP0qS2uV4yW6mQ9x" font="mono"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Passphrase" value="Encrypted · Saved in Keychain/Keystore"></x-herdr-key-value-row>
+          <x-herdr-key-value-row label="Used By" value="Prod API, Build Worker (2 hosts)"></x-herdr-key-value-row>
+        </x-herdr-key-value-list>
+        <x-herdr-form-section title="IDENTITY" spacing="12">
+          <x-row gap="8" cross="end">
+            <x-expanded><x-herdr-text-field label="Key Name" value="prod-ed25519" required="true"></x-herdr-text-field></x-expanded>
+            <x-herdr-secondary-button label="RENAME"></x-herdr-secondary-button>
+          </x-row>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="PUBLIC KEY (AUTHORIZED_KEYS)" spacing="12">
+          <x-herdr-mono-box text="ssh-ed25519 AAAA...example-public-key... herdr-anywhere"></x-herdr-mono-box>
+          <x-herdr-primary-button label="COPY PUBLIC KEY" expanded="true"></x-herdr-primary-button>
+        </x-herdr-form-section>
+        <x-herdr-form-section title="PASSPHRASE POLICY" spacing="12">
+          <x-herdr-secondary-button label="CHANGE SAVED PASSPHRASE" expanded="true"></x-herdr-secondary-button>
+          <x-herdr-secondary-button label="FORGET SAVED PASSPHRASE" expanded="true"></x-herdr-secondary-button>
+        </x-herdr-form-section>
+        <x-herdr-danger-outline-button label="DELETE KEY" expanded="true" data-goto="AUT-DELETE-KEY-IN-USE"></x-herdr-danger-outline-button>
+      </x-column></x-padding></x-scroll></x-expanded>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="AUT-DELETE-KEY-CONFIRM" data-screen="2 · SSH Key Vault" data-summary="Non-dismissible modal confirming unused key deletion" data-label="Key Vault — Confirm Delete Key" data-route="/keys/:id#delete" data-rules="AUT 4.2, NAV 4.0" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">KEY: staging-ed25519</x-text>
+      </x-herdr-top-bar>
+    </x-herdr-scaffold>
+    <x-herdr-modal-dialog title="DELETE SSH KEY?" badge-tone="danger" badge-label="IRREVERSIBLE" destructive="true">
+      <x-column cross="stretch" gap="12">
+        <x-text variant="body-muted">Permanently remove staging-ed25519 from the Key Vault? No saved host profiles reference this key.</x-text>
+        <x-herdr-mono-box text="SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy"></x-herdr-mono-box>
+      </x-column>
+      <x-herdr-dialog-actions slot="actions">
+        <x-herdr-secondary-button label="CANCEL"></x-herdr-secondary-button>
+        <x-herdr-danger-button label="DELETE KEY"></x-herdr-danger-button>
+      </x-herdr-dialog-actions>
+    </x-herdr-modal-dialog>
+  </x-device>
+</template>
+
+<template data-state id="AUT-DELETE-KEY-IN-USE" data-screen="2 · SSH Key Vault" data-summary="Non-dismissible modal blocking delete of referenced key" data-label="Key Vault — Delete Blocked (Key In Use)" data-route="/keys/:id#in-use" data-rules="AUT 2.3, 4.2, NAV 4.0" data-kind="error">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-top-bar-cell-button slot="leading" label="‹ KEYS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">KEY: prod-ed25519</x-text>
+      </x-herdr-top-bar>
+    </x-herdr-scaffold>
+    <x-herdr-modal-dialog title="KEY IN USE — CANNOT DELETE" badge-tone="danger" badge-label="BLOCKED" destructive="true">
+      <x-column cross="stretch" gap="12">
+        <x-text variant="body-muted">prod-ed25519 is currently referenced by saved host profiles. Reassign or remove those hosts first:</x-text>
+        <x-herdr-mono-box text="• Prod API (alice@prod.example.com:2222) • Build Worker (ci@build.internal:22)"></x-herdr-mono-box>
+      </x-column>
+      <x-herdr-dialog-actions slot="actions">
+        <x-herdr-secondary-button label="OK" data-goto="AUT-KEY-DETAIL"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="MANAGE HOSTS" data-goto="SSH-MACHINES"></x-herdr-primary-button>
+      </x-herdr-dialog-actions>
+    </x-herdr-modal-dialog>
+  </x-device>
+</template>
+
+
+<!-- 3 · NAV (Agents, Shells & Workspaces) -->
+
+<template data-state id="FEED-BY-WS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents list grouped by non-empty Workspaces" data-label="NAV — Agents list grouped by workspace" data-route="/feed" data-rules="3 entities (WS/Agents/Shells), Option A switch bar, hide empty WS" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" data-goto="FEED-SHELLS"></x-herdr-entity-switch-bar>
@@ -549,15 +1107,12 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-SHELLS" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Shells list (non-agent panes, empty WS hidden)" data-label="NAV — Shells list grouped by workspace" data-route="/feed?tab=shells" data-rules="Strict Agents/Shells split, zero agent tags/launchers, #1 prod hidden" data-kind="happy">
+<template data-state id="FEED-SHELLS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Shells list (non-agent panes, empty WS hidden)" data-label="NAV — Shells list grouped by workspace" data-route="/feed?tab=shells" data-rules="Strict Agents/Shells split, zero agent tags/launchers, #1 prod hidden" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="ok" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="neutral" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="3:ops" dot-tone="neutral" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" active="right" data-goto="FEED-BY-WS"></x-herdr-entity-switch-bar>
@@ -580,17 +1135,15 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-SCOPED-HOST" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Host-scoped feed from /machines tap" data-label="NAV — host-scoped feed (mbp-m3)" data-route="/feed?host=mbp-m3" data-rules="SSH 7.1 & NAV 2.5 Host tap scopes feed to active host" data-kind="happy">
+<template data-state id="FEED-SCOPED-HOST" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Host-scoped feed from /machines tap" data-label="NAV — host-scoped feed (mbp-m3)" data-route="/feed?host=mbp-m3" data-rules="SSH 7.1 & NAV 2.5 Host tap scopes feed to active host" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true" data-goto="FEED-SCOPED-WS"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (3)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)" active="right"></x-herdr-entity-switch-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#1 api" context="feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
@@ -614,20 +1167,22 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-SCOPED-WS" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Scoped to 1:api with interactive status filter" data-label="NAV — scoped workspace (1:api + agents)" data-route="/feed?ws=1" data-rules="Top ribbon scopes list &amp; filters Agents by status" data-kind="happy">
+<template data-state id="FEED-SCOPED-WS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Scoped to #1 api with scope bar + status filter" data-label="NAV — scoped workspace (1:api + agents)" data-route="/feed?ws=1" data-rules="Scope bar opens WS detail or clears scope (×); strip filters Agents by status" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" right-border="true" data-goto="FEED-SCOPED-HOST"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" active="true" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (2)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)" active="right"></x-herdr-entity-switch-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)"></x-herdr-entity-switch-bar>
       <x-herdr-telemetry-bar data-goto="WS-DETAIL">
-        <x-text variant="highlight">herdr-api · linked worktree (feat/nav)</x-text>
+        <x-row gap="6">
+          <x-text variant="highlight">#1 api</x-text>
+          <x-text variant="mono-muted">· herdr-api · feat/nav</x-text>
+        </x-row>
         <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
+        <x-herdr-inline-cli-button slot="trailing" variant="secondary" size="icon" label="×" data-goto="FEED-SCOPED-HOST"></x-herdr-inline-cli-button>
       </x-herdr-telemetry-bar>
       <x-container color="surface-elevated" border-bottom="border"><x-row>
         <x-herdr-top-bar-cell-button label="ALL (2)" active="true" right-border="true"></x-herdr-top-bar-cell-button>
@@ -635,7 +1190,7 @@
         <x-herdr-top-bar-cell-button label="RUN (1)" right-border="true"></x-herdr-top-bar-cell-button>
         <x-herdr-top-bar-cell-button label="OK (0)" right-border="true"></x-herdr-top-bar-cell-button>
       </x-row></x-container>
-      <x-expanded><x-scroll><x-padding x="8" y="10"><x-herdr-workspace-group>
+      <x-expanded><x-scroll>
         <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="~/dev/herdr-api-nav │ approval:bash" chevron-glyph="▾" subtitle-font="mono">
           <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -643,49 +1198,17 @@
         <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="~/dev/herdr-api-nav │ rev:412" chevron-glyph="▾" subtitle-font="mono">
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
-      </x-herdr-workspace-group></x-padding></x-scroll></x-expanded>
+      </x-scroll></x-expanded>
     </x-herdr-scaffold>
   </x-device>
 </template>
 
-<template data-state id="WS-DETAIL" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Workspace sheet split into Agents &amp; Shells + future CRUD" data-label="NAV — workspace detail &amp; Agents/Shells sheet" data-route="/feed#ws-1" data-rules="Repo/Worktree info, split Agents/Shells sections, reserved CRUD" data-kind="happy">
+<template data-state id="WS-DETAIL" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Workspace sheet split into Agents &amp; Shells + future CRUD" data-label="NAV — workspace detail &amp; Agents/Shells sheet" data-route="/feed#ws-1" data-rules="Repo/Worktree info, split Agents/Shells sections, reserved CRUD" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger"></x-herdr-top-bar-cell-button>
+        <x-text slot="leading" variant="bar-title">#1 api</x-text>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
-      <x-expanded><x-scroll>
-        <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-          </x-herdr-agent-row>
-          <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-        <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-        <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-      </x-scroll></x-expanded>
     </x-herdr-scaffold>
     <x-herdr-top-sheet alignment="center">
       <x-herdr-section-header slot="header" variant="sheet-title" title="WORKSPACE #1 api │ mbp-m3" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
@@ -705,39 +1228,29 @@
       <x-herdr-section-header title="SHELLS IN #1 api (2)"></x-herdr-section-header>
       <x-herdr-agent-row tone="ok" name="tests"></x-herdr-agent-row>
       <x-herdr-agent-row tone="neutral" name="[free]" data-goto="TERM-FULL-SHELL"></x-herdr-agent-row>
-      <x-herdr-section-header title="WORKSPACE ACTIONS">
-        <x-herdr-chip slot="trailing" tone="neutral" label="FUTURE SPEC"></x-herdr-chip>
-      </x-herdr-section-header>
-      <x-padding all="10"><x-column cross="stretch" gap="8">
-        <x-row gap="8">
-          <x-expanded><x-herdr-disabled-button label="+ NEW AGENT" expanded="true"></x-herdr-disabled-button></x-expanded>
-          <x-expanded><x-herdr-disabled-button label="RENAME WS" expanded="true"></x-herdr-disabled-button></x-expanded>
-        </x-row>
-        <x-row gap="8">
-          <x-expanded><x-herdr-disabled-button label="WORKTREES…" expanded="true"></x-herdr-disabled-button></x-expanded>
-          <x-expanded><x-herdr-disabled-button label="CLOSE WS" expanded="true"></x-herdr-disabled-button></x-expanded>
-        </x-row>
-      </x-column></x-padding>
+      <x-herdr-footer-bar slot="footer">
+        <x-herdr-secondary-button label="SCOPE WORKSPACE" data-goto="FEED-SCOPED-WS"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="CLOSE" data-goto="FEED-BY-WS"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
     </x-herdr-top-sheet>
   </x-device>
 </template>
 
-<template data-state id="FEED-SYNCING" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="SessionSyncBoundary hydration + retained stale cache" data-label="NAV — syncing SessionSnapshot (CLI)" data-route="/feed#syncing" data-rules="NAV 2.1 SessionSyncBoundary retains prior snapshot while syncing" data-kind="edge">
+<template data-state id="FEED-SYNCING" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="SessionSyncBoundary hydration + retained stale cache" data-label="NAV — syncing SessionSnapshot (CLI)" data-route="/feed#syncing" data-rules="NAV 2.1 SessionSyncBoundary retains prior snapshot while syncing" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="neutral" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (3)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (1)" right-label="SHELLS (0)" active="right"></x-herdr-entity-switch-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)"></x-herdr-entity-switch-bar>
       <x-herdr-banner tone="warn" title="SYNCING LIVE SESSION · mbp-m3…" message="Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…" data-goto="SSH-DIAG-OK">
         <x-herdr-action-cue slot="trailing" accent="true" label="DETAILS ›"></x-herdr-action-cue>
       </x-herdr-banner>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="neutral" glyph="claude" name="VRG-07" subtitle="Prior cached output visible during reconnect sync" chevron-glyph="▾">
             <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
           </x-herdr-agent-row>
@@ -747,12 +1260,12 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-SYNC-ERR" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="First-sync failure with reachable Resync" data-label="NAV — first-sync failure (CLI)" data-route="/feed#sync-err" data-rules="NAV 2.1 & 2.5 Un-synced error hosts expose Resync + Diag" data-kind="error">
+<template data-state id="FEED-SYNC-ERR" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="First-sync failure with reachable Resync" data-label="NAV — first-sync failure (CLI)" data-route="/feed#sync-err" data-rules="NAV 2.1 & 2.5 Un-synced error hosts expose Resync + Diag" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (0)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
       <x-herdr-banner tone="danger" title="SESSION SYNC FAILED · linux-dev" message="SSH + Channel 2 open, but initial session.snapshot timed out after 3 retries.">
@@ -766,21 +1279,21 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-STALE" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Offline stale snapshot retained" data-label="NAV — stale offline feed" data-route="/feed#stale" data-rules="NAV 2.4 & 4.1 Portrait Stale topbar (no HOSTS button at &lt;600dp)" data-kind="error">
+<template data-state id="FEED-STALE" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Offline stale snapshot retained" data-label="NAV — stale offline feed" data-route="/feed#stale" data-rules="NAV 2.4 & 4.1 Portrait Stale topbar (no HOSTS button at &lt;600dp)" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="build-rig" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="build-rig" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (1)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (1)" right-label="SHELLS (0)" active="right"></x-herdr-entity-switch-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (1)" right-label="SHELLS (0)"></x-herdr-entity-switch-bar>
       <x-herdr-banner tone="warn" title="OFFLINE — STALE SNAPSHOT · build-rig (14:22 UTC)" message="Reconnecting (attempt 3, next in 4s). Terminal input disabled.">
         <x-herdr-inline-cli-button slot="trailing" variant="accent" size="inline" label="RETRY"></x-herdr-inline-cli-button>
       </x-herdr-banner>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 ci-runner" context="main"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 ci-runner" context="build-rig · main"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="neutral" glyph="codex" name="codex-ci" subtitle="Cached output — reconnect to interact" chevron-glyph="▾">
             <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
           </x-herdr-agent-row>
@@ -790,139 +1303,117 @@
   </x-device>
 </template>
 
-<template data-state id="NAV-HOME-EMPTY" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Synced hosts with zero workspaces" data-label="NAV — empty feed (0 workspaces)" data-route="/feed#empty" data-rules="NAV 2.5 & 4.2 Empty feed fallback with Resync + Hosts" data-kind="edge">
+<template data-state id="NAV-HOME-EMPTY" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Synced hosts with zero workspaces" data-label="NAV — empty feed (0 workspaces)" data-route="/feed#empty" data-rules="NAV 2.5 & 4.2 Empty feed fallback with Resync + Hosts" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (0)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-expanded><x-container align="center" padding="12"><x-herdr-card padding="16"><x-column cross="start" gap="10">
-        <x-herdr-chip tone="ok" label="LIVE" value="0 WS"></x-herdr-chip>
-        <x-text variant="title">No open workspaces on active hosts</x-text>
-        <x-text variant="body-muted">Create a workspace in Herdr on your desktop/server, or trigger a manual resync.</x-text>
-        <x-row gap="8">
-          <x-herdr-primary-button density="landscape" label="RESYNC"></x-herdr-primary-button>
-          <x-herdr-secondary-button density="landscape" label="HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
-        </x-row>
-      </x-column></x-herdr-card></x-container></x-expanded>
+      <x-padding all="12"><x-herdr-card padding="16">
+        <x-column cross="start" gap="12">
+          <x-herdr-chip tone="ok" label="LIVE" value="0 WS"></x-herdr-chip>
+          <x-text variant="title">No open workspaces on active hosts</x-text>
+          <x-text variant="body-muted">Create a workspace in Herdr on your desktop/server, or trigger a manual resync.</x-text>
+        </x-column>
+      </x-herdr-card></x-padding>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-primary-button label="RESYNC"></x-herdr-primary-button>
+        <x-herdr-secondary-button label="HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
+      </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
 </template>
 
-<template data-state id="NAV-HOST-SWITCHER" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Multi-host switcher + V2 plugin slot" data-label="NAV — host switcher &amp; V2 plugin hook" data-route="/feed#hosts" data-rules="NAV 4.2 & 5 PluginExtensionRegistry" data-kind="happy">
+<template data-state id="NAV-HOST-SWITCHER" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Hosts popover + SSH Keys &amp; Add Host footer" data-label="NAV — Hosts popover" data-route="/feed#hosts" data-rules="NAV 4.2 &amp; 5 PluginExtensionRegistry, Popover 1" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all" active="true"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" open="true" data-goto="FEED-BY-WS"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
-      <x-expanded><x-scroll>
-        <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-          </x-herdr-agent-row>
-          <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-        <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-        <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-      </x-scroll></x-expanded>
     </x-herdr-scaffold>
     <x-herdr-top-sheet alignment="start">
-      <x-herdr-section-header slot="header" variant="sheet-title" title="HOSTS &amp; MENU │ 2 LIVE" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
-      <x-herdr-cli-row tone="accent" title="All Live Hosts (2)" meta="2 blocked · 2 working · 4 workspaces" data-goto="FEED-BY-WS">
+      <x-herdr-section-header slot="header" variant="sheet-title" title="HOSTS │ 2 LIVE" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
+      <x-herdr-cli-row tone="accent" title="All Live Hosts (2)" subtitle="2 blocked · 2 working · 4 workspaces" data-goto="FEED-BY-WS">
         <x-herdr-chip slot="leading-chips" tone="accent" label="ALL"></x-herdr-chip>
         <x-herdr-chip slot="trailing" tone="ok" label="ACTIVE"></x-herdr-chip>
       </x-herdr-cli-row>
-      <x-herdr-cli-row tone="ok" title="MacBook Pro M3" meta="1 blocked · 2 working · 2 ws" data-goto="FEED-SCOPED-HOST">
+      <x-herdr-cli-row tone="ok" title="MacBook Pro M3" subtitle="1 blocked · 2 working · 2 ws" data-goto="FEED-SCOPED-HOST">
         <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
-        <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
+        <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
       </x-herdr-cli-row>
-      <x-herdr-cli-row tone="ok" title="Linux Devbox" meta="1 blocked · 2 ws">
+      <x-herdr-cli-row tone="ok" title="Linux Devbox" subtitle="1 blocked · 2 ws">
         <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
-        <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
+        <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
       </x-herdr-cli-row>
-      <x-herdr-cli-row tone="warn" title="Build Rig" meta="Tailscale check approval pending" data-goto="SSH-AUTH-CHECK">
+      <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="Tailscale check approval pending" data-goto="SSH-AUTH-CHECK">
         <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
-        <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
+        <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
       </x-herdr-cli-row>
       <x-herdr-section-header title="V2 PLUGINS"></x-herdr-section-header>
-      <x-herdr-cli-row tone="ok" title="herdr-greenlight" meta="PR &amp; CI status · enabled">
-        
-        <x-row-chevron slot="trailing" glyph="▸"></x-row-chevron>
+      <x-herdr-cli-row tone="neutral" title="herdr-greenlight" subtitle="PR &amp; CI status · enabled">
         <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
       </x-herdr-cli-row>
       <x-herdr-footer-bar slot="footer">
         <x-herdr-secondary-button label="MANAGE HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
-        <x-herdr-primary-button label="RESYNC"></x-herdr-primary-button>
+        <x-herdr-secondary-button label="SSH KEYS" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="+ ADD HOST" data-goto="SSH-FORM"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-top-sheet>
   </x-device>
 </template>
 
-<template data-state id="NAV-TRIAGE" data-screen="2 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Cross-host blocked triage overlay" data-label="NAV — cross-host blocked triage" data-route="/feed#triage" data-rules="NAV 4.2 Blocked pinning + Offline/Stale group" data-kind="happy">
+<template data-state id="NAV-AGENTS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents popover (blocked first, then active/idle across hosts)" data-label="NAV — Agents popover" data-route="/feed#agents" data-rules="Popover 2 lists all agents (blocked first, 1-tap jump, zero redundant buttons)" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" open="true" data-goto="FEED-BY-WS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
-      <x-expanded><x-scroll>
-        <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-          </x-herdr-agent-row>
-          <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-        <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-        <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron-glyph="▾">
-            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-            <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
-          </x-herdr-agent-row>
-        </x-herdr-workspace-group></x-padding>
-      </x-scroll></x-expanded>
+    </x-herdr-scaffold>
+    <x-herdr-top-sheet alignment="start">
+      <x-herdr-section-header slot="header" variant="sheet-title" title="AGENTS │ 4 LIVE" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
+      <x-herdr-section-header title="BLOCKED (2)"></x-herdr-section-header>
+      <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ approval:bash" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
+        <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
+        <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+      </x-herdr-agent-row>
+      <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="#1 prod (main) │ confirm:tag" subtitle-font="mono" data-goto="TERM-NEXT-BLK">
+        <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
+        <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="linux-dev"></x-herdr-chip>
+      </x-herdr-agent-row>
+      <x-herdr-section-header title="ACTIVE &amp; IDLE (2)"></x-herdr-section-header>
+      <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="#1 api (feat/nav) │ rev:412" subtitle-font="mono" data-goto="TERM-FULL-NEXT">
+        <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
+        <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+      </x-herdr-agent-row>
+      <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="#2 mobile (main) │ flutter test" subtitle-font="mono">
+        <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
+        <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
+      </x-herdr-agent-row>
+      <x-herdr-footer-bar slot="footer">
+        <x-herdr-secondary-button label="SHELLS (4)" data-goto="FEED-SHELLS"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="CLOSE" data-goto="FEED-BY-WS"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-top-sheet>
+  </x-device>
+</template>
+
+<template data-state id="NAV-TRIAGE" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Attention triage sheet (blocked agents + offline/stale hosts)" data-label="NAV — cross-host blocked triage" data-route="/feed#triage" data-rules="NAV 4.2 Right-pinned !N opens blocked pinning + Offline/Stale hosts" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!2" active="true" tone="danger" data-goto="FEED-BY-WS"></x-herdr-top-bar-cell-button>
+      </x-herdr-top-bar>
     </x-herdr-scaffold>
     <x-herdr-top-sheet alignment="end" danger-accent="true">
-      <x-herdr-section-header slot="header" variant="sheet-title" tone="danger" title="BLOCKED TRIAGE" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
+      <x-herdr-section-header slot="header" variant="sheet-title" tone="danger" title="ATTENTION TRIAGE │ 2 BLOCKED" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
       <x-herdr-section-header title="NEEDS ATTENTION (2)"></x-herdr-section-header>
       <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ approval:bash" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
         <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
@@ -933,29 +1424,31 @@
         <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="linux-dev"></x-herdr-chip>
       </x-herdr-agent-row>
       <x-herdr-section-header title="OFFLINE / STALE (1)"></x-herdr-section-header>
-      <x-herdr-agent-row tone="neutral" glyph="codex" name="codex-ci" data-goto="FEED-STALE">
-        <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
-        <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="build-rig"></x-herdr-chip>
-      </x-herdr-agent-row>
+      <x-herdr-cli-row tone="neutral" title="Build Rig" meta="Offline (14:22 UTC) · reconnecting (attempt 3)">
+        <x-herdr-chip slot="leading-chips" tone="neutral" label="STALE"></x-herdr-chip>
+        <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="build-rig"></x-herdr-chip>
+        <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
+      </x-herdr-cli-row>
+      <x-herdr-footer-bar slot="footer">
+        <x-herdr-secondary-button label="MANAGE HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="CLOSE" data-goto="FEED-BY-WS"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
     </x-herdr-top-sheet>
   </x-device>
 </template>
 
 
-<!-- 3 · List Inline & Fullscreen -->
+<!-- 4 · List Inline & Fullscreen -->
 
-<template data-state id="FEED-INLINE-OPEN" data-screen="3 · List Inline &amp; Fullscreen" data-summary="Scrollable list with 2 inline expanded terminals" data-label="Vue 1 — inline multi-open inside scrollable list" data-route="/feed#inline" data-rules="Vue 1 scrollable list IS multi-open (▴ fold, ⤢ fullscreen)" data-kind="happy">
+<template data-state id="FEED-INLINE-OPEN" data-screen="4 · List Inline &amp; Fullscreen" data-summary="Scrollable list with 2 inline expanded terminals" data-label="Vue 1 — inline multi-open inside scrollable list" data-route="/feed#inline" data-rules="Vue 1 scrollable list IS multi-open (▴ fold, ⤢ fullscreen)" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" active="right"></x-herdr-entity-switch-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
@@ -999,7 +1492,7 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-FULL-PREVIEW" data-screen="3 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen Agent preview (pane.read)" data-label="Vue 2 — Fullscreen standalone Agent (VRG-07)" data-route="/feed#preview" data-rules="Vue 2 single-terminal fullscreen, ‹ AGENTS, 32px swipe bar" data-kind="happy">
+<template data-state id="TERM-FULL-PREVIEW" data-screen="4 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen Agent preview (pane.read)" data-label="Vue 2 — Fullscreen standalone Agent (VRG-07)" data-route="/feed#preview" data-rules="Vue 2 single-terminal fullscreen, ‹ AGENTS, 32px swipe bar" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1027,7 +1520,7 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-FULL-NEXT" data-screen="3 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen next Agent (post-swipe)" data-label="Vue 2 — Fullscreen next Agent (GCP migration impacts)" data-route="/feed#gcp-migration" data-rules="Post-swipe inter-session switch (2/4) within Agents list" data-kind="happy">
+<template data-state id="TERM-FULL-NEXT" data-screen="4 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen next Agent (post-swipe)" data-label="Vue 2 — Fullscreen next Agent (GCP migration impacts)" data-route="/feed#gcp-migration" data-rules="Post-swipe inter-session switch (2/4) within Agents list" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1051,7 +1544,7 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-NEXT-BLK" data-screen="3 · List Inline &amp; Fullscreen" data-summary="Cross-host blocked Agent fullscreen (linux-dev)" data-label="Vue 2 — Fullscreen cross-host blocked Agent (2)" data-route="/feed#agent-2" data-rules="Cross-machine Agent 4/4 + Spec 3 numeric quick-reply chips" data-kind="happy">
+<template data-state id="TERM-NEXT-BLK" data-screen="4 · List Inline &amp; Fullscreen" data-summary="Cross-host blocked Agent fullscreen (linux-dev)" data-label="Vue 2 — Fullscreen cross-host blocked Agent (2)" data-route="/feed#agent-2" data-rules="Cross-machine Agent 4/4 + Spec 3 numeric quick-reply chips" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1096,7 +1589,7 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-FULL-TRM" data-screen="3 · List Inline &amp; Fullscreen" data-summary="Spec 3 TRM fullscreen Agent (Readable + quick-reply)" data-label="Vue 2 — Spec 3 TRM fullscreen Agent (VRG-07)" data-route="/feed#vrg-07" data-rules="Spec 3 Readable + quick-reply + prompt dock in Fullscreen" data-kind="happy">
+<template data-state id="TERM-FULL-TRM" data-screen="4 · List Inline &amp; Fullscreen" data-summary="Spec 3 TRM fullscreen Agent (Readable + quick-reply)" data-label="Vue 2 — Spec 3 TRM fullscreen Agent (VRG-07)" data-route="/feed#vrg-07" data-rules="Spec 3 Readable + quick-reply + prompt dock in Fullscreen" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1143,7 +1636,7 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-FULL-SHELL" data-screen="3 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen Shell ([free])" data-label="Vue 2 — Fullscreen standalone Shell ([free])" data-route="/feed#shell-free" data-rules="Shells fullscreen flow: ‹ SHELLS, zero agent icon, cycles Shells only" data-kind="happy">
+<template data-state id="TERM-FULL-SHELL" data-screen="4 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen Shell ([free])" data-label="Vue 2 — Fullscreen standalone Shell ([free])" data-route="/feed#shell-free" data-rules="Shells fullscreen flow: ‹ SHELLS, zero agent icon, cycles Shells only" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1164,7 +1657,7 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-RAW-MODE" data-screen="3 · List Inline &amp; Fullscreen" data-summary="Raw TUI Shell [free] + collapsible [KEYS ▸] drawer" data-label="Vue 2 — Spec 3 Raw TUI Shell ([free])" data-route="/feed#raw" data-rules="Shells RAW flow, pane.read(visible, ansi) + overlay [KEYS ▸] drawer" data-kind="happy">
+<template data-state id="TERM-RAW-MODE" data-screen="4 · List Inline &amp; Fullscreen" data-summary="Raw TUI Shell [free] + collapsible [KEYS ▸] drawer" data-label="Vue 2 — Spec 3 Raw TUI Shell ([free])" data-route="/feed#raw" data-rules="Shells RAW flow, pane.read(visible, ansi) + overlay [KEYS ▸] drawer" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1215,7 +1708,7 @@
   </x-device>
 </template>
 
-<template data-state id="NAV-PANE-PREVIEW-ERROR" data-screen="3 · List Inline &amp; Fullscreen" data-summary="Malformed pane.read parse error retaining last output" data-label="NAV — pane.read error recovery" data-route="/feed#preview-err" data-rules="NAV 4.4 FormatException keeps cached text + Retry" data-kind="error">
+<template data-state id="NAV-PANE-PREVIEW-ERROR" data-screen="4 · List Inline &amp; Fullscreen" data-summary="Malformed pane.read parse error retaining last output" data-label="NAV — pane.read error recovery" data-route="/feed#preview-err" data-rules="NAV 4.4 FormatException keeps cached text + Retry" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1235,33 +1728,33 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-PANE-CLOSED" data-screen="3 · List Inline &amp; Fullscreen" data-summary="Pane closed on host while open" data-label="Vue 2 — pane closed gracefully" data-route="/feed#closed" data-rules="NAV 2.5 &amp; 4.2 Pane closed survival" data-kind="edge">
+<template data-state id="TERM-PANE-CLOSED" data-screen="4 · List Inline &amp; Fullscreen" data-summary="Pane closed on host while open" data-label="Vue 2 — pane closed gracefully" data-route="/feed#closed" data-rules="NAV 2.5 &amp; 4.2 Pane closed survival" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ AGENTS" right-border="true" data-goto="FEED-BY-WS"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="neutral" right-border="true" data-goto="WS-DETAIL"></x-herdr-top-bar-cell-button>
+        <x-herdr-top-bar-cell-button label="1:api" dot-tone="warn" right-border="true" data-goto="WS-DETAIL"></x-herdr-top-bar-cell-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-expanded><x-scroll><x-feed-tombstone-accordion glyph="claude" name="VRG-07" return-target="Agents" return-label="RETURN TO AGENTS" data-goto="FEED-BY-WS"></x-feed-tombstone-accordion></x-scroll></x-expanded>
+      <x-expanded><x-scroll><x-feed-tombstone-accordion glyph="claude" name="VRG-07" return-target="Agents" return-action="footer"></x-feed-tombstone-accordion></x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-primary-button label="RETURN TO AGENTS" data-goto="FEED-BY-WS"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
 </template>
 
 
-<!-- 4 · Landscape & Tablet -->
+<!-- 5 · Landscape & Tablet -->
 
-<template data-state id="LAND-FEED-SPLIT" data-screen="4 · Landscape &amp; Tablet" data-summary="844×390 compact rail + wide terminal split" data-label="Landscape — agent rail + live terminal (844×390)" data-route="/feed#land" data-rules="Adaptive landscape split, 32px rail switch bar aligned with stage header" data-kind="happy">
+<template data-state id="LAND-FEED-SPLIT" data-screen="5 · Landscape &amp; Tablet" data-summary="844×390 compact rail + wide terminal split" data-label="Landscape — agent rail + live terminal (844×390)" data-route="/feed#land" data-rules="Adaptive landscape split, 32px rail switch bar aligned with stage header" data-kind="happy">
   <x-device viewport="landscape">
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar" density="landscape">
-        <x-herdr-host-path-button slot="leading" host-name="all" density="landscape" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true" density="landscape"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true" density="landscape"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true" density="landscape"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true" density="landscape"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" right-border="true" density="landscape" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="HOSTS" density="landscape" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" density="landscape" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" density="landscape" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="HOSTS" right-border="true" density="landscape" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" density="landscape" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
       <x-expanded><x-row cross="stretch">
         <x-feed-split-rail viewport="landscape">
@@ -1338,7 +1831,7 @@
   </x-device>
 </template>
 
-<template data-state id="LAND-TERM-FULL" data-screen="4 · Landscape &amp; Tablet" data-summary="844×390 full-width 100-col Raw TUI + [KEYS ▸] drawer" data-label="Landscape — full-width Raw TUI Shell [free] (844×390)" data-route="/feed#land-raw" data-rules="Wide horizontal grid + collapsible [KEYS ▸] overlay + HOSTS pin" data-kind="happy">
+<template data-state id="LAND-TERM-FULL" data-screen="5 · Landscape &amp; Tablet" data-summary="844×390 full-width 100-col Raw TUI + [KEYS ▸] drawer" data-label="Landscape — full-width Raw TUI Shell [free] (844×390)" data-route="/feed#land-raw" data-rules="Wide horizontal grid + collapsible [KEYS ▸] overlay + HOSTS pin" data-kind="happy">
   <x-device viewport="landscape">
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar" density="landscape">
@@ -1391,17 +1884,14 @@
   </x-device>
 </template>
 
-<template data-state id="TAB-MASTER-DETAIL" data-screen="4 · Landscape &amp; Tablet" data-summary="1024×768 persistent rail + detail terminal" data-label="Tablet — master-detail command center (1024×768)" data-route="/feed#tablet" data-rules="340px rail + 40px switch bar aligned with stage header + next-BLK jump" data-kind="happy">
+<template data-state id="TAB-MASTER-DETAIL" data-screen="5 · Landscape &amp; Tablet" data-summary="1024×768 persistent rail + detail terminal" data-label="Tablet — master-detail command center (1024×768)" data-route="/feed#tablet" data-rules="340px rail + 40px switch bar aligned with stage header + next-BLK jump" data-kind="happy">
   <x-device viewport="tablet">
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-host-path-button slot="leading" host-name="all" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="ALL" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2 TRIAGE" tone="danger" right-border="true" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="HOSTS" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
       <x-expanded><x-row cross="stretch">
         <x-feed-split-rail viewport="tablet">
@@ -1486,18 +1976,16 @@
   </x-device>
 </template>
 
-<template data-state id="TAB-DUAL-TERM" data-screen="4 · Landscape &amp; Tablet" data-summary="1024×768 2 side-by-side live streams (SSH max 2)" data-label="Tablet — dual live terminals split (1024×768)" data-route="/feed#dual" data-rules="Verbatim TabInfo.label + monochrome agent logos + SSH max 2 streams" data-kind="happy">
+<template data-state id="TAB-DUAL-TERM" data-screen="5 · Landscape &amp; Tablet" data-summary="1024×768 2 side-by-side live streams (SSH max 2)" data-label="Tablet — dual live terminals split (1024×768)" data-route="/feed#dual" data-rules="Verbatim TabInfo.label + monochrome agent logos + SSH max 2 streams" data-kind="happy">
   <x-device viewport="tablet">
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-top-bar-cell-button slot="leading" label="‹ RAIL" right-border="true" data-goto="TAB-MASTER-DETAIL"></x-herdr-top-bar-cell-button>
-        <x-herdr-host-path-button slot="leading" host-name="all" data-goto="NAV-HOST-SWITCHER"></x-herdr-host-path-button>
-        <x-herdr-top-bar-cell-button label="1:api" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="2:mob" dot-tone="warn" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="1:prod" dot-tone="danger" right-border="true"></x-herdr-top-bar-cell-button>
+        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-chip slot="trailing" tone="accent" label="STREAMS" value="2/2"></x-herdr-chip>
-        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" right-border="true" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button slot="trailing" label="HOSTS" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="HOSTS" right-border="true" data-goto="SSH-MACHINES"></x-herdr-top-bar-cell-button>
+        <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
       <x-expanded><x-row cross="stretch">
         <x-feed-pane-column>
