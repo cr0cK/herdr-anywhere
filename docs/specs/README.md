@@ -40,9 +40,8 @@ recorded as stamps in its tracking issue.
   (`NAV.md` §1's `TRM` previews). **No redundant buttons**: a clickable row, header, or banner
   carries no button for the action its tap already does (a trailing `▸`/`›` or a borderless
   `HerdrActionCue` instead); a button is only for a distinct secondary action.
-  `SSH.html` and `AUT.html` predate the kit and stay as their specs were delivered: the current
-  UI of their screens is in `NAV.html`, which a new mockup builds on. One that changes moves onto
-  the kit and the current viewer in that change.
+  `NAV.html`, `SSH.html` and `AUT.html` predate the kit: each moves onto it, with the current
+  viewer, the next time it changes.
 - **Design System Hard Rules** (`NAV.md` §4.0): component properties live in the kit, which mirrors
   `design_system/`, and nowhere else.
   - **Heights**: the `density` variant (`portrait`, tablet included, or `landscape`) and the `h-*`
