@@ -578,7 +578,7 @@ class HerdrTopBarCellButton extends StatelessWidget {
 }
 
 /// Compact inset host path trigger (`all/` or `<shortName>/`) for `HerdrTopBar`
-/// (`24dp` Portrait/Tablet, `22dp` Landscape) with **no status dot** and
+/// (full-height Tier 1: `40dp` Portrait/Tablet, `32dp` Landscape) with **no status dot** and
 /// pinned `tokens.accent` `/` (`NAV.md` §4.1).
 class HerdrHostPathButton extends StatelessWidget {
   const HerdrHostPathButton({
