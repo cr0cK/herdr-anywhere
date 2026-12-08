@@ -961,7 +961,7 @@
           summary: 'Portrait .acc-hdr, 40dp: inline accordion (status dot, glyph, name, chips, open-fullscreen, fold) or fullscreen (status chip)',
           attrs: { fullscreen: BOOL('false', 'true'), tone: TONE_LIST, status: STATUS, glyph: GLYPH, degraded: BOOL('false', 'true'), 'open-fullscreen': BOOL('true', 'false') }, props: ['name'],
           sample: '<x-herdr-chip slot="chips" tone="neutral" label="HOST" value="litua"></x-herdr-chip>',
-          html: `<span class="d"></span>${nameBlock}<span class="ex">⤢</span><span class="fo">▴</span>`,
+          html: `<span class="d"></span>${nameBlock}<span class="ex">⤢</span><span class="fold">▴</span>`,
           css: `:host { display: flex; align-items: center; flex: none; height: var(--h-tier1-portrait); padding: 0 var(--space-12) 0 var(--space-14); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
             :host([fullscreen="true"]) { padding: 0 var(--space-10); background: var(--color-surface-elevated); }
             ${common}
@@ -972,8 +972,8 @@
             ::slotted([slot="actions"]:first-child) { margin-left: var(--space-4); }
             .ex { flex: none; display: flex; align-items: center; justify-content: center; width: var(--w-expand-button); height: var(--h-tier1-portrait); margin-left: var(--space-4); ${F('acc-expand')} color: var(--color-accent); }
             :host([open-fullscreen="false"]) .ex, :host([fullscreen="true"]) .ex { display: none; }
-            .fo { flex: none; width: var(--w-chevron); margin-left: var(--space-4); text-align: center; ${F('chevron')} color: var(--color-accent); }
-            :host([fullscreen="true"]) .fo { display: none; }
+            .fold { flex: none; width: var(--w-chevron); margin-left: var(--space-4); text-align: center; ${F('chevron')} color: var(--color-accent); }
+            :host([fullscreen="true"]) .fold { display: none; }
             ${toneRules('tone', ' .d', 'background: @fg;')}
             ${statusCss}`,
         }),
