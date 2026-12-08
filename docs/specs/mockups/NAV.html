@@ -127,7 +127,7 @@
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="PWD"></x-herdr-chip>
           <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
         </x-herdr-cli-row>
-        <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="alexis@build-rig.tail91a.ts.net · Tailscale check required" data-goto="SSH-AUTH-CHECK">
+        <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="alexis@build-rig.tail91a.ts.net · Tailscale check required">
           <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
           <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
@@ -1076,7 +1076,7 @@
         <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" data-goto="FEED-SHELLS"></x-herdr-entity-switch-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
@@ -1115,12 +1115,12 @@
         <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
         <x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-top-bar-cell-button>
       </x-herdr-top-bar>
-      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" active="right" data-goto="FEED-BY-WS"></x-herdr-entity-switch-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" active="right"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="ok" name="tests" subtitle="42 passed, 0 failed" chevron-glyph="▾"></x-herdr-agent-row>
-          <x-herdr-agent-row tone="neutral" name="[free]" subtitle="~/dev/herdr-api-nav %" chevron-glyph="▾" data-goto="TERM-FULL-SHELL"></x-herdr-agent-row>
+          <x-herdr-agent-row tone="neutral" name="[free]" subtitle="~/dev/herdr-api-nav %" chevron-glyph="▾"></x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
@@ -1349,7 +1349,7 @@
         <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
         <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
       </x-herdr-cli-row>
-      <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="Tailscale check approval pending" data-goto="SSH-AUTH-CHECK">
+      <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="Tailscale check approval pending">
         <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
         <x-row-chevron slot="trailing" glyph="›"></x-row-chevron>
       </x-herdr-cli-row>
