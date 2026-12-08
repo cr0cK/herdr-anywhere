@@ -40,16 +40,18 @@ recorded as stamps in its tracking issue.
   (`NAV.md` §1's `TRM` previews). **No redundant buttons**: a clickable row, header, or banner
   carries no button for the action its tap already does (a trailing `▸`/`›` or a borderless
   `HerdrActionCue` instead); a button is only for a distinct secondary action.
-  `SSH.html` and `AUT.html` predate the kit and stay as their specs were delivered, not
-  maintained: the current UI of their screens is in `NAV.html`, which a new mockup builds on.
+  `SSH.html` and `AUT.html` predate the kit and stay as their specs were delivered: the current
+  UI of their screens is in `NAV.html`, which a new mockup builds on. One that changes moves onto
+  the kit and the current viewer in that change.
 - **Design System Hard Rules** (`NAV.md` §4.0): component properties live in the kit, which mirrors
   `design_system/`, and nowhere else.
   - **Heights**: the `density` variant (`portrait`, tablet included, or `landscape`) and the `h-*`
     tokens: Tier 1 chrome, buttons, single-line fields `h-tier1-*` (40/32dp), Tier 2 bars
     `h-tier2-*` (32/26dp), workspace headers `h-workspace-header-*`, rows `h-row-*` (48/44dp),
     segmented control and select `h-select` (48dp everywhere), switch `h-switch-*`.
-  - **Buttons**: one kit component per `Herdr*Button` class; disabled is `enabled="false"`, drawn
-    in `color-muted`, never by container opacity; text contrast WCAG AA (>= 4.5:1) in both themes.
+  - **Buttons**: one kit component per `Herdr*Button` class; a disabled action is `enabled="false"`
+    (`color-muted`, never container opacity), and a placeholder slot the spec names dashed is
+    `HerdrDisabledButton`; text contrast WCAG AA (>= 4.5:1) in both themes.
   - **Status**: a leading `size-status-dot` dot in the row's `tone`, plus a `STALE` chip when stale;
     no `border-left` status rail except `HerdrBanner`'s. Workspace feeds group rows in
     `HerdrWorkspaceGroup` cards under a chip-free `HerdrWorkspaceHeader`.

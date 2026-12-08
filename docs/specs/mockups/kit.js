@@ -721,6 +721,7 @@
         .rq { display: none; ${F('mono-label')} color: var(--color-accent); white-space: pre; }
         .rq::after { content: " *"; }
         :host([required="true"]) .rq { display: inline; }
+        :host([visibility-toggle="show"]) .val { -webkit-text-security: disc; }
         .sp { flex: 1 1 0; }
         .tg { ${F('field-tag')} letter-spacing: var(--ls-tag); color: var(--color-muted); margin-left: var(--space-6); }
         .tg:empty { display: none; }
@@ -860,13 +861,14 @@
     'x-herdr-modal-dialog': mk({
       name: 'HerdrModalDialog', source: D + 'herdr_dialog.dart#HerdrModalDialog',
       summary: 'CLI modal over a barrier: 2px accent (3px danger) top rule, optional status badge, title, scrolling body, 2-column actions (slot "actions")',
-      attrs: { 'badge-tone': ['none', ...TONE_LIST], destructive: BOOL('false', 'true') }, props: ['title', 'badge-label'],
+      attrs: { 'badge-tone': ['none', ...TONE_LIST], destructive: BOOL('false', 'true'), actions: BOOL('true', 'false') }, props: ['title', 'badge-label'],
       sample: '<x-text>Body</x-text><x-herdr-dialog-actions slot="actions"><x-herdr-secondary-button label="CANCEL"></x-herdr-secondary-button><x-herdr-primary-button label="OK"></x-herdr-primary-button></x-herdr-dialog-actions>',
       html: `<div class="card"><div class="rule"></div><div class="fr"><div class="hd"><x-herdr-status-pill tone="{{badge-tone}}" label="{{badge-label}}"></x-herdr-status-pill><div class="t">{{title}}</div></div>
         <div class="dv"></div><div class="bd"><slot></slot></div><div class="ac"><div class="dv"></div><div class="ag"><slot name="actions"></slot></div></div></div></div>`,
       css: `:host { display: flex; align-items: center; justify-content: center; padding: var(--space-16); background: var(--color-scrim); }
         .card { width: 100%; max-width: var(--w-modal-max); max-height: 100%; display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-modal); overflow: hidden; }
         .rule { flex: none; height: var(--border-width-accent); background: var(--color-accent); }
+        :host([actions="false"]) .ac { display: none; }
         :host([destructive="true"]) .rule, :host([badge-tone="danger"]) .rule { height: var(--border-width-rail); background: var(--color-danger); }
         .fr { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--color-border); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
         .hd { flex: none; display: flex; flex-direction: column; align-items: stretch; padding: var(--space-14) var(--space-14) var(--space-10); }
