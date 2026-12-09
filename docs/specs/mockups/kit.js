@@ -1414,8 +1414,10 @@
   });
   // preview body: the pane.read state joins the meta line (status-line="meta"); the telemetry strip is hidden. Default stays the strip.
   const P = K.components['x-feed-pane-preview-body'];
-  P.attrs = { ...P.attrs, 'status-line': ['telemetry', 'meta'] };
-  P.html = P.html.replace('<div class="m">{{meta}}</div>', '<div class="m"><span class="mt">{{meta}}</span><span class="ms"></span></div>');
+  P.attrs = { ...P.attrs, 'status-line': ['telemetry', 'meta'], host: [...P.attrs.host, 'degraded'] };
+  P.props = [...(P.props || []), 'retry-goto'];
+  P.new = Object.assign({}, P.new, { 'status-line': ['meta'], host: ['degraded'], 'retry-goto': ['a state id'] }); // the codebase has none of these yet
+  P.html = P.html.replace('<div class="m">{{meta}}</div>', '<div class="m" data-goto="{{retry-goto}}"><span class="mt">{{meta}}</span><span class="ms"></span></div>');
   P.css += `
     .ms { display: none; }
     :host([status-line="meta"]) .tl { display: none; }
@@ -1426,7 +1428,10 @@
     :host([status-line="meta"][host="syncing"]) .ms { color: var(--color-warn); }
     :host([status-line="meta"][host="syncing"]) .ms::before { content: "· SYNCING…"; }
     :host([status-line="meta"][host="stale"]) .ms { color: var(--color-warn); }
-    :host([status-line="meta"][host="stale"]) .ms::before { content: "· STALE"; }`;
+    :host([status-line="meta"][host="stale"]) .ms::before { content: "· STALE"; }
+    :host([status-line="meta"][host="degraded"]) .ms { color: var(--color-warn); }
+    :host([status-line="meta"][host="degraded"]) .ms::before { content: "· STREAM DEGRADED"; }
+    :host([host="degraded"]) .m { cursor: pointer; }`;
   // tombstone: the CLOSED header bar goes (the terminal header carries the name); default stays
   const T = K.components['x-feed-tombstone-accordion'];
   T.attrs = { ...T.attrs, header: ['bar', 'none'] };
@@ -1622,7 +1627,7 @@
   K.rules = [
     { rule: 'Type: text uses three sizes only, font-size-s 11 (meta), font-size-m 13 (body, buttons, row titles) and font-size-l 15 (card and modal titles); weight, family and spacing carry the rest.',
       check: (el) => (el.localName === 'x-device' && tokenBreach()) || (comp(el) && fontBreach(comp(el))) },
-    { rule: 'An icon is the HerdrIcon component, never a text character (‹ › ▸ ▾ ▴ ⤢ × → ← ↑ ↓ ↵ ⋮), which only terminal output may show.',
+    { rule: 'An icon is the HerdrIcon component, never a text character (‹ › ▸ ◂ ▾ ▴ ⤢ × → ← ↑ ↓ ↵ ⇄ ⋮), which only terminal output may show.',
       check: (el) => {
         if (comp(el) && GLYPH.test(bare(comp(el)))) return true;
         if (el.closest('x-terminal-view')) return false;
