@@ -248,7 +248,8 @@ final class HostAgentGroup {
   final List<WorkspaceAgentGroup> workspaces;
 }
 
-/// Cross-host attention entry used by `NAV-TRIAGE` (`NAV.md` §2.4, §4.2).
+/// Live Agent entry used by `NAV-AGENTS` and `NAV-TRIAGE` (`NAV.md` §2.4,
+/// §4.2): a pane with its owning host, workspace and tab.
 final class BlockedAgentItem {
   const BlockedAgentItem({
     required this.machine,
@@ -257,6 +258,7 @@ final class BlockedAgentItem {
     required this.pane,
     this.agent,
     this.tab,
+    this.cachedBranch,
   });
 
   final MachineProfile machine;
@@ -265,8 +267,18 @@ final class BlockedAgentItem {
   final PaneInfo pane;
   final AgentInfo? agent;
   final TabInfo? tab;
+  final String? cachedBranch;
 
   PaneKey get key => PaneKey(machine.id, pane.paneId);
+}
+
+/// A host that lost its connection and still holds a cached snapshot: one
+/// `OFFLINE / STALE` row of `NAV-TRIAGE` (`NAV.md` §2.4).
+final class OfflineHostItem {
+  const OfflineHostItem({required this.machine, required this.sessionState});
+
+  final MachineProfile machine;
+  final MachineSessionState sessionState;
 }
 
 /// Immutable per-machine session state held by `SessionStoreController`.

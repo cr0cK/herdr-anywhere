@@ -196,15 +196,24 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
       enabled: !_busy,
     );
     return KeyVaultPage(
-      title: 'IMPORT SSH KEY',
+      title: 'IMPORT KEY',
+      banners: [
+        if (_error case final error?)
+          KeyVaultError(error, title: 'IMPORT ERROR'),
+      ],
+      footerActions: [
+        HerdrPrimaryButton(
+          label: 'VERIFY & SAVE KEY',
+          expanded: true,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
       children: [
         HerdrSegmentedControl(
           labels: const ['PASTE PEM', 'IMPORT FILE'],
           selectedIndex: _fromFile ? 1 : 0,
           onChanged: _busy ? null : _switchMode,
         ),
-        if (_error case final error?)
-          KeyVaultError(error, title: 'IMPORT ERROR'),
         if (_fromFile) ...[
           HerdrSelectField(
             label: 'CHOOSE KEY FILE',
@@ -243,10 +252,6 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
                 : (value) => setState(() => _remember = value),
           ),
         ],
-        HerdrPrimaryButton(
-          label: 'VERIFY & SAVE KEY',
-          onPressed: _busy ? null : _save,
-        ),
       ],
     );
   }

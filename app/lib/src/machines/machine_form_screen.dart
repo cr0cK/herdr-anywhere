@@ -845,8 +845,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       children: [
         HerdrSelectField(
           label: 'SSH Key',
-          labelAction: HerdrSecondaryButton(
-            label: 'MANAGE KEYS →',
+          labelAction: HerdrInlineCliButton(
+            label: 'MANAGE KEYS',
+            variant: HerdrInlineCliButtonVariant.accent,
+            icon: HerdrIconName.caretRight,
+            minHeight: 24,
             onPressed: _isSaving
                 ? null
                 : () => Navigator.of(context).pushNamed('/keys'),
@@ -861,7 +864,12 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           onPressed: _isSaving ? null : _pickKey,
         ),
         if (_keyError case final error?)
-          Text(error, style: TextStyle(color: context.herdrTheme.danger)),
+          Text(
+            error,
+            style: context.herdrTheme.textS.copyWith(
+              color: context.herdrTheme.danger,
+            ),
+          ),
       ],
     );
   }
@@ -988,11 +996,6 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final existing = widget.existingProfile;
-    const tailscaleMethod = HerdrReadOnlyBadge(
-      fieldLabel: 'Tailscale Method',
-      label: 'Tailscale SSH (Keyless)',
-      trailingTag: 'FIXED',
-    );
     final usernameField = HerdrTextField(
       key: _usernameFieldKey,
       label: 'SSH Username',
@@ -1087,9 +1090,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               children: [
                 Text(
                   'Auth Mode',
-                  style: tokens.monoBody.copyWith(
+                  style: tokens.monoS.copyWith(
                     color: tokens.muted,
-                    fontSize: 11,
                     height: 1.2,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1104,21 +1106,6 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             ),
             if (_authMode == AuthMode.tailscaleSsh) ...[
               usernameField,
-              const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: HerdrReadOnlyBadge(
-                      fieldLabel: 'Port',
-                      label: '22',
-                      trailingTag: 'FIXED',
-                    ),
-                  ),
-                  SizedBox(width: HerdrSpacing.space10),
-                  Expanded(flex: 3, child: tailscaleMethod),
-                ],
-              ),
             ] else ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1212,9 +1199,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                     Expanded(
                       child: Text(
                         'Pinned Host Key',
-                        style: TextStyle(
+                        style: tokens.textL.copyWith(
                           color: tokens.fg,
-                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1263,7 +1249,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
                 Expanded(
                   child: Text(
                     'Testing SSH, Protocol 22 ping, and event stream…',
-                    style: TextStyle(color: tokens.muted, fontSize: 13),
+                    style: tokens.textM.copyWith(color: tokens.muted),
                   ),
                 ),
               ],
@@ -1292,9 +1278,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         appBar: HerdrTopBar(
           compact: isLandscape,
           leading: [
-            HerdrTopBarCellButton(
-              label: '‹ HOSTS',
-              semanticLabel: 'Back',
+            HerdrBackButton(
               compact: isLandscape,
               onPressed: () {
                 if (_isTesting) {
@@ -1304,41 +1288,38 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               },
             ),
           ],
-          middle: Align(
-            alignment: Alignment.centerLeft,
-            child: HerdrTopBarCellButton(
-              label: existing == null ? 'NEW HOST' : 'EDIT: ${existing.name}',
-              active: true,
-              compact: isLandscape,
-            ),
+          title: HerdrBarTitle(
+            existing == null ? 'NEW HOST' : 'EDIT: ${existing.name}',
           ),
         ),
         body: LayoutBuilder(
           builder: (context, constraints) {
             final foldFooterIntoScroll = constraints.maxHeight < 180;
             final scrollView = SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HerdrSpacing.space14,
-                vertical: HerdrSpacing.space16,
-              ),
-              child: Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      formFields,
-                      if (foldFooterIntoScroll) ...[
-                        const SizedBox(height: HerdrSpacing.space16),
-                        HerdrFooterBar(
-                          maxContentWidth: 532,
-                          safeAreaBottom: false,
-                          compact: isLandscape,
-                          actions: footerActions,
-                        ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HerdrSpacing.space14,
+                  vertical: HerdrSpacing.space16,
+                ),
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        formFields,
+                        if (foldFooterIntoScroll) ...[
+                          const SizedBox(height: HerdrSpacing.space16),
+                          HerdrFooterBar(
+                            maxContentWidth: 532,
+                            safeAreaBottom: false,
+                            compact: isLandscape,
+                            actions: footerActions,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -1432,7 +1413,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               padding: const EdgeInsets.only(top: HerdrSpacing.space4),
               child: Text(
                 '• $hint',
-                style: TextStyle(color: tokens.muted, fontSize: 12),
+                style: tokens.textS.copyWith(color: tokens.muted),
               ),
             ),
         ],

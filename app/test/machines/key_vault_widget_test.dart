@@ -35,6 +35,12 @@ Future<void> _enter(WidgetTester tester, String label, String value) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps the back chevron of the visible screen (no label: `NAV.md` §4.0).
+Future<void> _back(WidgetTester tester) async {
+  await tester.tap(find.byType(HerdrBackButton).last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _tap(WidgetTester tester, String text, {Finder? within}) async {
   final target = within == null
       ? find.text(text)
@@ -211,13 +217,13 @@ void main() {
           (tester) async {
             await start(tester, '/machines');
 
-            await _tap(tester, 'KEYS');
-            expect(find.text('‹ HOSTS'), findsOneWidget);
+            await _tap(tester, 'SSH KEYS');
+            expect(find.byType(HerdrBackButton), findsOneWidget);
             expect(find.text('SSH KEYS (0)'), findsOneWidget);
             expect(find.text('IMPORT KEY'), findsOneWidget);
-            expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+            expect(find.textContaining('CLEAR SECRETS'), findsNothing);
 
-            await _tap(tester, 'GENERATE ED25519 KEY');
+            await _tap(tester, '+ GENERATE KEY');
             expect(find.text('GENERATE ED25519'), findsOneWidget);
             expect(
               tester.widget<EditableText>(_field('Comment')).controller.text,
@@ -274,7 +280,7 @@ void main() {
                   .selectedIndex,
               AuthMode.privateKey.index,
             );
-            await _tap(tester, '‹ HOSTS');
+            await _back(tester);
             expect(find.text('KEY GENERATED & SAVED'), findsOneWidget);
 
             String? copied;
@@ -298,11 +304,11 @@ void main() {
             expect(copied, record.publicKeyAuthorized);
             await _tap(tester, 'DONE');
             expect(find.text('SSH KEYS (1)'), findsOneWidget);
-            expect(find.text('IMPORT'), findsOneWidget);
-            expect(find.text('GENERATE'), findsOneWidget);
+            expect(find.text('IMPORT KEY'), findsOneWidget);
+            expect(find.text('+ GENERATE KEY'), findsOneWidget);
             expect(find.text('UNENCRYPTED'), findsOneWidget);
             expect(find.text('UNUSED'), findsOneWidget);
-            expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+            expect(find.textContaining('CLEAR SECRETS'), findsNothing);
 
             harness.pool.sessionCredentialCache.setKeyPassphrase(
               record.id,
@@ -311,12 +317,12 @@ void main() {
             await tester.pumpAndSettle();
             await _tapCrypto(
               tester,
-              'CLEAR SESSION SECRETS',
-              find.text('CLEAR SESSION SECRETS'),
+              'CLEAR SECRETS (1)',
+              find.text('CLEAR SECRETS (1)'),
               disappears: true,
             );
             expect(harness.pool.sessionCredentialCache.isNotEmpty, isFalse);
-            expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+            expect(find.textContaining('CLEAR SECRETS'), findsNothing);
             expect(tester.takeException(), isNull);
           },
         );
@@ -331,7 +337,7 @@ void main() {
             final quarantinedVault = jsonEncode(raw);
             harness.kvStore.setRawValue(keysStorageKey, quarantinedVault);
             await start(tester, '/machines');
-            await _tap(tester, 'KEYS');
+            await _tap(tester, 'SSH KEYS');
             final controller = tester
                 .widget<KeysListScreen>(find.byType(KeysListScreen))
                 .controller;
@@ -348,8 +354,8 @@ void main() {
             await controller.reloadStores();
             await tester.pumpAndSettle();
             expect(warning, findsNothing);
-            await _tap(tester, '‹ HOSTS');
-            await _tap(tester, 'KEYS');
+            await _back(tester);
+            await _tap(tester, 'SSH KEYS');
             expect(warning, findsNothing);
 
             await controller.initialize();
@@ -420,7 +426,7 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('No saved hosts'), findsNothing);
-          await _tap(tester, '‹ KEYS');
+          await _back(tester);
 
           await _tap(tester, 'Referenced key');
           expect(find.text('Used By'), findsOneWidget);
@@ -689,7 +695,8 @@ void main() {
             expect(find.text('DELETE SSH KEY?'), findsOneWidget);
             expect(tester.widget<HerdrModalDialog>(modal).dismissible, isFalse);
             expect(tester.widget<HerdrModalDialog>(modal).destructive, isTrue);
-            expect(find.text('IRREVERSIBLE'), findsOneWidget);
+            expect(find.text('IRREVERSIBLE'), findsNothing, reason: 'no badge');
+            expect(find.byType(HerdrStatusPill), findsNothing);
             expect(
               tester
                   .widget<HerdrMonoBox>(
@@ -764,7 +771,7 @@ void main() {
             final modal = find.byType(HerdrModalDialog);
             await _tap(tester, 'DELETE KEY');
             expect(find.text('KEY IN USE — CANNOT DELETE'), findsOneWidget);
-            expect(find.text('BLOCKED'), findsOneWidget);
+            expect(find.text('BLOCKED'), findsNothing, reason: 'no badge');
             expect(
               tester
                   .widget<HerdrMonoBox>(
@@ -779,7 +786,11 @@ void main() {
             final dialog = tester.widget<HerdrModalDialog>(modal);
             expect(dialog.dismissible, isFalse);
             expect(dialog.destructive, isTrue);
-            expect(dialog.badgeTone, HerdrTone.danger);
+            expect(
+              dialog.semanticLabel,
+              'Blocked: key in use, cannot delete',
+              reason: 'the status moved into Semantics',
+            );
             await _tap(tester, 'OK', within: modal);
             harness.kvStore.setRawValue(
               machinesStorageKey,

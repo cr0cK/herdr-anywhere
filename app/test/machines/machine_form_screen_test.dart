@@ -75,9 +75,12 @@ void main() {
           expect(find.text('CONNECTION'), findsOneWidget);
           expect(find.text('SESSION'), findsOneWidget);
           expect(find.text('Auth Mode'), findsOneWidget);
-          expect(find.text('Tailscale SSH (Keyless)'), findsOneWidget);
-          expect(find.text('FIXED'), findsNWidgets(2));
-          expect(find.text('22'), findsOneWidget);
+          // Tailscale hides Port and Method: neither is editable, no tag.
+          expect(find.text('Tailscale SSH (Keyless)'), findsNothing);
+          expect(find.text('Tailscale Method'), findsNothing);
+          expect(find.text('Port'), findsNothing);
+          expect(find.text('FIXED'), findsNothing);
+          expect(find.text('22'), findsNothing);
           expect(
             tester
                 .widget<Semantics>(
@@ -329,23 +332,22 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
           await tester.pumpAndSettle();
           expect(
-            find.descendant(
-              of: find.byType(HerdrHostPathButton),
-              matching: find.text('Mac Studio'),
-            ),
+            find.widgetWithText(HerdrPopoverButton, 'Mac Studio'),
             findsOneWidget,
           );
           expect(await harness.knownHostRepo.listPins(), isEmpty);
 
           // Switch back to Hosts via NAV-HOST-SWITCHER -> MANAGE HOSTS.
-          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.tap(
+            find.widgetWithText(HerdrPopoverButton, 'Mac Studio'),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.text('MANAGE HOSTS'));
           await tester.pumpAndSettle();
           expect(find.text('Mac Studio'), findsOneWidget);
 
           // Now add a second machine, run Test Connection -> TOFU -> Save persists pin.
-          await tester.tap(find.bySemanticsLabel('Add Host'));
+          await tester.tap(find.text('+ ADD HOST'));
           await tester.pumpAndSettle();
           await tester.enterText(
             _fieldInputByLabel('Display Name'),
@@ -382,21 +384,18 @@ void main() {
           expect(savedPins.first.hostPortKey, 'mac-studio.tail91a.ts.net:22');
           expect(savedPins.first.fingerprintSha256, _fp1);
           expect(
-            find.descendant(
-              of: find.byType(HerdrHostPathButton),
-              matching: find.text('Studio 2'),
-            ),
+            find.widgetWithText(HerdrPopoverButton, 'Studio 2'),
             findsOneWidget,
           );
 
           // Return to Hosts via host switcher for FORM-TEST-ERROR flow.
-          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.tap(find.widgetWithText(HerdrPopoverButton, 'Studio 2'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('MANAGE HOSTS'));
           await tester.pumpAndSettle();
 
           // Test FORM-TEST-ERROR flow.
-          await tester.tap(find.bySemanticsLabel('Add Host'));
+          await tester.tap(find.text('+ ADD HOST'));
           await tester.pumpAndSettle();
           await tester.enterText(_fieldInputByLabel('Display Name'), 'Broken');
           await tester.enterText(

@@ -26,6 +26,47 @@ abstract final class HerdrTypography {
     FontFeature.disable('liga'),
     FontFeature.disable('calt'),
   ];
+
+  /// `font-size-s` (meta), `font-size-m` (body) and `font-size-l` (card and
+  /// modal titles): the only three text sizes of the app (`NAV.md` §4.0).
+  static const double sizeS = 11;
+  static const double sizeM = 13;
+  static const double sizeL = 15;
+
+  /// `ls-bar-title`: letter-spacing of the screen title.
+  static const double barTitleLetterSpacing = 0.46;
+}
+
+/// Layout tokens added by `NAV-P7` (`NAV.md` §4.0, kit tokens of the same name).
+abstract final class HerdrSizes {
+  /// `size-icon-s`: every icon (and `size-agent-icon`).
+  static const double iconS = 16;
+
+  /// `size-icon-l`: the back chevron only.
+  static const double iconL = 20;
+
+  /// Tier 1 chrome height (`h-tier1-portrait` / `h-tier1-landscape`).
+  static const double tier1 = 40;
+  static const double tier1Landscape = 32;
+
+  /// `w-back-button` / `w-back-button-landscape`: the square cells of a top bar.
+  static const double backButton = 40;
+  static const double backButtonLandscape = 32;
+
+  /// `w-popover-max`: widest popover tab.
+  static const double popoverMax = 164;
+
+  /// `w-bar-title-inset`: width reserved on both sides of a centered title
+  /// (`220` for the Landscape pane title).
+  static const double barTitleInset = 88;
+  static const double barTitleInsetLandscape = 220;
+
+  /// `h-inline-preview-max`: tallest inline pane preview.
+  static const double inlinePreviewMax = 220;
+
+  /// `border-width-accent`: the bottom rule every option of a selectable
+  /// control carries (transparent while unselected).
+  static const double accentRule = 2;
 }
 
 /// Global [MaterialScrollBehavior] hiding native scrollbars per `NAV.md` §4.0.
@@ -71,19 +112,16 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
     required this.radiusControlCompact,
     required this.radiusModal,
     required this.radiusPill,
-    required this.monoBody,
-    required this.monoBox,
+    required this.textS,
+    required this.textM,
+    required this.textL,
+    required this.monoS,
+    required this.monoM,
+    required this.monoL,
   });
 
   factory HerdrThemeTokens.dark() {
     const fg = Color(0xFFE6EDF3);
-    const monoBase = TextStyle(
-      fontFamily: HerdrTypography.monoFamily,
-      fontFeatures: HerdrTypography.disableLigatures,
-      fontSize: 12,
-      height: 1.45,
-      color: fg,
-    );
     return const HerdrThemeTokens(
       bg: Color(0xFF090D12),
       surface: Color(0xFF0F151D),
@@ -110,20 +148,17 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
       radiusControlCompact: 0,
       radiusModal: 0,
       radiusPill: 0,
-      monoBody: monoBase,
-      monoBox: monoBase,
+      textS: _textS,
+      textM: _textM,
+      textL: _textL,
+      monoS: _monoS,
+      monoM: _monoM,
+      monoL: _monoL,
     );
   }
 
   factory HerdrThemeTokens.light() {
     const fg = Color(0xFF111827);
-    const monoBase = TextStyle(
-      fontFamily: HerdrTypography.monoFamily,
-      fontFeatures: HerdrTypography.disableLigatures,
-      fontSize: 12,
-      height: 1.45,
-      color: fg,
-    );
     return const HerdrThemeTokens(
       bg: Color(0xFFF2F4F7),
       surface: Color(0xFFFFFFFF),
@@ -150,8 +185,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
       radiusControlCompact: 0,
       radiusModal: 0,
       radiusPill: 0,
-      monoBody: monoBase,
-      monoBox: monoBase,
+      textS: _textS,
+      textM: _textM,
+      textL: _textL,
+      monoS: _monoS,
+      monoM: _monoM,
+      monoL: _monoL,
     );
   }
 
@@ -182,8 +221,96 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
   final double radiusModal;
   final double radiusPill;
 
-  final TextStyle monoBody;
-  final TextStyle monoBox;
+  /// The three text sizes (`font-size-s|m|l`, 11 / 13 / 15, Inter) and their
+  /// monospace variants (JetBrains Mono). Colour, weight, height and
+  /// letter-spacing are set with `copyWith` at the use site; no other
+  /// `TextStyle` field exists.
+  final TextStyle textS;
+  final TextStyle textM;
+  final TextStyle textL;
+  final TextStyle monoS;
+  final TextStyle monoM;
+  final TextStyle monoL;
+
+  /// Body monospace style (`text-mono-body`: `font-size-m`).
+  TextStyle get monoBody => monoM.copyWith(color: fg, height: 1.45);
+
+  /// Selectable monospace box style (fingerprints, URLs).
+  TextStyle get monoBox => monoM.copyWith(color: fg, height: 1.45);
+
+  /// `text-bar-title`: `font-size-m` bold mono with `ls-bar-title`.
+  TextStyle get textBarTitle => monoM.copyWith(
+    fontWeight: FontWeight.w700,
+    letterSpacing: HerdrTypography.barTitleLetterSpacing,
+  );
+
+  /// `text-terminal`: `font-size-s` regular mono, line-height `1.4`.
+  TextStyle get textTerminal =>
+      monoS.copyWith(fontWeight: FontWeight.w400, height: 1.4);
+
+  /// `text-terminal-meta`: `font-size-s` regular mono, line-height `1.35`.
+  TextStyle get textTerminalMeta =>
+      monoS.copyWith(fontWeight: FontWeight.w400, height: 1.35);
+
+  /// `x-text` `inherit-dim`: a span that continues the surrounding style in `muted`.
+  TextSpan dimSpan(String text) => TextSpan(
+    text: text,
+    style: TextStyle(color: muted),
+  );
+
+  /// `x-text` `inherit-accent`: a span that continues the surrounding style in `accent`.
+  TextSpan accentSpan(String text) => TextSpan(
+    text: text,
+    style: TextStyle(color: accent),
+  );
+
+  /// `x-text` `inherit-danger`: a span that continues the surrounding style in `danger`.
+  TextSpan dangerSpan(String text) => TextSpan(
+    text: text,
+    style: TextStyle(color: danger),
+  );
+
+  // The only font-size definitions of the app (`font-size-s|m|l`). Colour is
+  // applied at the use site (or by the theme's text theme), never baked in.
+  static const TextStyle _textS = TextStyle(
+    fontFamily: HerdrTypography.uiFamily,
+    fontSize: HerdrTypography.sizeS,
+    height: 1.3,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static const TextStyle _textM = TextStyle(
+    fontFamily: HerdrTypography.uiFamily,
+    fontSize: HerdrTypography.sizeM,
+    height: 1.3,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static const TextStyle _textL = TextStyle(
+    fontFamily: HerdrTypography.uiFamily,
+    fontSize: HerdrTypography.sizeL,
+    height: 1.3,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static const TextStyle _monoS = TextStyle(
+    fontFamily: HerdrTypography.monoFamily,
+    fontFeatures: HerdrTypography.disableLigatures,
+    fontSize: HerdrTypography.sizeS,
+    height: 1.3,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static const TextStyle _monoM = TextStyle(
+    fontFamily: HerdrTypography.monoFamily,
+    fontFeatures: HerdrTypography.disableLigatures,
+    fontSize: HerdrTypography.sizeM,
+    height: 1.3,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static const TextStyle _monoL = TextStyle(
+    fontFamily: HerdrTypography.monoFamily,
+    fontFeatures: HerdrTypography.disableLigatures,
+    fontSize: HerdrTypography.sizeL,
+    height: 1.3,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
 
   /// Composited background for a selected row (`selBg` blended over `surface`).
   Color get selectedRowSurface => Color.alphaBlend(selBg, surface);
@@ -240,8 +367,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
     double? radiusControlCompact,
     double? radiusModal,
     double? radiusPill,
-    TextStyle? monoBody,
-    TextStyle? monoBox,
+    TextStyle? textS,
+    TextStyle? textM,
+    TextStyle? textL,
+    TextStyle? monoS,
+    TextStyle? monoM,
+    TextStyle? monoL,
   }) {
     return HerdrThemeTokens(
       bg: bg ?? this.bg,
@@ -269,8 +400,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
       radiusControlCompact: radiusControlCompact ?? this.radiusControlCompact,
       radiusModal: radiusModal ?? this.radiusModal,
       radiusPill: radiusPill ?? this.radiusPill,
-      monoBody: monoBody ?? this.monoBody,
-      monoBox: monoBox ?? this.monoBox,
+      textS: textS ?? this.textS,
+      textM: textM ?? this.textM,
+      textL: textL ?? this.textL,
+      monoS: monoS ?? this.monoS,
+      monoM: monoM ?? this.monoM,
+      monoL: monoL ?? this.monoL,
     );
   }
 
@@ -310,8 +445,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
           radiusControlCompact,
       radiusModal: lerpDouble(radiusModal, other.radiusModal, t) ?? radiusModal,
       radiusPill: lerpDouble(radiusPill, other.radiusPill, t) ?? radiusPill,
-      monoBody: TextStyle.lerp(monoBody, other.monoBody, t) ?? monoBody,
-      monoBox: TextStyle.lerp(monoBox, other.monoBox, t) ?? monoBox,
+      textS: TextStyle.lerp(textS, other.textS, t) ?? textS,
+      textM: TextStyle.lerp(textM, other.textM, t) ?? textM,
+      textL: TextStyle.lerp(textL, other.textL, t) ?? textL,
+      monoS: TextStyle.lerp(monoS, other.monoS, t) ?? monoS,
+      monoM: TextStyle.lerp(monoM, other.monoM, t) ?? monoM,
+      monoL: TextStyle.lerp(monoL, other.monoL, t) ?? monoL,
     );
   }
 
@@ -344,8 +483,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
         other.radiusControlCompact == radiusControlCompact &&
         other.radiusModal == radiusModal &&
         other.radiusPill == radiusPill &&
-        other.monoBody == monoBody &&
-        other.monoBox == monoBox;
+        other.textS == textS &&
+        other.textM == textM &&
+        other.textL == textL &&
+        other.monoS == monoS &&
+        other.monoM == monoM &&
+        other.monoL == monoL;
   }
 
   @override
@@ -375,8 +518,12 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
     radiusControlCompact,
     radiusModal,
     radiusPill,
-    monoBody,
-    monoBox,
+    textS,
+    textM,
+    textL,
+    monoS,
+    monoM,
+    monoL,
   ]);
 }
 
@@ -405,15 +552,24 @@ abstract final class HerdrTheme {
       outlineVariant: tokens.border,
     );
 
-    final baseTextTheme =
-        (brightness == Brightness.dark
-                ? Typography.material2021().white
-                : Typography.material2021().black)
-            .apply(
-              fontFamily: HerdrTypography.uiFamily,
-              bodyColor: tokens.fg,
-              displayColor: tokens.fg,
-            );
+    // Every default Material text slot maps onto the three-size scale.
+    final baseTextTheme = TextTheme(
+      displayLarge: tokens.textL,
+      displayMedium: tokens.textL,
+      displaySmall: tokens.textL,
+      headlineLarge: tokens.textL,
+      headlineMedium: tokens.textL,
+      headlineSmall: tokens.textL,
+      titleLarge: tokens.textL,
+      titleMedium: tokens.textM,
+      titleSmall: tokens.textM,
+      bodyLarge: tokens.textM,
+      bodyMedium: tokens.textM,
+      bodySmall: tokens.textS,
+      labelLarge: tokens.textM,
+      labelMedium: tokens.textS,
+      labelSmall: tokens.textS,
+    ).apply(bodyColor: tokens.fg, displayColor: tokens.fg);
 
     return ThemeData(
       useMaterial3: true,
@@ -465,6 +621,15 @@ bool isHerdrLandscape(BuildContext context) {
   final size = MediaQuery.sizeOf(context);
   return size.width >= 600 && size.height < 500;
 }
+
+/// Strut matching [style] so a label's line box has the style's exact height
+/// and leading is split evenly, centering it in a fixed-height cell as CSS
+/// `line-height` does (`NAV.md` §4.0 technical notes).
+StrutStyle herdrStrut(TextStyle style) => StrutStyle.fromTextStyle(
+  style,
+  forceStrutHeight: true,
+  leadingDistribution: TextLeadingDistribution.even,
+);
 
 /// Typed `BuildContext` lookup for [HerdrThemeTokens].
 extension HerdrThemeContext on BuildContext {

@@ -92,74 +92,122 @@ String keyErrorMessage(Object error, String fallback) => switch (error) {
   _ => fallback,
 };
 
+/// Shared `/keys` family page (`NAV.md` §4.0): back chevron + centered [title],
+/// banners in the gutter ([banners] carry their own `12dp` inset), the body
+/// [children], and a pinned [HerdrFooterBar] of [footerActions].
 class KeyVaultPage extends StatelessWidget {
   const KeyVaultPage({
     super.key,
     required this.title,
     required this.children,
+    this.banners = const [],
+    this.footerActions = const [],
     this.hostBack = false,
-    this.actions = const [],
+    this.padded = true,
   });
 
   final String title;
   final List<Widget> children;
+
+  /// [KeyVaultBanner]s drawn above [children], outside the body padding.
+  final List<Widget> banners;
+  final List<Widget> footerActions;
   final bool hostBack;
-  final List<Widget> actions;
+
+  /// Pads and spaces [children] as a form page; a list page lays out its own
+  /// rows edge to edge.
+  final bool padded;
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final compact = size.width >= 600 && size.height < 500;
+    final compact = isHerdrLandscape(context);
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: padded ? HerdrSpacing.space12 : 0,
+      children: children,
+    );
     return HerdrScaffold(
       appBar: HerdrTopBar(
         compact: compact,
         leading: [
-          HerdrTopBarCellButton(
-            label: hostBack ? '‹ HOSTS' : '‹ KEYS',
+          HerdrBackButton(
             compact: compact,
             onPressed: () =>
                 leaveKeyPage(context, hostBack ? '/machines' : '/keys'),
           ),
         ],
-        middle: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: HerdrSpacing.space8,
-            ),
-            child: Text(
-              title,
-              style: context.herdrTheme.monoBody,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-        trailing: actions,
+        title: HerdrBarTitle(title),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(HerdrSpacing.space14),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: HerdrSpacing.space12,
-              children: children,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ...banners,
+                      if (padded)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            HerdrSpacing.space14,
+                            banners.isEmpty ? HerdrSpacing.space14 : 0,
+                            HerdrSpacing.space14,
+                            HerdrSpacing.space14,
+                          ),
+                          child: body,
+                        )
+                      else
+                        body,
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          HerdrFooterBar(
+            compact: compact,
+            maxContentWidth: 532,
+            actions: footerActions,
+          ),
+        ],
       ),
     );
   }
 }
 
+/// `CLEAR SECRETS (n)` footer button of a `/keys` screen, only while the
+/// session cache holds a secret (`NAV.md` §4.0): it clears RAM only and reads
+/// no vault, so it shows in every vault state.
+List<Widget> clearSecretsAction(
+  MachineShellController controller, {
+  required VoidCallback? onPressed,
+}) {
+  final count = controller.sessionSecretCount;
+  if (count <= 0) return const [];
+  return [
+    HerdrSecondaryButton(
+      label: 'CLEAR SECRETS ($count)',
+      expanded: true,
+      onPressed: onPressed,
+    ),
+  ];
+}
+
+/// Error banner of a `/keys` page, in the screen gutter.
 class KeyVaultError extends StatelessWidget {
   const KeyVaultError(this.message, {super.key, this.title = 'KEY ERROR'});
   final String message;
   final String title;
 
   @override
-  Widget build(BuildContext context) =>
-      HerdrBanner(tone: HerdrTone.danger, title: title, message: message);
+  Widget build(BuildContext context) => HerdrBanner(
+    inset: 12,
+    tone: HerdrTone.danger,
+    title: title,
+    message: message,
+  );
 }

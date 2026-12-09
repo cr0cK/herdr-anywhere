@@ -3,6 +3,7 @@ import 'dart:ui' show clampDouble;
 import 'package:material_ui/material_ui.dart';
 
 import 'chip_layout_metrics.dart';
+import 'herdr_buttons.dart';
 import 'herdr_feedback.dart';
 import 'herdr_icons.dart';
 import 'herdr_theme.dart';
@@ -133,9 +134,8 @@ class _HerdrCollapsibleSectionState extends State<HerdrCollapsibleSection> {
                             widget.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: tokens.monoBody.copyWith(
+                            style: tokens.monoS.copyWith(
                               color: tokens.fg,
-                              fontSize: 11,
                               height: 1.0,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.44,
@@ -149,10 +149,8 @@ class _HerdrCollapsibleSectionState extends State<HerdrCollapsibleSection> {
                                 widget.subtitle!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: HerdrTypography.uiFamily,
+                                style: tokens.textS.copyWith(
                                   color: tokens.muted,
-                                  fontSize: 11,
                                   height: 1.0,
                                 ),
                               ),
@@ -162,14 +160,13 @@ class _HerdrCollapsibleSectionState extends State<HerdrCollapsibleSection> {
                       ),
                     ),
                     const SizedBox(width: HerdrSpacing.space8),
-                    Text(
-                      _expanded ? '▴' : '▾',
-                      style: tokens.monoBody.copyWith(
-                        color: _expanded ? tokens.accent : tokens.muted,
-                        fontSize: 12,
-                        height: 1.0,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    HerdrIcon(
+                      _expanded
+                          ? HerdrIconName.chevronUp
+                          : HerdrIconName.chevronDown,
+                      tone: _expanded
+                          ? HerdrIconTone.accent
+                          : HerdrIconTone.muted,
                     ),
                   ],
                 ),
@@ -239,6 +236,7 @@ class HerdrSectionHeader extends StatelessWidget {
         ? (tone == HerdrTone.danger ? tokens.danger : tokens.fg)
         : toneColor;
     final hasClose = onClose != null;
+    final titleStyle = isSheetTitle ? tokens.monoM : tokens.monoS;
 
     return Container(
       height: headerHeight,
@@ -257,9 +255,8 @@ class HerdrSectionHeader extends StatelessWidget {
               title.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: tokens.monoBody.copyWith(
+              style: titleStyle.copyWith(
                 color: titleColor,
-                fontSize: isSheetTitle ? 11.5 : 10.5,
                 height: 1.1,
                 fontWeight: FontWeight.w700,
                 letterSpacing: isSheetTitle ? 0.42 : 0.63,
@@ -271,33 +268,12 @@ class HerdrSectionHeader extends StatelessWidget {
             trailing!,
           ],
           if (hasClose)
-            Semantics(
-              button: true,
-              label: closeSemanticLabel ?? 'Close',
-              onTap: onClose,
-              child: ExcludeSemantics(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: onClose,
-                    child: SizedBox(
-                      width: headerHeight,
-                      height: headerHeight,
-                      child: Center(
-                        child: Text(
-                          '×',
-                          style: tokens.monoBody.copyWith(
-                            color: tokens.muted,
-                            fontSize: 16,
-                            height: 1.0,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            HerdrTopBarIconCell(
+              icon: HerdrIconName.close,
+              onPressed: onClose,
+              semanticLabel: closeSemanticLabel ?? 'Close',
+              compact: compact,
+              tone: HerdrIconTone.muted,
             ),
         ],
       ),
@@ -363,7 +339,7 @@ class HerdrWorkspaceGroup extends StatelessWidget {
 }
 
 /// Clean 2-slot workspace card header (`border-left: 0`, `36dp` Portrait/Tablet,
-/// `32dp` Landscape) with optional right-aligned context string and `›` chevron
+/// `32dp` Landscape) with optional right-aligned context string and trailing `chevron-right`
 /// (`NAV.md` §4.1).
 class HerdrWorkspaceHeader extends StatelessWidget {
   const HerdrWorkspaceHeader({
@@ -408,10 +384,9 @@ class HerdrWorkspaceHeader extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: tokens.monoBody.copyWith(
+              style: tokens.monoM.copyWith(
                 color: tokens.fg,
-                fontSize: 11.5,
-                height: 18 / 11.5,
+                height: 18 / HerdrTypography.sizeM,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -425,10 +400,9 @@ class HerdrWorkspaceHeader extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
-                style: tokens.monoBody.copyWith(
+                style: tokens.monoS.copyWith(
                   color: tokens.muted,
-                  fontSize: 10.5,
-                  height: 18 / 10.5,
+                  height: 18 / HerdrTypography.sizeS,
                 ),
               ),
             ),
@@ -436,15 +410,7 @@ class HerdrWorkspaceHeader extends StatelessWidget {
             const Spacer(),
           if (showChevron) ...[
             const SizedBox(width: HerdrSpacing.space8),
-            Text(
-              '›',
-              style: tokens.monoBody.copyWith(
-                color: tokens.muted,
-                fontSize: 13,
-                height: 1.0,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            const HerdrRowChevron(),
           ],
         ],
       ),
@@ -489,7 +455,7 @@ class HerdrAgentRow extends StatelessWidget {
     this.selected = false,
     this.trailing,
     this.showChevron = true,
-    this.chevron = '▸',
+    this.chevron = HerdrIconName.chevronRight,
     this.showBottomBorder,
     this.onTap,
     this.compact = false,
@@ -505,7 +471,7 @@ class HerdrAgentRow extends StatelessWidget {
   final bool selected;
   final Widget? trailing;
   final bool showChevron;
-  final String chevron;
+  final HerdrIconName chevron;
   final bool? showBottomBorder;
   final VoidCallback? onTap;
   final bool compact;
@@ -524,21 +490,7 @@ class HerdrAgentRow extends StatelessWidget {
     final Widget? resolvedTrailing =
         trailing ??
         (showChevron
-            ? SizedBox(
-                width: 14,
-                child: Text(
-                  chevron,
-                  textAlign: TextAlign.center,
-                  style: tokens.monoBody.copyWith(
-                    color: tone == HerdrTone.danger
-                        ? tokens.accent
-                        : tokens.muted,
-                    fontSize: 13,
-                    height: 1.0,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              )
+            ? HerdrRowChevron(name: chevron, accent: tone == HerdrTone.danger)
             : null);
 
     final mainColumn = Column(
@@ -552,20 +504,14 @@ class HerdrAgentRow extends StatelessWidget {
             leadingDot: Container(width: 6, height: 6, color: dotColor),
             leadingIcon: leadingGlyph == null
                 ? null
-                : HerdrAgentIcon(
-                    glyph: leadingGlyph!,
-                    size: 14,
-                    selected: selected,
-                  ),
+                : HerdrAgentIcon(glyph: leadingGlyph!, selected: selected),
             title: Text(
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: HerdrTypography.uiFamily,
+              style: tokens.textM.copyWith(
                 color: tokens.fg,
-                fontSize: 12.5,
-                height: 18 / 12.5,
+                height: 18 / HerdrTypography.sizeM,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -578,18 +524,10 @@ class HerdrAgentRow extends StatelessWidget {
             subtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: monospaceSubtitle
-                ? tokens.monoBody.copyWith(
-                    color: subtitleColor,
-                    fontSize: 11,
-                    height: 1.25,
-                  )
-                : TextStyle(
-                    fontFamily: HerdrTypography.uiFamily,
-                    color: subtitleColor,
-                    fontSize: 11.5,
-                    height: 1.25,
-                  ),
+            style: (monospaceSubtitle ? tokens.monoS : tokens.textS).copyWith(
+              color: subtitleColor,
+              height: 1.25,
+            ),
           ),
         ],
       ],
@@ -714,11 +652,9 @@ class HerdrCliRow extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: HerdrTypography.uiFamily,
+            style: tokens.textM.copyWith(
               color: tokens.fg,
-              fontSize: 12.5,
-              height: 18 / 12.5,
+              height: 18 / HerdrTypography.sizeM,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -730,11 +666,7 @@ class HerdrCliRow extends StatelessWidget {
             meta!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: tokens.monoBody.copyWith(
-              color: tokens.muted,
-              fontSize: 11,
-              height: 1.25,
-            ),
+            style: tokens.monoS.copyWith(color: tokens.muted, height: 1.25),
           ),
         ],
         if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -743,10 +675,8 @@ class HerdrCliRow extends StatelessWidget {
             subtitle!,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: HerdrTypography.uiFamily,
+            style: tokens.textS.copyWith(
               color: selected ? tokens.fg : tokens.muted,
-              fontSize: 11.5,
               height: 1.25,
             ),
           ),
@@ -841,7 +771,7 @@ class _TitleAndChipsLine extends StatelessWidget {
 
   static const double _gap = HerdrSpacing.space6;
   static const double _leadingDotReserve = 6.0 + _gap;
-  static const double _leadingIconReserve = 14.0 + _gap;
+  static const double _leadingIconReserve = HerdrSizes.iconS + _gap;
 
   ({double keyMin, double desired}) _chipBounds(
     BuildContext context,

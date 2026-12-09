@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'herdr_feedback.dart';
+import 'herdr_icons.dart';
 import 'herdr_theme.dart';
 
-/// Labeled `0px` CLI form field with token-styled border, read-only state, and
+/// Labeled `0px` CLI form field with token-styled border, read-only variant, and
 /// error text (`40dp` Portrait/Tablet, `32dp` Landscape single-line).
+///
+/// The `readOnly` variant (`surfaceElevated` fill, `border` stroke, `muted`
+/// text, no opacity) is the only cue of a read-only field: it never carries a
+/// trailing tag.
 class HerdrTextField extends StatefulWidget {
   const HerdrTextField({
     super.key,
@@ -30,7 +35,8 @@ class HerdrTextField extends StatefulWidget {
     this.autovalidateMode,
     this.validator,
   }) : assert(!allowVisibilityToggle || maxLines == 1),
-       assert(minLines == null || minLines <= maxLines);
+       assert(minLines == null || minLines <= maxLines),
+       assert(trailingTag == null || !readOnly);
 
   final String label;
   final TextEditingController? controller;
@@ -49,6 +55,8 @@ class HerdrTextField extends StatefulWidget {
   final bool allowVisibilityToggle;
   final bool sensitive;
   final bool required;
+
+  /// A short hint beside the label (`MAX 64 KiB`). Never on a read-only field.
   final String? trailingTag;
   final bool? compact;
   final AutovalidateMode? autovalidateMode;
@@ -103,9 +111,8 @@ class _HerdrTextFieldState extends State<HerdrTextField> {
       ),
     );
 
-    final labelStyle = tokens.monoBody.copyWith(
+    final labelStyle = tokens.monoS.copyWith(
       color: tokens.muted,
-      fontSize: 11,
       height: 1.2,
       fontWeight: FontWeight.w600,
     );
@@ -141,9 +148,8 @@ class _HerdrTextFieldState extends State<HerdrTextField> {
                 const SizedBox(width: HerdrSpacing.space6),
                 Text(
                   widget.trailingTag!,
-                  style: tokens.monoBody.copyWith(
+                  style: tokens.monoS.copyWith(
                     color: tokens.muted,
-                    fontSize: 9.5,
                     height: 1.0,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.6,
@@ -173,9 +179,8 @@ class _HerdrTextFieldState extends State<HerdrTextField> {
             enableIMEPersonalizedLearning: !sensitive,
             autovalidateMode: widget.autovalidateMode,
             validator: widget.validator,
-            style: tokens.monoBody.copyWith(
+            style: tokens.monoM.copyWith(
               color: readOnly ? tokens.muted : tokens.fg,
-              fontSize: 12.5,
               height: 1.3,
             ),
             decoration: InputDecoration(
@@ -183,15 +188,13 @@ class _HerdrTextFieldState extends State<HerdrTextField> {
               filled: true,
               fillColor: readOnly ? tokens.surfaceElevated : tokens.surface,
               hintText: widget.hintText,
-              hintStyle: tokens.monoBody.copyWith(
+              hintStyle: tokens.monoM.copyWith(
                 color: tokens.muted,
-                fontSize: 12.5,
                 height: 1.3,
               ),
               errorText: errorText,
-              errorStyle: TextStyle(
+              errorStyle: tokens.textS.copyWith(
                 color: tokens.danger,
-                fontSize: 11.5,
                 fontWeight: FontWeight.w500,
               ),
               errorMaxLines: 3,
@@ -247,7 +250,8 @@ class _HerdrTextFieldState extends State<HerdrTextField> {
 }
 
 /// Read-only `0px` CLI field summary row (`40dp` Portrait/Tablet, `32dp` Landscape)
-/// with optional trailing tag or status badge.
+/// with an optional status badge (e.g. `Saved in Keychain/Keystore`); never a
+/// field tag.
 class HerdrReadOnlyBadge extends StatelessWidget {
   const HerdrReadOnlyBadge({
     super.key,
@@ -255,7 +259,6 @@ class HerdrReadOnlyBadge extends StatelessWidget {
     this.fieldLabel,
     this.badgeText,
     this.badgeTone = HerdrTone.neutral,
-    this.trailingTag,
     this.compact,
   });
 
@@ -263,7 +266,6 @@ class HerdrReadOnlyBadge extends StatelessWidget {
   final String? fieldLabel;
   final String? badgeText;
   final HerdrTone badgeTone;
-  final String? trailingTag;
   final bool? compact;
 
   @override
@@ -287,11 +289,7 @@ class HerdrReadOnlyBadge extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: tokens.monoBody.copyWith(
-                color: tokens.muted,
-                fontSize: 12.5,
-                height: 1.3,
-              ),
+              style: tokens.monoM.copyWith(color: tokens.muted, height: 1.3),
             ),
           ),
           if (badgeText != null) ...[
@@ -314,27 +312,13 @@ class HerdrReadOnlyBadge extends StatelessWidget {
                 fieldLabel!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: tokens.monoBody.copyWith(
+                style: tokens.monoS.copyWith(
                   color: tokens.muted,
-                  fontSize: 11,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            if (trailingTag != null) ...[
-              const SizedBox(width: HerdrSpacing.space6),
-              Text(
-                trailingTag!,
-                style: tokens.monoBody.copyWith(
-                  color: tokens.muted,
-                  fontSize: 9.5,
-                  height: 1.0,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ],
           ],
         ),
         const SizedBox(height: HerdrSpacing.space6),
@@ -379,9 +363,8 @@ class HerdrSwitch extends StatelessWidget {
       child: Text(
         value ? 'ON' : 'OFF',
         textScaler: TextScaler.noScaling,
-        style: tokens.monoBody.copyWith(
+        style: tokens.monoS.copyWith(
           color: value ? tokens.accent : tokens.muted,
-          fontSize: 10,
           height: 1.0,
           fontWeight: FontWeight.w700,
         ),
@@ -440,9 +423,8 @@ class HerdrSwitch extends StatelessWidget {
                         children: [
                           Text(
                             title,
-                            style: tokens.monoBody.copyWith(
+                            style: tokens.monoM.copyWith(
                               color: enabled ? tokens.fg : tokens.muted,
-                              fontSize: 11.5,
                               height: 1.2,
                               fontWeight: FontWeight.w600,
                             ),
@@ -451,10 +433,7 @@ class HerdrSwitch extends StatelessWidget {
                             const SizedBox(height: HerdrSpacing.space2),
                             Text(
                               subtitle!,
-                              style: TextStyle(
-                                color: tokens.muted,
-                                fontSize: 11.5,
-                              ),
+                              style: tokens.textS.copyWith(color: tokens.muted),
                             ),
                           ],
                         ],
@@ -507,9 +486,8 @@ class HerdrFormSection extends StatelessWidget {
                   title.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: tokens.monoBody.copyWith(
+                  style: tokens.monoM.copyWith(
                     color: tokens.muted,
-                    fontSize: 10,
                     height: 1.2,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
@@ -532,7 +510,10 @@ class HerdrFormSection extends StatelessWidget {
   }
 }
 
-/// Framed, equal-width options with a bottom rule on the selected segment.
+/// Framed, equal-width options. Every option carries the same
+/// `border-width-accent` bottom border (`accent` on the selected one,
+/// transparent otherwise), so selection changes colour and background only and
+/// a label never moves.
 class HerdrSegmentedControl extends StatelessWidget {
   const HerdrSegmentedControl({
     super.key,
@@ -573,9 +554,12 @@ class HerdrSegmentedControl extends StatelessWidget {
                         left: index == 0
                             ? BorderSide.none
                             : BorderSide(color: tokens.border),
-                        bottom: index == selectedIndex
-                            ? BorderSide(color: tokens.accent, width: 2)
-                            : BorderSide.none,
+                        bottom: BorderSide(
+                          color: index == selectedIndex
+                              ? tokens.accent
+                              : Colors.transparent,
+                          width: HerdrSizes.accentRule,
+                        ),
                       ),
                     ),
                     child: InkWell(
@@ -679,11 +663,9 @@ class HerdrSelectField extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(width: HerdrSpacing.space8),
-                ExcludeSemantics(
-                  child: Text(
-                    '▾',
-                    style: tokens.monoBody.copyWith(color: tokens.muted),
-                  ),
+                const HerdrIcon(
+                  HerdrIconName.chevronDown,
+                  tone: HerdrIconTone.muted,
                 ),
               ],
             ),

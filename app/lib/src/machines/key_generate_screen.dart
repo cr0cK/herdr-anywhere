@@ -86,8 +86,15 @@ class _KeyGenerateScreenState extends State<KeyGenerateScreen> {
   @override
   Widget build(BuildContext context) => KeyVaultPage(
     title: 'GENERATE ED25519',
+    banners: [if (_error case final error?) KeyVaultError(error)],
+    footerActions: [
+      HerdrPrimaryButton(
+        label: 'GENERATE KEY',
+        expanded: true,
+        onPressed: _busy ? null : _generate,
+      ),
+    ],
     children: [
-      if (_error case final error?) KeyVaultError(error),
       HerdrTextField(
         label: 'Key Name',
         controller: _name,
@@ -126,10 +133,6 @@ class _KeyGenerateScreenState extends State<KeyGenerateScreen> {
             : (value) => setState(() => _remember = value),
       ),
       HerdrTextField(label: 'Comment', controller: _comment, enabled: !_busy),
-      HerdrPrimaryButton(
-        label: 'GENERATE KEY',
-        onPressed: _busy ? null : _generate,
-      ),
     ],
   );
 }

@@ -1,12 +1,13 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data' show ByteData;
 
 import 'package:flutter/foundation.dart'
-    show LicenseRegistry, debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter/services.dart' show rootBundle;
+    show debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,7 +39,133 @@ Widget _wrapWithTheme(ThemeData theme, Widget child) {
   );
 }
 
+/// Loads the bundled static Inter / JetBrains Mono weights so layout and ink
+/// measurements use the real metrics instead of the test font's 1em squares.
+Future<void> _loadBundledFonts() async {
+  Future<void> load(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      final bytes = await File('assets/fonts/$f').readAsBytes();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await loader.load();
+  }
+
+  await load('Inter', [
+    'Inter-Regular.ttf',
+    'Inter-Medium.ttf',
+    'Inter-SemiBold.ttf',
+    'Inter-Bold.ttf',
+  ]);
+  // The Material Icons glyphs (HerdrIcon) come from the SDK's font artifact.
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root != null) {
+    final otf = File(
+      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    );
+    if (otf.existsSync()) {
+      final loader = FontLoader('MaterialIcons')
+        ..addFont(Future.value(ByteData.sublistView(otf.readAsBytesSync())));
+      await loader.load();
+    }
+  }
+  await load('JetBrains Mono', [
+    'JetBrainsMonoNL-Regular.ttf',
+    'JetBrainsMonoNL-Medium.ttf',
+    'JetBrainsMonoNL-SemiBold.ttf',
+    'JetBrainsMonoNL-Bold.ttf',
+  ]);
+}
+
+const _viewports = <Size>[
+  Size(390, 780),
+  Size(768, 1024),
+  Size(844, 390),
+  Size(1024, 768),
+];
+
+Future<void> _pumpAt(
+  WidgetTester tester,
+  ThemeData theme,
+  Size size,
+  Widget home,
+) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(theme: theme, home: home));
+  await tester.pump();
+}
+
+/// Ink bounds (in dp) of [child] drawn dark on white at [pixelRatio].
+Future<Size> _inkBounds(
+  WidgetTester tester,
+  ThemeData theme,
+  Widget child,
+  double pixelRatio, {
+  bool black = false,
+}) async {
+  final key = GlobalKey();
+  tester.view.physicalSize = const Size(200, 200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: HerdrTheme.light(),
+      home: Scaffold(
+        backgroundColor: const Color(0xFFFFFFFF),
+        body: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: IconTheme(
+                  data: const IconThemeData(color: Color(0xFF000000)),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  final size = await tester.runAsync(() async {
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    final data = (await image.toByteData())!;
+    var minX = image.width, minY = image.height, maxX = -1, maxY = -1;
+    for (var y = 0; y < image.height; y++) {
+      for (var x = 0; x < image.width; x++) {
+        final i = (y * image.width + x) * 4;
+        final lum =
+            (data.getUint8(i) + data.getUint8(i + 1) + data.getUint8(i + 2)) /
+            3;
+        if (lum < 128) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    image.dispose();
+    expect(
+      maxX,
+      greaterThanOrEqualTo(0),
+      reason: 'nothing drawn (font missing?)',
+    );
+    return Size((maxX - minX + 1) / pixelRatio, (maxY - minY + 1) / pixelRatio);
+  });
+  return size!;
+}
+
 void main() {
+  setUpAll(_loadBundledFonts);
+
   group('HerdrThemeTokens & HerdrTheme', () {
     test(
       'dark and light tokens match spec palette, radii, spacing, and mono',
@@ -92,13 +219,13 @@ void main() {
           expect(tokens.radiusControlCompact, 0);
           expect(tokens.radiusModal, 0);
           expect(tokens.radiusPill, 0);
-          expect(tokens.monoBody.fontSize, 12);
+          expect(tokens.monoBody.fontSize, 13);
           expect(tokens.monoBody.fontFamily, HerdrTypography.monoFamily);
           expect(
             tokens.monoBody.fontFeatures,
             HerdrTypography.disableLigatures,
           );
-          expect(tokens.monoBox.fontSize, 12);
+          expect(tokens.monoBox.fontSize, 13);
           expect(tokens.monoBox.fontFamily, HerdrTypography.monoFamily);
           expect(tokens.monoBox.fontFeatures, HerdrTypography.disableLigatures);
         }
@@ -271,7 +398,7 @@ void main() {
           expect(selected, 0);
 
           expect(find.byType(HerdrStatusPill), findsOneWidget);
-          expect(find.text('▾'), findsOneWidget);
+          expect(find.byIcon(HerdrIconName.chevronDown.data), findsOneWidget);
           await tapEdge(inkWith('id_ed25519'), minHeight: 48);
           expect(selectTaps, 1);
 
@@ -289,23 +416,19 @@ void main() {
       }
 
       testWidgets(
-        'HerdrScaffold and HerdrAppBar render token colors and actions',
+        'HerdrScaffold and HerdrTopBar render token colors, centered title and cells',
         (tester) async {
-          var actionTapped = false;
+          var backTapped = false;
           await tester.pumpWidget(
             MaterialApp(
               theme: theme,
               home: HerdrScaffold(
-                appBar: HerdrAppBar(
-                  title: 'Machines',
-                  subtitle: 'Tailscale SSH • Protocol 22',
-                  actions: [
-                    HerdrIconButton(
-                      icon: Icons.add,
-                      tooltip: 'Add Machine',
-                      onPressed: () => actionTapped = true,
-                    ),
+                appBar: HerdrTopBar(
+                  leading: [
+                    HerdrBackButton(onPressed: () => backTapped = true),
                   ],
+                  title: const HerdrBarTitle('HOSTS (2)'),
+                  trailing: [HerdrPopoverButton(label: '!2', onPressed: () {})],
                 ),
                 body: const Center(child: Text('Body')),
               ),
@@ -314,11 +437,9 @@ void main() {
 
           final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
           expect(scaffold.backgroundColor, tokens.bg);
-          expect(find.text('Machines'), findsOneWidget);
-          expect(find.text('Tailscale SSH • Protocol 22'), findsOneWidget);
-
-          await tester.tap(find.byIcon(Icons.add));
-          expect(actionTapped, isTrue);
+          expect(find.text('HOSTS (2)'), findsOneWidget);
+          await tester.tap(find.byType(HerdrBackButton));
+          expect(backTapped, isTrue);
         },
       );
 
@@ -595,9 +716,10 @@ void main() {
                       compact: true,
                       onPressed: () => dangerOutlineCalls++,
                     ),
-                    HerdrIconButton(
+                    HerdrTopBarIconCell(
                       key: const Key('btn-icon'),
-                      icon: Icons.refresh,
+                      icon: HerdrIconName.moreVert,
+                      semanticLabel: 'More',
                       onPressed: () => iconCalls++,
                     ),
                   ],
@@ -606,14 +728,14 @@ void main() {
             ),
           );
 
-          // Verify 3-tier heights (40dp standard, 32dp compact, 48dp icon) and >= 48dp width.
+          // Verify heights (40dp standard, 32dp compact, 40dp borderless icon cell) and >= 48dp width.
           for (final spec in <(String, double)>[
             ('btn-primary', 40),
             ('btn-primary-compact', 32),
             ('btn-secondary', 32),
             ('btn-danger', 32),
             ('btn-danger-outline', 32),
-            ('btn-icon', 48),
+            ('btn-icon', 40),
           ]) {
             final key = spec.$1;
             final expectedH = spec.$2;
@@ -625,6 +747,10 @@ void main() {
                   ),
                 )
                 .first;
+            if (key == 'btn-icon') {
+              expect(tester.getSize(find.byKey(Key(key))), const Size(40, 40));
+              continue;
+            }
             final size = tester.getSize(buttonWidgetFinder);
             expect(
               size.width,
@@ -733,21 +859,13 @@ void main() {
             greaterThanOrEqualTo(4.5),
           );
 
-          final iconButton = tester.widget<IconButton>(
-            find.descendant(
-              of: find.byKey(const Key('btn-icon')),
-              matching: find.byType(IconButton),
-            ),
-          );
-
           // Verify disabled button contrast >= 4.5:1 across all buttons
-          // including HerdrIconButton by compositing both bg & fg layers.
+          // by compositing both bg & fg layers.
           for (final style in <ButtonStyle>[
             primaryButton.style!,
             secondaryButton.style!,
             dangerButton.style!,
             outlineButton.style!,
-            iconButton.style!,
           ]) {
             final disabledBg = style.backgroundColor!.resolve({
               WidgetState.disabled,
@@ -777,7 +895,7 @@ void main() {
       );
 
       testWidgets(
-        'Desktop platform density preserves 32dp compact buttons and 48dp icon targets',
+        'Desktop platform density preserves 32dp compact buttons and the 40dp icon cell',
         (tester) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.linux;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -811,9 +929,10 @@ void main() {
                     compact: true,
                     onPressed: () {},
                   ),
-                  HerdrIconButton(
+                  HerdrTopBarIconCell(
                     key: const Key('desk-icon'),
-                    icon: Icons.add,
+                    icon: HerdrIconName.close,
+                    semanticLabel: 'Close',
                     onPressed: () {},
                   ),
                 ],
@@ -826,7 +945,7 @@ void main() {
             ('desk-secondary', 32),
             ('desk-danger', 32),
             ('desk-outline', 32),
-            ('desk-icon', 48),
+            ('desk-icon', 40),
           ]) {
             final key = spec.$1;
             final expectedH = spec.$2;
@@ -838,6 +957,10 @@ void main() {
                   ),
                 )
                 .first;
+            if (key == 'desk-icon') {
+              expect(tester.getSize(find.byKey(Key(key))), const Size(40, 40));
+              continue;
+            }
             final size = tester.getSize(buttonWidgetFinder);
             expect(size.width, greaterThanOrEqualTo(48));
             expect(size.height, expectedH);
@@ -1010,8 +1133,7 @@ void main() {
                             barrierDismissible: false,
                             builder: (_) => HerdrModalDialog(
                               title: 'Trust Host?',
-                              badgeTone: HerdrTone.warn,
-                              badgeLabel: 'New SSH Host Key',
+                              semanticLabel: 'New SSH Host Key',
                               dismissible: false,
                               actions: [
                                 HerdrPrimaryButton(
@@ -1055,7 +1177,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('Trust Host?'), findsOneWidget);
-          expect(find.text('New SSH Host Key'), findsOneWidget);
+          expect(find.text('New SSH Host Key'), findsNothing);
 
           for (final key in ['act-1', 'act-2', 'act-3', 'act-4']) {
             final size = tester.getSize(find.byKey(Key(key)));
@@ -1094,19 +1216,15 @@ void main() {
               scrollBehavior: const HerdrScrollBehavior(),
               home: HerdrScaffold(
                 appBar: HerdrTopBar(
-                  leading: const [
-                    HerdrTopBarCellButton(label: 'ALL HOSTS ▾', active: true),
+                  leading: [
+                    HerdrBackButton(onPressed: () {}),
+                    HerdrPopoverButton(label: 'ALL HOSTS', onPressed: () {}),
+                    const HerdrTopBarCellButton(label: 'ALL', active: true),
+                    const HerdrTopBarCellButton(
+                      label: '1:api',
+                      dotTone: HerdrTone.danger,
+                    ),
                   ],
-                  middle: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: const [
-                      HerdrTopBarCellButton(label: 'ALL', active: true),
-                      HerdrTopBarCellButton(
-                        label: '1:api',
-                        dotTone: HerdrTone.danger,
-                      ),
-                    ],
-                  ),
                   trailing: [
                     HerdrTopBarCellButton(
                       key: const Key('topbar-triage'),
@@ -1224,7 +1342,7 @@ void main() {
                       HerdrPeekBar(
                         key: const Key('peek-bar'),
                         leading: const Text('!2 · next blocked: codex-deploy'),
-                        trailing: const Text('JUMP →'),
+                        trailing: const Text('JUMP'),
                         onTap: () => peekTapped = true,
                       ),
                     ],
@@ -1615,8 +1733,6 @@ void main() {
                             HerdrModalDialog.show<void>(
                               context: context,
                               builder: (_) => HerdrModalDialog(
-                                badgeTone: HerdrTone.warn,
-                                badgeLabel: 'Tailscale SSH Check Mode',
                                 title: 'Pinned Modal Title',
                                 actions: [
                                   HerdrSecondaryButton(
@@ -1776,8 +1892,8 @@ void main() {
                           HerdrModalDialog.show<void>(
                             context: ctx,
                             builder: (_) => HerdrModalDialog(
-                              badgeTone: HerdrTone.danger,
-                              badgeLabel: 'Security Warning • Key Changed',
+                              destructive: true,
+                              semanticLabel: 'Security warning, key changed',
                               title: 'Remote Host Key Changed!',
                               actions: [
                                 HerdrPrimaryButton(
@@ -1802,10 +1918,10 @@ void main() {
             await tester.tap(find.text('Open 2x Modal'));
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
-            final badgePara = tester.renderObject<RenderParagraph>(
-              find.text('Security Warning • Key Changed'),
+            final titlePara = tester.renderObject<RenderParagraph>(
+              find.text('Remote Host Key Changed!'),
             );
-            expect(badgePara.didExceedMaxLines, isFalse);
+            expect(titlePara.didExceedMaxLines, isFalse);
             final maxVisibleBottom = viewport.height - 180.0;
             for (final actionLabel in const [
               'Cancel (Keep Existing Pin)',
@@ -1998,7 +2114,7 @@ void main() {
       );
 
       testWidgets(
-        'NAV-P5 primitives: HerdrAgentIcon, HerdrHostPathButton, HerdrEntitySwitchBar, HerdrSectionHeader variants, HerdrKeyValueList, and HerdrTopSheet flush scrim/alignment/dismissal',
+        'NAV-P7 primitives: HerdrAgentIcon 16dp, HerdrPopoverButton, HerdrEntitySwitchBar, HerdrSectionHeader variants, HerdrKeyValueList, and the full-height HerdrTopSheet route',
         (tester) async {
           tester.view.physicalSize = const Size(390, 780);
           tester.view.devicePixelRatio = 1.0;
@@ -2007,82 +2123,104 @@ void main() {
 
           var selectedRight = false;
           var pathTapped = false;
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: theme,
-              home: HerdrScaffold(
-                appBar: HerdrTopBar(
-                  leading: [
-                    HerdrHostPathButton(
-                      hostName: 'super-long-host-name-exceeding-76dp',
-                      onPressed: () => pathTapped = true,
-                    ),
-                  ],
-                  middle: const SizedBox.shrink(),
-                  trailing: [
-                    Builder(
-                      builder: (ctx) => HerdrTopBarCellButton(
-                        label: '!1',
-                        onPressed: () {
-                          HerdrTopSheet.show<void>(
-                            context: ctx,
-                            alignment: HerdrTopSheetAlignment.end,
-                            builder: (_) => const HerdrTopSheet(
-                              dangerAccent: true,
-                              alignment: HerdrTopSheetAlignment.end,
-                              header: HerdrSectionHeader(
-                                title: 'BLOCKED TRIAGE',
-                                variant: HerdrSectionHeaderVariant.sheetTitle,
-                                tone: HerdrTone.danger,
+          HerdrTopBar bar(BuildContext ctx, {required bool open}) =>
+              HerdrTopBar(
+                leading: [
+                  HerdrPopoverButton(
+                    label: 'super-long-host-name-exceeding-the-popover-cap',
+                    onPressed: () {
+                      if (open) Navigator.of(ctx).pop();
+                      pathTapped = true;
+                    },
+                  ),
+                ],
+                trailing: [
+                  HerdrPopoverButton(
+                    label: '!1',
+                    tone: HerdrTone.danger,
+                    open: open,
+                    showRightBorder: false,
+                    onPressed: () {
+                      if (open) {
+                        Navigator.of(ctx).pop();
+                        return;
+                      }
+                      HerdrTopSheet.show<void>(
+                        context: ctx,
+                        alignment: HerdrTopSheetAlignment.end,
+                        topBarBuilder: (barCtx) => bar(barCtx, open: true),
+                        builder: (sheetCtx) => HerdrTopSheet(
+                          dangerAccent: true,
+                          alignment: HerdrTopSheetAlignment.end,
+                          header: HerdrSectionHeader(
+                            title: 'BLOCKED TRIAGE',
+                            variant: HerdrSectionHeaderVariant.sheetTitle,
+                            tone: HerdrTone.danger,
+                            onClose: () => Navigator.of(sheetCtx).pop(),
+                          ),
+                          footer: HerdrFooterBar(
+                            actions: [
+                              HerdrSecondaryButton(
+                                key: const Key('sheet-footer'),
+                                label: 'MANAGE HOSTS',
+                                onPressed: () {},
                               ),
-                              body: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  HerdrSectionHeader(
-                                    title: 'WORKTREE & SESSION',
-                                    variant: HerdrSectionHeaderVariant.section,
+                            ],
+                          ),
+                          body: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              HerdrSectionHeader(
+                                title: 'WORKTREE & SESSION',
+                                variant: HerdrSectionHeaderVariant.section,
+                              ),
+                              HerdrKeyValueList(
+                                rows: [
+                                  HerdrKeyValueRow(
+                                    label: 'Repo',
+                                    value: 'herdr-anywhere',
                                   ),
-                                  HerdrKeyValueList(
-                                    rows: [
-                                      HerdrKeyValueRow(
-                                        label: 'Repo',
-                                        value: 'herdr-anywhere',
-                                      ),
-                                      HerdrKeyValueRow(
-                                        label: 'Session',
-                                        value: 'default',
-                                      ),
-                                    ],
+                                  HerdrKeyValueRow(
+                                    label: 'Session',
+                                    value: 'default',
                                   ),
                                 ],
                               ),
-                            ),
-                          );
-                        },
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Builder(
+                builder: (ctx) => HerdrScaffold(
+                  appBar: bar(ctx, open: false),
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      HerdrEntitySwitchBar(
+                        leftLabel: 'AGENTS (0)',
+                        rightLabel: 'SHELLS (0)',
+                        leftActive: !selectedRight,
+                        onSelectLeft: () {},
+                        onSelectRight: () => selectedRight = true,
                       ),
-                    ),
-                  ],
-                ),
-                body: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    HerdrEntitySwitchBar(
-                      leftLabel: 'AGENTS (0)',
-                      rightLabel: 'SHELLS (0)',
-                      leftActive: !selectedRight,
-                      onSelectLeft: () {},
-                      onSelectRight: () => selectedRight = true,
-                    ),
-                    const Row(
-                      children: [
-                        HerdrAgentIcon(glyph: HerdrAgentGlyph.claude),
-                        HerdrAgentIcon(glyph: HerdrAgentGlyph.codex),
-                        HerdrAgentIcon(glyph: HerdrAgentGlyph.agy),
-                        HerdrAgentIcon(glyph: HerdrAgentGlyph.generic),
-                      ],
-                    ),
-                  ],
+                      const Row(
+                        children: [
+                          HerdrAgentIcon(glyph: HerdrAgentGlyph.claude),
+                          HerdrAgentIcon(glyph: HerdrAgentGlyph.codex),
+                          HerdrAgentIcon(glyph: HerdrAgentGlyph.agy),
+                          HerdrAgentIcon(glyph: HerdrAgentGlyph.generic),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -2091,7 +2229,13 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(find.byType(HerdrAgentIcon), findsNWidgets(4));
-          expect(tester.getSize(find.byType(HerdrHostPathButton)).height, 40);
+          expect(
+            tester.getSize(find.byType(HerdrAgentIcon).first),
+            const Size(16, 16),
+          );
+          final popoverFinder = find.byType(HerdrPopoverButton).first;
+          expect(tester.getSize(popoverFinder).height, 40);
+          expect(tester.getSize(popoverFinder).width, lessThanOrEqualTo(164));
           expect(tester.getSize(find.byType(HerdrEntitySwitchBar)).height, 40);
 
           // Both switch segments remain interactive even at (0).
@@ -2099,34 +2243,50 @@ void main() {
           await tester.pumpAndSettle();
           expect(selectedRight, isTrue);
 
-          await tester.tap(find.byType(HerdrHostPathButton));
+          await tester.tap(popoverFinder);
           await tester.pumpAndSettle();
           expect(pathTapped, isTrue);
 
-          // Open HerdrTopSheet: starts flush at top = 40dp (gap === 0), 2px bottom danger rule.
+          // Open HerdrTopSheet: hangs flush from the bar (top = 40dp, gap 0) to the
+          // screen bottom, full width at < 600dp, footer pinned at the bottom.
           await tester.tap(find.text('!1'));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrTopSheet), findsOneWidget);
-          expect(tester.getRect(find.byType(HerdrTopSheet)).top, 40.0);
-          expect(tester.getRect(find.byType(HerdrTopSheet)).width, 390.0);
+          final sheetRect = tester.getRect(find.byType(HerdrTopSheet));
+          expect(sheetRect.top, 40.0);
+          expect(sheetRect.bottom, 780.0);
+          expect(sheetRect.width, 390.0);
+          expect(
+            tester.getRect(find.byKey(const Key('sheet-footer'))).bottom,
+            lessThanOrEqualTo(780.0),
+          );
           expect(find.text('WORKTREE & SESSION'), findsOneWidget);
           expect(find.text('herdr-anywhere'), findsOneWidget);
+          // The opener's bar stays under the route, the route draws its own copy.
+          expect(find.byType(HerdrPopoverButton), findsNWidgets(4));
 
-          // Tapping anywhere on HerdrTopBar cleanly pops HerdrTopSheet via transparent barrier.
-          await tester.tapAt(const Offset(30, 18));
+          // The route draws the bar itself: tapping the open tab pops the sheet.
+          await tester.tap(find.text('!1').last);
           await tester.pumpAndSettle();
           expect(find.byType(HerdrTopSheet), findsNothing);
 
-          // At >= 600dp, end alignment constrains width to <= 440dp and right-aligns.
+          // At >= 600dp, end alignment constrains width to <= 440dp and right-aligns;
+          // the area beside the sheet is inert (non-dismissible barrier).
           tester.view.physicalSize = const Size(844, 390);
           await tester.pumpAndSettle();
           await tester.tap(find.text('!1'));
           await tester.pumpAndSettle();
           final wideSheetRect = tester.getRect(find.byType(HerdrTopSheet));
           expect(wideSheetRect.top, 32.0);
+          expect(wideSheetRect.bottom, 390.0);
           expect(wideSheetRect.width, lessThanOrEqualTo(440.0));
           expect(wideSheetRect.right, 844.0);
           await tester.tapAt(const Offset(100, 120));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
+
+          // `×` is the only close control.
+          await tester.tap(find.byType(HerdrTopBarIconCell));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrTopSheet), findsNothing);
         },
@@ -2150,13 +2310,7 @@ void main() {
                 builder: (ctx) => HerdrScaffold(
                   appBar: HerdrTopBar(
                     compact: true,
-                    leading: [
-                      HerdrHostPathButton(
-                        hostName: 'all',
-                        compact: true,
-                        onPressed: () {},
-                      ),
-                    ],
+                    leading: [HerdrBackButton(compact: true, onPressed: () {})],
                   ),
                   body: SingleChildScrollView(
                     child: Column(
@@ -2173,8 +2327,9 @@ void main() {
                           message: 'Refreshing workspace state',
                           onTap: () => bannerTapped = true,
                           trailing: const HerdrActionCue(
-                            label: 'DETAILS ›',
+                            label: 'DETAILS',
                             accent: true,
+                            icon: HerdrIconName.caretRight,
                           ),
                         ),
                         HerdrFormSection(
@@ -2194,7 +2349,6 @@ void main() {
                               key: Key('p6-passphrase'),
                               label: 'Passphrase',
                               required: true,
-                              trailingTag: 'FIXED',
                               allowVisibilityToggle: true,
                             ),
                             HerdrSwitch(
@@ -2332,8 +2486,8 @@ void main() {
           expect(footer3Rect.width, lessThanOrEqualTo(532));
 
           // Actionable banner + HerdrActionCue + flush section close button.
-          await tester.tap(find.text('DETAILS ›'));
-          await tester.tap(find.text('×'));
+          await tester.tap(find.text('DETAILS'));
+          await tester.tap(find.byType(HerdrTopBarIconCell));
           expect(bannerTapped, isTrue);
           expect(closeTapped, isTrue);
 
@@ -2361,109 +2515,1440 @@ void main() {
     });
   }
 
-  group('Bundled OFL fonts, assets, LicenseRegistry, and NOTICE', () {
-    test('bundled static Inter & JetBrains Mono weights are <= 500 KB and NOTICE/pubspec match', () {
-      final fontFiles = <String>[
-        'assets/fonts/Inter-Regular.ttf',
-        'assets/fonts/Inter-Medium.ttf',
-        'assets/fonts/Inter-SemiBold.ttf',
-        'assets/fonts/Inter-Bold.ttf',
-        'assets/fonts/JetBrainsMonoNL-Regular.ttf',
-        'assets/fonts/JetBrainsMonoNL-Medium.ttf',
-        'assets/fonts/JetBrainsMonoNL-SemiBold.ttf',
-        'assets/fonts/JetBrainsMonoNL-Bold.ttf',
-        'assets/fonts/OFL-Inter.txt',
-        'assets/fonts/OFL-JetBrainsMono.txt',
-      ];
-      for (final rel in fontFiles) {
-        final f = File(rel);
-        expect(f.existsSync(), isTrue, reason: '$rel must exist');
-        expect(
-          f.lengthSync(),
-          lessThanOrEqualTo(500 * 1024),
-          reason: '$rel exceeds 500 KB limit',
-        );
+  group('NAV-P7 type scale, sizes and sources', () {
+    test('exactly three text sizes (+ mono) at 11 / 13 / 15, even leading', () {
+      for (final tokens in [
+        HerdrThemeTokens.dark(),
+        HerdrThemeTokens.light(),
+      ]) {
+        expect(tokens.textS.fontSize, 11);
+        expect(tokens.textM.fontSize, 13);
+        expect(tokens.textL.fontSize, 15);
+        expect(tokens.monoS.fontSize, 11);
+        expect(tokens.monoM.fontSize, 13);
+        expect(tokens.monoL.fontSize, 15);
+        for (final style in [tokens.textS, tokens.textM, tokens.textL]) {
+          expect(style.fontFamily, HerdrTypography.uiFamily);
+          expect(style.leadingDistribution, TextLeadingDistribution.even);
+        }
+        for (final style in [tokens.monoS, tokens.monoM, tokens.monoL]) {
+          expect(style.fontFamily, HerdrTypography.monoFamily);
+          expect(style.fontFeatures, HerdrTypography.disableLigatures);
+          expect(style.leadingDistribution, TextLeadingDistribution.even);
+        }
+        // Role tokens map onto the fields (no per-role field).
+        expect(tokens.textBarTitle.fontSize, 13);
+        expect(tokens.textBarTitle.fontWeight, FontWeight.w700);
+        expect(tokens.textBarTitle.letterSpacing, 0.46);
+        expect(tokens.textTerminal.fontSize, 11);
+        expect(tokens.textTerminal.height, 1.4);
+        expect(tokens.textTerminal.fontWeight, FontWeight.w400);
+        expect(tokens.textTerminalMeta.fontSize, 11);
+        expect(tokens.textTerminalMeta.height, 1.35);
+        expect(tokens.monoBody.fontSize, 13);
+        expect(tokens.monoBox.fontSize, 13);
       }
-
-      final pubspec = File('pubspec.yaml').readAsStringSync();
-      expect(pubspec, contains('assets/fonts/OFL-Inter.txt'));
-      expect(pubspec, contains('assets/fonts/OFL-JetBrainsMono.txt'));
-
-      final expectedFonts = <({String family, String asset, int weight})>[
-        (family: 'Inter', asset: 'assets/fonts/Inter-Regular.ttf', weight: 400),
-        (family: 'Inter', asset: 'assets/fonts/Inter-Medium.ttf', weight: 500),
-        (
-          family: 'Inter',
-          asset: 'assets/fonts/Inter-SemiBold.ttf',
-          weight: 600,
-        ),
-        (family: 'Inter', asset: 'assets/fonts/Inter-Bold.ttf', weight: 700),
-        (
-          family: 'JetBrains Mono',
-          asset: 'assets/fonts/JetBrainsMonoNL-Regular.ttf',
-          weight: 400,
-        ),
-        (
-          family: 'JetBrains Mono',
-          asset: 'assets/fonts/JetBrainsMonoNL-Medium.ttf',
-          weight: 500,
-        ),
-        (
-          family: 'JetBrains Mono',
-          asset: 'assets/fonts/JetBrainsMonoNL-SemiBold.ttf',
-          weight: 600,
-        ),
-        (
-          family: 'JetBrains Mono',
-          asset: 'assets/fonts/JetBrainsMonoNL-Bold.ttf',
-          weight: 700,
-        ),
-      ];
-      for (final entry in expectedFonts) {
-        expect(
-          RegExp(
-            'family:\\s*${RegExp.escape(entry.family)}[\\s\\S]*?asset:\\s*${RegExp.escape(entry.asset)}\\s+weight:\\s*${entry.weight}',
-          ).hasMatch(pubspec),
-          isTrue,
-          reason: 'Missing or mismatched pubspec font entry for $entry',
-        );
-      }
-
-      final notice = File('../NOTICE').readAsStringSync();
-      expect(notice, contains('Inter Font Family'));
-      expect(notice, contains('JetBrains Mono Font Family'));
-      expect(notice, contains('SIL Open Font License, Version 1.1'));
     });
 
-    testWidgets(
-      'OFL-*.txt assets load via rootBundle and LicenseRegistry registers Inter & JetBrains Mono',
-      (tester) async {
-        registerBundledFontLicenses();
-        final interText = await rootBundle.loadString(
-          'assets/fonts/OFL-Inter.txt',
-        );
-        final jbText = await rootBundle.loadString(
-          'assets/fonts/OFL-JetBrainsMono.txt',
-        );
-        expect(interText, contains('SIL OPEN FONT LICENSE Version 1.1'));
-        expect(jbText, contains('SIL OPEN FONT LICENSE Version 1.1'));
-
-        final entries = await LicenseRegistry.licenses.toList();
-        final interRegistered = entries.any(
-          (e) =>
-              e.packages.contains('Inter') &&
-              e.paragraphs.any((p) => p.text.contains('The Inter Project')),
-        );
-        final jbRegistered = entries.any(
-          (e) =>
-              e.packages.contains('JetBrains Mono') &&
-              e.paragraphs.any(
-                (p) => p.text.contains('The JetBrains Mono Project'),
-              ),
-        );
-        expect(interRegistered, isTrue);
-        expect(jbRegistered, isTrue);
+    test(
+      'layout tokens: icons 16 / 20, back 40 / 32, popover 164, title inset',
+      () {
+        expect(HerdrSizes.iconS, 16);
+        expect(HerdrSizes.iconL, 20);
+        expect(HerdrSizes.backButton, 40);
+        expect(HerdrSizes.backButtonLandscape, 32);
+        expect(HerdrSizes.popoverMax, 164);
+        expect(HerdrSizes.barTitleInset, 88);
+        expect(HerdrSizes.barTitleInsetLandscape, 220);
+        expect(HerdrSizes.inlinePreviewMax, 220);
+        expect(HerdrTypography.barTitleLetterSpacing, 0.46);
       },
     );
+
+    test('copyWith and lerp carry the six text fields', () {
+      final dark = HerdrThemeTokens.dark();
+      final light = HerdrThemeTokens.light();
+      final copied = dark.copyWith(
+        textS: const TextStyle(fontSize: 1),
+        monoL: const TextStyle(fontSize: 2),
+      );
+      expect(copied.textS.fontSize, 1);
+      expect(copied.monoL.fontSize, 2);
+      expect(copied.textM, dark.textM);
+      final mid = dark.lerp(
+        light.copyWith(textM: const TextStyle(fontSize: 21)),
+        0.5,
+      );
+      expect(mid.textM.fontSize, 17);
+      expect(
+        dark.copyWith(monoS: const TextStyle(fontSize: 3)) == dark,
+        isFalse,
+      );
+    });
+
+    for (final theme in [HerdrTheme.dark(), HerdrTheme.light()]) {
+      test(
+        '${theme.brightness.name} ThemeData text theme only uses 11 / 13 / 15',
+        () {
+          final t = theme.textTheme;
+          final sizes = {
+            for (final s in [
+              t.displayLarge,
+              t.displayMedium,
+              t.displaySmall,
+              t.headlineLarge,
+              t.headlineMedium,
+              t.headlineSmall,
+              t.titleLarge,
+              t.titleMedium,
+              t.titleSmall,
+              t.bodyLarge,
+              t.bodyMedium,
+              t.bodySmall,
+              t.labelLarge,
+              t.labelMedium,
+              t.labelSmall,
+            ])
+              s!.fontSize,
+          };
+          expect(sizes, {11.0, 13.0, 15.0});
+        },
+      );
+    }
+
+    test('design_system sources: no fontSize literal outside the tokens, no icon glyph character, Icon( only in HerdrIcon', () {
+      final glyphs = RegExp('[‹›▸▾▴◂⤢×→←↵⇄↑↓⋮]');
+      for (final file in Directory(
+        'lib/src/design_system',
+      ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        final name = file.uri.pathSegments.last;
+        final code = file
+            .readAsLinesSync()
+            .where((l) => !l.trimLeft().startsWith('//'))
+            .join('\n');
+        if (name != 'herdr_theme.dart') {
+          expect(
+            code.contains('fontSize:'),
+            isFalse,
+            reason: '$name sets fontSize',
+          );
+        }
+        expect(
+          glyphs.hasMatch(code),
+          isFalse,
+          reason: '$name draws an icon glyph character',
+        );
+        if (name != 'herdr_icons.dart') {
+          expect(
+            RegExp(r'(?<![A-Za-z])Icon\(').hasMatch(code),
+            isFalse,
+            reason: '$name builds a raw Icon(',
+          );
+        }
+      }
+      final theme = File('lib/src/design_system/herdr_theme.dart')
+          .readAsStringSync();
+      expect(RegExp(r'fontSize:').allMatches(theme).length, 6);
+    });
   });
+
+  for (final entry in <String, ({ThemeData theme, HerdrThemeTokens tokens})>{
+    'dark': (theme: HerdrTheme.dark(), tokens: HerdrThemeTokens.dark()),
+    'light': (theme: HerdrTheme.light(), tokens: HerdrThemeTokens.light()),
+  }.entries) {
+    final mode = entry.key;
+    final theme = entry.value.theme;
+    final tokens = entry.value.tokens;
+
+    group('NAV-P7 design system ($mode theme)', () {
+      for (final size in _viewports) {
+        final landscape = size.width >= 600 && size.height < 500;
+        final tier1 = landscape ? 32.0 : 40.0;
+
+        testWidgets('HerdrIcon sizes, mapping and tones at $size', (
+          tester,
+        ) async {
+          await _pumpAt(
+            tester,
+            theme,
+            size,
+            Column(
+              children: [
+                for (final name in HerdrIconName.values) HerdrIcon(name),
+                const HerdrIcon(
+                  HerdrIconName.chevronLeft,
+                  size: HerdrIconSize.l,
+                ),
+                const HerdrIcon(
+                  HerdrIconName.close,
+                  tone: HerdrIconTone.danger,
+                ),
+                const HerdrIcon(
+                  HerdrIconName.check,
+                  tone: HerdrIconTone.accent,
+                ),
+              ],
+            ),
+          );
+          final icons = tester.widgetList<Icon>(find.byType(Icon)).toList();
+          expect(icons.length, HerdrIconName.values.length + 3);
+          for (var i = 0; i < HerdrIconName.values.length; i++) {
+            final name = HerdrIconName.values[i];
+            expect(icons[i].icon, name.data);
+            expect(icons[i].size, name.isCaret ? 19.2 : 16);
+            expect(
+              tester.getSize(find.byType(HerdrIcon).at(i)),
+              const Size(16, 16),
+              reason: '$name box',
+            );
+          }
+          expect(
+            tester.getSize(
+              find.byType(HerdrIcon).at(HerdrIconName.values.length),
+            ),
+            const Size(20, 20),
+          );
+          expect(icons[HerdrIconName.values.length + 1].color, tokens.danger);
+          expect(icons[HerdrIconName.values.length + 2].color, tokens.accent);
+          // Name -> Material glyph mapping of NAV.md section 4.0 Icons.
+          expect(HerdrIconName.chevronLeft.data, Icons.chevron_left);
+          expect(HerdrIconName.chevronRight.data, Icons.chevron_right);
+          expect(HerdrIconName.chevronDown.data, Icons.expand_more);
+          expect(HerdrIconName.chevronUp.data, Icons.expand_less);
+          expect(HerdrIconName.openInFull.data, Icons.open_in_full);
+          expect(HerdrIconName.arrowUp.data, Icons.arrow_upward);
+          expect(HerdrIconName.arrowDown.data, Icons.arrow_downward);
+          expect(HerdrIconName.arrowLeft.data, Icons.arrow_back);
+          expect(HerdrIconName.arrowRight.data, Icons.arrow_forward);
+          expect(HerdrIconName.keyboardReturn.data, Icons.keyboard_return);
+          expect(HerdrIconName.moreVert.data, Icons.more_vert);
+          expect(HerdrIconName.caretRight.data, Icons.arrow_right);
+          expect(HerdrIconName.caretDown.data, Icons.arrow_drop_down);
+          expect(HerdrIconName.caretUp.data, Icons.arrow_drop_up);
+        });
+
+        testWidgets(
+          'HerdrBackButton is the first cell, labelless, square 40 / 32 with a right rule at $size',
+          (tester) async {
+            var tapped = 0;
+            await _pumpAt(
+              tester,
+              theme,
+              size,
+              Scaffold(
+                appBar: HerdrTopBar(
+                  compact: landscape,
+                  leading: [
+                    HerdrBackButton(onPressed: () => tapped++),
+                    HerdrPopoverButton(label: 'ALL HOSTS', onPressed: () {}),
+                  ],
+                  trailing: [HerdrPopoverButton(label: '!2', onPressed: () {})],
+                ),
+              ),
+            );
+            final back = find.byType(HerdrBackButton);
+            expect(tester.getSize(back), Size(tier1, tier1));
+            expect(tester.getTopLeft(back).dx, 0);
+            expect(
+              find.descendant(of: back, matching: find.byType(Text)),
+              findsNothing,
+            );
+            expect(
+              tester.getRect(back).left,
+              lessThan(
+                tester.getRect(find.byType(HerdrPopoverButton).first).left,
+              ),
+            );
+            final icon = tester.widget<Icon>(
+              find.descendant(of: back, matching: find.byType(Icon)),
+            );
+            expect(icon.icon, Icons.chevron_left);
+            expect(icon.size, 20);
+            final decoration =
+                tester
+                        .widget<Container>(
+                          find.descendant(
+                            of: back,
+                            matching: find.byType(Container),
+                          ),
+                        )
+                        .decoration!
+                    as BoxDecoration;
+            expect(
+              (decoration.border! as Border).right,
+              BorderSide(color: tokens.border),
+            );
+            // the whole cell is the touch target, not the icon
+            final rect = tester.getRect(back);
+            await tester.tapAt(rect.topLeft + const Offset(1, 1));
+            await tester.tapAt(rect.bottomRight - const Offset(2, 2));
+            expect(tapped, 2);
+          },
+        );
+
+        testWidgets(
+          'HerdrTopBar centers its title on the full width with unequal cells at $size',
+          (tester) async {
+            for (final trailingLabel in const ['!0', '!12', 'AGENTS (12)']) {
+              await _pumpAt(
+                tester,
+                theme,
+                size,
+                Scaffold(
+                  appBar: HerdrTopBar(
+                    compact: landscape,
+                    leading: [HerdrBackButton(onPressed: () {})],
+                    title: const HerdrBarTitle('HOSTS (3)'),
+                    trailing: [
+                      HerdrPopoverButton(
+                        label: trailingLabel,
+                        showRightBorder: false,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              );
+              await tester.pump();
+              final title = tester.getRect(find.text('HOSTS (3)'));
+              expect(
+                (title.center.dx - size.width / 2).abs(),
+                lessThan(0.5),
+                reason: 'title off-center next to $trailingLabel',
+              );
+              expect(tester.getSize(find.byType(HerdrTopBar)).height, tier1);
+            }
+          },
+        );
+
+        testWidgets(
+          'HerdrTopBar title ellipsizes inside the reserved inset at $size',
+          (tester) async {
+            await _pumpAt(
+              tester,
+              theme,
+              size,
+              Scaffold(
+                appBar: HerdrTopBar(
+                  compact: landscape,
+                  leading: [HerdrBackButton(onPressed: () {})],
+                  title: HerdrBarTitle('EDIT: ${'very-long-host-name-' * 8}'),
+                  trailing: [
+                    HerdrPopoverButton(
+                      label: '!2',
+                      showRightBorder: false,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ),
+            );
+            final title = tester.getRect(find.byType(HerdrBarTitle));
+            expect(title.left, greaterThanOrEqualTo(88));
+            expect(title.right, lessThanOrEqualTo(size.width - 88));
+            final para = tester.renderObject<RenderParagraph>(
+              find.textContaining('EDIT:'),
+            );
+            expect(para.didExceedMaxLines, isTrue);
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        testWidgets(
+          'HerdrTopBar pane title reserves 220dp per side in Landscape and keeps cells tappable at $size',
+          (tester) async {
+            var backs = 0;
+            await _pumpAt(
+              tester,
+              theme,
+              size,
+              Scaffold(
+                appBar: HerdrTopBar(
+                  compact: landscape,
+                  leading: [HerdrBackButton(onPressed: () => backs++)],
+                  title: const HerdrPaneTitle(
+                    label: '1:api',
+                    dotTone: HerdrTone.warn,
+                    chips: [HerdrChip(tone: HerdrTone.warn, label: 'RUN')],
+                  ),
+                  trailing: [
+                    HerdrTopBarIconCell(
+                      icon: HerdrIconName.moreVert,
+                      semanticLabel: 'More',
+                      onPressed: () {},
+                    ),
+                    HerdrPopoverButton(
+                      label: '!1',
+                      showRightBorder: false,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ),
+            );
+            final title = tester.getRect(find.byType(HerdrPaneTitle));
+            expect(title.left, greaterThanOrEqualTo(landscape ? 220 : 88));
+            expect((title.center.dx - size.width / 2).abs(), lessThan(0.5));
+            await tester.tap(find.byType(HerdrBackButton));
+            expect(backs, 1);
+          },
+        );
+
+        testWidgets(
+          'HerdrTerminalTitle: dot, 16dp glyph, name, subtitle; balance reserves the back cell at $size',
+          (tester) async {
+            for (final balance in [false, true]) {
+              await _pumpAt(
+                tester,
+                theme,
+                size,
+                Scaffold(
+                  appBar: HerdrTopBar(
+                    compact: landscape,
+                    leading: [HerdrBackButton(onPressed: () {})],
+                    title: HerdrTerminalTitle(
+                      name: 'claude-1',
+                      subtitle: 'mbp-m3 · #1 api',
+                      tone: HerdrTone.danger,
+                      glyph: HerdrAgentGlyph.claude,
+                      balance: balance,
+                    ),
+                    trailing: [
+                      HerdrTopBarIconCell(
+                        icon: HerdrIconName.moreVert,
+                        semanticLabel: 'More',
+                        onPressed: () {},
+                      ),
+                      HerdrPopoverButton(
+                        label: '!1',
+                        showRightBorder: false,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              );
+              expect(find.text('claude-1'), findsOneWidget);
+              expect(find.text('mbp-m3 · #1 api'), findsOneWidget);
+              expect(
+                tester.getSize(find.byType(HerdrAgentIcon)),
+                const Size(16, 16),
+              );
+              final center = tester.getRect(find.text('claude-1')).center.dx;
+              // the glyph + name row is centered on the bar; `balance` shifts
+              // it right by half the back cell's width
+              if (!balance) {
+                expect((center - size.width / 2).abs(), lessThan(20));
+              } else {
+                expect(center, greaterThan(size.width / 2 + 10));
+              }
+            }
+          },
+        );
+
+        testWidgets(
+          'HerdrPopoverButton: no caret, 164dp cap, open = joined tab, label never moves at $size',
+          (tester) async {
+            final rects = <bool, Rect>{};
+            for (final open in [false, true]) {
+              await _pumpAt(
+                tester,
+                theme,
+                size,
+                Scaffold(
+                  appBar: HerdrTopBar(
+                    compact: landscape,
+                    leading: [
+                      HerdrPopoverButton(
+                        label: 'ALL HOSTS',
+                        open: open,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              );
+              final cell = find.byType(HerdrPopoverButton);
+              expect(tester.getSize(cell).height, tier1);
+              expect(
+                find.descendant(of: cell, matching: find.byType(Icon)),
+                findsNothing,
+              );
+              rects[open] = tester.getRect(find.text('ALL HOSTS'));
+              final decoration =
+                  tester
+                          .widget<Container>(
+                            find
+                                .descendant(
+                                  of: cell,
+                                  matching: find.byType(Container),
+                                )
+                                .first,
+                          )
+                          .decoration!
+                      as BoxDecoration;
+              final border = decoration.border! as Border;
+              // the bottom border keeps its width open or closed
+              expect(border.bottom.width, 2);
+              expect(border.left.width, 1);
+              expect(border.right.width, 1);
+              if (open) {
+                expect(decoration.color, tokens.surfaceElevated);
+                expect(border.left.color, tokens.borderStrong);
+                expect(border.right.color, tokens.borderStrong);
+                expect(border.bottom.color, tokens.surfaceElevated);
+              } else {
+                expect(decoration.color, Colors.transparent);
+                expect(border.bottom.color, Colors.transparent);
+              }
+            }
+            expect(rects[true], rects[false]);
+
+            await _pumpAt(
+              tester,
+              theme,
+              size,
+              Scaffold(
+                appBar: HerdrTopBar(
+                  compact: landscape,
+                  leading: [
+                    HerdrPopoverButton(
+                      label: 'a-very-long-host-name-that-goes-on-and-on-and-on-forever',
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ),
+            );
+            expect(
+              tester.getSize(find.byType(HerdrPopoverButton)).width,
+              lessThanOrEqualTo(164),
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        testWidgets(
+          'selection leaves the label offset unchanged (switch bar, segmented control, cell button) at $size',
+          (tester) async {
+            Future<Rect> labelOf(Widget w, String text) async {
+              await _pumpAt(
+                tester,
+                theme,
+                size,
+                Scaffold(body: Column(children: [w])),
+              );
+              return tester.getRect(find.text(text));
+            }
+
+            final bar0 = await labelOf(
+              HerdrEntitySwitchBar(
+                leftLabel: 'AGENTS (2)',
+                rightLabel: 'SHELLS (1)',
+                leftActive: true,
+                onSelectLeft: () {},
+                onSelectRight: () {},
+              ),
+              'AGENTS (2)',
+            );
+            final bar1 = await labelOf(
+              HerdrEntitySwitchBar(
+                leftLabel: 'AGENTS (2)',
+                rightLabel: 'SHELLS (1)',
+                leftActive: false,
+                onSelectLeft: () {},
+                onSelectRight: () {},
+              ),
+              'AGENTS (2)',
+            );
+            expect(bar1, bar0);
+
+            final seg0 = await labelOf(
+              HerdrSegmentedControl(
+                labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
+                selectedIndex: 0,
+                onChanged: (_) {},
+              ),
+              'PASSWORD',
+            );
+            final seg1 = await labelOf(
+              HerdrSegmentedControl(
+                labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
+                selectedIndex: 1,
+                onChanged: (_) {},
+              ),
+              'PASSWORD',
+            );
+            expect(seg1, seg0);
+            final seg2 = await labelOf(
+              HerdrSegmentedControl(
+                labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
+                selectedIndex: 2,
+                onChanged: (_) {},
+              ),
+              'TAILSCALE',
+            );
+            final seg3 = await labelOf(
+              HerdrSegmentedControl(
+                labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
+                selectedIndex: 0,
+                onChanged: (_) {},
+              ),
+              'TAILSCALE',
+            );
+            expect(seg2, seg3);
+
+            final cell0 = await labelOf(
+              HerdrTopBarCellButton(
+                label: 'ALL',
+                compact: landscape,
+                onPressed: () {},
+              ),
+              'ALL',
+            );
+            final cell1 = await labelOf(
+              HerdrTopBarCellButton(
+                label: 'ALL',
+                compact: landscape,
+                active: true,
+                onPressed: () {},
+              ),
+              'ALL',
+            );
+            expect(cell1, cell0);
+          },
+        );
+
+        testWidgets(
+          'HerdrBanner inset 12 / 8 / none gives the gutter on every side at $size',
+          (tester) async {
+            for (final inset in [12.0, 8.0, 0.0]) {
+              await _pumpAt(
+                tester,
+                theme,
+                size,
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: HerdrBanner(
+                    key: const Key('b'),
+                    tone: HerdrTone.warn,
+                    title: 'SYNCING',
+                    message: 'm',
+                    inset: inset,
+                  ),
+                ),
+              );
+              // The Align loosens width: the banner is as wide as its content,
+              // so measure margins through its padding wrapper.
+              final padding = find.ancestor(
+                of: find.byType(DecoratedBox).first,
+                matching: find.byType(Padding),
+              );
+              if (inset == 0) {
+                expect(
+                  find
+                      .descendant(
+                        of: find.byType(HerdrBanner),
+                        matching: find.byType(Padding),
+                      )
+                      .evaluate()
+                      .where(
+                        (e) =>
+                            (e.widget as Padding).padding ==
+                            const EdgeInsets.all(0),
+                      ),
+                  isEmpty,
+                );
+              } else {
+                final p = tester.widget<Padding>(padding.first);
+                expect(p.padding, EdgeInsets.all(inset));
+              }
+              final rect = tester.getRect(find.byKey(const Key('b')));
+              expect(rect.left, 0);
+              if (inset > 0) {
+                final inner = tester.getRect(
+                  find
+                      .descendant(
+                        of: find.byKey(const Key('b')),
+                        matching: find.byType(DecoratedBox),
+                      )
+                      .first,
+                );
+                expect(inner.left - rect.left, inset);
+                expect(inner.top - rect.top, inset);
+                expect(rect.right - inner.right, inset);
+                expect(rect.bottom - inner.bottom, inset);
+              }
+            }
+          },
+        );
+
+        testWidgets(
+          'full-height HerdrTopSheet: footer pinned at the bottom, tap beside it inert, system back pops at $size',
+          (tester) async {
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+            var outsideTaps = 0;
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: theme,
+                home: Builder(
+                  builder: (ctx) => Scaffold(
+                    appBar: HerdrTopBar(
+                      compact: landscape,
+                      leading: [
+                        HerdrPopoverButton(
+                          label: 'ALL HOSTS',
+                          onPressed: () => HerdrTopSheet.show<void>(
+                            context: ctx,
+                            alignment: HerdrTopSheetAlignment.start,
+                            topBarBuilder: (c) => HerdrTopBar(
+                              compact: landscape,
+                              leading: [
+                                HerdrPopoverButton(
+                                  label: 'ALL HOSTS',
+                                  open: true,
+                                  onPressed: () => Navigator.of(c).pop(),
+                                ),
+                              ],
+                              trailing: [
+                                HerdrPopoverButton(
+                                  label: '!0',
+                                  showRightBorder: false,
+                                  onPressed: () => Navigator.of(c).pop(),
+                                ),
+                              ],
+                            ),
+                            builder: (_) => HerdrTopSheet(
+                              alignment: HerdrTopSheetAlignment.start,
+                              header: const HerdrSectionHeader(
+                                title: 'HOSTS',
+                                variant: HerdrSectionHeaderVariant.sheetTitle,
+                              ),
+                              footer: HerdrFooterBar(
+                                actions: [
+                                  HerdrSecondaryButton(
+                                    key: const Key('foot'),
+                                    label: 'MANAGE HOSTS',
+                                    onPressed: () {},
+                                  ),
+                                ],
+                              ),
+                              body: const Text('short body'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    body: GestureDetector(
+                      onTap: () => outsideTaps++,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.tap(find.text('ALL HOSTS'));
+            await tester.pumpAndSettle();
+            final sheet = tester.getRect(find.byType(HerdrTopSheet));
+            expect(sheet.top, tier1);
+            expect(sheet.bottom, size.height);
+            final foot = tester.getRect(find.byKey(const Key('foot')));
+            expect(
+              size.height - foot.bottom,
+              lessThan(20),
+              reason:
+                  'footer pinned at the screen bottom despite a one-line body',
+            );
+            if (size.width >= 600) {
+              expect(sheet.width, 420);
+              await tester.tapAt(Offset(sheet.right + 40, size.height / 2));
+              await tester.pumpAndSettle();
+              expect(find.byType(HerdrTopSheet), findsOneWidget);
+              expect(outsideTaps, 0);
+            } else {
+              expect(sheet.width, size.width);
+            }
+            // no scrim: the route's barrier is transparent
+            expect(
+              tester.widget<ModalBarrier>(find.byType(ModalBarrier).last).color,
+              anyOf(isNull, Colors.transparent),
+            );
+            // system back pops the sheet
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.byType(HerdrTopSheet), findsNothing);
+          },
+        );
+      }
+
+      testWidgets('HerdrTopSheet header cells stay tappable and pop first', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(390, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final log = <String>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                appBar: HerdrTopBar(
+                  leading: [
+                    HerdrPopoverButton(
+                      label: 'AGENTS (3)',
+                      onPressed: () => HerdrTopSheet.show<void>(
+                        context: ctx,
+                        topBarBuilder: (c) => HerdrTopBar(
+                          leading: [
+                            HerdrPopoverButton(
+                              label: 'AGENTS (3)',
+                              open: true,
+                              onPressed: () => Navigator.of(c).pop(),
+                            ),
+                          ],
+                          trailing: [
+                            HerdrPopoverButton(
+                              label: '!2',
+                              showRightBorder: false,
+                              onPressed: () {
+                                Navigator.of(c).pop();
+                                log.add('triage');
+                              },
+                            ),
+                          ],
+                        ),
+                        builder: (sheetCtx) => HerdrTopSheet(
+                          header: HerdrSectionHeader(
+                            title: 'AGENTS',
+                            variant: HerdrSectionHeaderVariant.sheetTitle,
+                            onClose: () => Navigator.of(sheetCtx).pop(),
+                          ),
+                          body: const SizedBox(height: 40),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('AGENTS (3)'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HerdrTopSheet), findsOneWidget);
+        await tester.tap(find.text('!2'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HerdrTopSheet), findsNothing);
+        expect(log, ['triage']);
+      });
+
+      testWidgets(
+        'HerdrTopSheet fullHeight: false keeps the content-height sheet with its bottom rule',
+        (tester) async {
+          tester.view.physicalSize = const Size(390, 780);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: const Scaffold(
+                body: Align(
+                  alignment: Alignment.topCenter,
+                  child: HerdrTopSheet(
+                    fullHeight: false,
+                    header: HerdrSectionHeader(
+                      title: 'LEGACY',
+                      variant: HerdrSectionHeaderVariant.sheetTitle,
+                    ),
+                    body: SizedBox(height: 60),
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(
+            tester.getSize(find.byType(HerdrTopSheet)).height,
+            lessThan(200),
+          );
+        },
+      );
+
+      testWidgets(
+        'HerdrSectionHeader close is the borderless icon cell, flush right, header-high',
+        (tester) async {
+          var closed = 0;
+          for (final compact in [false, true]) {
+            await _pumpAt(
+              tester,
+              theme,
+              const Size(390, 780),
+              Scaffold(
+                body: HerdrSectionHeader(
+                  title: 'HOSTS',
+                  variant: HerdrSectionHeaderVariant.sheetTitle,
+                  compact: compact,
+                  onClose: () => closed++,
+                ),
+              ),
+            );
+            final cell = find.byType(HerdrTopBarIconCell);
+            expect(
+              tester.getSize(cell),
+              Size(compact ? 32 : 40, compact ? 31 : 39),
+            );
+            expect(tester.getRect(cell).right, 390);
+            expect(
+              tester
+                  .widget<Icon>(
+                    find.descendant(of: cell, matching: find.byType(Icon)),
+                  )
+                  .icon,
+              Icons.close,
+            );
+            expect(
+              tester.getSize(find.byType(HerdrSectionHeader)).height,
+              compact ? 32 : 40,
+            );
+            await tester.tap(cell);
+          }
+          expect(closed, 2);
+        },
+      );
+
+      testWidgets(
+        'rows, workspace header, collapsible and select field draw HerdrIcon chevrons, not glyphs',
+        (tester) async {
+          await _pumpAt(
+            tester,
+            theme,
+            const Size(390, 780),
+            Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    HerdrWorkspaceGroup(
+                      header: HerdrWorkspaceHeader(
+                        title: '#1 api',
+                        contextText: 'mbp',
+                        onTap: () {},
+                      ),
+                      children: [
+                        HerdrAgentRow(
+                          tone: HerdrTone.danger,
+                          name: 'a1',
+                          leadingGlyph: HerdrAgentGlyph.claude,
+                          onTap: () {},
+                        ),
+                        HerdrAgentRow(
+                          tone: HerdrTone.ok,
+                          name: 'a2',
+                          chevron: HerdrIconName.chevronDown,
+                          onTap: () {},
+                        ),
+                      ],
+                    ),
+                    const HerdrCollapsibleSection(
+                      key: Key('adv'),
+                      title: 'ADVANCED',
+                      subtitle: 'Custom socket path',
+                      child: Text('x'),
+                    ),
+                    HerdrSelectField(
+                      label: 'Key',
+                      value: 'k',
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          IconData iconIn(Finder f) => tester
+              .widget<Icon>(
+                find.descendant(of: f, matching: find.byType(Icon)).last,
+              )
+              .icon!;
+          expect(
+            iconIn(find.byType(HerdrWorkspaceHeader)),
+            Icons.chevron_right,
+          );
+          final rows = find.byType(HerdrAgentRow);
+          expect(iconIn(rows.at(0)), Icons.chevron_right);
+          expect(iconIn(rows.at(1)), Icons.expand_more);
+          expect(
+            tester.getSize(
+              find.descendant(
+                of: rows.at(0),
+                matching: find.byType(HerdrAgentIcon),
+              ),
+            ),
+            const Size(16, 16),
+          );
+          expect(iconIn(find.byKey(const Key('adv'))), Icons.expand_more);
+          await tester.tap(find.text('ADVANCED'));
+          await tester.pump();
+          expect(iconIn(find.byKey(const Key('adv'))), Icons.expand_less);
+          expect(iconIn(find.byType(HerdrSelectField)), Icons.expand_more);
+          // a danger row's chevron is the accent one, every other muted
+          final dangerChevron = tester.widget<Icon>(
+            find.descendant(of: rows.at(0), matching: find.byType(Icon)).last,
+          );
+          expect(dangerChevron.color, tokens.accent);
+        },
+      );
+
+      testWidgets(
+        'HerdrRowChevron is 16dp wide, muted or accent, 3 names only',
+        (tester) async {
+          await _pumpAt(
+            tester,
+            theme,
+            const Size(390, 780),
+            const Scaffold(
+              body: Column(
+                children: [
+                  HerdrRowChevron(),
+                  HerdrRowChevron(
+                    name: HerdrIconName.chevronDown,
+                    accent: true,
+                  ),
+                ],
+              ),
+            ),
+          );
+          expect(tester.getSize(find.byType(HerdrRowChevron).first).width, 16);
+          final icons = tester.widgetList<Icon>(find.byType(Icon)).toList();
+          expect(icons[0].icon, Icons.chevron_right);
+          expect(icons[0].color, tokens.muted);
+          expect(icons[1].icon, Icons.expand_more);
+          expect(icons[1].color, tokens.accent);
+          expect(
+            () => HerdrRowChevron(name: HerdrIconName.close),
+            throwsAssertionError,
+          );
+        },
+      );
+
+      testWidgets(
+        'HerdrInlineCliButton and HerdrActionCue take filled caret icons only',
+        (tester) async {
+          await _pumpAt(
+            tester,
+            theme,
+            const Size(390, 780),
+            Scaffold(
+              body: Column(
+                children: [
+                  HerdrInlineCliButton(
+                    label: 'KEY VAULT',
+                    icon: HerdrIconName.caretRight,
+                    variant: HerdrInlineCliButtonVariant.accent,
+                    onPressed: () {},
+                  ),
+                  const HerdrActionCue(
+                    label: 'DETAILS',
+                    accent: true,
+                    icon: HerdrIconName.caretRight,
+                  ),
+                  const HerdrActionCue(label: 'RETRY'),
+                ],
+              ),
+            ),
+          );
+          final buttonIcon = find.descendant(
+            of: find.byType(HerdrInlineCliButton),
+            matching: find.byType(HerdrIcon),
+          );
+          expect(buttonIcon, findsOneWidget);
+          expect(tester.getSize(buttonIcon), const Size(16, 16));
+          expect(
+            tester.getRect(find.text('KEY VAULT')).right,
+            lessThan(tester.getRect(buttonIcon).left),
+          );
+          expect(
+            find.descendant(
+              of: find.byType(HerdrActionCue).first,
+              matching: find.byType(HerdrIcon),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(HerdrActionCue).last,
+              matching: find.byType(HerdrIcon),
+            ),
+            findsNothing,
+          );
+          expect(
+            () => HerdrActionCue(label: 'X', icon: HerdrIconName.chevronRight),
+            throwsAssertionError,
+          );
+          expect(
+            () => HerdrInlineCliButton(
+              label: 'X',
+              onPressed: null,
+              icon: HerdrIconName.arrowRight,
+            ),
+            throwsAssertionError,
+          );
+          await tester.tap(find.byType(HerdrInlineCliButton));
+        },
+      );
+
+      testWidgets(
+        'HerdrChip label and value, and HerdrStatusPill text share one line-height',
+        (tester) async {
+          await _pumpAt(
+            tester,
+            theme,
+            const Size(390, 780),
+            const Scaffold(
+              body: Column(
+                children: [
+                  HerdrChip(tone: HerdrTone.ok, label: 'CI', value: 'ok'),
+                  HerdrStatusPill(
+                    tone: HerdrTone.warn,
+                    label: 'SYNC',
+                    showDot: true,
+                  ),
+                ],
+              ),
+            ),
+          );
+          final label = tester.renderObject<RenderParagraph>(find.text('CI'));
+          final value = tester.renderObject<RenderParagraph>(find.text('ok'));
+          expect(label.text.style!.height, 1.5);
+          expect(value.text.style!.height, 1.5);
+          expect(label.text.style!.fontSize, 11);
+          expect(value.text.style!.fontSize, 11);
+          expect(
+            tester.getRect(find.text('CI')).top,
+            tester.getRect(find.text('ok')).top,
+          );
+          expect(
+            tester.getRect(find.text('CI')).height,
+            tester.getRect(find.text('ok')).height,
+          );
+          expect(
+            tester
+                .renderObject<RenderParagraph>(find.text('SYNC'))
+                .text
+                .style!
+                .height,
+            1.5,
+          );
+          expect(tester.getSize(find.byType(HerdrChip)).height, 18);
+        },
+      );
+
+      testWidgets(
+        'x-text spans continue the surrounding style; bar-title style',
+        (tester) async {
+          late HerdrThemeTokens t;
+          await _pumpAt(
+            tester,
+            theme,
+            const Size(390, 780),
+            Scaffold(
+              body: Builder(
+                builder: (ctx) {
+                  t = ctx.herdrTheme;
+                  return Text.rich(
+                    TextSpan(
+                      style: t.monoM.copyWith(color: t.fg),
+                      children: [
+                        const TextSpan(text: 'plain '),
+                        t.dimSpan('dim '),
+                        t.accentSpan('accent '),
+                        t.dangerSpan('danger'),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+          final root =
+              tester
+                      .widgetList<RichText>(find.byType(RichText))
+                      .firstWhere(
+                        (r) => r.text.toPlainText().startsWith('plain'),
+                      )
+                      .text
+                  as TextSpan;
+          final inner = root.children!.single as TextSpan;
+          final spans = inner.children!.cast<TextSpan>();
+          expect(spans[1].style, TextStyle(color: tokens.muted));
+          expect(spans[2].style, TextStyle(color: tokens.accent));
+          expect(spans[3].style, TextStyle(color: tokens.danger));
+          // color only: size / family are inherited from the parent span
+          for (final span in spans.skip(1)) {
+            expect(span.style!.fontSize, isNull);
+            expect(span.style!.fontFamily, isNull);
+          }
+        },
+      );
+
+      testWidgets(
+        'read-only HerdrTextField and HerdrReadOnlyBadge: variant colours only, no tag, no opacity',
+        (tester) async {
+          await _pumpAt(
+            tester,
+            theme,
+            const Size(390, 780),
+            const Scaffold(
+              body: Column(
+                children: [
+                  HerdrTextField(
+                    key: Key('ro'),
+                    label: 'Port',
+                    initialValue: '22',
+                    readOnly: true,
+                  ),
+                  HerdrTextField(
+                    key: Key('rw'),
+                    label: 'User',
+                    initialValue: 'alexis',
+                  ),
+                  HerdrReadOnlyBadge(
+                    key: Key('badge'),
+                    label: 'Saved in Keychain/Keystore',
+                    badgeText: 'SAVED',
+                    fieldLabel: 'Password',
+                  ),
+                ],
+              ),
+            ),
+          );
+          final ro = find.byKey(const Key('ro'));
+          expect(
+            find.descendant(of: ro, matching: find.byType(Opacity)),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: ro, matching: find.text('FIXED')),
+            findsNothing,
+          );
+          final decoration = tester
+              .widget<InputDecorator>(
+                find.descendant(of: ro, matching: find.byType(InputDecorator)),
+              )
+              .decoration;
+          expect(decoration.fillColor, tokens.surfaceElevated);
+          final border = decoration.enabledBorder! as OutlineInputBorder;
+          expect(border.borderSide.color, tokens.border);
+          final field = tester.widget<EditableText>(
+            find.descendant(of: ro, matching: find.byType(EditableText)),
+          );
+          expect(field.style.color, tokens.muted);
+          expect(field.style.fontSize, 13);
+          expect(
+            tester
+                .widget<InputDecorator>(
+                  find.descendant(
+                    of: find.byKey(const Key('rw')),
+                    matching: find.byType(InputDecorator),
+                  ),
+                )
+                .decoration
+                .fillColor,
+            tokens.surface,
+          );
+          // only the label row above the box: no trailing text beside a label
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('badge')),
+              matching: find.text('FIXED'),
+            ),
+            findsNothing,
+          );
+          expect(find.text('Saved in Keychain/Keystore'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'HerdrModalDialog has no badge: status in Semantics, danger rule for destructive',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await _pumpAt(
+            tester,
+            theme,
+            const Size(390, 780),
+            Builder(
+              builder: (ctx) => Scaffold(
+                body: TextButton(
+                  onPressed: () => HerdrModalDialog.show<void>(
+                    context: ctx,
+                    builder: (_) => const HerdrModalDialog(
+                      title: 'Remote Host Key Changed!',
+                      destructive: true,
+                      semanticLabel: 'Security warning, key changed',
+                      child: Text('Fingerprint'),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('open'));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrStatusPill), findsNothing);
+          expect(
+            find.bySemanticsLabel('Security warning, key changed'),
+            findsOneWidget,
+          );
+          expect(find.text('Security warning, key changed'), findsNothing);
+          final title = tester.renderObject<RenderParagraph>(
+            find.text('Remote Host Key Changed!'),
+          );
+          expect(title.text.style!.fontSize, 15);
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'caret icons: triangle base equals the label cap height (+-1px at 4x)',
+        (tester) async {
+          const dpr = 4.0;
+          final capH = await _inkBounds(
+            tester,
+            theme,
+            const Text(
+              'H',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF000000),
+                height: 1.0,
+              ),
+            ),
+            dpr,
+          );
+          final right = await _inkBounds(
+            tester,
+            theme,
+            const HerdrIcon(HerdrIconName.caretRight, tone: HerdrIconTone.fg),
+            dpr,
+            black: true,
+          );
+          final down = await _inkBounds(
+            tester,
+            theme,
+            const HerdrIcon(HerdrIconName.caretDown, tone: HerdrIconTone.fg),
+            dpr,
+            black: true,
+          );
+          final up = await _inkBounds(
+            tester,
+            theme,
+            const HerdrIcon(HerdrIconName.caretUp, tone: HerdrIconTone.fg),
+            dpr,
+            black: true,
+          );
+          // caret-right's base is its ink height; caret-down / -up's is its ink width
+          expect(
+            (right.height - capH.height).abs(),
+            lessThanOrEqualTo(1.0),
+            reason: 'caret-right base ${right.height} vs cap ${capH.height}',
+          );
+          expect(
+            (down.width - capH.height).abs(),
+            lessThanOrEqualTo(1.0),
+            reason: 'caret-down base ${down.width} vs cap ${capH.height}',
+          );
+          expect(
+            (up.width - capH.height).abs(),
+            lessThanOrEqualTo(1.0),
+            reason: 'caret-up base ${up.width} vs cap ${capH.height}',
+          );
+          // the triangle stays inside the 16dp box (clipped, centered)
+          for (final r in [right, down, up]) {
+            expect(r.width, lessThanOrEqualTo(16));
+            expect(r.height, lessThanOrEqualTo(16));
+          }
+        },
+      );
+
+      test('contrast of the foreground / background pairs of the new components (text >= 4.5, icons >= 3)', () {
+        final pairs = <String, (Color, Color, double)>{
+          'back icon fg on bar surface': (tokens.fg, tokens.surface, 3),
+          'icon cell fg on bar surface': (tokens.fg, tokens.surface, 3),
+          'close icon muted on sheet header': (
+            tokens.muted,
+            tokens.surfaceElevated,
+            3,
+          ),
+          'row chevron muted on surface': (tokens.muted, tokens.surface, 3),
+          'row chevron muted on selected row': (
+            tokens.muted,
+            tokens.selectedRowSurface,
+            3,
+          ),
+          'row chevron accent on selected row': (
+            tokens.accent,
+            tokens.selectedRowSurface,
+            3,
+          ),
+          'collapsible chevron accent on surface': (
+            tokens.accent,
+            tokens.surface,
+            3,
+          ),
+          'caret accent on surface': (tokens.accent, tokens.surface, 3),
+          'popover label fg on bar': (tokens.fg, tokens.surface, 4.5),
+          'open popover label fg on elevated': (
+            tokens.fg,
+            tokens.surfaceElevated,
+            4.5,
+          ),
+          'danger popover on dangerBg@surface': (
+            tokens.danger,
+            Color.alphaBlend(tokens.dangerBg, tokens.surface),
+            4.5,
+          ),
+          'open danger popover on elevated': (
+            tokens.danger,
+            tokens.surfaceElevated,
+            4.5,
+          ),
+          'selected segment accent on elevated': (
+            tokens.accent,
+            tokens.surfaceElevated,
+            4.5,
+          ),
+          'unselected segment fg on surface': (tokens.fg, tokens.surface, 4.5),
+          'bar title fg on bar': (tokens.fg, tokens.surface, 4.5),
+          'terminal subtitle muted on bar': (tokens.muted, tokens.surface, 4.5),
+          'read-only text muted on elevated': (
+            tokens.muted,
+            tokens.surfaceElevated,
+            4.5,
+          ),
+          'banner title on tone bg (warn)': (
+            tokens.warn,
+            Color.alphaBlend(tokens.warnBg, tokens.surface),
+            4.5,
+          ),
+          'action cue accent on surface': (tokens.accent, tokens.surface, 4.5),
+          'chip label (ok) on okBg@surface': (
+            tokens.ok,
+            Color.alphaBlend(tokens.okBg, tokens.surface),
+            4.5,
+          ),
+        };
+        for (final e in pairs.entries) {
+          expect(
+            _contrastRatio(e.value.$1, e.value.$2),
+            greaterThanOrEqualTo(e.value.$3),
+            reason: '$mode ${e.key}',
+          );
+        }
+      });
+    });
+  }
 }

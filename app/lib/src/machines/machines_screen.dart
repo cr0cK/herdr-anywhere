@@ -18,6 +18,25 @@ import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
 import 'security_modals.dart';
 
+/// A cell of the `/machines` header the sheet over it keeps tappable.
+enum MachinesHeaderCell { back, triage }
+
+/// Draws the `/machines` header over `NAV-TRIAGE`: [triageOpen] joins the `!N`
+/// tab to the sheet, every cell reports through [onCell] (the sheet pops first,
+/// then the app acts).
+typedef MachinesHeaderBuilder = PreferredSizeWidget Function(
+  BuildContext context, {
+  required bool triageOpen,
+  required ValueChanged<MachinesHeaderCell> onCell,
+});
+
+/// Opens `NAV-TRIAGE` over `/machines` with this screen's own header as the
+/// backdrop; the app root shows the sheet and owns what a pick in it does.
+typedef MachinesTriageOpener = Future<void> Function(
+  BuildContext context,
+  MachinesHeaderBuilder headerBuilder,
+);
+
 /// Root Machine Management screen displaying configured hosts, storage health
 /// banners, and quick connection controls.
 class MachinesScreen extends StatefulWidget {
@@ -26,6 +45,7 @@ class MachinesScreen extends StatefulWidget {
     required this.controller,
     this.sessionStore,
     this.onOpenFeed,
+    this.onOpenTriage,
     this.onOpenFeedForHost,
     this.onResetToMachines,
   });
@@ -33,6 +53,10 @@ class MachinesScreen extends StatefulWidget {
   final MachineShellController controller;
   final SessionStoreController? sessionStore;
   final VoidCallback? onOpenFeed;
+
+  /// Opens `NAV-TRIAGE` over `/machines` (the `!N` header cell, shown with the
+  /// back cell only while the feed can open).
+  final MachinesTriageOpener? onOpenTriage;
   final void Function(String machineId)? onOpenFeedForHost;
   final VoidCallback? onResetToMachines;
 
@@ -117,7 +141,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
         builder: (_) => MachineDiagnosticsScreen(
           controller: widget.controller,
           machineId: machine.id,
-          backLabel: '‹ HOSTS',
           onOpenFeedForHost: widget.controller.onOpenConnectedMachine,
           onResetToMachines: widget.onResetToMachines,
         ),
@@ -210,6 +233,68 @@ class _MachinesScreenState extends State<MachinesScreen> {
     }
   }
 
+  bool get _canOpenFeed =>
+      widget.onOpenFeed != null &&
+      widget.controller.machines.isNotEmpty &&
+      !widget.controller.machineLoad.isBlocked &&
+      !widget.controller.areAllConnectionsBlockedByKnownHosts &&
+      !widget.controller.areAllConfiguredHostsBlockedByAuthStores;
+
+  /// `back (canOpenFeed) · HOSTS (n) · !N (canOpenFeed)` (`NAV.md` §4.0); with
+  /// [onCell] (the header drawn over `NAV-TRIAGE`) every cell reports there
+  /// instead of acting, and [triageOpen] joins the `!N` tab to the sheet.
+  PreferredSizeWidget _buildTopBar(
+    BuildContext context, {
+    required bool canOpenFeed,
+    bool triageOpen = false,
+    ValueChanged<MachinesHeaderCell>? onCell,
+  }) {
+    final isLandscape = isHerdrLandscape(context);
+    final liveBlocked = widget.sessionStore?.liveBlockedCount ?? 0;
+    return HerdrTopBar(
+      compact: isLandscape,
+      leading: [
+        if (canOpenFeed)
+          HerdrBackButton(
+            compact: isLandscape,
+            semanticLabel: 'Return to live agent feed',
+            onPressed: onCell == null
+                ? widget.onOpenFeed
+                : () => onCell(MachinesHeaderCell.back),
+          ),
+      ],
+      title: HerdrBarTitle('HOSTS (${widget.controller.machines.length})'),
+      trailing: [
+        if (canOpenFeed)
+          HerdrPopoverButton(
+            label: '!$liveBlocked',
+            open: triageOpen,
+            tone: liveBlocked > 0 ? HerdrTone.danger : null,
+            compact: isLandscape,
+            showRightBorder: false,
+            semanticLabel: 'Blocked triage, $liveBlocked blocked',
+            onPressed: onCell == null
+                ? _openTriage
+                : () => onCell(MachinesHeaderCell.triage),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _openTriage() async {
+    final open = widget.onOpenTriage;
+    if (open == null) return;
+    await open(
+      context,
+      (ctx, {required triageOpen, required onCell}) => _buildTopBar(
+        ctx,
+        canOpenFeed: _canOpenFeed,
+        triageOpen: triageOpen,
+        onCell: onCell,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final machineLoad = widget.controller.machineLoad;
@@ -236,121 +321,75 @@ class _MachinesScreenState extends State<MachinesScreen> {
         !connectionsBlocked &&
         !widget.controller.areAllConfiguredHostsBlockedByAuthStores;
 
-    return HerdrScaffold(
-      appBar: HerdrTopBar(
-        compact: isLandscape,
-        leading: [
-          if (canOpenFeed)
-            HerdrTopBarCellButton(
-              label: '‹ FEED',
-              compact: isLandscape,
-              showRightBorder: true,
-              semanticLabel: 'Return to live agent feed',
-              onPressed: widget.onOpenFeed,
-            ),
-          HerdrTopBarCellButton(
-            label: 'HOSTS (${machines.length})',
-            active: true,
-            compact: isLandscape,
-          ),
-        ],
-        trailing: [
-          if (showReconnectAll)
-            HerdrTopBarCellButton(
-              label: 'RECONNECT',
-              semanticLabel: 'Reconnect All',
-              compact: isLandscape,
-              showRightBorder: true,
-              onPressed: widget.controller.canReconnectAll
-                  ? widget.controller.reconnectAll
-                  : null,
-            ),
-          HerdrTopBarCellButton(
-            label: 'KEYS',
-            compact: isLandscape,
-            showRightBorder: !showEmpty,
-            onPressed: () => Navigator.of(context).pushNamed('/keys'),
-          ),
-          if (!showEmpty)
-            HerdrTopBarCellButton(
-              label: '+ ADD',
-              tone: HerdrTone.accent,
-              semanticLabel: 'Add Host',
-              compact: isLandscape,
-              onPressed: widget.controller.canAddMachine
-                  ? _openAddMachine
-                  : null,
-            ),
-        ],
+    final secretCount = widget.controller.sessionSecretCount;
+    final footerActions = <Widget>[
+      if (secretCount > 0)
+        HerdrSecondaryButton(
+          label: 'CLEAR SECRETS ($secretCount)',
+          expanded: true,
+          onPressed: widget.controller.clearSessionSecrets,
+        ),
+      if (showReconnectAll)
+        HerdrSecondaryButton(
+          label: 'RECONNECT',
+          expanded: true,
+          onPressed: widget.controller.canReconnectAll
+              ? widget.controller.reconnectAll
+              : null,
+        ),
+      HerdrSecondaryButton(
+        label: 'SSH KEYS',
+        expanded: true,
+        onPressed: () => Navigator.of(context).pushNamed('/keys'),
       ),
-      body: widget.controller.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (showEmpty)
-                  HerdrTelemetryBar(
-                    compact: isLandscape,
-                    leading: const Text(
-                      'TAILSCALE SSH · PASSWORD · KEY │ PROTOCOL 22',
-                    ),
-                    trailing: const Text('MULTI-AUTH'),
-                  ),
-                if (widget.controller.hasSessionSecrets)
-                  HerdrTelemetryBar(
-                    compact: isLandscape,
-                    leading: const Text('SESSION SECRETS IN RAM'),
-                    trailing: HerdrInlineCliButton(
-                      label: 'CLEAR SESSION SECRETS',
-                      onPressed: widget.controller.clearSessionSecrets,
-                    ),
-                  ),
-                Expanded(
-                  child: SingleChildScrollView(
+      HerdrPrimaryButton(
+        label: '+ ADD HOST',
+        expanded: true,
+        onPressed: widget.controller.canAddMachine ? _openAddMachine : null,
+      ),
+    ];
+
+    return HerdrScaffold(
+      appBar: _buildTopBar(context, canOpenFeed: canOpenFeed),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: widget.controller.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_recoveryErrorMessage != null ||
-                            storageBanners.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              HerdrSpacing.space12,
-                              HerdrSpacing.space10,
-                              HerdrSpacing.space12,
-                              HerdrSpacing.space10,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (_recoveryErrorMessage != null) ...[
-                                  HerdrBanner(
-                                    tone: HerdrTone.danger,
-                                    title: 'Storage action failed',
-                                    message: _recoveryErrorMessage,
-                                    actions: [
-                                      HerdrSecondaryButton(
-                                        label: 'Dismiss',
-                                        compact: true,
-                                        onPressed: () {
-                                          setState(
-                                            () => _recoveryErrorMessage = null,
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                  if (storageBanners.isNotEmpty)
-                                    const SizedBox(
-                                      height: HerdrSpacing.space10,
-                                    ),
-                                ],
-                                ...storageBanners,
-                              ],
-                            ),
+                        if (_recoveryErrorMessage != null)
+                          HerdrBanner(
+                            inset: 12,
+                            tone: HerdrTone.danger,
+                            title: 'Storage action failed',
+                            message: _recoveryErrorMessage,
+                            actions: [
+                              HerdrSecondaryButton(
+                                label: 'Dismiss',
+                                compact: true,
+                                onPressed: () {
+                                  setState(() => _recoveryErrorMessage = null);
+                                },
+                              ),
+                            ],
                           ),
+                        ...storageBanners,
                         if (showEmpty)
                           Padding(
-                            padding: const EdgeInsets.all(HerdrSpacing.space12),
+                            // The banners above carry the gutter themselves.
+                            padding: EdgeInsets.fromLTRB(
+                              HerdrSpacing.space12,
+                              _recoveryErrorMessage != null ||
+                                      storageBanners.isNotEmpty
+                                  ? 0
+                                  : HerdrSpacing.space12,
+                              HerdrSpacing.space12,
+                              HerdrSpacing.space12,
+                            ),
                             child: _buildEmptyState(context),
                           )
                         else if (!machineLoad.isBlocked)
@@ -364,9 +403,10 @@ class _MachinesScreenState extends State<MachinesScreen> {
                       ],
                     ),
                   ),
-                ),
-              ],
-            ),
+          ),
+          HerdrFooterBar(compact: isLandscape, actions: footerActions),
+        ],
+      ),
     );
   }
 
@@ -381,6 +421,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case MachineStoreStatus.corrupt:
         banners.add(
           HerdrBanner(
+            inset: 12,
             tone: HerdrTone.danger,
             title: 'Saved machine store is corrupted',
             message: '0 profiles could be decoded from secure storage. Adding machines and connecting are disabled until the unreadable store is reset.',
@@ -396,6 +437,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case MachineStoreStatus.locked:
         banners.add(
           HerdrBanner(
+            inset: 12,
             tone: HerdrTone.warn,
             title: 'Secure storage temporarily unavailable',
             message: 'iOS Keychain / Android Keystore could not be unlocked right now. Adding or connecting machines is paused until storage unlocks.',
@@ -414,6 +456,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
           final validCount = machineLoad.machines.length;
           banners.add(
             HerdrBanner(
+              inset: 12,
               tone: HerdrTone.warn,
               title:
                   '$qCount invalid machine ${qCount == 1 ? 'record' : 'records'} skipped',
@@ -437,6 +480,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case KnownHostStoreStatus.corrupt:
         banners.add(
           HerdrBanner(
+            inset: 12,
             tone: HerdrTone.danger,
             title: 'Known hosts store is corrupted',
             message: 'Connections are disabled (fail-closed) until the unreadable herdr_anywhere.v1.known_hosts store is reset.',
@@ -452,6 +496,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case KnownHostStoreStatus.locked:
         banners.add(
           HerdrBanner(
+            inset: 12,
             tone: HerdrTone.warn,
             title: 'Known hosts storage temporarily unavailable',
             message: 'Connections are paused (fail-closed) until secure storage unlocks.',
@@ -470,6 +515,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         for (final key in visibleKeys) {
           banners.add(
             HerdrBanner(
+              inset: 12,
               tone: HerdrTone.warn,
               title: 'Corrupt host key pin quarantined ($key)',
               message:
@@ -498,6 +544,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         if (!widget.controller.credentialsErrorDismissed) {
           banners.add(
             HerdrBanner(
+              inset: 12,
               tone: HerdrTone.warn,
               title: 'CREDENTIAL STORE WARNING (herdr_anywhere.v1.credentials)',
               message: 'Corrupt saved passwords were quarantined. Clear an affected password in Edit Profile or enter a replacement.',
@@ -514,6 +561,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case AuthStoreStatus.locked:
         banners.add(
           HerdrBanner(
+            inset: 12,
             tone: HerdrTone.warn,
             title: 'SAVED PASSWORDS LOCKED (FAIL-CLOSED)',
             message: 'Unlock secure storage to use profiles that remember passwords. Other authentication methods remain available.',
@@ -529,6 +577,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       case AuthStoreStatus.corrupt:
         banners.add(
           HerdrBanner(
+            inset: 12,
             tone: HerdrTone.danger,
             title: 'SAVED PASSWORDS CORRUPTED (FAIL-CLOSED)',
             message: 'Reset the unreadable credential store to reconnect profiles that remember passwords.',
@@ -545,13 +594,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         break;
     }
 
-    if (banners.isEmpty) return const <Widget>[];
-    return [
-      for (var i = 0; i < banners.length; i++) ...[
-        if (i > 0) const SizedBox(height: HerdrSpacing.space10),
-        banners[i],
-      ],
-    ];
+    return banners;
   }
 
   Widget _buildEmptyState(BuildContext context) {
@@ -569,23 +612,16 @@ class _MachinesScreenState extends State<MachinesScreen> {
           const SizedBox(height: HerdrSpacing.space12),
           Text(
             'Connect a Herdr host',
-            style: tokens.monoBody.copyWith(
+            style: tokens.monoL.copyWith(
               color: tokens.fg,
-              fontSize: 14,
               height: 1.3,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: HerdrSpacing.space12),
           Text(
-            'Add a machine using Tailscale SSH (keyless), SSH password, or an imported Ed25519 key in Key Vault. No extra host daemon needed.',
-            style: TextStyle(color: tokens.muted, fontSize: 12.5, height: 1.45),
-          ),
-          const SizedBox(height: HerdrSpacing.space12),
-          HerdrPrimaryButton(
-            label: '+ ADD HOST',
-            expanded: true,
-            onPressed: widget.controller.canAddMachine ? _openAddMachine : null,
+            'Add a machine via Tailscale SSH (tailscale up --ssh), SSH password, or an SSH key.',
+            style: tokens.textM.copyWith(color: tokens.muted, height: 1.45),
           ),
         ],
       ),
@@ -598,7 +634,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
     required MachineTransportState state,
     required bool isLandscape,
   }) {
-    final tokens = context.herdrTheme;
     final hasSession =
         machine.sessionName != null && machine.sessionName!.isNotEmpty;
     final hasCustomSocket =
@@ -733,19 +768,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
           subtitleLine,
       ].join(', '),
       onTap: () => unawaited(_openDiagnostics(machine)),
-      trailing: SizedBox(
-        width: 14,
-        child: Text(
-          '▸',
-          textAlign: TextAlign.center,
-          style: tokens.monoBody.copyWith(
-            color: rowTone == HerdrTone.danger ? tokens.accent : tokens.muted,
-            fontSize: 13,
-            height: 1.0,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
+      trailing: HerdrRowChevron(accent: rowTone == HerdrTone.danger),
     );
   }
 }

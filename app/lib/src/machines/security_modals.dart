@@ -25,8 +25,7 @@ Future<bool> showHerdrConfirmModal({
   required String message,
   required String confirmLabel,
   String cancelLabel = 'Cancel',
-  HerdrTone? badgeTone,
-  String? badgeLabel,
+  String? semanticLabel,
   String? secondaryDetail,
   bool isDanger = true,
 }) async {
@@ -37,8 +36,7 @@ Future<bool> showHerdrConfirmModal({
       final tokens = ctx.herdrTheme;
       return HerdrModalDialog(
         title: title,
-        badgeTone: badgeTone,
-        badgeLabel: badgeLabel,
+        semanticLabel: semanticLabel,
         dismissible: false,
         destructive: isDanger,
         actions: [
@@ -63,7 +61,7 @@ Future<bool> showHerdrConfirmModal({
           children: [
             Text(
               message,
-              style: TextStyle(color: tokens.muted, fontSize: 13, height: 1.45),
+              style: tokens.textM.copyWith(color: tokens.muted, height: 1.45),
             ),
             if (secondaryDetail != null) ...[
               const SizedBox(height: HerdrSpacing.space10),
@@ -832,12 +830,9 @@ class _CredentialModalViewState extends State<_CredentialModalView> {
           title: isPassword
               ? 'SSH PASSWORD REQUIRED'
               : 'KEY PASSPHRASE REQUIRED',
-          badgeLabel: challenge.errorMessage == null
-              ? 'ACTION REQUIRED'
-              : 'RETRY',
-          badgeTone: challenge.errorMessage == null
-              ? HerdrTone.warn
-              : HerdrTone.danger,
+          semanticLabel: challenge.errorMessage == null
+              ? 'Action required: ${isPassword ? 'SSH password' : 'key passphrase'}'
+              : 'Retry: ${isPassword ? 'SSH password' : 'key passphrase'} rejected',
           dismissible: false,
           actions: [
             HerdrSecondaryButton(label: 'CANCEL', onPressed: widget.onCancel),
@@ -945,8 +940,7 @@ class _TofuFirstUseModalView extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     return HerdrModalDialog(
-      badgeTone: HerdrTone.warn,
-      badgeLabel: 'New SSH Host Key',
+      semanticLabel: 'New SSH host key: trust $machineName?',
       title: 'Trust "$machineName"?',
       dismissible: false,
       actions: [
@@ -965,7 +959,7 @@ class _TofuFirstUseModalView extends StatelessWidget {
         children: [
           Text(
             'First connection to $hostPortKey. Verify that this fingerprint matches the host before trusting it.',
-            style: TextStyle(color: tokens.muted, fontSize: 13, height: 1.45),
+            style: tokens.textM.copyWith(color: tokens.muted, height: 1.45),
           ),
           const SizedBox(height: HerdrSpacing.space12),
           HerdrKeyValueList(
@@ -1024,8 +1018,7 @@ class _TofuMismatchModalView extends StatelessWidget {
     final affectedNames = affectedProfiles.map((m) => m.name).join(', ');
 
     return HerdrModalDialog(
-      badgeTone: HerdrTone.danger,
-      badgeLabel: 'Security Warning • Key Changed',
+      semanticLabel: 'Security warning, key changed: remote host key changed',
       title: 'Remote Host Key Changed!',
       dismissible: false,
       actions: [
@@ -1044,16 +1037,16 @@ class _TofuMismatchModalView extends StatelessWidget {
         children: [
           Text(
             'The SSH host key presented by $hostPortKey does not match the pinned key. Connection aborted to protect against tampering.',
-            style: TextStyle(color: tokens.muted, fontSize: 13, height: 1.45),
+            style: tokens.textM.copyWith(color: tokens.muted, height: 1.45),
           ),
           const SizedBox(height: HerdrSpacing.space12),
-          Text(prevLabel, style: TextStyle(color: tokens.muted, fontSize: 12)),
+          Text(prevLabel, style: tokens.textS.copyWith(color: tokens.muted)),
           const SizedBox(height: HerdrSpacing.space4),
           HerdrMonoBox(text: prevValue),
           const SizedBox(height: HerdrSpacing.space10),
           Text(
             'Presented now',
-            style: TextStyle(color: tokens.muted, fontSize: 12),
+            style: tokens.textS.copyWith(color: tokens.muted),
           ),
           const SizedBox(height: HerdrSpacing.space4),
           HerdrMonoBox(
@@ -1100,8 +1093,7 @@ class _AuthCheckModalView extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     return HerdrModalDialog(
-      badgeTone: HerdrTone.warn,
-      badgeLabel: 'Tailscale SSH Check Mode',
+      semanticLabel: 'Tailscale SSH check mode: re-authentication required',
       title: 'Tailnet Re-authentication Required',
       dismissible: false,
       actions: [
@@ -1122,7 +1114,7 @@ class _AuthCheckModalView extends StatelessWidget {
         children: [
           Text(
             'Your Tailscale ACL requires interactive verification before opening SSH to $host. The pending SSH handshake stays open while you approve in the browser.',
-            style: TextStyle(color: tokens.muted, fontSize: 13, height: 1.45),
+            style: tokens.textM.copyWith(color: tokens.muted, height: 1.45),
           ),
           const SizedBox(height: HerdrSpacing.space12),
           HerdrMonoBox(text: authUrl),
@@ -1184,8 +1176,7 @@ class _AuthCheckVerifyingModalView extends StatelessWidget {
     };
 
     return HerdrModalDialog(
-      badgeTone: HerdrTone.warn,
-      badgeLabel: 'Verifying Connection',
+      semanticLabel: 'Verifying connection: completing Tailscale SSH check',
       title: 'Completing Tailscale SSH Check…',
       dismissible: false,
       actions: [HerdrSecondaryButton(label: 'Cancel', onPressed: onCancel)],
@@ -1195,7 +1186,7 @@ class _AuthCheckVerifyingModalView extends StatelessWidget {
         children: [
           Text(
             'Waiting for Tailscale approval, Protocol 22 ping, and Channel 2 subscription_started before marking host connected.',
-            style: TextStyle(color: tokens.muted, fontSize: 13, height: 1.45),
+            style: tokens.textM.copyWith(color: tokens.muted, height: 1.45),
           ),
           const SizedBox(height: HerdrSpacing.space12),
           HerdrKeyValueList(

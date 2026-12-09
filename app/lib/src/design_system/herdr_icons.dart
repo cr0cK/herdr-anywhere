@@ -2,16 +2,149 @@ import 'package:material_ui/material_ui.dart';
 
 import 'herdr_theme.dart';
 
+/// Names of the one icon set (`NAV.md` §4.0 *Icons*, kit `x-herdr-icon`).
+enum HerdrIconName {
+  chevronLeft(Icons.chevron_left),
+  chevronRight(Icons.chevron_right),
+  chevronDown(Icons.expand_more),
+  chevronUp(Icons.expand_less),
+  openInFull(Icons.open_in_full),
+  close(Icons.close),
+  check(Icons.check),
+  arrowUp(Icons.arrow_upward),
+  arrowDown(Icons.arrow_downward),
+  arrowLeft(Icons.arrow_back),
+  arrowRight(Icons.arrow_forward),
+  keyboardReturn(Icons.keyboard_return),
+  moreVert(Icons.more_vert),
+
+  /// Filled label carets: only inside a text label (the triangle's base is the
+  /// label's cap height).
+  caretRight(Icons.arrow_right),
+  caretDown(Icons.arrow_drop_down),
+  caretUp(Icons.arrow_drop_up);
+
+  const HerdrIconName(this.data);
+
+  /// The Material glyph this name draws.
+  final IconData data;
+
+  /// Whether this is one of the filled `caret-*` label carets.
+  bool get isCaret =>
+      this == caretRight || this == caretDown || this == caretUp;
+}
+
+/// Icon size: `s` = `size-icon-s` (16dp, every icon), `l` = `size-icon-l`
+/// (20dp, the back chevron only).
+enum HerdrIconSize {
+  s(HerdrSizes.iconS),
+  l(HerdrSizes.iconL);
+
+  const HerdrIconSize(this.dimension);
+  final double dimension;
+}
+
+/// Colour of a [HerdrIcon]: `inherit` follows the surrounding `IconTheme`.
+enum HerdrIconTone { inherit, fg, muted, accent, danger, warn, ok }
+
+/// The one icon of the app: `Icon(Icons.x, size:)` at 16dp (`s`, default) or
+/// 20dp (`l`, only inside `HerdrBackButton`). Label carets (`caret-*`) draw the
+/// Material glyph at ~19.2dp clipped and centered in the 16dp box, so the
+/// triangle's base (8dp) equals the label's cap height.
+class HerdrIcon extends StatelessWidget {
+  const HerdrIcon(
+    this.name, {
+    super.key,
+    this.size = HerdrIconSize.s,
+    this.tone = HerdrIconTone.inherit,
+    this.semanticLabel,
+  });
+
+  /// Internal glyph size of a `caret-*` icon (`16 * 1.2`).
+  static const double caretGlyphSize = 19.2;
+
+  final HerdrIconName name;
+  final HerdrIconSize size;
+  final HerdrIconTone tone;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final color = switch (tone) {
+      HerdrIconTone.inherit => null,
+      HerdrIconTone.fg => tokens.fg,
+      HerdrIconTone.muted => tokens.muted,
+      HerdrIconTone.accent => tokens.accent,
+      HerdrIconTone.danger => tokens.danger,
+      HerdrIconTone.warn => tokens.warn,
+      HerdrIconTone.ok => tokens.ok,
+    };
+    final box = size.dimension;
+    final glyph = name.isCaret ? HerdrIcon.caretGlyphSize : box;
+    final icon = Icon(
+      name.data,
+      size: glyph,
+      color: color,
+      semanticLabel: semanticLabel,
+    );
+    return ExcludeSemantics(
+      excluding: semanticLabel == null,
+      child: SizedBox(
+        width: box,
+        height: box,
+        child: name.isCaret
+            ? ClipRect(
+                child: OverflowBox(
+                  minWidth: glyph,
+                  maxWidth: glyph,
+                  minHeight: glyph,
+                  maxHeight: glyph,
+                  child: icon,
+                ),
+              )
+            : Center(child: icon),
+      ),
+    );
+  }
+}
+
+/// Trailing chevron of a row or bar: a `chevron-right` (direct navigation),
+/// `chevron-down` (expandable) or `chevron-up` [HerdrIcon], `size-icon-s` wide,
+/// `muted` (or `accent`).
+class HerdrRowChevron extends StatelessWidget {
+  const HerdrRowChevron({
+    super.key,
+    this.name = HerdrIconName.chevronRight,
+    this.accent = false,
+  }) : assert(
+         name == HerdrIconName.chevronRight ||
+             name == HerdrIconName.chevronDown ||
+             name == HerdrIconName.chevronUp,
+       );
+
+  final HerdrIconName name;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return HerdrIcon(
+      name,
+      tone: accent ? HerdrIconTone.accent : HerdrIconTone.muted,
+    );
+  }
+}
+
 /// Monochrome agent family glyph rendered by [HerdrAgentIcon] (`NAV.md` §3).
 enum HerdrAgentGlyph { claude, codex, agy, generic }
 
-/// Crisp `14×14dp` clean-room monochrome vector glyph for detected Agents
+/// Crisp `16×16dp` (`size-icon-s`) clean-room monochrome vector glyph for detected Agents
 /// (`NAV.md` §3). Zero dependency on external SVG loaders.
 class HerdrAgentIcon extends StatelessWidget {
   const HerdrAgentIcon({
     super.key,
     required this.glyph,
-    this.size = 14,
+    this.size = HerdrSizes.iconS,
     this.selected = false,
     this.color,
     this.semanticLabel,

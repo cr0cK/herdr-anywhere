@@ -591,4 +591,71 @@ void main() {
       expect(cache.bypassesDiskPassphrase(_first), isFalse);
     },
   );
+
+  group('SessionCredentialCache.secretCount / availabilityChanges', () {
+    test('counts machine passwords + key passphrases, not bypass flags', () {
+      final cache = SessionCredentialCache();
+      expect(cache.secretCount, 0);
+      cache.bypassDiskPassphrase(_first);
+      expect(cache.secretCount, 0);
+      cache.setMachinePassword(_first, _password);
+      cache.setKeyPassphrase(_first, _passphrase);
+      expect(cache.secretCount, 2);
+      cache.setMachinePassword(_first, 'replaced');
+      expect(cache.secretCount, 2);
+      cache.clearDiskPassphraseBypass(_first);
+      expect(cache.secretCount, 2);
+      cache.clear();
+      expect(cache.secretCount, 0);
+    });
+
+    test('emits on every secretCount change: 1 -> 2 -> 1', () async {
+      final cache = SessionCredentialCache();
+      var emissions = 0;
+      final sub = cache.availabilityChanges.listen((_) => emissions++);
+      addTearDown(sub.cancel);
+
+      cache.setMachinePassword(_first, _password);
+      await Future<void>.delayed(Duration.zero);
+      expect(emissions, 1);
+      cache.setKeyPassphrase(_second, _passphrase);
+      await Future<void>.delayed(Duration.zero);
+      expect(emissions, 2, reason: '1 -> 2 is a change, not only empty flips');
+      cache.clearMachinePassword(_first);
+      await Future<void>.delayed(Duration.zero);
+      expect(emissions, 3);
+      expect(cache.secretCount, 1);
+      // Replacing a value or clearing an absent key changes no count.
+      cache.setKeyPassphrase(_second, 'again');
+      cache.clearMachinePassword(_third);
+      await Future<void>.delayed(Duration.zero);
+      expect(emissions, 3);
+    });
+
+    test('0 -> 1 emits while a bypass flag is already set', () async {
+      final cache = SessionCredentialCache()..bypassDiskPassphrase(_first);
+      var emissions = 0;
+      final sub = cache.availabilityChanges.listen((_) => emissions++);
+      addTearDown(sub.cancel);
+      expect(cache.isNotEmpty, isTrue);
+      expect(cache.secretCount, 0);
+
+      cache.setKeyPassphrase(_first, _passphrase);
+      await Future<void>.delayed(Duration.zero);
+      expect(emissions, 1);
+      expect(cache.secretCount, 1);
+      cache.clearKeyPassphrase(_first);
+      await Future<void>.delayed(Duration.zero);
+      expect(emissions, 2);
+      expect(cache.secretCount, 0);
+    });
+
+    test('bypass flags alone never change the secret count', () async {
+      final cache = SessionCredentialCache();
+      cache.bypassDiskPassphrase(_first);
+      expect(cache.secretCount, 0);
+      cache.clearKeyPassphrases();
+      expect(cache.secretCount, 0);
+    });
+  });
 }

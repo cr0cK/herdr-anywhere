@@ -288,6 +288,43 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _scheduleSingleRootNavigation('/feed?host=$encodedId');
   }
 
+  /// `!N` of `/machines`: `NAV-TRIAGE` over the host list, whose backdrop is the
+  /// `/machines` header ([headerBuilder]). A pick opens the feed on the host of
+  /// the chosen Agent or stale host; the back cell returns to the feed;
+  /// `MANAGE HOSTS` is where it already is.
+  Future<void> _openTriageFromMachines(
+    BuildContext context,
+    MachinesHeaderBuilder headerBuilder,
+  ) async {
+    final sessionStore = _sessionStore;
+    final controller = _controller;
+    if (sessionStore == null || controller == null) return;
+    final result = await showBlockedTriageSheet(
+      context: context,
+      sessionStore: sessionStore,
+      machineController: controller,
+      headerBuilder: (ctx, open, onCell) => headerBuilder(
+        ctx,
+        triageOpen: open == FeedHeaderCell.triage,
+        onCell: (cell) => onCell(switch (cell) {
+          MachinesHeaderCell.back => FeedHeaderCell.back,
+          MachinesHeaderCell.triage => FeedHeaderCell.triage,
+        }),
+      ),
+    );
+    if (_disposed || !mounted) return;
+    switch (result) {
+      case BlockedTriageJump(:final item):
+        _openFeedForHost(item.machine.id);
+      case BlockedTriageViewStale(:final machineId):
+        _openFeedForHost(machineId);
+      case FeedSheetHeaderTap(cell: FeedHeaderCell.back):
+        _openFeedRoot();
+      case _:
+        break;
+    }
+  }
+
   void _resetToMachinesRoot() {
     _scheduleSingleRootNavigation('/machines');
   }
@@ -515,15 +552,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           .firstMatch(path);
       if (diagMatch != null) {
         final machineId = Uri.decodeComponent(diagMatch.group(1)!);
-        final backLabel = uri?.queryParameters['from'] == 'feed'
-            ? '‹ FEED'
-            : '‹ HOSTS';
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => MachineDiagnosticsScreen(
             controller: controller,
             machineId: machineId,
-            backLabel: backLabel,
             onOpenFeedForHost: controller.onOpenConnectedMachine,
             onResetToMachines: _resetToMachinesRoot,
           ),
@@ -546,23 +579,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       return _buildInitErrorScaffold(_initError!);
     }
     return const HerdrScaffold(
-      appBar: HerdrTopBar(
-        leading: <Widget>[HerdrTopBarCellButton(label: 'HERDR', active: true)],
-      ),
+      appBar: HerdrTopBar(title: HerdrBarTitle('HOSTS')),
       body: Center(child: CircularProgressIndicator()),
     );
   }
 
   Widget _buildInitErrorScaffold(Object error) {
     return HerdrScaffold(
-      appBar: const HerdrAppBar(
-        title: 'Hosts',
-        subtitle: 'Initialization error',
-        automaticallyImplyLeading: false,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(HerdrSpacing.space16),
+      appBar: const HerdrTopBar(title: HerdrBarTitle('HOSTS')),
+      body: Align(
+        alignment: Alignment.topCenter,
         child: HerdrBanner(
+          inset: 12,
           tone: HerdrTone.danger,
           title: 'Failed to initialize host storage',
           message: '$error',
@@ -586,6 +614,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       paneStreamCoordinator: _paneStreamCoordinator,
       initialHostScope: hostScope,
       onOpenHosts: _openHostsFromFeed,
+      onOpenKeys: () => _navigatorKey.currentState?.pushNamed('/keys'),
+      onAddHost: () => _navigatorKey.currentState?.pushNamed('/machines/new'),
       onOpenDiagnostics: _openDiagnosticsFromFeed,
       paneBodyBuilder: widget.paneBodyBuilder,
       terminalHeaderActionsBuilder: widget.paneHeaderActionsBuilder,
@@ -600,11 +630,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final controller = _controller;
     if (controller == null) {
       return const HerdrScaffold(
-        appBar: HerdrAppBar(
-          title: 'Hosts',
-          subtitle: 'Tailscale SSH • Protocol 22',
-          automaticallyImplyLeading: false,
-        ),
+        appBar: HerdrTopBar(title: HerdrBarTitle('HOSTS')),
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -613,6 +639,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       controller: controller,
       sessionStore: _sessionStore,
       onOpenFeed: _openFeedRoot,
+      onOpenTriage: _openTriageFromMachines,
       onOpenFeedForHost: _openFeedForHost,
       onResetToMachines: _resetToMachinesRoot,
     );

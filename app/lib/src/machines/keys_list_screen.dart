@@ -38,8 +38,7 @@ class _KeysListScreenState extends State<KeysListScreen> {
       builder: (context) => HerdrModalDialog(
         title: 'CONFIRM VAULT RESET?',
         destructive: true,
-        badgeLabel: 'IRREVERSIBLE',
-        badgeTone: HerdrTone.danger,
+        semanticLabel: 'Irreversible: confirm vault reset',
         actions: [
           HerdrSecondaryButton(
             label: 'CANCEL',
@@ -71,33 +70,19 @@ class _KeysListScreenState extends State<KeysListScreen> {
       final controller = widget.controller;
       final load = controller.keyLoad;
       final canUseKeys = !controller.isLoading && !load.status.isBlocked;
-      final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
       void open(String route) => Navigator.of(context).pushNamed(route);
+      final tokens = context.herdrTheme;
       return KeyVaultPage(
         hostBack: true,
+        padded: false,
         title: load.status.isBlocked
             ? 'SSH KEYS'
             : 'SSH KEYS (${load.keys.length})',
-        actions: [
-          if (load.status.isBlocked || load.keys.isNotEmpty) ...[
-            HerdrTopBarCellButton(
-              label: 'IMPORT',
-              onPressed: canUseKeys ? () => open('/keys/import') : null,
-            ),
-            HerdrTopBarCellButton(
-              label: 'GENERATE',
-              tone: HerdrTone.accent,
-              showLeftBorder: true,
-              onPressed: canUseKeys ? () => open('/keys/generate') : null,
-            ),
-          ],
-        ],
-        children: [
+        banners: [
           if (_error case final error?) KeyVaultError(error),
-          if (controller.isLoading)
-            const Center(child: CircularProgressIndicator())
-          else if (load.status == AuthStoreStatus.corrupt)
+          if (!controller.isLoading && load.status == AuthStoreStatus.corrupt)
             HerdrBanner(
+              inset: 12,
               tone: HerdrTone.danger,
               title: 'KEY VAULT CORRUPTED (FAIL-CLOSED)',
               message:
@@ -110,8 +95,10 @@ class _KeysListScreenState extends State<KeysListScreen> {
                 ),
               ],
             )
-          else if (load.status == AuthStoreStatus.locked)
+          else if (!controller.isLoading &&
+              load.status == AuthStoreStatus.locked)
             HerdrBanner(
+              inset: 12,
               tone: HerdrTone.warn,
               title: 'KEYCHAIN / KEYSTORE LOCKED',
               message:
@@ -133,6 +120,7 @@ class _KeysListScreenState extends State<KeysListScreen> {
               load.status == AuthStoreStatus.quarantined &&
               !controller.keysErrorDismissed)
             HerdrBanner(
+              inset: 12,
               tone: HerdrTone.warn,
               title: 'KEY VAULT WARNING (KEYS-ERROR)',
               message:
@@ -145,41 +133,107 @@ class _KeysListScreenState extends State<KeysListScreen> {
                 ),
               ],
             ),
-          if (isCurrent && controller.hasSessionSecrets)
-            HerdrSecondaryButton(
-              label: 'CLEAR SESSION SECRETS',
-              onPressed: _busy
-                  ? null
-                  : () => _run(
-                      controller.clearSessionSecrets,
-                      'Could not clear session secrets.',
-                    ),
-            ),
+        ],
+        footerActions: [
+          ...clearSecretsAction(
+            controller,
+            onPressed: _busy
+                ? null
+                : () => _run(
+                    controller.clearSessionSecrets,
+                    'Could not clear session secrets.',
+                  ),
+          ),
           if (canUseKeys) ...[
-            if (load.keys.isEmpty)
-              HerdrCard(
+            HerdrSecondaryButton(
+              label: 'IMPORT KEY',
+              expanded: true,
+              onPressed: () => open('/keys/import'),
+            ),
+            HerdrPrimaryButton(
+              label: '+ GENERATE KEY',
+              expanded: true,
+              onPressed: () => open('/keys/generate'),
+            ),
+          ],
+        ],
+        children: [
+          if (controller.isLoading)
+            const Padding(
+              padding: EdgeInsets.all(HerdrSpacing.space12),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (load.status.isBlocked)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                HerdrSpacing.space12,
+                0,
+                HerdrSpacing.space12,
+                HerdrSpacing.space12,
+              ),
+              child: HerdrCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: HerdrSpacing.space8,
+                  spacing: HerdrSpacing.space12,
                   children: [
-                    const HerdrChip(label: 'NO KEYS'),
+                    if (load.status == AuthStoreStatus.corrupt)
+                      const HerdrChip(label: 'BLOCKED', tone: HerdrTone.danger),
                     Text(
-                      'Add an SSH private key',
-                      style: context.herdrTheme.monoBody,
+                      load.status == AuthStoreStatus.corrupt
+                          ? 'Private-key hosts paused'
+                          : 'Non-destructive hold',
+                      style: tokens.monoL.copyWith(
+                        color: tokens.fg,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const Text(
-                      'Keys are stored encrypted in your device Keychain/Keystore '
-                      'and can be reused across any host profile.',
-                    ),
-                    HerdrPrimaryButton(
-                      label: 'GENERATE ED25519 KEY',
-                      onPressed: () => open('/keys/generate'),
-                    ),
-                    HerdrSecondaryButton(
-                      label: 'IMPORT KEY',
-                      onPressed: () => open('/keys/import'),
+                    Text(
+                      load.status == AuthStoreStatus.corrupt
+                          ? 'No data was wiped automatically. Tailscale SSH and '
+                                'Password hosts remain unaffected while the Key '
+                                'Vault is blocked.'
+                          : 'Your stored keys remain intact. Key-based '
+                                'connections are temporarily gated until secure '
+                                'storage can be read.',
+                      style: tokens.textM.copyWith(
+                        color: tokens.muted,
+                        height: 1.45,
+                      ),
                     ),
                   ],
+                ),
+              ),
+            )
+          else if (canUseKeys) ...[
+            if (load.keys.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(HerdrSpacing.space12),
+                child: HerdrCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: HerdrSpacing.space12,
+                    children: [
+                      const HerdrChip(label: 'NO KEYS'),
+                      Text(
+                        'Add an SSH private key',
+                        style: tokens.monoL.copyWith(
+                          color: tokens.fg,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Keys are stored encrypted in your device '
+                        'Keychain/Keystore and can be reused across any host '
+                        'profile.',
+                        style: tokens.textM.copyWith(
+                          color: tokens.muted,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             for (final key in load.keys)
@@ -207,7 +261,7 @@ class _KeysListScreenState extends State<KeysListScreen> {
                 ],
                 meta: key.fingerprintSha256,
                 subtitle: keyOriginLabel(key),
-                trailing: const Text('›'),
+                trailing: const HerdrRowChevron(),
                 onTap: () => open(keyDetailRoute(key.id)),
               ),
           ],

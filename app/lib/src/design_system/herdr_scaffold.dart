@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'herdr_buttons.dart';
+import 'herdr_icons.dart';
 import 'herdr_theme.dart';
 
 /// Root screen scaffold wired to [HerdrThemeTokens.bg] and [SafeArea].
@@ -35,21 +35,32 @@ class HerdrScaffold extends StatelessWidget {
   }
 }
 
-/// Fixed 3-slot CLI top bar (`38dp` Portrait/Tablet, `32dp` Landscape) with
-/// pinned left/right slots and flexible center strip per `NAV.md` §4.1.
+/// Fixed CLI top bar (`40dp` Portrait/Tablet, `32dp` Landscape): pinned
+/// [leading] cells (back first, then popover tabs), pinned [trailing] cells, and
+/// an optional [title] centered on the bar's **full width** (not between the
+/// cells), reserving `w-bar-title-inset` on both sides and ellipsizing inside
+/// it. The title is no cell: it takes no pointer events (`NAV.md` §4.0 *Header &
+/// chrome model*).
 class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
   const HerdrTopBar({
     super.key,
     this.leading = const <Widget>[],
-    this.middle,
+    this.title,
     this.trailing = const <Widget>[],
     this.compact = false,
+    this.titleInset,
   });
 
   final List<Widget> leading;
-  final Widget? middle;
+
+  /// Centered title ([HerdrBarTitle], [HerdrTerminalTitle] or [HerdrPaneTitle]).
+  final Widget? title;
   final List<Widget> trailing;
   final bool compact;
+
+  /// Width reserved on both sides of [title]; defaults to `w-bar-title-inset`
+  /// (`220` for a Landscape [HerdrPaneTitle]).
+  final double? titleInset;
 
   double get _height => compact ? 32 : 40;
 
@@ -61,6 +72,11 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
     final tokens = context.herdrTheme;
     final clampedScaler = MediaQuery.textScalerOf(context)
         .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+    final resolvedInset =
+        titleInset ??
+        (title is HerdrPaneTitle && compact
+            ? HerdrSizes.barTitleInsetLandscape
+            : HerdrSizes.barTitleInset);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -75,31 +91,9 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
             height: _height,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final hasLeadingRightBorder =
-                    leading.isNotEmpty &&
-                    (leading.last is HerdrHostPathButton ||
-                        (leading.last is HerdrTopBarCellButton &&
-                            (leading.last as HerdrTopBarCellButton)
-                                .showRightBorder));
-                final leadingWidget = leading.isEmpty
-                    ? null
-                    : Container(
-                        decoration: BoxDecoration(
-                          border:
-                              (middle != null || trailing.isNotEmpty) &&
-                                  !hasLeadingRightBorder
-                              ? Border(right: BorderSide(color: tokens.border))
-                              : null,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: leading,
-                        ),
-                      );
                 final trailingWidget = trailing.isEmpty
                     ? null
-                    : Container(
+                    : DecoratedBox(
                         decoration: BoxDecoration(
                           border: Border(
                             left: BorderSide(color: tokens.border),
@@ -111,27 +105,47 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
                           children: trailing,
                         ),
                       );
-                if (middle == null && constraints.hasBoundedWidth) {
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minWidth: constraints.maxWidth,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [?leadingWidget, ?trailingWidget],
-                      ),
-                    ),
-                  );
-                }
-                return Row(
+                final cells = Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ?leadingWidget,
-                    Expanded(child: middle ?? const SizedBox.shrink()),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: leading,
+                    ),
                     ?trailingWidget,
+                  ],
+                );
+                final Widget cellLayer = constraints.hasBoundedWidth
+                    ? SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: constraints.maxWidth,
+                          ),
+                          child: cells,
+                        ),
+                      )
+                    : cells;
+                if (title == null) return cellLayer;
+                final width = constraints.hasBoundedWidth
+                    ? constraints.maxWidth
+                    : 0.0;
+                final inset = width > 0
+                    ? resolvedInset.clamp(0.0, width / 2 - 24)
+                    : resolvedInset;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    cellLayer,
+                    Positioned(
+                      left: inset,
+                      right: inset,
+                      top: 0,
+                      bottom: 0,
+                      child: IgnorePointer(child: Center(child: title)),
+                    ),
                   ],
                 );
               },
@@ -139,6 +153,166 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Plain screen title of a top bar (`text-bar-title`: `font-size-m` bold mono
+/// with `ls-bar-title`), one line, ellipsized.
+class HerdrBarTitle extends StatelessWidget {
+  const HerdrBarTitle(this.text, {super.key, this.tone = HerdrTone.neutral});
+
+  final String text;
+
+  /// [HerdrTone.neutral] uses `fg`; other tones tint the title.
+  final HerdrTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final color = tone == HerdrTone.neutral
+        ? tokens.fg
+        : tokens.tonePalette(tone).foreground;
+    final style = tokens.textBarTitle.copyWith(color: color, height: 1.5);
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        strutStyle: herdrStrut(style),
+        style: style,
+      ),
+    );
+  }
+}
+
+/// Centered title of a fullscreen terminal header: status dot (tone) + agent
+/// glyph + name, with a one-line `host · workspace` [subtitle]; both ellipsized.
+/// [balance] reserves the width of a leading back cell on the left, for a title
+/// laid out between cells instead of on the bar's full width.
+class HerdrTerminalTitle extends StatelessWidget {
+  const HerdrTerminalTitle({
+    super.key,
+    required this.name,
+    this.subtitle,
+    this.tone = HerdrTone.neutral,
+    this.glyph,
+    this.balance = false,
+  });
+
+  final String name;
+  final String? subtitle;
+  final HerdrTone tone;
+  final HerdrAgentGlyph? glyph;
+  final bool balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final dotColor = tokens.tonePalette(tone).foreground;
+    final nameStyle = tokens.textBarTitle.copyWith(height: 1.25);
+    final subtitleStyle = tokens.textS.copyWith(
+      color: tokens.muted,
+      height: 1.25,
+    );
+    final backWidth = isHerdrLandscape(context)
+        ? HerdrSizes.backButtonLandscape
+        : HerdrSizes.backButton;
+    final sub = subtitle;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: HerdrSpacing.space8 + (balance ? backWidth : 0),
+        right: HerdrSpacing.space8,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(width: 6, height: 6, color: dotColor),
+              const SizedBox(width: HerdrSpacing.space6),
+              if (glyph != null) ...[
+                HerdrAgentIcon(glyph: glyph!, selected: true),
+                const SizedBox(width: HerdrSpacing.space6),
+              ],
+              Flexible(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  strutStyle: herdrStrut(nameStyle),
+                  style: nameStyle,
+                ),
+              ),
+            ],
+          ),
+          if (sub != null && sub.isNotEmpty)
+            Text(
+              sub,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              strutStyle: herdrStrut(subtitleStyle),
+              style: subtitleStyle,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Centered title of a pane screen (no cell): optional status dot, [label]
+/// (`1:api`) and a row of [chips] (the Landscape pane summary). Reserves
+/// `w-bar-title-inset-landscape` (220) per side in a Landscape [HerdrTopBar].
+class HerdrPaneTitle extends StatelessWidget {
+  const HerdrPaneTitle({
+    super.key,
+    required this.label,
+    this.dotTone,
+    this.chips = const <Widget>[],
+  });
+
+  final String label;
+  final HerdrTone? dotTone;
+  final List<Widget> chips;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final style = tokens.textBarTitle.copyWith(height: 1.5);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (dotTone != null) ...[
+          Container(
+            width: 6,
+            height: 6,
+            color: tokens.tonePalette(dotTone!).foreground,
+          ),
+          const SizedBox(width: 5),
+        ],
+        if (label.isNotEmpty)
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              strutStyle: herdrStrut(style),
+              style: style,
+            ),
+          ),
+        for (final chip in chips) ...[const SizedBox(width: 5), chip],
+      ],
     );
   }
 }
@@ -178,11 +352,7 @@ class HerdrTelemetryBar extends StatelessWidget {
           ? BoxDecoration(color: tokens.surface, border: barBorder)
           : BoxDecoration(border: barBorder),
       child: DefaultTextStyle(
-        style: tokens.monoBody.copyWith(
-          color: tokens.muted,
-          fontSize: compact ? 10.5 : 11,
-          height: 1.1,
-        ),
+        style: tokens.monoS.copyWith(color: tokens.muted, height: 1.1),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         child: Row(
@@ -245,9 +415,8 @@ class HerdrPeekBar extends StatelessWidget {
         ),
       ),
       child: DefaultTextStyle(
-        style: tokens.monoBody.copyWith(
+        style: tokens.monoS.copyWith(
           color: tokens.fg,
-          fontSize: 11,
           height: 1.0,
           fontWeight: FontWeight.w600,
         ),
@@ -268,114 +437,6 @@ class HerdrPeekBar extends StatelessWidget {
     return Material(
       color: tokens.surfaceElevated,
       child: onTap == null ? content : InkWell(onTap: onTap, child: content),
-    );
-  }
-}
-
-/// Top app bar styled with `surface` background and `1px` bottom `border`.
-class HerdrAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const HerdrAppBar({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.leading,
-    this.actions,
-    this.automaticallyImplyLeading = true,
-  });
-
-  final String title;
-  final String? subtitle;
-  final Widget? leading;
-  final List<Widget>? actions;
-  final bool automaticallyImplyLeading;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(64);
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.herdrTheme;
-    final canPop = ModalRoute.of(context)?.canPop ?? false;
-    final resolvedLeading =
-        leading ??
-        (automaticallyImplyLeading && canPop
-            ? HerdrIconButton(
-                icon: Icons.chevron_left,
-                tooltip: 'Back',
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null);
-
-    final clampedScaler = MediaQuery.textScalerOf(context)
-        .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        border: Border(bottom: BorderSide(color: tokens.border)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: clampedScaler),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: HerdrSpacing.space12,
-              vertical: HerdrSpacing.space8,
-            ),
-            child: Row(
-              children: [
-                if (resolvedLeading != null) ...[
-                  resolvedLeading,
-                  const SizedBox(width: HerdrSpacing.space10),
-                ],
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.monoBody.copyWith(
-                          color: tokens.fg,
-                          fontSize: 15,
-                          height: 1.2,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tokens.monoBody.copyWith(
-                            color: tokens.muted,
-                            fontSize: 11,
-                            height: 1.2,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (actions != null && actions!.isNotEmpty) ...[
-                  const SizedBox(width: HerdrSpacing.space8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < actions!.length; i++) ...[
-                        if (i > 0) const SizedBox(width: HerdrSpacing.space6),
-                        actions![i],
-                      ],
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

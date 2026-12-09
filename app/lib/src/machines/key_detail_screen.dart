@@ -119,8 +119,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
         builder: (context) => HerdrModalDialog(
           title: 'DELETE SSH KEY?',
           destructive: true,
-          badgeLabel: 'IRREVERSIBLE',
-          badgeTone: HerdrTone.danger,
+          semanticLabel: 'Irreversible: delete SSH key',
           actions: [
             HerdrSecondaryButton(
               label: 'CANCEL',
@@ -198,8 +197,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       builder: (context) => HerdrModalDialog(
         title: 'KEY IN USE — CANNOT DELETE',
         destructive: true,
-        badgeTone: HerdrTone.danger,
-        badgeLabel: 'BLOCKED',
+        semanticLabel: 'Blocked: key in use, cannot delete',
         actions: [
           HerdrSecondaryButton(
             label: 'OK',
@@ -277,15 +275,17 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       if (key == null) {
         return KeyVaultPage(
           title: 'SSH KEY',
-          children: [
-            if (controller.isLoading)
-              const Center(child: CircularProgressIndicator())
-            else
+          banners: [
+            if (!controller.isLoading)
               KeyVaultError(switch (load.status) {
                 AuthStoreStatus.corrupt => 'The SSH key vault is corrupted.',
                 AuthStoreStatus.locked => 'Keychain / Keystore is locked.',
                 _ => 'This SSH key is unavailable.',
               }),
+          ],
+          children: [
+            if (controller.isLoading)
+              const Center(child: CircularProgressIndicator()),
           ],
         );
       }
@@ -294,29 +294,39 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
           widget.justGenerated && key.origin == SshKeyOrigin.generatedEd25519;
       return KeyVaultPage(
         title: 'KEY: ${key.name}',
-        children: [
+        banners: [
           if (_error case final error?) KeyVaultError(error),
-          if (generated) ...[
+          if (generated)
             const HerdrBanner(
+              inset: 12,
               tone: HerdrTone.ok,
               title: 'KEY GENERATED & SAVED',
               message: 'Your Ed25519 key is stored in the Keychain / Keystore.',
             ),
+        ],
+        footerActions: [
+          if (generated) ...[
+            HerdrSecondaryButton(
+              label: 'DONE',
+              expanded: true,
+              onPressed: () => leaveKeyPage(context, '/keys'),
+            ),
+            HerdrPrimaryButton(
+              label: 'USE IN NEW HOST',
+              expanded: true,
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pushNamed('/machines/new', arguments: key.id),
+            ),
+          ],
+        ],
+        children: [
+          if (generated) ...[
             const Text(
               'Add the public key to ~/.ssh/authorized_keys on your server.',
             ),
             ..._publicKey(key),
             _metadata(key, generated: true),
-            HerdrPrimaryButton(
-              label: 'USE IN NEW HOST',
-              onPressed: () =>
-                  Navigator.of(context)
-                      .pushNamed('/machines/new', arguments: key.id),
-            ),
-            HerdrSecondaryButton(
-              label: 'DONE',
-              onPressed: () => leaveKeyPage(context, '/keys'),
-            ),
           ] else ...[
             _metadata(key, generated: false),
             HerdrTextField(
@@ -400,8 +410,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   @override
   Widget build(BuildContext context) => HerdrModalDialog(
     title: widget.title,
-    badgeTone: HerdrTone.neutral,
-    badgeLabel: 'KEYCHAIN',
+    semanticLabel: 'Keychain: ${widget.title}',
     actions: [
       HerdrSecondaryButton(
         label: 'CANCEL',
