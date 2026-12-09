@@ -40,10 +40,14 @@ recorded as stamps in its tracking issue.
   (`NAV.md` §1's `TRM` previews). **No redundant buttons**: a clickable row, header, or banner
   carries no button for the action its tap already does (a trailing `▸`/`›` or a borderless
   `HerdrActionCue` instead); a button is only for a distinct secondary action.
-  `NAV.html`, `SSH.html` and `AUT.html` predate the kit: each moves onto it, with the current
-  viewer, the next time it changes.
+  `SSH.html` and `AUT.html` predate the kit and stay as their specs were delivered: the current
+  UI of their screens is in `NAV.html`, which a new mockup builds on. One that changes moves onto
+  the kit and the current viewer in that change.
 - **Design System Hard Rules** (`NAV.md` §4.0): component properties live in the kit, which mirrors
-  `design_system/`, and nowhere else.
+  `design_system/`, and nowhere else. The design rules decided while drawing mockups are the kit's
+  `rules` (`docs/specs/mockups/kit.js`, Kit → Rules in any mockup): the Lint runs their checks, and a
+  plan writes each check's code twin and sets the rule's `enforced` to its path. A rule of one screen
+  goes into its spec. The rules below are the ones that are not kit rules.
   - **Heights**: the `density` variant (`portrait`, tablet included, or `landscape`) and the `h-*`
     tokens: Tier 1 chrome, buttons, single-line fields `h-tier1-*` (40/32dp), Tier 2 bars
     `h-tier2-*` (32/26dp), workspace headers `h-workspace-header-*`, rows `h-row-*` (48/44dp),
@@ -57,12 +61,12 @@ recorded as stamps in its tracking issue.
   - **Direct tap**: a direct-navigation list row has no inline button (`chevron="true"` only); a
     recovery row or banner with two actions taps through to Host Details and carries one compact
     trailing button; a single action is a borderless `HerdrActionCue` (`DETAILS ›`, `RESYNC ›`).
-    No `⤡` exit where a top-bar back cell (`‹ AGENTS`, `‹ SHELLS`, `‹ RAIL`) already shows.
+    No `⤡` exit where a top-bar back chevron already shows.
   - **Forms and vocabulary**: `HerdrFormSection` groups (`HOST`, `CONNECTION`, `SESSION`), inline
     `TEST OK`/`TEST ERROR` banners, a pinned `HerdrFooterBar` of at most 4 buttons that folds into
     the scroll body under 180dp above the keyboard, ALL-CAPS action labels, `FORGET KEY` in the
-    `Host Key Pin (TOFU)` card, the labels `FIXED` and `ADVANCED`, one binary `RAW` toggle, and
-    never `DIAG` or `READ`.
+    `Host Key Pin (TOFU)` card, the label `ADVANCED`, one binary `RAW` toggle, and never `DIAG` or
+    `READ`.
 - **Live stack**: `cd app && flutter run` (iOS Simulator, Android Emulator, or desktop target with
   Flutter hot reload; no backend login required, machine profiles stored locally on-device; stop
   via `q` / process stop).
