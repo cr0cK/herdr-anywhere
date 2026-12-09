@@ -708,7 +708,7 @@
           <x-herdr-key-value-row label="Auth Mode">
             <x-container slot="value"><x-row gap="8">
               <x-text variant="mono">Public Key (prod-ed25519)</x-text>
-              <x-herdr-inline-cli-button variant="accent" size="inline" label="KEY VAULT" icon="caret-right" data-goto="AUT-KEY-DETAIL"></x-herdr-inline-cli-button>
+              <x-herdr-inline-cli-button variant="accent" size="inline" label="KEY VAULT" icon="caret-right" data-goto="AUT-KEYS-LIST"></x-herdr-inline-cli-button>
             </x-row></x-container>
           </x-herdr-key-value-row>
           <x-herdr-key-value-row label="Server" value="herdr 0.9.0 (proto 22)" font="mono"></x-herdr-key-value-row>
@@ -1521,7 +1521,7 @@
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="leading" label="AGENTS (0)" data-goto="NAV-AGENTS-EMPTY"></x-herdr-popover-button>
         <x-herdr-popover-button slot="trailing" label="!0" open="true" data-goto="NAV-HOME-EMPTY"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-top-sheet full-height="true" alignment="end">
