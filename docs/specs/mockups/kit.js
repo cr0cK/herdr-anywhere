@@ -379,7 +379,7 @@
         :host([size="inline"][density="landscape"]) .b { min-height: var(--h-inline-row-landscape); }
         :host([size="bar"]) .b { min-height: var(--h-bar-control-portrait); padding: 0 var(--space-7); }
         :host([size="bar"][density="landscape"]) .b { min-height: var(--h-bar-control-landscape); }
-        :host([size="icon"]) .b { min-width: var(--w-icon-control); min-height: var(--h-bar-control-portrait); padding: 0 var(--space-6); }
+        :host([size="icon"]) .b { min-width: var(--w-icon-control); min-height: var(--h-bar-control-portrait); padding: 0 var(--space-6); ${F('close')} }
         :host([size="icon"][density="landscape"]) .b { min-height: var(--h-bar-control-landscape); }
         :host([variant="accent"]) .b { background: var(--color-accent); color: var(--color-accent-fg); border: 0; }
         :host([variant="danger"]) .b { background: var(--color-danger); color: var(--color-danger-fg); border: 0; }
@@ -459,7 +459,7 @@
     // ======================= design_system: icons / data ===================================
     'x-herdr-agent-icon': mk({
       name: 'HerdrAgentIcon', source: D + 'herdr_icons.dart#HerdrAgentIcon',
-      summary: 'Monochrome 14x14 agent family glyph (claude, codex, agy, generic)',
+      summary: 'Monochrome agent family glyph (size-icon-s) (claude, codex, agy, generic)',
       attrs: { glyph: ['claude', 'codex', 'agy', 'generic'], selected: BOOL('false', 'true') }, sample: '',
       html: `<svg class="claude" viewBox="0 0 16 16" stroke-width="1.4"><path d="M8 1.4V5.2M8 10.8V14.6M1.4 8H5.2M10.8 8H14.6M3.3 3.3L6 6M10 10L12.7 12.7M12.7 3.3L10 6M6 10L3.3 12.7"/></svg>
         <svg class="codex" viewBox="0 0 16 16" stroke-width="1.25"><g id="p"><path d="M6.4 5.2V3.4A1.9 1.9 0 0 1 10.1 2.8L11.5 3.6L9.3 6.8"/></g>
@@ -470,7 +470,8 @@
         <svg class="generic" viewBox="0 0 16 16" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 2L14 8L8 14L2 8Z"/><rect x="6.75" y="6.75" width="2.5" height="2.5" fill="currentColor" stroke="none"/></svg>`,
       css: `:host { display: inline-block; flex: none; width: var(--size-agent-icon); height: var(--size-agent-icon); color: var(--color-muted); line-height: 0; }
         :host([selected="true"]) { color: var(--color-fg); }
-        svg { display: none; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+        svg circle { fill: currentColor; stroke: none; }
+      svg { display: none; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
         :host([glyph="claude"]) .claude, :host([glyph="codex"]) .codex, :host([glyph="agy"]) .agy, :host([glyph="generic"]) .generic { display: block; }`,
     }),
     'x-herdr-mono-box': mk({
@@ -561,7 +562,7 @@
       name: 'HerdrAppBar', source: D + 'herdr_scaffold.dart#HerdrAppBar',
       summary: 'Top app bar: surface, 1px bottom rule, leading (slot), mono title + subtitle, actions (slot "actions")',
       props: ['title', 'subtitle'],
-      sample: '<x-herdr-icon-button slot="leading" glyph="<"></x-herdr-icon-button>',
+      sample: '<x-herdr-icon-button slot="leading" icon="chevron-left"></x-herdr-icon-button>',
       html: '<slot name="leading"></slot><div class="m"><div class="t">{{title}}</div><div class="s">{{subtitle}}</div></div><div class="a"><slot name="actions"></slot></div>',
       css: `:host { display: flex; align-items: center; flex: none; padding: var(--space-8) var(--space-12); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
         ::slotted([slot="leading"]) { flex: none; margin-right: var(--space-10); }
@@ -600,9 +601,7 @@
         .s { ${F('subtitle')} color: var(--color-muted); margin-left: var(--space-8); flex: 1 1 0; ${ELL} }
         .s:empty { display: none; }
         .c { flex: none; margin-left: var(--space-8); ${F('chevron-sm')} color: var(--color-muted); }
-        .c::before { content: "▾"; }
         :host([expanded="true"]) .c { color: var(--color-accent); }
-        :host([expanded="true"]) .c::before { content: "▴"; }
         .b { display: none; padding: var(--space-12); background: var(--color-bg); border-top: 1px solid var(--color-border); }
         :host([expanded="true"]) .b { display: block; }`,
     }),
@@ -763,7 +762,7 @@
         .box { display: flex; align-items: center; min-height: var(--h-tier1-portrait); padding: var(--space-9) var(--space-10); background: var(--color-surface-elevated);
           border: 1px solid var(--color-border); border-radius: var(--radius-control); }
         :host([density="landscape"]) .box { min-height: var(--h-tier1-landscape); padding: var(--space-6) var(--space-10); }
-        .t { flex: 1 1 0; min-width: 0; ${F('field-input')} font-size: var(--font-size-12-5); color: var(--color-muted); }
+        .t { flex: 1 1 0; min-width: 0; ${F('field-input')} color: var(--color-muted); }
         x-herdr-status-pill { flex: none; margin-left: var(--space-8); }
         x-herdr-status-pill[label=""] { display: none; }`,
     }),
@@ -845,7 +844,7 @@
         :host([enabled="false"]) .val { color: var(--color-muted); }
         x-herdr-status-pill { flex: 0 1 auto; margin-left: var(--space-8); }
         x-herdr-status-pill[label=""] { display: none; }
-        .g { flex: none; margin-left: var(--space-8); ${F('mono-body')} color: var(--color-muted); }`,
+        .g { flex: none; margin-left: var(--space-8); ${F('chevron')} color: var(--color-muted); }`,
     }),
 
     // ======================= design_system: dialogs and sheets =============================
@@ -982,8 +981,8 @@
     'x-feed-fullscreen-swipe-bar': mk({
       name: 'FeedFullscreenSwipeBar', source: N + 'feed_pane_stage.dart#FeedFullscreenSwipeBar',
       summary: 'Fullscreen position / gesture bar, 32dp (26dp landscape): previous and next arrows around "host · #ws · i/n · 2-finger swipe"',
-      attrs: { ...DENS, 'previous-enabled': BOOL('true', 'false'), 'next-enabled': BOOL('true', 'false') }, props: ['host-short-name', 'workspace', 'position'], sample: '',
-      html: '<span class="ar l">‹</span><div class="c"><span class="t">{{host-short-name}} · {{workspace}} · </span><span class="p">{{position}}</span><span class="t"> · ⇄ 2-finger swipe</span></div><span class="ar r">›</span>',
+      attrs: { ...DENS, 'previous-enabled': BOOL('true', 'false'), 'next-enabled': BOOL('true', 'false') }, props: ['host-short-name', 'workspace', 'position', 'previous-goto', 'next-goto'], sample: '',
+      html: '<span class="ar l" data-goto="{{previous-goto}}">‹</span><div class="c"><span class="t">{{host-short-name}} · {{workspace}} · </span><span class="p">{{position}}</span></div><span class="ar r" data-goto="{{next-goto}}">›</span>',
       css: `:host { display: flex; align-items: stretch; flex: none; height: var(--h-tier2-portrait); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
         :host([density="landscape"]) { height: var(--h-tier2-landscape); }
         .ar { flex: none; display: flex; align-items: center; justify-content: center; width: var(--w-swipe-arrow); ${F('swipe-arrow')} color: var(--color-fg); }
@@ -1029,3 +1028,630 @@
     components,
   };
 })();
+
+// `new` entries: what a mockup drew that the codebase lacks yet, one block per spec that added it.
+// The plan that builds one moves it into the entries above, with its `source`.
+// new: NAV
+(() => {
+  const K = window.KIT, C = K.components;
+  const F = (n) => `font: var(--text-${n}); font-variant-ligatures: none;`;
+  const ELL = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;';
+  const RESET = ':host, *, *::before, *::after { box-sizing: border-box; }\n';
+  const mk = (def) => Object.assign({}, def, { css: RESET + def.css });
+  const N = 'app/lib/src/navigation/';
+  const newVals = (c, attr, vals) => { c.new = Object.assign({}, c.new, { [attr]: [...((c.new || {})[attr] || []), ...vals] }); };
+
+  // ---- tokens: sizes and text styles the navigation screens hardcode (feed_shell_screen.dart, feed_pane_stage.dart) ----
+  const tokens = {
+    'h-inline-preview-max': '220px',
+    'text-terminal': 'var(--font-weight-regular) var(--font-size-11-5)/1.4 var(--font-mono)',
+    'text-terminal-meta': 'var(--font-weight-regular) var(--font-size-11)/1.35 var(--font-mono)',
+    'text-telemetry-status': 'var(--font-weight-semibold) var(--font-size-10-5)/1 var(--font-mono)',
+  };
+  Object.assign(K.tokens, tokens);
+  K.newTokens = [...(K.newTokens || []), ...Object.keys(tokens)];
+
+  // ---- x-text: colored spans that continue the surrounding style (Text.rich), and the Inter 12.5 / 600 row title ----
+  const TV = ['inherit-dim', 'inherit-accent', 'inherit-danger'];
+  C['x-text'].attrs.variant.push(...TV);
+  newVals(C['x-text'], 'variant', TV);
+  C['x-text'].css += `
+    :host([variant="inherit-dim"]) { font: inherit; font-variant-ligatures: inherit; color: var(--color-muted); }
+    :host([variant="inherit-accent"]) { font: inherit; font-variant-ligatures: inherit; color: var(--color-accent); }
+    :host([variant="inherit-danger"]) { font: inherit; font-variant-ligatures: inherit; color: var(--color-danger); }`;
+
+  Object.assign(C, {
+    // The trailing chevron every caller builds inline: SizedBox(width: 14) + Text('▸' | '▾' | '›'), bold 13 mono.
+    'x-row-chevron': mk({
+      name: 'RowChevron', source: 'new',
+      summary: 'Trailing chevron glyph of a row or bar (▸ direct navigation, ▾ expandable, › header): 14dp wide, repeated inline by each caller',
+      attrs: { tone: ['neutral', 'accent'] }, props: ['glyph'], sample: '',
+      html: '{{glyph}}',
+      css: `:host { display: block; flex: none; width: var(--w-chevron); text-align: center; ${F('chevron')} color: var(--color-muted); }
+        :host([tone="accent"]) { color: var(--color-accent); }`,
+    }),
+
+    // FeedPanePreviewBody: the NAV standalone terminal body (pane.read, 20 lines, plain text).
+    'x-feed-pane-preview-body': mk({
+      name: 'FeedPanePreviewBody', source: N + 'feed_pane_stage.dart#FeedPanePreviewBody',
+      summary: 'pane.read preview: telemetry strip (pane.read · 20 lines · text, LIVE / SYNCING / STALE), optional error banner (slot "banner"), meta line and plain output; inline = isMultiOpen (no strip, 220dp cap)',
+      attrs: { variant: ['standalone', 'inline'], host: ['live', 'syncing', 'stale'], 'has-banner': ['false', 'true'] }, props: ['meta', 'text'],
+      sample: '',
+      html: `<x-herdr-telemetry-bar class="tl"><span>pane.read · 20 lines · text</span><span slot="trailing" class="st"></span></x-herdr-telemetry-bar>
+        <slot name="banner"></slot><div class="o"><div class="m">{{meta}}</div><div class="t">{{text}}</div></div>`,
+      css: `:host { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; background: var(--color-bg); }
+        :host([variant="inline"]) { flex: none; border-bottom: 1px solid var(--color-border); }
+        :host([variant="inline"]) .tl { display: none; }
+        .st { ${F('telemetry-status')} color: var(--color-muted); }
+        .st::before { content: "LIVE"; }
+        :host([host="syncing"]) .st::before { content: "SYNCING…"; }
+        :host([host="stale"]) .st { color: var(--color-warn); }
+        :host([host="stale"]) .st::before { content: "STALE"; }
+        ::slotted([slot="banner"]) { flex: none; }
+        .o { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: var(--space-10); background: var(--color-bg); }
+        :host([variant="inline"]) .o { flex: none; max-height: var(--h-inline-preview-max); }
+        :host([has-banner="true"]) .o { padding-top: 0; }
+        .m { ${F('terminal-meta')} color: var(--color-muted); margin-bottom: var(--space-6); ${ELL} }
+        .t { ${F('terminal')} color: var(--color-fg); white-space: pre-wrap; overflow-wrap: anywhere; }`,
+    }),
+
+    // FeedTombstoneAccordion: TERM-PANE-CLOSED.
+    'x-feed-tombstone-accordion': mk({
+      name: 'FeedTombstoneAccordion', source: N + 'feed_pane_stage.dart#FeedTombstoneAccordion',
+      summary: 'TERM-PANE-CLOSED: 40dp CLOSED header, PANE CLOSED ON HOST banner, return card (return-action footer = the button moves to the pinned footer bar, nav-change)',
+      attrs: { glyph: ['none', 'claude', 'codex', 'agy', 'generic'], 'return-action': ['card', 'footer'] }, props: ['name', 'return-target', 'return-label'],
+      sample: '',
+      html: `<div class="h"><x-herdr-chip tone="neutral" label="CLOSED"></x-herdr-chip><x-herdr-agent-icon glyph="{{glyph}}"></x-herdr-agent-icon><span class="n">{{name}}</span></div>
+        <x-herdr-banner inset="12" tone="warn" title="PANE CLOSED ON HOST" message="Targeted pane stream closed cleanly. Input disabled."></x-herdr-banner>
+        <div class="p"><x-herdr-card variant="muted"><div class="t">{{name}} exited and closed</div><div class="s s1">Return to {{return-target}} to inspect active sessions.</div><div class="s s2">Return to the live {{return-target}} list.</div>
+        <x-herdr-primary-button class="b" density="landscape" label="{{return-label}}"></x-herdr-primary-button></x-herdr-card></div>`,
+      css: `:host { display: flex; flex-direction: column; align-items: stretch; }
+        .h { display: flex; align-items: center; gap: var(--space-6); height: var(--h-tier1-portrait); padding: 0 var(--space-10); background: var(--color-surface-elevated); border-bottom: 1px solid var(--color-border); }
+        :host([glyph="none"]) x-herdr-agent-icon { display: none; }
+        .n { flex: 1 1 0; ${F('acc-name')} color: var(--color-fg); ${ELL} }
+        .p { padding: 0 var(--space-12) var(--space-12); }
+        .t { ${F('mono-body')} font-weight: var(--font-weight-bold); color: var(--color-fg); }
+        .s { ${F('body-sm')} font-size: var(--font-size-s); color: var(--color-muted); margin: var(--space-6) 0 var(--space-10); }
+        .s2 { display: none; }
+        :host([return-action="footer"]) .s1, :host([return-action="footer"]) .b { display: none; }
+        :host([return-action="footer"]) .s2 { display: block; }`,
+    }),
+
+  });
+})();
+
+  // ==== nav-change: the owner's redesign (branch docs/nav-change): 2-popover top bar and title-only bars ====
+  // No Dart widget renders these yet; everything below is `new`.
+(() => {
+  const K = window.KIT, C = K.components;
+  const F = (n) => `font: var(--text-${n}); font-variant-ligatures: none;`;
+  const ELL = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;';
+  const RESET = ':host, *, *::before, *::after { box-sizing: border-box; }\n';
+  const mk = (def) => Object.assign({}, def, { css: RESET + def.css });
+  const TONE_LIST = ['neutral', 'ok', 'warn', 'danger', 'accent'];
+  const DENS = { density: ['portrait', 'landscape'] };
+  const tokens = {
+    'w-popover-max': '164px', 'ls-bar-title': '0.46px', 'w-bar-title-inset': '88px', 'w-bar-title-inset-landscape': '220px',
+    'text-bar-title': 'var(--font-weight-bold) var(--font-size-11-5)/1 var(--font-mono)',
+  };
+  Object.assign(K.tokens, tokens);
+  K.newTokens = [...(K.newTokens || []), ...Object.keys(tokens)];
+
+  // x-text bar-title: the screen title, plain and centered on the bar's full width (Flutter AppBar centerTitle), ellipsized between the back cell and the trailing cells. Needs the top bar to be positioned (below).
+  C['x-text'].attrs.variant.push('bar-title');
+  C['x-text'].new = Object.assign({}, C['x-text'].new, { variant: [...((C['x-text'].new || {}).variant || []), 'bar-title'] });
+  C['x-text'].css += `
+    :host([variant="bar-title"]) { ${F('bar-title')} letter-spacing: var(--ls-bar-title); color: var(--color-fg); position: absolute; top: 0; left: var(--w-bar-title-inset); right: var(--w-bar-title-inset); display: block; text-align: center; line-height: var(--h-tier1-portrait); pointer-events: none; ${ELL} }`;
+
+  // Header model (NAV.md 4.1): [back] [popover tabs...] [trailing], with the screen title centered on the bar's full width
+  // (not a cell). A popover trigger is the only tab: closed = plain cell, open = joined to its sheet (sheet header
+  // background, no bottom rule). No caret on any cell. The back cell is a chevron only.
+  Object.assign(K.tokens, { 'w-back-button': '40px', 'w-back-button-landscape': '32px' });
+  K.newTokens = [...K.newTokens, 'w-back-button', 'w-back-button-landscape'];
+
+  // Banners are never full-bleed: one rule, margin = the screen gutter on every side (inset="12" content, inset="8" feed).
+  // The element before or after the banner drops its own padding on that side (the content after it starts at 0).
+  C['x-herdr-banner'].attrs = Object.assign({}, C['x-herdr-banner'].attrs, { inset: ['none', '12', '8'] });
+  C['x-herdr-banner'].new = Object.assign({}, C['x-herdr-banner'].new, { inset: ['12', '8'] });
+  C['x-herdr-banner'].css += `
+    :host([inset="12"]) { margin: var(--space-12); }
+    :host([inset="8"]) { margin: var(--space-8); }`;
+
+  // The top bar positions its centered title; the title is no cell, so it carries no cell rule.
+  C['x-herdr-top-bar'].css += `
+    :host { position: relative; }
+    ::slotted(x-text[variant="bar-title"][slot="leading"]:last-child), ::slotted(x-herdr-pane-title[slot="leading"]:last-child) { border-right: 0; }`;
+
+  Object.assign(C, {
+    'x-herdr-back-button': mk({
+      name: 'HerdrBackButton', source: 'new',
+      summary: 'Top bar back cell, always the first one: a chevron_left only (two strokes, no label), square, Tier 1 height, right rule. No widget renders it yet',
+      attrs: DENS, sample: '',
+      html: '<span class="c"></span>',
+      css: `:host { display: flex; align-items: center; justify-content: center; align-self: stretch; flex: none; width: var(--w-back-button); background: transparent; color: var(--color-fg);
+          border-right: 1px solid var(--color-border); }
+        :host([density="landscape"]) { width: var(--w-back-button-landscape); }`,
+    }),
+    'x-herdr-popover-button': mk({
+      name: 'HerdrPopoverButton', source: 'new',
+      summary: 'Top bar popover trigger (ALL HOSTS, AGENTS (4), !2): mono label, no caret; open = a tab joined to its sheet (sheet header background, no bottom rule). No widget renders it yet',
+      attrs: { density: ['portrait', 'landscape'], open: ['false', 'true'], tone: ['none', 'danger'] }, props: ['label'], sample: '',
+      html: '<span class="t">{{label}}</span>',
+      css: `:host { display: flex; align-items: center; justify-content: center; align-self: stretch; flex: none; max-width: var(--w-popover-max); min-width: var(--w-topbar-cell-min); padding: 0 var(--space-10); background: transparent; color: var(--color-fg);
+          border-left: 1px solid transparent; border-right: 1px solid var(--color-border); }
+        :host([slot="trailing"]) { border-right-color: transparent; }
+        :host([density="landscape"]) { padding: 0 var(--space-8); }
+        .t { ${F('cell')} line-height: 1.5; color: inherit; ${ELL} }
+        :host([tone="danger"]) { background: var(--color-danger-bg); color: var(--color-danger); }
+        :host([open="true"]) { background: var(--color-surface-elevated); margin-bottom: -1px; padding-bottom: 1px; border-left-color: var(--color-border-strong); border-right-color: var(--color-border-strong); }`,
+    }),
+    'x-herdr-pane-title': mk({
+      name: 'HerdrPaneTitle', source: 'new',
+      summary: 'Centered title of a pane screen (like x-text bar-title, no cell): optional status dot + label (1:api) or a slot of chips (landscape pane summary)',
+      attrs: { density: ['portrait', 'landscape'], 'dot-tone': ['none', ...TONE_LIST] }, props: ['label'], sample: '',
+      html: '<span class="d"></span><span class="t">{{label}}</span><slot></slot>',
+      css: `:host { position: absolute; top: 0; bottom: 1px; left: var(--w-bar-title-inset); right: var(--w-bar-title-inset); display: flex; align-items: center; justify-content: center; gap: var(--space-5); overflow: hidden; color: var(--color-fg); pointer-events: none; }
+        :host([density="landscape"]) { left: var(--w-bar-title-inset-landscape); right: var(--w-bar-title-inset-landscape); }
+        .t { ${F('bar-title')} letter-spacing: var(--ls-bar-title); line-height: 1.5; ${ELL} }
+        .t:empty { display: none; }
+        .d { display: none; flex: none; width: var(--size-status-dot); height: var(--size-status-dot); }
+        :host(:not([dot-tone="none"])) .d { display: block; }
+        ${TONE_LIST.map((t) => `:host([dot-tone="${t}"]) .d { background: var(--color-${t === 'neutral' ? 'muted' : t}); }`).join('\n        ')}`,
+    }),
+  });
+})();
+// end NAV
+// new: TRM
+(() => {
+  const K = window.KIT;
+  const F = (n) => `font: var(--text-${n}); font-variant-ligatures: none;`;
+  const ELL = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;';
+  const RESET = ':host, *, *::before, *::after { box-sizing: border-box; }\n';
+  const mk = (def) => Object.assign({}, def, { css: RESET + def.css });
+  const DENS = { density: ['portrait', 'landscape'] };
+  const BOOL = (a, b) => [a, b];
+  const ANSI = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
+    'bright-black', 'bright-red', 'bright-green', 'bright-yellow', 'bright-blue', 'bright-magenta', 'bright-cyan', 'bright-white'];
+
+  // ---- tokens (TRM.md 2.2 HerdrAnsiPalette on HerdrThemeTokens, 3.3 / 4.3 / 4.5 sizes) ----------
+  const tokens = {
+    'h-terminal-inline-max': '220px', 'h-reply-strip-portrait': '36px', 'h-reply-strip-landscape': '30px',
+    'h-keys-drawer-portrait': '36px', 'h-keys-drawer-landscape': '30px',     'w-reply-lead-min': '38px', 'h-composer-portrait': '46px', 'h-composer-landscape': '36px',
+    'h-composer-control-portrait': '36px', 'h-composer-control-landscape': '28px', 'w-send-min': '52px', 'h-tail-chip': '26px',
+    'w-rail-landscape': '250px', 'w-rail-tablet': '340px',
+    'text-term-raw': 'var(--font-weight-regular) var(--font-size-11)/1.32 var(--font-mono)',
+    'text-composer-input': 'var(--font-weight-regular) var(--font-size-11-5)/1.3 var(--font-mono)',
+    'text-terminal-chip': 'var(--font-weight-bold) var(--font-size-10-5)/1 var(--font-mono)',
+  };
+  const dark = ['#475569', '#f87171', '#4ade80', '#fbbf24', '#60a5fa', '#c084fc', '#2dd4bf', '#cbd5e1',
+    '#94a3b8', '#fca5a5', '#86efac', '#fde047', '#93c5fd', '#d8b4fe', '#5eead4', '#f8fafc'];
+  const light = ['#1e293b', '#b91c1c', '#15803d', '#854d0e', '#1d4ed8', '#7e22ce', '#0f766e', '#334155',
+    '#475569', '#b91c1c', '#15803d', '#92400e', '#1d4ed8', '#7e22ce', '#115e59', '#0f172a'];
+  const themeDark = { 'color-ansi-ink': '#F8FAFC' }, themeLight = { 'color-ansi-ink': '#F8FAFC' };
+  dark.forEach((c, i) => { themeDark['color-ansi-' + i] = c; });
+  light.forEach((c, i) => { themeLight['color-ansi-' + i] = c; });
+  Object.assign(K.tokens, tokens);
+  Object.assign(K.themes.dark, themeDark);
+  Object.assign(K.themes.light, themeLight);
+  K.newTokens = [...(K.newTokens || []), ...Object.keys(tokens), ...Object.keys(themeDark)];
+
+  const fgRules = ANSI.map((n, i) => `:host([fg="${n}"]) { color: var(--color-ansi-${i}); }
+        :host([fg="${n}"][dim="true"]) { color: color-mix(in srgb, var(--color-ansi-${i}) 55%, var(--color-muted) 45%); }`).join('\n');
+
+  Object.assign(K.components, {
+    // ---- the terminal viewport (TRM.md 3.2 / 3.3): SelectionArea + Text.rich in scroll views -----
+    'x-terminal-view': mk({
+      name: 'TerminalViewport', source: 'new',
+      summary: 'Pane output: monospace lines in a scroll view, readable (wrapped) or RAW (no wrap, 2D pan); header slot scrolls with the text, overlay slot floats',
+      attrs: { mode: ['readable', 'raw'], height: ['fill', 'inline'] },
+      sample: '<x-ansi-line><x-ansi-span fg="green">$ cargo test</x-ansi-span></x-ansi-line>',
+      html: '<div class="s"><slot name="header"></slot><div class="c"><slot></slot></div></div><slot name="overlay"></slot>',
+      css: `:host { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; position: relative; overflow: hidden; background: var(--color-bg); }
+        :host([height="inline"]) { flex: none; max-height: var(--h-terminal-inline-max); border-bottom: 1px solid var(--color-border); }
+        .s { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+        ::slotted([slot="header"]) { flex: none; }
+        .c { flex: none; padding: var(--space-8) var(--space-10); ${F('mono-body')} color: var(--color-fg); white-space: normal; }
+        ::slotted(x-ansi-line) { white-space: pre-wrap; overflow-wrap: anywhere; }
+        :host([mode="raw"]) .s { overflow-x: auto; }
+        :host([mode="raw"]) .c { ${F('term-raw')} min-width: max-content; }
+        :host([mode="raw"]) ::slotted(x-ansi-line) { white-space: pre; overflow-wrap: normal; }`,
+    }),
+    'x-ansi-line': mk({
+      name: 'AnsiLine', source: 'new',
+      summary: 'One parsed terminal line: a run of AnsiSpans ending in a newline (an empty line keeps its height)',
+      sample: '<x-ansi-span fg="cyan">$ cargo test</x-ansi-span>',
+      html: '<slot></slot>&#8203;',
+      css: ':host { display: block; }',
+    }),
+    'x-ansi-span': mk({
+      name: 'AnsiSpan', source: 'new',
+      summary: 'One styled run of terminal text: 16 palette colors (HerdrAnsiPalette), bold, dim, inverse, a link, or selected text',
+      attrs: { fg: ['default', ...ANSI], bg: ['none', 'black'], bold: BOOL('false', 'true'), dim: BOOL('false', 'true'), inverse: BOOL('false', 'true'), link: BOOL('false', 'true'), selected: BOOL('false', 'true') },
+      sample: 'text',
+      html: '<slot></slot>',
+      css: `:host { display: inline; color: var(--color-fg); }
+        ${fgRules}
+        :host([fg="default"][dim="true"]) { color: color-mix(in srgb, var(--color-fg) 55%, var(--color-muted) 45%); }
+        :host([bold="true"]) { font-weight: var(--font-weight-bold); }
+        :host([bg="black"]) { background: var(--color-ansi-0); color: var(--color-ansi-ink); }
+        :host([inverse="true"]) { background: var(--color-fg); color: var(--color-bg); }
+        :host([link="true"]) { color: var(--color-accent); text-decoration: underline; text-underline-offset: var(--space-2); }
+        :host([selected="true"]) { background: var(--color-sel-bg); }
+        ${ANSI.map((n, i) => `:host([selected="true"][fg="${n}"]) { color: color-mix(in srgb, var(--color-ansi-${i}) 65%, var(--color-fg) 35%); }`).join('\n')}`,
+    }),
+    'x-terminal-tail-chip': mk({
+      name: 'TerminalTailChip', source: 'new',
+      summary: 'Floating bottom-right "BOTTOM" chip with a down arrow icon shown while the tail-lock is paused, with a NEW badge when the revision advanced',
+      attrs: { 'new-output': BOOL('false', 'true') },
+      html: '<x-herdr-icon name="arrow-down"></x-herdr-icon><span>BOTTOM</span><span class="n">NEW</span>',
+      css: `:host { position: absolute; right: var(--space-10); bottom: var(--space-10); display: inline-flex; align-items: center; gap: var(--space-6);
+          height: var(--h-tail-chip); padding: 0 var(--space-9); background: var(--color-surface-elevated); border: 1px solid var(--color-accent); color: var(--color-fg); ${F('terminal-chip')} }
+        .n { display: none; padding: 0 var(--space-4); background: var(--color-accent); color: var(--color-accent-fg); font: var(--text-chip-label); line-height: 1; }
+        :host([new-output="true"]) .n { display: inline-block; }`,
+    }),
+
+    // ---- the input dock (TRM.md 4.2 / 4.3) -------------------------------------------------------
+    'x-terminal-composer': mk({
+      name: 'TerminalComposerBar', source: 'new',
+      summary: 'Composer bar: KEYS toggle, one-line input (draft or placeholder) with the return icon / NO + return icon mode, SEND; 46dp (36dp landscape), disabled = dashed',
+      attrs: { ...DENS, keys: ['closed', 'open'], 'enter-mode': ['send', 'no-enter'], send: ['disabled', 'enabled', 'sending'], enabled: BOOL('true', 'false') }, props: ['placeholder', 'draft'],
+      sample: '',
+      html: '<div class="k"><span>KEYS</span><span class="kr"><x-herdr-icon name="chevron-right" ></x-herdr-icon></span><span class="kd"><x-herdr-icon name="chevron-down" ></x-herdr-icon></span></div><div class="box"><div class="in"><span class="dr">{{draft}}</span><span class="ph">{{placeholder}}</span></div><div class="m"><span class="no">NO</span><x-herdr-icon name="keyboard-return" ></x-herdr-icon></div></div><div class="s"></div>',
+      css: `:host { display: flex; align-items: center; flex: none; gap: var(--space-5); min-height: var(--h-composer-portrait); padding: var(--space-5) var(--space-8);
+          background: var(--color-surface-elevated); border-top: 1px solid var(--color-border); }
+        :host([density="landscape"]) { min-height: var(--h-composer-landscape); padding: var(--space-4) var(--space-8); }
+        .k, .s { flex: none; display: flex; align-items: center; justify-content: center; height: var(--h-composer-control-portrait); padding: 0 var(--space-10);
+          background: var(--color-surface-elevated); color: var(--color-fg); border: 1px solid var(--color-accent); ${F('button-compact')} }
+        .k { gap: var(--space-4); } .kd, .no { display: none; } .kr { display: flex; } .kr, .kd { position: relative; top: calc(var(--space-2) * -0.75); }
+        :host([keys="open"]) .kr { display: none; } :host([keys="open"]) .kd { display: flex; } :host([enter-mode="no-enter"]) .no { display: inline; }
+        .m { gap: var(--space-2); }
+        :host([keys="open"]) .k { background: var(--color-accent); color: var(--color-accent-fg); }
+        .s { min-width: var(--w-send-min); background: var(--color-surface-elevated); color: var(--color-muted); border-color: var(--color-border-strong); }
+        .s::after { content: "SEND"; }
+        :host([send="enabled"]) .s, :host([send="sending"]) .s { background: var(--color-accent); color: var(--color-accent-fg); border-color: var(--color-accent); }
+        :host([send="sending"]) .s::after { content: "…"; }
+        .box { flex: 1 1 0; min-width: 0; display: flex; align-items: center; min-height: var(--h-composer-control-portrait); padding-left: var(--space-8);
+          background: var(--color-bg); border: 1px solid var(--color-border-strong); }
+        .in { flex: 1 1 0; min-width: 0; ${F('composer-input')} color: var(--color-fg); ${ELL} }
+        .ph { color: var(--color-muted); }
+        .dr:empty { display: none; }
+        .dr:not(:empty) + .ph { display: none; }
+        .m { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; min-width: var(--h-composer-control-portrait); padding: 0 var(--space-7);
+          background: var(--color-acc-bg); color: var(--color-accent); border-left: 1px solid var(--color-border); ${F('terminal-chip')} }
+        :host([enter-mode="no-enter"]) .m { background: var(--color-neutral-bg); color: var(--color-muted); }
+        :host([enabled="false"]) .k { color: var(--color-muted); border: 1px dashed var(--color-border-strong); }
+        :host([enabled="false"]) .box { background: var(--color-surface-elevated); border: 1px dashed var(--color-border-strong); }
+        :host([enabled="false"]) .m { background: var(--color-neutral-bg); color: var(--color-muted); }
+        :host([enabled="false"]) .s { border: 1px dashed var(--color-border-strong); background: var(--color-surface-elevated); color: var(--color-muted); }
+        :host([density="landscape"]) .k, :host([density="landscape"]) .s { height: var(--h-composer-control-landscape); padding: 0 var(--space-8); }
+        :host([density="landscape"]) .box { min-height: var(--h-composer-control-landscape); }
+        :host([density="landscape"]) .m { min-width: var(--h-composer-control-landscape); }`,
+    }),
+
+    // ---- layout of the landscape / tablet stages (NAV.md 4.2 / 4.3) ------------------------------
+    'x-feed-split-rail': mk({
+      name: 'FeedSplitRail', source: 'new',
+      summary: 'The fixed-width rail column of the landscape split (250dp) and tablet master-detail (340dp): entity switch bar over the scrolling workspace cards',
+      attrs: { viewport: ['landscape', 'tablet'] },
+      sample: '<x-text>Rail</x-text>',
+      html: '<slot></slot>',
+      css: `:host { display: flex; flex-direction: column; align-items: stretch; flex: none; width: var(--w-rail-landscape); min-height: 0; background: var(--color-bg); border-right: 1px solid var(--color-border); }
+        :host([viewport="tablet"]) { width: var(--w-rail-tablet); }`,
+    }),
+    'x-feed-pane-column': mk({
+      name: 'FeedPaneColumn', source: 'new',
+      summary: 'One stage column of a split (the stage beside the rail, or a half of the dual panes): header, terminal and dock stacked; rule = a 1px divider on its start edge',
+      attrs: { rule: ['none', 'start'] },
+      sample: '<x-text>Pane</x-text>',
+      html: '<slot></slot>',
+      css: `:host { display: flex; flex-direction: column; align-items: stretch; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-bg); }
+        :host([rule="start"]) { border-left: 1px solid var(--color-border); }`,
+    }),
+  });
+
+  // new variants of existing entries
+  const row = K.components['x-herdr-cli-row'];
+  row.attrs.enabled = ['true', 'false'];
+  row.new = Object.assign(row.new || {}, { enabled: ['false'] });
+  row.css += '\n:host([enabled="false"]) .n { color: var(--color-muted); }';
+  const cand = K.components['x-feed-swap-candidate'];
+  cand.attrs.current = ['false', 'true'];
+  cand.new = Object.assign(cand.new || {}, { current: ['true'] });
+  cand.css += '\n:host([current="true"]) { background: var(--color-acc-on-elevated); border-color: var(--color-accent); }';
+})();
+// end TRM
+
+// new: NAV full-height feed sheets (owner decision 2026-12-08): the sheet hangs from its open tab to the bottom of the screen, its body scrolls,
+// and its footer is the scaffold's own HerdrFooterBar (slot "bottom"). The scrim is hidden by the sheet; the bottom accent rule is dropped.
+(() => {
+  const T = window.KIT.components['x-herdr-top-sheet'];
+  T.attrs = { ...T.attrs, 'full-height': ['false', 'true'] };
+  T.css += `
+    :host([full-height="true"]) { flex: 1 1 0; min-height: 0; align-self: stretch; }
+    :host([full-height="true"]) .sheet { max-height: none; height: 100%; }
+    :host([full-height="true"]) .rule { display: none; }`;
+})();
+// end NAV full-height feed sheets
+
+// new: NAV fullscreen terminal chrome (owner decision 2026-12-08): ONE Tier 1 header whose title is the agent / shell itself (dot + glyph + name,
+// host · workspace under it), an agent switcher pinned at the bottom, and the pane.read state folded into the meta line (no telemetry strip).
+(() => {
+  const K = window.KIT;
+  const F = (n) => `font: var(--text-${n}); font-variant-ligatures: none;`;
+  const ELL = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;';
+  const RESET = ':host, *, *::before, *::after { box-sizing: border-box; }\n';
+  const TONES = ['neutral', 'ok', 'warn', 'danger', 'accent'];
+  const mk = (def) => Object.assign({}, def, { css: RESET + def.css });
+  Object.assign(K.components, {
+    'x-herdr-terminal-title': mk({
+      name: 'HerdrTerminalTitle', source: 'new',
+      summary: 'Centered title of a fullscreen terminal header: status dot (tone) + agent glyph + name, with a one-line host · workspace subtitle; both ellipsized. Goes in the top bar middle slot. No widget renders it yet',
+      attrs: { tone: TONES, glyph: ['none', 'claude', 'codex', 'agy', 'generic'], balance: ['false', 'true'] }, props: ['name', 'subtitle'], sample: '',
+      html: '<div class="r"><span class="d"></span><x-herdr-agent-icon glyph="{{glyph}}"></x-herdr-agent-icon><span class="n">{{name}}</span></div><div class="s">{{subtitle}}</div>',
+      css: `:host { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1 1 0; min-width: 0; padding: 0 var(--space-8); color: var(--color-fg); pointer-events: none; }
+        :host([balance="true"]) { padding-left: calc(var(--space-8) + var(--w-back-button)); }
+        .r { display: flex; align-items: center; justify-content: center; gap: var(--space-6); max-width: 100%; min-width: 0; }
+        .n { ${F('bar-title')} line-height: 1.25; letter-spacing: var(--ls-bar-title); ${ELL} }
+        .s { ${F('subtitle')} line-height: 1.25; max-width: 100%; text-align: center; color: var(--color-muted); ${ELL} }
+        .s:empty { display: none; }
+        .d { flex: none; width: var(--size-status-dot); height: var(--size-status-dot); }
+        :host(:not([glyph="none"])) x-herdr-agent-icon { display: inline-block; color: var(--color-fg); }
+        :host([glyph="none"]) x-herdr-agent-icon { display: none; }
+        ${TONES.map((t) => `:host([tone="${t}"]) .d { background: var(--color-${t === 'neutral' ? 'muted' : t}); }`).join('\n        ')}`,
+    }),
+    'x-feed-agent-switcher': mk({
+      name: 'FeedAgentSwitcher', source: 'new',
+      summary: 'Bottom Tier 1 bar of a fullscreen terminal: ‹ previous name | AGENT n/N (SHELL n/N) | next name ›. Names ellipsized, the whole halves are tappable, the centre opens the list. No widget renders it yet',
+      props: ['previous-name', 'next-name', 'label', 'previous-goto', 'next-goto', 'center-goto'], sample: '',
+      html: '<div class="s l" data-goto="{{previous-goto}}"><span class="a">‹</span><span class="nm">{{previous-name}}</span></div><div class="c" data-goto="{{center-goto}}">{{label}}</div><div class="s r" data-goto="{{next-goto}}"><span class="nm">{{next-name}}</span><span class="a">›</span></div>',
+      css: `:host { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; flex: none; height: var(--h-tier1-portrait); background: var(--color-surface); border-top: 1px solid var(--color-border); color: var(--color-fg); }
+        .s { min-width: 0; display: flex; align-items: center; gap: var(--space-6); padding: 0 var(--space-12); }
+        .r { justify-content: flex-end; }
+        .a { flex: none; display: flex; align-items: center; justify-content: center; width: var(--size-icon-s); height: var(--size-icon-s); ${F('swipe-arrow')} line-height: 1; }
+        .nm { flex: 0 1 auto; line-height: 1.25; ${F('mono-body')} ${ELL} }
+        .c { display: flex; align-items: center; justify-content: center; padding: 0 var(--space-12); border-left: 1px solid var(--color-border); border-right: 1px solid var(--color-border); ${F('section-title')} letter-spacing: var(--ls-cue); white-space: nowrap; }`,
+    }),
+  });
+  // preview body: the pane.read state joins the meta line (status-line="meta"); the telemetry strip is hidden. Default stays the strip.
+  const P = K.components['x-feed-pane-preview-body'];
+  P.attrs = { ...P.attrs, 'status-line': ['telemetry', 'meta'] };
+  P.html = P.html.replace('<div class="m">{{meta}}</div>', '<div class="m"><span class="mt">{{meta}}</span><span class="ms"></span></div>');
+  P.css += `
+    .ms { display: none; }
+    :host([status-line="meta"]) .tl { display: none; }
+    :host([status-line="meta"]) .m { display: flex; gap: var(--space-6); }
+    :host([status-line="meta"]) .mt { flex: 0 1 auto; ${ELL} }
+    :host([status-line="meta"]) .ms { display: inline; flex: none; color: var(--color-ok); }
+    :host([status-line="meta"]) .ms::before { content: "· LIVE"; }
+    :host([status-line="meta"][host="syncing"]) .ms { color: var(--color-warn); }
+    :host([status-line="meta"][host="syncing"]) .ms::before { content: "· SYNCING…"; }
+    :host([status-line="meta"][host="stale"]) .ms { color: var(--color-warn); }
+    :host([status-line="meta"][host="stale"]) .ms::before { content: "· STALE"; }`;
+  // tombstone: the CLOSED header bar goes (the terminal header carries the name); default stays
+  const T = K.components['x-feed-tombstone-accordion'];
+  T.attrs = { ...T.attrs, header: ['bar', 'none'] };
+  T.css += '\n:host([header="none"]) .h { display: none; }';
+})();
+// end NAV fullscreen terminal chrome
+
+// new: NAV icons (owner decision 2026-12-08): EVERY icon is drawn by x-herdr-icon (Icon(Icons.x, size:)), never a font glyph. 2dp stroked
+// shapes centred in their box. size s = size-icon-s (16dp) is every icon and the default; size l = size-icon-l (20dp) is the back chevron only.
+// The viewer's Lint rejects font-character icons, any font size outside S/M/L, and any icon size outside S/L (L only in the back button).
+(() => {
+  const K = window.KIT, C = K.components;
+  const RESET = ':host, *, *::before, *::after { box-sizing: border-box; }\n';
+  const SHAPES = { 'chevron-right': 'M7 3.5L13.5 10L7 16.5', 'chevron-left': 'M13 3.5L6.5 10L13 16.5', 'chevron-down': 'M3.5 7L10 13.5L16.5 7', 'chevron-up': 'M3.5 13L10 6.5L16.5 13',
+    'open-in-full': 'M12 3H17V8M17 3L11 9M8 17H3V12M3 17L9 11', 'close': 'M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5', 'check': 'M3.5 10.5L8 15L16.5 5.5',
+    'arrow-right': 'M3.5 10H16M11 4.5L16.5 10L11 15.5', 'arrow-left': 'M16.5 10H4M9 4.5L3.5 10L9 15.5', 'arrow-up': 'M10 16.5V4M4.5 9L10 3.5L15.5 9', 'arrow-down': 'M10 3.5V16M4.5 11L10 16.5L15.5 11',
+    'keyboard-return': 'M16.5 4V10.5H5M9 6.5L4.5 10.5L9 14.5',
+    'more-vert': '<circle cx="10" cy="4.5" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="10" cy="15.5" r="1.8"/>' };
+  const TONES = ['inherit', 'fg', 'muted', 'accent', 'danger', 'warn', 'ok'];
+  C['x-herdr-icon'] = {
+    name: 'HerdrIcon', source: 'new',
+    summary: 'The one icon: a drawn 2dp stroked shape (Icon(Icons.x, size:)) in currentColor or a tone. size s = 16dp (every icon, the default), l = 20dp (the back chevron only); both read as a ~1.8dp stroke. Unknown name draws nothing. No widget renders it yet',
+    attrs: { name: ['chevron-right', 'chevron-left', 'chevron-up', 'chevron-down', 'open-in-full', 'close', 'check', 'arrow-right', 'arrow-left', 'arrow-up', 'arrow-down', 'keyboard-return', 'more-vert'], size: ['s', 'l'], tone: TONES }, sample: '',
+    html: Object.entries(SHAPES).map(([n, d]) => `<svg class="${n}" viewBox="0 0 20 20">${d.startsWith('<') ? d : `<path d="${d}"/>`}</svg>`).join(''),
+    css: RESET + `:host { display: inline-flex; flex: none; width: var(--size-icon-s); height: var(--size-icon-s); line-height: 0; color: inherit; }
+      :host([size="l"]) { width: var(--size-icon-l); height: var(--size-icon-l); }
+      :host([size="l"]) svg { stroke-width: 2; }
+      svg { display: none; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      ${Object.keys(SHAPES).map((n) => `:host([name="${n}"]) .${n}`).join(', ')} { display: block; }
+      ${TONES.filter((t) => t !== 'inherit').map((t) => `:host([tone="${t}"]) { color: var(--color-${t}); }`).join('\n      ')}`,
+  };
+  const I = (n, s) => `<x-herdr-icon name="${n}"${s ? ` size="${s}"` : ''}></x-herdr-icon>`;
+  const patch = (tag, from, to, css) => {
+    const c = C[tag]; if (!c) throw new Error('icons: no ' + tag);
+    if (!c.html.includes(from)) throw new Error('icons: ' + tag + ' lacks ' + from);
+    c.html = c.html.replace(from, to); if (css) c.css += '\n' + css;
+  };
+  // x-row-chevron: the name replaces the glyph prop
+  C['x-row-chevron'].attrs = { ...C['x-row-chevron'].attrs, name: ['chevron-right', 'chevron-down', 'chevron-up'] };
+  C['x-row-chevron'].props = [];
+  C['x-row-chevron'].summary = 'Trailing chevron icon of a row or bar (chevron-right direct navigation / header, chevron-down expandable): 20dp, repeated inline by each caller';
+  patch('x-row-chevron', '{{glyph}}', '<x-herdr-icon name="{{name}}"></x-herdr-icon>', ':host { width: var(--size-icon-s); }');
+  patch('x-herdr-workspace-header', '<span class="g">›</span>', `<span class="g">${I('chevron-right')}</span>`, '.g { display: flex; }');
+  // x-herdr-agent-row: chevron-icon replaces chevron-glyph
+  const R = C['x-herdr-agent-row']; const { 'chevron-glyph': _g, ...ra } = R.attrs; R.attrs = { ...ra, 'chevron-icon': ['chevron-right', 'chevron-down', 'chevron-up'] };
+  patch('x-herdr-agent-row', '<span class="g">{{chevron-glyph}}</span>', '<span class="g"><x-herdr-icon name="{{chevron-icon}}"></x-herdr-icon></span>', '.g { display: flex; width: var(--size-icon-s); }');
+  patch('x-herdr-collapsible-section', '<span class="c"></span>', `<span class="c"><span class="dn">${I('chevron-down')}</span><span class="up">${I('chevron-up')}</span></span>`,
+    '.c { display: flex; }\n.up { display: none; } :host([expanded="true"]) .dn { display: none; } :host([expanded="true"]) .up { display: flex; }');
+  patch('x-herdr-section-header', '<div class="x">×</div>', `<div class="x">${I('close')}</div>`);
+  patch('x-herdr-select-field', '<span class="g">▾</span>', `<span class="g">${I('chevron-down')}</span>`, '.g { display: flex; }');
+  patch('x-feed-accordion-header', '<span class="ex">⤢</span><span class="fold">▴</span>', `<span class="ex">${I('open-in-full')}</span><span class="fold">${I('chevron-up')}</span>`, '.fold { display: flex; justify-content: center; width: var(--size-icon-s); }');
+  patch('x-feed-fullscreen-swipe-bar', '">‹</span>', `">${I('chevron-left')}</span>`);
+  patch('x-feed-fullscreen-swipe-bar', '">›</span>', `">${I('chevron-right')}</span>`);
+  patch('x-feed-agent-switcher', '<span class="a">‹</span>', `<span class="a">${I('chevron-left')}</span>`);
+  patch('x-feed-agent-switcher', '<span class="a">›</span>', `<span class="a">${I('chevron-right')}</span>`);
+  patch('x-herdr-back-button', '<span class="c"></span>', `<span class="c"><x-herdr-icon name="chevron-left" size="l"></x-herdr-icon></span>`, '.c { width: var(--size-icon-l); height: var(--size-icon-l); margin: 0; border: 0; transform: none; }');
+  C['x-herdr-top-bar-icon-cell'] = {
+    name: 'HerdrTopBarIconCell', source: 'new',
+    summary: 'Top bar trailing icon cell, square at Tier 1 height (40dp, 32dp landscape): one S icon centred, e.g. more-vert opening the PANE ACTIONS sheet. No widget renders it yet',
+    attrs: { density: ['portrait', 'landscape'], icon: ['more-vert', 'chevron-right', 'close', 'open-in-full'] }, sample: '',
+    html: '<x-herdr-icon name="{{icon}}"></x-herdr-icon>',
+    css: RESET + `:host { display: flex; align-items: center; justify-content: center; align-self: stretch; flex: none; width: var(--w-back-button); color: var(--color-fg); }
+      :host([density="landscape"]) { width: var(--w-back-button-landscape); }`,
+  };
+  // inline button: optional icon after the label, or alone when the label is empty
+  const B = C['x-herdr-inline-cli-button'];
+  B.attrs = { ...B.attrs, icon: ['none', 'close', 'open-in-full', 'arrow-right', 'arrow-left', 'arrow-up', 'arrow-down', 'chevron-right', 'chevron-down'] };
+  patch('x-herdr-inline-cli-button', '<div class="b">{{label}}</div>', `<div class="b"><span class="tx">{{label}}</span>${I('{{icon}}').replace('name=', 'class="is" name=')}</div>`,
+    '.b { gap: var(--space-4); } .is { display: none; } .tx:empty { display: none; }\n:host(:not([icon="none"])) .is { display: inline-flex; }');
+  const IB = C['x-herdr-icon-button']; IB.attrs = { ...IB.attrs, icon: ['chevron-left', 'chevron-right', 'close', 'open-in-full', 'arrow-up', 'arrow-down'] }; IB.props = [];
+  patch('x-herdr-icon-button', '{{glyph}}', '<x-herdr-icon name="{{icon}}"></x-herdr-icon>');
+  // action cue: optional trailing icon (s)
+  const Q = C['x-herdr-action-cue']; Q.attrs = { ...Q.attrs, icon: ['none', 'chevron-right', 'arrow-right'] };
+  patch('x-herdr-action-cue', '{{label}}', `<span class="t">{{label}}</span>${I('{{icon}}')}`, ':host { display: flex; align-items: center; gap: var(--space-4); } .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } x-herdr-icon { display: none; } :host(:not([icon="none"])) x-herdr-icon { display: inline-flex; }');
+  // ---- carets: the arrow inside a text label is a FILLED triangle (Material arrow_right / arrow_drop_down / arrow_drop_up), ink height = S cap height (8px) ----
+  SHAPES['caret-right'] = '<path class="f" d="M5.6 5L14.4 10L5.6 15Z"/>';
+  SHAPES['caret-down'] = '<path class="f" d="M4.4 5.6L15.6 5.6L10 14.4Z"/>';
+  SHAPES['caret-up'] = '<path class="f" d="M4.4 14.4L15.6 14.4L10 5.6Z"/>';
+  C['x-herdr-icon'].attrs.name = [...C['x-herdr-icon'].attrs.name, 'caret-right', 'caret-down', 'caret-up'];
+  C['x-herdr-icon'].html = Object.entries(SHAPES).map(([n, d]) => `<svg class="${n}" viewBox="0 0 20 20">${d.startsWith('<') ? d : `<path d="${d}"/>`}</svg>`).join('');
+  C['x-herdr-icon'].css += `\n      svg .f, svg circle { fill: currentColor; stroke: none; }\n      ${['caret-right', 'caret-down', 'caret-up'].map((n) => `:host([name="${n}"]) .${n}`).join(', ')} { display: block; }`;
+  C['x-herdr-icon'].summary += ' caret-* are the filled triangles used only inside a text label.';
+  // ---- one key chip + one key row (Flutter HerdrKeyChip / HerdrKeyRow) ----
+  const KF = `font: var(--text-button-compact); font-size: var(--font-size-m); font-variant-ligatures: none;`;
+  C['x-herdr-key-chip'] = {
+    name: 'HerdrKeyChip', source: 'new',
+    summary: 'One key button of a key row: bordered, caps label at font-size-m (no brackets), or an arrow icon alone; tone primary (ENTER) or danger (^C, N). Quick replies and the KEYS drawer use it. No widget renders it yet',
+    attrs: { density: ['portrait', 'landscape'], tone: ['neutral', 'primary', 'danger'], icon: ['none', 'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right'] }, props: ['label'], sample: '',
+    html: '<span class="t">{{label}}</span><x-herdr-icon name="{{icon}}"></x-herdr-icon>',
+    css: RESET + `:host { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-4); min-width: var(--w-inline-cli); min-height: var(--h-bar-control-portrait); padding: 0 var(--space-8);
+        background: var(--color-surface-elevated); color: var(--color-fg); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control-compact); white-space: nowrap; ${KF} }
+      :host([density="landscape"]) { min-height: var(--h-bar-control-landscape); }
+      .t:empty { display: none; } x-herdr-icon { display: none; } :host(:not([icon="none"])) x-herdr-icon { display: inline-flex; }
+      :host([tone="primary"]) { background: var(--color-accent); color: var(--color-accent-fg); border-color: var(--color-accent); }
+      :host([tone="danger"]) { color: var(--color-danger); border-color: var(--color-danger); }`,
+  };
+  C['x-herdr-key-row'] = {
+    name: 'HerdrKeyRow', source: 'new',
+    summary: 'The one row of key chips: 36dp (30dp landscape), scrolls horizontally when the chips overflow, text never shrinks. dock = agent quick replies above the composer; drawer = the KEYS drawer (accent top rule). No widget renders it yet',
+    attrs: { density: ['portrait', 'landscape'], variant: ['dock', 'drawer'] }, sample: '',
+    html: '<slot></slot>',
+    css: RESET + `:host { display: flex; align-items: center; flex: none; gap: var(--space-4); height: var(--h-keys-drawer-portrait); padding: 0 var(--space-6); overflow-x: auto; scrollbar-width: none;
+        background: var(--color-surface-elevated); border-top: 1px solid var(--color-border); }
+      :host([density="landscape"]) { height: var(--h-keys-drawer-landscape); }
+      :host([variant="drawer"]) { border-top-color: var(--color-accent); }`,
+  };
+  // arrows inside a label: carets
+  C['x-herdr-action-cue'].attrs.icon = ['none', 'caret-right'];
+  C['x-herdr-inline-cli-button'].attrs.icon = ['none', 'caret-right', 'caret-down', 'caret-up', 'close', 'open-in-full'];
+  C['x-terminal-composer'].html = C['x-terminal-composer'].html.replace('name="chevron-right" ', 'name="caret-up" ').replace('name="chevron-down" ', 'name="caret-down" ');
+  C['x-terminal-tail-chip'].html = C['x-terminal-tail-chip'].html.replace('name="arrow-down"', 'name="caret-down"');
+})();
+// end NAV icons
+
+// new: NAV selection never moves a label (owner decision 2026-12-08): the selected / unselected states of a tab, segment or switch share
+// one geometry (the 2px accent rule is a transparent border on every option), so only background and colour mark the selection.
+(() => {
+  const C = window.KIT.components;
+  C['x-herdr-entity-switch-bar'].css += '\n.seg { border-bottom: var(--border-width-accent) solid transparent; }';
+  C['x-herdr-segment'].css += '\n:host { border-bottom: var(--border-width-accent) solid transparent; }';
+  C['x-herdr-top-bar-cell-button'].css += '\n:host { border-bottom: var(--border-width-accent) solid transparent; }';
+  C['x-herdr-host-path-button'].css += '\n:host { border-bottom: var(--border-width-accent) solid transparent; }';
+})();
+// end NAV selection geometry
+
+// new: NAV two-part labels are context-proof: the chip's label and value (and the pill's text) share ONE line-height, so centred in the
+// chip they share one baseline (label 1.8947 vs value 1.6364 put the baselines 0.41px apart, which rounds to a visible 1px at some positions).
+(() => {
+  const C = window.KIT.components;
+  C['x-herdr-chip'].css += '\n.k, .v { line-height: 1.5; }';
+  C['x-herdr-status-pill'].css += '\n.t { line-height: 1.5; }';
+  // key-value row: the 11px label and the 13px value are centred in their cells, which leaves the baselines 1px apart; nudge the label down
+  C['x-herdr-key-value-row'].css += '\n.k { padding-top: calc(var(--space-8) + var(--space-2) / 2); }';
+  C['x-herdr-telemetry-bar'].css += '\n.t { align-self: stretch; align-items: center; }';
+})();
+// end NAV two-part labels
+
+// new: NAV type scale (owner decision 2026-12-08): THREE font sizes. This overrides the values of existing text-* tokens, which
+// the kit rule normally forbids; accepted because NAV.html is the only mockup on the kit. Weight, family and letter-spacing carry the
+// rest of the hierarchy. Glyph sizes (chevrons, close, expand, swipe arrows, agent glyphs) are icon sizes (size-icon-s / size-icon-l), not type.
+(() => {
+  const K = window.KIT;
+  const sizes = { 'font-size-s': '11px', 'font-size-m': '13px', 'font-size-l': '15px',
+    'size-icon-s': '16px', 'size-icon-l': '20px' };
+  Object.assign(K.tokens, sizes);
+  K.newTokens = [...(K.newTokens || []), ...Object.keys(sizes)];
+  const SCALE = {
+    s: ['chip-label', 'chip-value', 'field-tag', 'pill', 'switch-state', 'telemetry', 'telemetry-compact', 'telemetry-status', 'terminal-chip', 'swipe', 'swipe-strong',
+      'ws-context', 'header-section', 'chevron', 'chevron-sm', 'close', 'acc-expand', 'swipe-arrow', 'cue', 'section-title', 'appbar-subtitle', 'kv-label', 'row-meta', 'terminal-meta', 'term-raw', 'subtitle', 'button-compact', 'cell',
+      'mono-label', 'peek', 'swap-candidate', 'field-error', 'row-subtitle', 'switch-subtitle', 'caption', 'terminal', 'composer-input'],
+    m: ['form-kicker', 'bar-title', 'banner-title', 'header-sheet', 'ws-title', 'kv-value-mono', 'kv-value-ui', 'switch-title', 'field-input', 'button', 'button-disabled',
+      'acc-name', 'row-title', 'mono-strong', 'mono-body', 'banner-message', 'body-sm', 'body'],
+    l: ['appbar-title', 'mono-title'],
+  };
+  for (const [size, names] of Object.entries(SCALE)) for (const n of names) {
+    const t = K.tokens['text-' + n];
+    if (!t) { console.warn('type scale: no token text-' + n); continue; }
+    K.tokens['text-' + n] = t.replace(/var\(--font-size-[0-9-]+\)/, `var(--font-size-${size})`);
+  }
+    K.tokens['size-agent-icon'] = 'var(--size-icon-s)';
+  // layout fallout of 10.5 -> 11: the swipe bar's centre text no longer fits 390dp with 8dp side padding (arrows stay 48dp)
+  K.components['x-feed-fullscreen-swipe-bar'].css += '\n.c { padding: 0; }';
+})();
+// end NAV type scale
+
+// Design rules decided while drawing the NAV mockup (sdp 0.13.0 `rules`). A `check` gets each element of a
+// state as the state writes it (attributes, own text, ancestors); where a rule also binds a component's own
+// html/css or a token, the check looks the element's component up in the kit, so the breach is listed on
+// the state that uses it. No `enforced`: the first plan with a UI writes the twins.
+(function () {
+  const K = window.KIT;
+  const GLYPH = /[‹›▸▾▴◂⤢×→←↵⇄↑↓⋮]/;
+  const comp = (el) => K.components[el.localName];
+  const strip = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const bare = (c) => strip(c.html).replace(/\{\{[\w-]+\}\}/g, '') + ' ' + strip(c.css);
+  const FONT = { s: '11px', m: '13px', l: '15px' };
+  // Token-level breaches, reported on the first x-device of a state.
+  const tokenBreach = () => {
+    const t = K.tokens;
+    if (Object.entries(FONT).some(([k, v]) => t['font-size-' + k] !== v)) return true;
+    if (Object.entries(t).some(([n, v]) => { if (!n.startsWith('text-')) return false; const m = [...String(v).matchAll(/var\(--font-size-([\w-]+)\)/g)]; return m.length !== 1 || !(m[0][1] in FONT); })) return true;
+    return t['size-icon-s'] !== '16px' || t['size-icon-l'] !== '20px' || t['size-agent-icon'] !== 'var(--size-icon-s)';
+  };
+  const fontBreach = (c) => {
+    const css = strip(c.css);
+    return [...css.matchAll(/var\(--font-size-([\w-]+)\)/g)].some((m) => !(m[1] in FONT))
+      || [...css.matchAll(/font-size\s*:\s*([^;}]+)/g)].some((m) => !/^var\(--font-size-[sml]\)(\s*!important)?$/.test(m[1].trim()));
+  };
+  const iconBreach = (el, c) => [...strip(c.css).matchAll(/var\(--size-icon-([\w-]+)\)/g)].some((m) => (m[1] !== 's' && m[1] !== 'l') || (m[1] === 'l' && !['x-herdr-icon', 'x-herdr-back-button'].includes(el.localName)))
+    || (/\ssize=["']l["']/.test(c.html || '') && el.localName !== 'x-herdr-back-button');
+  const textOf = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('');
+
+  K.rules = [
+    { rule: 'Type: text uses three sizes only, font-size-s 11 (meta), font-size-m 13 (body, buttons, row titles) and font-size-l 15 (card and modal titles); weight, family and spacing carry the rest.',
+      check: (el) => (el.localName === 'x-device' && tokenBreach()) || (comp(el) && fontBreach(comp(el))) },
+    { rule: 'An icon is the HerdrIcon component, never a text character (‹ › ▸ ▾ ▴ ⤢ × → ← ↑ ↓ ↵ ⋮), which only terminal output may show.',
+      check: (el) => {
+        if (comp(el) && GLYPH.test(bare(comp(el)))) return true;
+        if (el.closest('x-terminal-view')) return false;
+        return [...el.attributes].some((a) => GLYPH.test(a.value) && a.name !== 'data-goto' && !(a.name === 'text' && el.localName === 'x-feed-pane-preview-body')) || GLYPH.test(textOf(el));
+      } },
+    { rule: 'Icons come in two sizes: size-icon-l 20 for the top bar\'s back chevron only, size-icon-s 16 for every other icon.',
+      check: (el) => (el.localName === 'x-herdr-icon' && el.getAttribute('size') === 'l') || (comp(el) && iconBreach(el, comp(el))) },
+    { rule: 'An arrow inside a text label is a filled caret (caret-right / caret-down / caret-up) as tall as the label\'s capitals; a stroked chevron only stands alone.',
+      check: (el) => (el.hasAttribute('icon') && !!el.getAttribute('label') && !/^(none|caret-(right|down|up))$/.test(el.getAttribute('icon')))
+        || (/^x-(herdr-action-cue|herdr-inline-cli-button)$/.test(el.localName) && (comp(el).attrs?.icon || []).some((v) => !/^(none|caret-(right|down|up)|close|open-in-full)$/.test(v))) },
+    { rule: 'The top bar: back, only when the screen has a parent, is the first cell and a chevron without label; the title is centered on the bar; popover triggers carry no caret, and an open one is a tab joined to its sheet; a modal\'s backdrop shows its opener\'s header.',
+      check: (el) => (el.localName === 'x-herdr-back-button' && (el.hasAttribute('label') || !!el.textContent.trim() || !!el.previousElementSibling))
+        || (el.localName === 'x-herdr-popover-button' && (el.hasAttribute('icon') || /caret|[▸▾▴]/.test(el.getAttribute('label') || ''))) },
+    { rule: 'One header model across portrait, landscape and tablet: only density changes.' },
+    { rule: 'A selected state changes colour and background only, never padding, border width, weight or size.' },
+    { rule: 'Banners are never full-bleed: they sit in the screen\'s gutter (12dp, 8dp in the feed) on every side.',
+      check: (el) => el.localName === 'x-herdr-banner' && (!el.hasAttribute('inset') || el.getAttribute('inset') === 'none') && !el.closest('x-padding, x-herdr-modal-dialog') },
+    { rule: 'A feed sheet runs from its open tab to the screen bottom, its actions sit in a pinned footer, and it closes with its header × only.',
+      check: (el) => (el.localName === 'x-herdr-top-sheet' && el.getAttribute('full-height') !== 'true')
+        || (/^x-herdr-(primary|secondary|danger)-button$/.test(el.localName) && /^close$/i.test(el.getAttribute('label') || '') && (!!el.closest('x-herdr-top-sheet') || (!!el.closest('x-herdr-footer-bar') && !!el.closest('x-herdr-scaffold')?.querySelector('x-herdr-top-sheet')))) },
+    { rule: 'A modal carries no status badge: its top rule and title carry the status.',
+      check: (el) => el.localName === 'x-herdr-modal-dialog' && (el.hasAttribute('badge-label') || (el.hasAttribute('badge-tone') && el.getAttribute('badge-tone') !== 'none')) },
+    { rule: 'A read-only field shows only the read-only variant, never a trailing tag such as FIXED; a value the user can never change is not a field.',
+      check: (el) => ((el.getAttribute('read-only') === 'true' || el.localName === 'x-herdr-read-only-badge') && el.hasAttribute('trailing-tag')) || /^(fixed|read[- ]?only)$/i.test((el.getAttribute('trailing-tag') || el.getAttribute('badge-text') || '').trim()) },
+    { rule: 'Every icon-only button is the borderless icon cell, one style everywhere.',
+      check: (el) => el.localName === 'x-herdr-icon-button' || (el.localName === 'x-herdr-inline-cli-button' && el.hasAttribute('icon') && el.getAttribute('icon') !== 'none' && !el.getAttribute('label')) },
+    { rule: 'Key chips (quick replies and the KEYS drawer) are one component: bordered, caps label at font-size-m, no brackets, arrows as icons.',
+      check: (el) => el.localName === 'x-herdr-key-chip' && /[\[\]]/.test(el.getAttribute('label') || '') },
+    { rule: 'Screen-wide actions sit in the screen\'s footer, never in a bar of their own mid-screen.' },
+  ];
+})();
+// end NAV rules
