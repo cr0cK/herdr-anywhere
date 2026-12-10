@@ -303,3 +303,12 @@ String shortFingerprint(String fingerprint) {
   return '${fingerprint.substring(0, head)}…'
       '${fingerprint.substring(fingerprint.length - 4)}';
 }
+
+/// `2026-11-30 14:05 UTC`: the key detail's `Created` row (`NAV.html`
+/// `AUT-KEY-DETAIL`).
+String formatKeyCreated(DateTime createdAt) {
+  final u = createdAt.toUtc();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${u.year.toString().padLeft(4, '0')}-${two(u.month)}-${two(u.day)} '
+      '${two(u.hour)}:${two(u.minute)} UTC';
+}

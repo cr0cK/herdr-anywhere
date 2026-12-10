@@ -535,7 +535,10 @@ final class HostSwitcherOpenDiagnostics extends HostSwitcherResult {
 
 /// Footer **`MANAGE HOSTS`** (`/machines`).
 final class HostSwitcherOpenHosts extends HostSwitcherResult {
-  const HostSwitcherOpenHosts();
+  const HostSwitcherOpenHosts({this.machineId});
+
+  /// The host row that asked (re-evaluated at tap time), `null` for the footer.
+  final String? machineId;
 }
 
 /// Footer **`SSH KEYS`** (`/keys`).
@@ -657,9 +660,28 @@ Future<FeedSheetResult?> showHostSwitcherSheet({
                       title: 'All Live Hosts ($liveCount)',
                       meta:
                           '$totalBlocked blocked · $totalWorking working · $totalWorkspaces workspaces',
-                      trailing: sessionStore.activeHostScope == null
-                          ? const HerdrChip(tone: HerdrTone.ok, label: 'ACTIVE')
-                          : const HerdrRowChevron(),
+                      // Same footprint selected or not (`ACTIVE` reserves its width).
+                      trailing: Stack(
+                        alignment: Alignment.centerRight,
+                        children: [
+                          const Visibility(
+                            visible: false,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: HerdrChip(
+                              tone: HerdrTone.ok,
+                              label: 'ACTIVE',
+                            ),
+                          ),
+                          sessionStore.activeHostScope == null
+                              ? const HerdrChip(
+                                  tone: HerdrTone.ok,
+                                  label: 'ACTIVE',
+                                )
+                              : const HerdrRowChevron(),
+                        ],
+                      ),
                       onTap: () =>
                           Navigator.of(sheetCtx)
                               .pop(const HostSwitcherSelectScope(null)),
@@ -767,7 +789,9 @@ Widget _buildHostRow(
       title: machine.name,
       meta: 'Blocked by secure storage — tap to open Hosts',
       trailing: chevron(HerdrTone.danger),
-      onTap: () => Navigator.of(sheetCtx).pop(const HostSwitcherOpenHosts()),
+      onTap: () =>
+          Navigator.of(sheetCtx)
+              .pop(HostSwitcherOpenHosts(machineId: machine.id)),
     );
   }
 

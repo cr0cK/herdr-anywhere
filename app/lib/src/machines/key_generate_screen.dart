@@ -101,6 +101,8 @@ class _KeyGenerateScreenState extends State<KeyGenerateScreen> {
         children: [
           HerdrTextField(
             label: 'Key Name',
+            required: true,
+            hintText: '1–64 chars, case-insensitive unique across saved keys.',
             controller: _name,
             errorText: _nameError,
             enabled: !_busy,

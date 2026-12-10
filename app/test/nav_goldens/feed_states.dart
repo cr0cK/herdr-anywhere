@@ -648,8 +648,9 @@ Future<void> _full(WidgetTester t, FeedFx fx, String m, String p) async {
 }
 
 final feedStates = <NavState>[
-  // Harness-only twin of SSH-MACHINES with live session data: the danger `!N`
-  // and the `BLK n` chip (3 feed hosts instead of the mockup's 7).
+  // HARNESS-ONLY (not one of the 62 NAV.html states, no mockup to compare):
+  // twin of SSH-MACHINES with live session data, for the danger `!N` and the
+  // `BLK n` chip (3 feed hosts instead of the mockup's 7).
   NavState('SSH-MACHINES-BLK', portrait, (t, b, sz) async {
     final fx = await _feed(t, sz, b, ids: [_m1id, _m2id], pump: false);
     await pumpShot(

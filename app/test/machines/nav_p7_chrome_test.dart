@@ -857,6 +857,69 @@ void main() {
       },
     );
 
+    _matrix('connected key host: kit rows, KEY VAULT opens /keys', (
+      tester,
+      size,
+      brightness,
+    ) async {
+      final host = _machine(_m1, 'prod', authMode: AuthMode.privateKey);
+      final harness = await _harness(tester, machines: [host]);
+      harness.gateway.emitState(
+        const MachineTransportState(
+          machineId: _m1,
+          phase: ConnectionPhase.connected,
+          intent: ConnectionIntent.manualActive,
+        ),
+      );
+      await _pump(
+        tester,
+        MachineDiagnosticsScreen(
+          controller: harness.controller,
+          machineId: _m1,
+        ),
+        brightness,
+        routes: {'/keys': (_) => const Scaffold(body: Text('KEYS ROUTE'))},
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('CONNECTED'), findsOneWidget);
+      expect(find.text('Channels'), findsOneWidget);
+      expect(find.textContaining('CH2 24 kinds'), findsOneWidget);
+      expect(find.text('Capabilities'), findsNothing);
+      expect(find.text('Keepalive'), findsNothing);
+      // No invented version when the server reported none.
+      expect(find.text('herdr (proto 22)'), findsOneWidget);
+      expect(find.textContaining('0.9.0'), findsNothing);
+      await tester.tap(find.widgetWithText(HerdrInlineCliButton, 'KEY VAULT'));
+      await tester.pumpAndSettle();
+      expect(find.text('KEYS ROUTE'), findsOneWidget);
+    });
+
+    _matrix('awaitingCredential key host: no OPEN KEY VAULT (NAV.md 4.0)', (
+      tester,
+      size,
+      brightness,
+    ) async {
+      final host = _machine(_m1, 'prod', authMode: AuthMode.privateKey);
+      final harness = await _harness(tester, machines: [host]);
+      harness.gateway.emitState(
+        const MachineTransportState(
+          machineId: _m1,
+          phase: ConnectionPhase.awaitingCredential,
+          intent: ConnectionIntent.manualActive,
+        ),
+      );
+      await _pump(
+        tester,
+        MachineDiagnosticsScreen(
+          controller: harness.controller,
+          machineId: _m1,
+        ),
+        brightness,
+      );
+      await tester.pumpAndSettle();
+      expect(_footerLabels(tester), ['UNLOCK', 'CANCEL', 'EDIT PROFILE']);
+    });
+
     _matrix('connected without a feed hook: no OPEN FEED', (
       tester,
       size,
@@ -951,6 +1014,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<HerdrSecondaryButton>(button).onPressed, isNotNull);
     });
+
+    testWidgets(
+      'a second activation before the rebuild starts no second clear',
+      (tester) async {
+        final harness = await _harness(tester);
+        harness.pool.sessionCredentialCache.setMachinePassword('m', 'pw');
+        final gate = Completer<void>();
+        var calls = 0;
+        await _pump(
+          tester,
+          MachinesScreen(
+            controller: harness.controller,
+            clearSecretsOverride: () {
+              calls++;
+              return gate.future;
+            },
+          ),
+          Brightness.dark,
+        );
+        final onPressed = tester
+            .widget<HerdrSecondaryButton>(
+              find.widgetWithText(HerdrSecondaryButton, 'CLEAR SECRETS (1)'),
+            )
+            .onPressed!;
+        onPressed();
+        onPressed(); // same frame: the button has not rebuilt as disabled yet
+        expect(calls, 1);
+        gate.complete();
+        await tester.pumpAndSettle();
+      },
+    );
 
     testWidgets('a failing clear shows the storage-action banner', (
       tester,

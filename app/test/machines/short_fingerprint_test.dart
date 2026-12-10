@@ -9,4 +9,15 @@ void main() {
     );
     expect(shortFingerprint('SHA256:abc'), 'SHA256:abc');
   });
+
+  test('formatKeyCreated renders YYYY-MM-DD HH:MM UTC', () {
+    expect(
+      formatKeyCreated(DateTime.utc(2026, 11, 30, 14, 5, 59)),
+      '2026-11-30 14:05 UTC',
+    );
+    expect(
+      formatKeyCreated(DateTime.parse('2026-01-02T03:04:00+02:00')),
+      '2026-01-02 01:04 UTC',
+    );
+  });
 }

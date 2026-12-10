@@ -21,6 +21,23 @@ import 'package:material_ui/material_ui.dart';
 
 // ---------------------------------------------------------------- AST scan
 
+class _PieceCollector extends RecursiveAstVisitor<void> {
+  _PieceCollector(this.out);
+  final Map<String, String> out;
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) {
+    if (node.name.lexeme != 'build') out[node.name.lexeme] = node.toSource();
+    super.visitMethodDeclaration(node);
+  }
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    out[node.name.lexeme] = node.toSource();
+    super.visitVariableDeclaration(node);
+  }
+}
+
 class _Call {
   _Call(
     this.name,
@@ -310,51 +327,78 @@ List<String> labelArrowBreaches(String source, String path) {
   ];
 }
 
-/// Whether a `padding:` expression pads all four sides (`.all`, `symmetric`
-/// with both axes, or `fromLTRB` with no zero side).
-bool _padsAllSides(Expression? e) {
-  if (e == null) return false;
-  final src = e.toSource();
-  if (src.contains('.all(')) return true;
-  if (src.contains('.symmetric(')) {
-    return src.contains('horizontal') && src.contains('vertical');
-  }
-  final m = RegExp(r'fromLTRB\((.*)\)').firstMatch(src);
-  if (m == null) return false;
-  final parts = m.group(1)!.split(',').map((p) => p.trim()).toList();
-  return parts.length == 4 && parts.every((p) => p != '0' && p != '0.0');
-}
-
 /// *Banners are never full-bleed*: outside `design_system/`, a `HerdrBanner`
-/// carries `inset` 12 | 8 (a non-literal `inset:` is bounded to 0 | 8 | 12 by
-/// the widget's assert), unless a `Padding` or a `HerdrModalDialog` is its
-/// ancestor (the kit's `!el.closest('x-padding, x-herdr-modal-dialog')`).
-/// A banner built in a helper has no lexical ancestor: it counts as padded
-/// only when its own class pads all four sides with a `Padding` (per class,
-/// per banner, never per file).
+/// carries a literal `inset` 12 | 8, unless a `Padding` or a
+/// `HerdrModalDialog` is one of its lexical ancestors (the kit's
+/// `!el.closest('x-padding, x-herdr-modal-dialog')`). A non-literal `inset:`
+/// could evaluate to 0, so it does not count. A banner built in a helper
+/// method has no lexical ancestor: it is padded only when a `Padding` of the
+/// same class has a call to that helper in its subtree (an actual ancestor of
+/// the helper's result, never a class-wide padding).
 List<String> bannerBreaches(String source, String path) {
   if (_inDesignSystem(path)) return const [];
   final s = _scanSource(source, path);
-  bool classPads(_Call c) => s.calls.any(
-    (p) =>
-        p.name == 'Padding' &&
-        p.classes.isNotEmpty &&
-        c.classes.isNotEmpty &&
-        p.classes.last == c.classes.last &&
-        _padsAllSides(p.named('padding')),
-  );
+  // A literal 8 | 12, or a local bound to `cond ? 8 : 12` style literals only.
   bool bleeds(_Call c) {
-    final inset = c.named('inset')?.toSource();
-    if (inset == null) return true;
-    final n = double.tryParse(inset);
-    return n != null && n != 8 && n != 12;
+    final src = c.named('inset')?.toSource() ?? '';
+    final n = double.tryParse(src);
+    if (n != null) return n != 8 && n != 12;
+    if (!RegExp(r'^\w+$').hasMatch(src)) return true;
+    final method = c.node.thisOrAncestorOfType<MethodDeclaration>();
+    final pieces = <String, String>{};
+    method?.visitChildren(_PieceCollector(pieces));
+    final decl = pieces[src];
+    return decl == null ||
+        !RegExp(r'^\w+ = [^?]+\? (8|12)(\.0)? : (8|12)(\.0)?$')
+            .hasMatch(decl.replaceAll(RegExp(r'\s+'), ' '));
+  }
+
+  bool helperPadded(_Call c) {
+    final cls = c.node.thisOrAncestorOfType<ClassDeclaration>();
+    if (cls == null) return false;
+    // Named pieces of the class a banner can hide in: helper methods and local
+    // variables of `build` (e.g. `formFields`), each with its source.
+    final pieces = <String, String>{};
+    cls.visitChildren(_PieceCollector(pieces));
+    // Names reachable from inside a `Padding` of the class, transitively.
+    final padded = <String>{};
+    bool mentions(String src, String name) =>
+        RegExp('\\b$name\\b').hasMatch(src);
+    var grew = true;
+    while (grew) {
+      grew = false;
+      for (final e in pieces.entries) {
+        if (padded.contains(e.key)) continue;
+        final reached = s.calls.any(
+          (p) =>
+              p.name == 'Padding' &&
+              p.classes.isNotEmpty &&
+              p.classes.last == c.classes.last &&
+              mentions(p.node.toSource(), e.key),
+        );
+        final viaPadded = padded.any((n) => mentions(pieces[n]!, e.key));
+        if (reached || viaPadded) {
+          padded.add(e.key);
+          grew = true;
+        }
+      }
+    }
+    for (AstNode? n = c.node.parent; n != null; n = n.parent) {
+      final name = n is MethodDeclaration
+          ? n.name.lexeme
+          : n is VariableDeclaration
+          ? n.name.lexeme
+          : null;
+      if (name != null && name != 'build' && padded.contains(name)) return true;
+    }
+    return false;
   }
 
   return [
     for (final c in s.calls)
       if (c.name == 'HerdrBanner' &&
           !c.ancestors.any(const {'Padding', 'HerdrModalDialog'}.contains) &&
-          !classPads(c) &&
+          !helperPadded(c) &&
           bleeds(c))
         'HerdrBanner without inset 12|8 at ${c.at}',
   ];
@@ -1120,16 +1164,22 @@ void main() {
       },
     );
 
-    test('a helper banner is exempt only when its own class pads all sides', () {
-      const padded =
-          "class A { w() => Padding(padding: EdgeInsets.fromLTRB(12, 12, 12, 20), child: x); b() => HerdrBanner(tone: t, title: 'x'); }";
-      const hOnly =
-          "class A { w() => Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: x); b() => HerdrBanner(tone: t, title: 'x'); }";
-      const other =
-          "class A { w() => Padding(padding: EdgeInsets.all(12), child: x); } class B { b() => HerdrBanner(tone: t, title: 'x'); }";
-      expect(bannerBreaches(padded, 'lib/a.dart'), isEmpty);
-      expect(bannerBreaches(hOnly, 'lib/a.dart'), isNotEmpty);
-      expect(bannerBreaches(other, 'lib/a.dart'), isNotEmpty);
+    test('a helper banner is padded only by a Padding that wraps its call', () {
+      const wrapped =
+          "class A { w() => Padding(padding: p, child: Column(children: [...b()])); b() => [HerdrBanner(tone: t, title: 'x')]; }";
+      expect(bannerBreaches(wrapped, 'lib/a.dart'), isEmpty);
+    });
+
+    test('an unrelated Padding in the class, or a non-literal inset, is no exemption', () {
+      const unrelated =
+          "class A { w() => Padding(padding: EdgeInsets.all(12), child: x); b() => HerdrBanner(tone: t, title: 'x'); }";
+      const nonLiteral =
+          "class A { b() { final inset = kZero; return HerdrBanner(tone: t, title: 'x', inset: inset); } }";
+      const branches =
+          "class A { b() { final inset = m ? 8.0 : 12.0; return HerdrBanner(tone: t, title: 'x', inset: inset); } }";
+      expect(bannerBreaches(branches, 'lib/a.dart'), isEmpty);
+      expect(bannerBreaches(unrelated, 'lib/a.dart'), isNotEmpty);
+      expect(bannerBreaches(nonLiteral, 'lib/a.dart'), isNotEmpty);
     });
 
     test('HerdrBanner accepts only inset 0 | 8 | 12', () {
@@ -1531,6 +1581,35 @@ void main() {
         isFalse,
       );
     });
+
+    testWidgets(
+      'terminal title: a trailing cell wider than back+8 never overlaps it',
+      (tester) async {
+        await _pump(
+          tester,
+          Scaffold(
+            appBar: HerdrTopBar(
+              leading: [HerdrBackButton(onPressed: () {})],
+              title: const HerdrTerminalTitle(
+                name: 'GCP migration impacts and a very long tail',
+                subtitle: 'mbp-m3 · #1 api',
+                tone: HerdrTone.warn,
+                glyph: HerdrAgentGlyph.codex,
+              ),
+              trailing: const [SizedBox(width: 120, child: Text('!123'))],
+            ),
+          ),
+          size: _phones.first,
+        );
+        final title = tester.getRect(find.byType(HerdrTerminalTitle));
+        final trailing = tester.getRect(find.text('!123').first);
+        final back = tester.getRect(find.byType(HerdrBackButton));
+        expect(title.right, lessThanOrEqualTo(trailing.left));
+        expect(title.left, greaterThanOrEqualTo(back.right));
+        // Symmetric reserve: still centred on the full width.
+        expect(title.center.dx, closeTo(_phones.first.width / 2, 0.5));
+      },
+    );
 
     testWidgets('workspace header: a short title is never ellipsized', (
       tester,

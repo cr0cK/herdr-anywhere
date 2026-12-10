@@ -65,10 +65,15 @@ String _encodePins(List<KnownHostPin> pins) => jsonEncode({
 });
 
 ParsedSshKey? _key;
+ParsedSshKey? _encKey;
+const _encPass = 'correct-horse-battery';
 
 /// Generated once in `setUpAll` (key generation needs real async).
-Future<void> prepareKey() async =>
-    _key = await const SshKeyCryptoService().generateEd25519();
+Future<void> prepareKey() async {
+  const crypto = SshKeyCryptoService();
+  _key = await crypto.generateEd25519();
+  _encKey = await crypto.generateEd25519(passphrase: _encPass);
+}
 
 Future<ParsedSshKey> _sshKey(WidgetTester t) async => _key!;
 
@@ -137,7 +142,7 @@ SshKeyEntry _entry(ParsedSshKey key, int n, String name, {bool enc = false}) =>
       fingerprintSha256: key.fingerprintSha256,
       publicKeyAuthorized: key.publicKeyAuthorized,
       isEncrypted: enc,
-      hasStoredPassphrase: false,
+      hasStoredPassphrase: enc,
       origin: SshKeyOrigin.generatedEd25519,
       createdAt: DateTime.utc(2026, 11, 30, 14, 5),
     );
@@ -146,17 +151,23 @@ Future<MachineUiHarness> _withKeys(
   WidgetTester t,
   List<(int, String)> keys, {
   List<MachineProfile> hosts = const [],
+  List<KnownHostPin> pins = const [],
+  bool encrypted = false,
 }) async {
-  final key = await _sshKey(t);
+  final key = encrypted ? _encKey! : await _sshKey(t);
   final h = MachineUiHarness(
-    initialKv: {if (hosts.isNotEmpty) machinesStorageKey: _encode(hosts)},
+    initialKv: {
+      if (hosts.isNotEmpty) machinesStorageKey: _encode(hosts),
+      if (pins.isNotEmpty) knownHostsStorageKey: _encodePins(pins),
+    },
   );
   await t.runAsync(() async {
     for (final k in keys) {
       await SecureKeyRepository(store: h.kvStore).restoreRecord(
         SshKeyRecord(
-          entry: _entry(key, k.$1, k.$2),
+          entry: _entry(key, k.$1, k.$2, enc: encrypted),
           privateKeyPem: key.privateKeyPem,
+          storedPassphrase: encrypted ? _encPass : null,
         ),
       );
     }
@@ -294,7 +305,7 @@ Future<MachineUiHarness> _details(
 }) async {
   final hosts = _sevenHosts();
   final h = keys
-      ? await _withKeys(t, [(9, 'prod-ed25519')], hosts: hosts)
+      ? await _withKeys(t, [(9, 'prod-ed25519')], hosts: hosts, pins: pins)
       : await _harnessWith(t, hosts: hosts, pins: pins);
   await _app(t, h, '/machines/${_uuid(n)}/diagnostics', size, b);
   if (state != null) {
@@ -581,10 +592,41 @@ final machineStates = <NavState>[
     await _details(t, sz, b, 4, state: _cred(4));
   }),
   NavState('SSH-DIAG-ERR', portrait, (t, b, sz) async {
-    await _details(t, sz, b, 7, state: _mismatch(7));
+    await _details(
+      t,
+      sz,
+      b,
+      7,
+      state: _mismatch(7),
+      pins: [
+        KnownHostPin(
+          hostPortKey: '100.88.14.9:22',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp1,
+          version: 1,
+          trustedAt: DateTime.utc(2026, 11, 22),
+        ),
+      ],
+    );
   }),
   NavState('AUT-DIAG-CONNECTED', portrait, (t, b, sz) async {
-    await _details(t, sz, b, 3, state: _connected(3, 21), keys: true);
+    await _details(
+      t,
+      sz,
+      b,
+      3,
+      state: _connected(3, 21),
+      keys: true,
+      pins: [
+        KnownHostPin(
+          hostPortKey: 'prod.example.com:2222',
+          keyType: 'ssh-ed25519',
+          fingerprintSha256: _fp1,
+          version: 1,
+          trustedAt: DateTime.utc(2026, 11, 22),
+        ),
+      ],
+    );
   }),
   NavState('AUT-DIAG-ERROR', portrait, (t, b, sz) async {
     await _details(t, sz, b, 6, state: _decryptErr(6), keys: true);
@@ -644,16 +686,25 @@ final machineStates = <NavState>[
   NavState('AUT-KEY-IMPORT-ERROR', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);
     await _app(t, h, '/keys/import', sz, b);
-    final field = find.byType(TextField).first;
+    await t.enterText(_label('Key Name'), 'legacy-sec1-ec');
+    final field = find.descendant(
+      of: find.widgetWithText(HerdrTextField, 'Private Key PEM'),
+      matching: find.byType(EditableText),
+    );
     await t.enterText(
       field,
-      '-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nabc\n-----END RSA PRIVATE KEY-----',
+      '-----BEGIN EC PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n\nAAAA\n-----END EC PRIVATE KEY-----',
     );
     await t.pumpAndSettle();
     await _tap(t, find.text('VERIFY & SAVE KEY'));
   }),
   NavState('AUT-KEY-DETAIL', portrait, (t, b, sz) async {
-    final h = await _withKeys(t, [(9, 'prod-ed25519')], hosts: _sevenHosts());
+    final h = await _withKeys(
+      t,
+      [(9, 'prod-ed25519')],
+      hosts: _sevenHosts(),
+      encrypted: true,
+    );
     await _app(t, h, '/keys/${_uuid(9)}', sz, b);
   }),
   NavState('AUT-DELETE-KEY-CONFIRM', portrait, (t, b, sz) async {

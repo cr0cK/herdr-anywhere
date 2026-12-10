@@ -242,6 +242,12 @@ void main() {
             expect(find.text('KEY'), findsOneWidget);
             expect(find.text('PASSPHRASE'), findsOneWidget);
             expect(find.text('CSPRNG'), findsOneWidget);
+            expect(
+              find.text(
+                '1–64 chars, case-insensitive unique across saved keys.',
+              ),
+              findsOneWidget,
+            );
             await _enter(tester, 'Key Name', 'Generated');
             await _enter(tester, 'Passphrase', _passphrase);
             await _tap(tester, 'GENERATE KEY');
@@ -435,7 +441,7 @@ void main() {
           await _tap(tester, 'Referenced key');
           expect(find.text('Used By'), findsOneWidget);
           expect(
-            find.text('Known host (plus unreadable host records)'),
+            find.text('Known host (1 host) (plus unreadable host records)'),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);
@@ -521,7 +527,10 @@ void main() {
               'VERIFY & SAVE KEY',
               find.text('KEY: Pasted'),
             );
-            expect(find.text('PASSPHRASE SAVED'), findsOneWidget);
+            expect(
+              find.text('Encrypted · Saved in Keychain/Keystore'),
+              findsOneWidget,
+            );
             final key = (await tester.runAsync(
               harness.coordinator.keyRepository.load,
             ))!.keys.single;
@@ -529,6 +538,42 @@ void main() {
             expect(key.hasStoredPassphrase, isTrue);
             expect(_field('Private Key PEM'), findsNothing);
             expect(tester.takeException(), isNull);
+          },
+        );
+
+        vaultTest(
+          'paste mode marks required fields and shows a PEM field error',
+          (tester) async {
+            await start(tester, '/keys/import');
+            expect(find.text('MAX 64 KiB'), findsOneWidget);
+            expect(
+              tester
+                  .widget<HerdrTextField>(
+                    find.widgetWithText(HerdrTextField, 'Key Name'),
+                  )
+                  .required,
+              isTrue,
+            );
+            expect(
+              tester
+                  .widget<HerdrTextField>(
+                    find.widgetWithText(HerdrTextField, 'Private Key PEM'),
+                  )
+                  .required,
+              isTrue,
+            );
+            await _enter(tester, 'Key Name', 'legacy');
+            await _enter(
+              tester,
+              'Private Key PEM',
+              _pem('EC PRIVATE KEY', 'Proc-Type: 4,ENCRYPTED\n\nAAAA'),
+            );
+            await _tap(tester, 'VERIFY & SAVE KEY');
+            expect(find.text('ENCRYPTED LEGACY SEC1 EC'), findsOneWidget);
+            expect(
+              find.textContaining('Encrypted legacy SEC1'),
+              findsOneWidget,
+            );
           },
         );
 
@@ -607,7 +652,22 @@ void main() {
             seedKey('Taken', plain);
             final key = seedKey('Protected', encrypted);
             await start(tester, '/keys/${key.id}');
-            expect(find.text('ASK PASSPHRASE'), findsOneWidget);
+            expect(find.text('Encrypted · Asked on connect'), findsOneWidget);
+            expect(
+              find.textContaining(RegExp(r'^\d{4}-\d\d-\d\d \d\d:\d\d UTC$')),
+              findsOneWidget,
+            );
+            // RENAME is no taller than the Key Name field beside it.
+            expect(
+              tester
+                  .getSize(find.widgetWithText(HerdrSecondaryButton, 'RENAME'))
+                  .height,
+              lessThanOrEqualTo(
+                tester
+                    .getSize(find.widgetWithText(HerdrTextField, 'Key Name'))
+                    .height,
+              ),
+            );
             await _enter(tester, 'Key Name', 'TAKEN');
             await _tap(tester, 'RENAME');
             expect(
@@ -679,13 +739,16 @@ void main() {
                 disappears: true,
               );
             }
-            expect(find.text('PASSPHRASE SAVED'), findsOneWidget);
+            expect(
+              find.text('Encrypted · Saved in Keychain/Keystore'),
+              findsOneWidget,
+            );
             expect(find.text('IDENTITY'), findsOneWidget);
             expect(find.text('PASSPHRASE POLICY'), findsOneWidget);
             await _tapCrypto(
               tester,
               'FORGET SAVED PASSPHRASE',
-              find.text('ASK PASSPHRASE'),
+              find.text('Encrypted · Asked on connect'),
             );
             expect(modal, findsNothing);
             expect(
@@ -780,7 +843,7 @@ void main() {
             await start(tester, '/keys');
             expect(find.text('1 HOST'), findsOneWidget);
             await _tap(tester, 'Shared');
-            expect(find.text(host.name), findsOneWidget);
+            expect(find.text('${host.name} (1 host)'), findsOneWidget);
             final modal = find.byType(HerdrModalDialog);
             await _tap(tester, 'DELETE KEY');
             expect(find.text('KEY IN USE — CANNOT DELETE'), findsOneWidget);

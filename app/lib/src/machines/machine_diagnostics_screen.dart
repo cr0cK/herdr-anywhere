@@ -643,12 +643,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                     openedFromMismatchError: false,
                   ),
           ),
-          if (machine.authMode == AuthMode.privateKey)
-            HerdrSecondaryButton(
-              label: 'OPEN KEY VAULT',
-              expanded: true,
-              onPressed: () => Navigator.of(context).pushNamed('/keys'),
-            ),
           cancelBtn,
           editBtn,
         ];
@@ -737,7 +731,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     MachineProfile machine,
   ) {
     final tokens = context.herdrTheme;
-    final selectedKey = _selectedKey(machine);
     return Row(
       children: [
         Flexible(
@@ -756,9 +749,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           variant: HerdrInlineCliButtonVariant.accent,
           icon: HerdrIconName.caretRight,
           minHeight: 24,
-          onPressed: () => Navigator.of(context).pushNamed(
-            selectedKey != null ? '/keys/${selectedKey.id}' : '/keys',
-          ),
+          onPressed: () => Navigator.of(context).pushNamed('/keys'),
         ),
       ],
     );
@@ -780,33 +771,41 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         state.bridgeTool != null && state.resolvedSocketPath != null
         ? '${state.bridgeTool!.wireValue} -> ${state.resolvedSocketPath}'
         : (state.resolvedSocketPath ?? 'default socket bridge');
-    final rpcSummary =
-        '${state.activeRpcCount == 0 && state.queuedRpcCount == 0 ? 'Idle' : 'Active'} • ${state.activeRpcCount}/6 in-flight'
-        '${state.queuedRpcCount > 0 ? ' (${state.queuedRpcCount} queued)' : ''}';
+    // `Channels` (kit.js `SSH-DIAG-OK`): one mono row. There is no per-host
+    // pane-stream count on `MachineTransportState`, so `Pane n/2` is not shown.
+    final channelsSummary =
+        '1 SSH │ RPC ${state.activeRpcCount}/6 │ CH2 24 kinds';
+    final isKey = machine.authMode == AuthMode.privateKey;
 
     return [
       HerdrKeyValueList(
         rows: [
-          _statusRow(state),
-          HerdrKeyValueRow(
-            label: 'Server',
-            value: '${state.serverVersion ?? '0.9.0'} (Protocol 22)',
+          const HerdrKeyValueRow(
+            label: 'Status',
+            value: 'CONNECTED',
+            valueWidget: Align(
+              alignment: Alignment.centerLeft,
+              child: HerdrChip(label: 'CONNECTED', tone: HerdrTone.ok),
+            ),
           ),
           HerdrKeyValueRow(
-            label: 'Capabilities',
-            value: formatServerCapabilities(state.capabilities),
+            label: isKey ? 'Endpoint' : 'Target',
+            value: '${machine.username}@${formatMachineEndpoint(machine)}',
             monospaceValue: true,
           ),
+          if (isKey)
+            HerdrKeyValueRow(
+              label: 'Auth Mode',
+              value: _authModeLabel(machine),
+              valueWidget: _buildAuthModeWithKeyVault(context, machine),
+            )
+          else
+            HerdrKeyValueRow(label: 'Auth', value: _authModeLabel(machine)),
           HerdrKeyValueRow(
-            label: 'Auth Mode',
-            value: _authModeLabel(machine),
-            valueWidget: machine.authMode == AuthMode.privateKey
-                ? _buildAuthModeWithKeyVault(context, machine)
-                : null,
-          ),
-          HerdrKeyValueRow(
-            label: 'Endpoint',
-            value: formatMachineEndpoint(machine),
+            label: 'Server',
+            value: state.serverVersion == null
+                ? 'herdr (proto 22)'
+                : 'herdr ${state.serverVersion} (proto 22)',
             monospaceValue: true,
           ),
           HerdrKeyValueRow(
@@ -836,20 +835,23 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               ],
             ),
           ),
-          HerdrKeyValueRow(label: 'RPC Pool', value: rpcSummary),
-          const HerdrKeyValueRow(
-            label: 'Channel 2',
-            value: 'Subscribed • 24 global kinds',
-          ),
-          const HerdrKeyValueRow(
-            label: 'Keepalive',
-            value: '15 s interval (3 misses max)',
+          HerdrKeyValueRow(
+            label: 'Channels',
+            value: channelsSummary,
+            monospaceValue: true,
           ),
           HerdrKeyValueRow(
             label: 'Bridge',
             value: bridgeSummary,
             monospaceValue: true,
           ),
+          if (pin != null)
+            HerdrKeyValueRow(
+              label: 'Host Pin',
+              value:
+                  '${shortFingerprint(pin.fingerprintSha256)} (v${pin.version})',
+              monospaceValue: true,
+            ),
         ],
       ),
       const SizedBox(height: HerdrSpacing.space12),

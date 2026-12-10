@@ -5,6 +5,7 @@ import '../design_system/design_system.dart';
 import '../models/models.dart';
 import '../storage/storage.dart';
 import 'key_vault_layout.dart';
+import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
 
 class KeyDetailScreen extends StatefulWidget {
@@ -248,13 +249,16 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
   Widget _metadata(SshKeyEntry key, {required bool generated}) {
     return HerdrKeyValueList(
       rows: [
-        HerdrKeyValueRow(label: 'Key Type', value: keyTypeLabel(key)),
+        HerdrKeyValueRow(
+          label: 'Key Type',
+          value: key.keyType,
+          monospaceValue: true,
+        ),
         if (!generated) ...[
-          HerdrKeyValueRow(label: 'Origin', value: keyOriginLabel(key)),
+          HerdrKeyValueRow(label: 'Origin', value: keyDetailOriginLabel(key)),
           HerdrKeyValueRow(
             label: 'Created',
-            value: key.createdAt.toIso8601String(),
-            monospaceValue: true,
+            value: formatKeyCreated(key.createdAt),
           ),
         ],
         HerdrKeyValueRow(
@@ -262,7 +266,10 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
           value: key.fingerprintSha256,
           monospaceValue: true,
         ),
-        HerdrKeyValueRow(label: 'Passphrase', value: keyPolicyLabel(key)),
+        HerdrKeyValueRow(
+          label: 'Passphrase',
+          value: keyDetailPassphraseLabel(key),
+        ),
         if (!generated)
           HerdrKeyValueRow(
             label: 'Used By',

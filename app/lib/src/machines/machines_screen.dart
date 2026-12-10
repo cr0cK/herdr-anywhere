@@ -155,6 +155,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   }
 
   Future<void> _clearSecrets() async {
+    if (_clearingSecrets) return;
     setState(() {
       _clearingSecrets = true;
       _recoveryErrorMessage = null;

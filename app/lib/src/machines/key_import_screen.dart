@@ -187,10 +187,20 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
     }
   }
 
+  /// Short field error under the PEM box (`NAV.html` `AUT-KEY-IMPORT-ERROR`);
+  /// the banner above keeps the full message.
+  String? _pemFieldError(String message) {
+    if (message == 'Paste a private key.') return null;
+    return message.contains('legacy SEC1')
+        ? 'ENCRYPTED LEGACY SEC1 EC'
+        : 'UNSUPPORTED OR CORRUPT KEY';
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = HerdrTextField(
       label: 'Key Name',
+      required: true,
       controller: _name,
       errorText: _nameError,
       enabled: !_busy,
@@ -231,6 +241,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
               name,
               HerdrTextField(
                 label: 'Private Key PEM',
+                required: true,
+                trailingTag: 'MAX 64 KiB',
+                errorText: _error == null ? null : _pemFieldError(_error!),
                 hintText: 'Paste a private key (64 KiB maximum)',
                 controller: _paste,
                 minLines: 4,

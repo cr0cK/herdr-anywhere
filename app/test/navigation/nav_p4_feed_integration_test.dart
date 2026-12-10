@@ -900,6 +900,149 @@ void main() {
   }
 
   group('MyApp NAV-P4 root cutover, lifecycle & /machines BLK chips', () {
+    for (final fromFeedRoot in const [true, false]) {
+      testWidgets(
+        'NAV-P7 /machines !N pick opens the Agent in the feed (feed ${fromFeedRoot ? 'at root' : 'not at root'})',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(390, 780);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final m1 = _machine(
+            id: '11111111-1111-4111-8111-111111111111',
+            name: 'Mac Studio',
+            host: 'mac-studio.tail91a.ts.net',
+            autoConnect: true,
+          );
+          final kv = InMemorySecureKeyValueStore({
+            machinesStorageKey: _encodeMachines([m1]),
+            knownHostsStorageKey: _encodeKnownHosts([
+              KnownHostPin(
+                hostPortKey: m1.hostPortKey,
+                keyType: 'ssh-ed25519',
+                fingerprintSha256: _fp1,
+                version: 1,
+                trustedAt: DateTime.utc(2026, 11, 24),
+              ),
+            ]),
+          });
+          final gateway = FakeTransportGateway();
+          final snap = _snapshot(
+            workspaces: [_ws(id: 'ws-1', number: 1, label: 'ws-boot')],
+            tabs: [_tab(id: 'tab-ws-1', wsId: 'ws-1')],
+            panes: [
+              _pane(
+                id: 'p1',
+                wsId: 'ws-1',
+                tabId: 'tab-ws-1',
+                label: 'boot-agent',
+                status: AgentStatus.blocked,
+              ),
+            ],
+            agents: [
+              _agent(
+                paneId: 'p1',
+                wsId: 'ws-1',
+                tabId: 'tab-ws-1',
+                name: 'boot-agent',
+                status: AgentStatus.blocked,
+              ),
+            ],
+          );
+          gateway.onCommand = (cmd, gw) {
+            if (cmd is ConnectMachine && cmd.profile.id == m1.id) {
+              gw.emitState(
+                MachineTransportState(
+                  machineId: m1.id,
+                  phase: ConnectionPhase.connected,
+                  serverVersion: '0.9.0',
+                  connectionGeneration: 1,
+                  intent: ConnectionIntent.auto,
+                ),
+              );
+              gw.emit(
+                SessionSyncBoundary(
+                  machineId: m1.id,
+                  connectionGeneration: 1,
+                  readyForSnapshot: true,
+                  overflow: false,
+                ),
+              );
+            } else if (cmd is FetchSessionSnapshot) {
+              gw.emit(
+                SessionSnapshotResponse(
+                  callId: cmd.callId,
+                  machineId: cmd.machineId,
+                  snapshot: snap,
+                ),
+              );
+            } else if (cmd is CompleteSessionSync) {
+              gw.emit(
+                SessionSyncCompleted(
+                  callId: cmd.callId,
+                  result: CompleteSessionSyncResult(
+                    machineId: cmd.machineId,
+                    connectionGeneration: cmd.connectionGeneration,
+                    overflow: false,
+                    flushedCount: 0,
+                  ),
+                ),
+              );
+            }
+          };
+          final machineRepo = SecureMachineRepository(store: kv);
+          final knownHostRepo = SecureKnownHostRepository(store: kv);
+          final storeLock = AsyncStoreMutex();
+          final pool = TransportPoolController(
+            knownHostStore: knownHostRepo,
+            gateway: gateway,
+            machineRepository: machineRepo,
+            storeLock: storeLock,
+          );
+          addTearDown(pool.dispose);
+          await tester.pumpWidget(
+            MyApp(
+              key: const ValueKey('triage-app'),
+              machineRepository: machineRepo,
+              knownHostRepository: knownHostRepo,
+              transportPool: pool,
+              storeLock: storeLock,
+              initialRoute: fromFeedRoot ? null : '/machines',
+            ),
+          );
+          await tester.pump();
+          await tester.pumpAndSettle();
+
+          if (fromFeedRoot) {
+            // /feed at root, then /machines pushed over it.
+            await tester.tap(find.byType(HerdrPopoverButton).first);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('MANAGE HOSTS'));
+            await tester.pumpAndSettle();
+          }
+          expect(find.byType(FeedAgentSwitcher), findsNothing);
+          await tester.tap(find.text('!1'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.text('boot-agent'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+
+          // Portrait: the pick opens the Agent in Fullscreen on the feed.
+          final feedStore = tester
+              .widget<FeedShellScreen>(find.byType(FeedShellScreen))
+              .sessionStore;
+          expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
+          expect(find.byType(FeedAgentSwitcher), findsOneWidget);
+        },
+      );
+    }
+
     testWidgets(
       'empty or blocked launches to /machines; 1+ unblocked host launches to single-root /feed with bufferUntilSyncComplete',
       (WidgetTester tester) async {

@@ -769,8 +769,8 @@ void main() {
           );
 
           expect(find.text('Server'), findsOneWidget);
-          expect(find.textContaining('(Protocol 22)'), findsOneWidget);
-          expect(find.text('Subscribed • 24 global kinds'), findsOneWidget);
+          expect(find.textContaining('(proto 22)'), findsOneWidget);
+          expect(find.textContaining('CH2 24 kinds'), findsOneWidget);
           expect(
             find.text('python3 -> ~/.config/herdr/herdr.sock'),
             findsOneWidget,

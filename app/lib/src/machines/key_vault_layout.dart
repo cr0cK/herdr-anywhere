@@ -29,6 +29,21 @@ String keyOriginLabel(SshKeyEntry key) => switch (key.origin) {
   SshKeyOrigin.importedPaste => 'Imported PEM',
 };
 
+/// Key detail rows (`NAV.html` `AUT-KEY-DETAIL`; AUT.md is silent on their
+/// wording, the list keeps the short chips above).
+String keyDetailOriginLabel(SshKeyEntry key) => switch (key.origin) {
+  SshKeyOrigin.generatedEd25519 => 'Generated in-app',
+  SshKeyOrigin.importedFile => 'Imported file',
+  SshKeyOrigin.importedPaste => 'Imported PEM',
+};
+
+String keyDetailPassphraseLabel(SshKeyEntry key) => switch (key) {
+  SshKeyEntry(isEncrypted: false) => 'Not encrypted',
+  SshKeyEntry(hasStoredPassphrase: true) =>
+    'Encrypted · Saved in Keychain/Keystore',
+  _ => 'Encrypted · Asked on connect',
+};
+
 String keyPolicyLabel(SshKeyEntry key) => switch (key) {
   SshKeyEntry(isEncrypted: false) => 'UNENCRYPTED',
   SshKeyEntry(hasStoredPassphrase: true) => 'PASSPHRASE SAVED',
@@ -62,9 +77,11 @@ String keyUsageSummary(MachineShellController controller, String keyId) {
   }
 
   final names = hosts.map((host) => host.name).join(', ');
+  final counted =
+      '$names (${hosts.length} ${hosts.length == 1 ? 'host' : 'hosts'})';
   return load.quarantined.isEmpty
-      ? names
-      : '$names (plus unreadable host records)';
+      ? counted
+      : '$counted (plus unreadable host records)';
 }
 
 String validatedKeyName(

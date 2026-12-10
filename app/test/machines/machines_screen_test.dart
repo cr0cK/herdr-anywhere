@@ -1080,7 +1080,7 @@ void main() {
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
         expect(find.text('Server'), findsOneWidget);
-        expect(find.text('RPC Pool'), findsOneWidget);
+        expect(find.text('Channels'), findsOneWidget);
 
         await tester.tap(find.text('OPEN FEED'));
         await tester.pumpAndSettle();
@@ -1099,7 +1099,7 @@ void main() {
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
         expect(find.text('Server'), findsOneWidget);
-        expect(find.text('RPC Pool'), findsOneWidget);
+        expect(find.text('Channels'), findsOneWidget);
       },
     );
 

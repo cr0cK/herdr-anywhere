@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart' show SSHKeyPair;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
@@ -4655,6 +4656,24 @@ void main() {
             find.byType(FeedAgentSwitcher),
           );
           expect(bothKept.onPrevious, isNotNull);
+          // Revisiting the retained p1 keeps the RUN filter (the sequence stays).
+          expect(
+            twoHostHarness.sessionStore.agentStatusFilter,
+            AgentStatusFilter.working,
+          );
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_previous')),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            twoHostHarness.sessionStore.fullscreenPaneKey,
+            PaneKey(m1.id, 'p1'),
+          );
+          expect(
+            twoHostHarness.sessionStore.agentStatusFilter,
+            AgentStatusFilter.working,
+          );
+          expect(find.text('AGENT 1/2'), findsOneWidget);
 
           // Open HerdrTopSheet (WS-DETAIL), then rotate Portrait (40dp) -> Landscape (32dp) -> scrim/sheet top updates cleanly without gap!
           await tester.tap(find.byType(HerdrPopoverButton).first);
@@ -6339,23 +6358,31 @@ void main() {
         (tester) async {
           final harness = await pumpP7Feed(tester);
           final key = PaneKey(_m1.id, 'pane-1');
-          harness.sessionStore.openFullscreenPane(key);
+          final mode = resolveFeedLayoutMode(size);
+          if (mode == FeedLayoutMode.singleColumn) {
+            harness.sessionStore.openFullscreenPane(key);
+          } else if (mode == FeedLayoutMode.landscapeSplit) {
+            // LAND-TERM-FULL carries the same meta line.
+            await tester.tap(
+              find.bySemanticsLabel('Expand terminal full width'),
+            );
+          } else {
+            return;
+          }
           await tester.pumpAndSettle();
-          final portrait =
-              resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn;
-          if (!portrait) return;
           expect(find.text('· LIVE'), findsOneWidget);
 
           // A connected host resyncing says SYNCING…, never STALE.
           harness.holdSnapshotMachines.add(_m1.id);
-          unawaited(harness.sessionStore.resyncMachine(_m1.id));
+          harness.emitConnectedSyncing(_m1.id);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 50));
-          if (harness.sessionStore.stateFor(_m1.id)!.syncPhase ==
-              SessionSyncPhase.syncing) {
-            expect(find.text('· SYNCING…'), findsOneWidget);
-            expect(find.text('· STALE'), findsNothing);
-          }
+          expect(
+            harness.sessionStore.stateFor(_m1.id)!.syncPhase,
+            SessionSyncPhase.syncing,
+          );
+          expect(find.text('· SYNCING…'), findsOneWidget);
+          expect(find.text('· STALE'), findsNothing);
 
           // A disconnected host is STALE.
           harness.emitTransportPhase(_m1.id, ConnectionPhase.disconnected);
@@ -6492,9 +6519,20 @@ void main() {
                 )
                 .first,
           );
+          // A real platform physics chain (edge limits / spring-back).
+          final chain = <ScrollPhysics>[];
+          for (
+            ScrollPhysics? q = scrollable.position.physics;
+            q != null;
+            q = q.parent
+          ) {
+            chain.add(q);
+          }
           expect(
-            scrollable.position.physics.parent.runtimeType,
-            isNot(ScrollPhysics),
+            chain.any(
+              (q) => q is ClampingScrollPhysics || q is BouncingScrollPhysics,
+            ),
+            isTrue,
           );
         },
       );
@@ -6708,9 +6746,14 @@ void main() {
           harness.sessionStore.stateFor(_m1.id)!.syncPhase,
           SessionSyncPhase.syncing,
         );
-        // The retained cache stays counted, the header does not blank out.
-        expect(find.textContaining('AGENTS ('), findsWidgets);
-        expect(find.text('AGENTS (0)'), findsNothing);
+        // The retained cache stays counted in the top bar.
+        expect(
+          find.descendant(
+            of: find.byType(HerdrTopBar),
+            matching: find.text('AGENTS (4)'),
+          ),
+          findsOneWidget,
+        );
       });
 
       testWidgets(
@@ -6718,6 +6761,9 @@ void main() {
         (tester) async {
           final harness = await pumpAcceptance(tester);
           final store = harness.sessionStore;
+          // A matching filter must still be reset by a live row.
+          store.setAgentStatusFilter(AgentStatusFilter.working);
+          expect(store.agentStatusFilter, AgentStatusFilter.working);
           await tester.tap(find.byType(HerdrPopoverButton).at(1));
           await tester.pumpAndSettle();
           await tester.tap(
@@ -7102,6 +7148,248 @@ void main() {
           }
         },
       );
+
+      testWidgets('NAV-P7 a stale triage result leaves LAND-TERM-FULL ($tag)', (
+        tester,
+      ) async {
+        if (resolveFeedLayoutMode(size) != FeedLayoutMode.landscapeSplit) {
+          return;
+        }
+        final intents = ValueNotifier<FeedShellIntent?>(null);
+        addTearDown(intents.dispose);
+        final harness = await pumpP7Feed(tester, intents: intents);
+        await tester.tap(find.bySemanticsLabel('Expand terminal full width'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HerdrBackButton), findsOneWidget);
+        harness.emitTransportPhase(_m1.id, ConnectionPhase.disconnected);
+        await tester.pumpAndSettle();
+        intents.value = FeedViewStaleHostIntent(_m1.id);
+        await tester.pumpAndSettle();
+        // The cached Agent no longer keeps the terminal over FEED-STALE.
+        expect(find.byType(HerdrBackButton), findsNothing);
+        expect(harness.sessionStore.activeHostScope, _m1.id);
+        expect(harness.sessionStore.activeEntityView, FeedEntityView.agents);
+      });
+
+      testWidgets(
+        'NAV-P7 the scope bar x clears the scope and restores the host ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          final store = harness.sessionStore;
+          store.setHostScope(_m2.id);
+          store.scopeWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTelemetryBar),
+                  matching: find.byType(HerdrTopBarIconCell),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(store.scopedWorkspaceKey, isNull);
+          expect(store.activeHostScope, _m2.id);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 a blocked host row recovered before the tap scopes the host ($tag)',
+        (tester) async {
+          await _setViewport(tester, size);
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+          await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
+          await harness.machineController.refreshKnownHostsOnly();
+          var hostsOpened = 0;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () => hostsOpened++,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          expect(find.text('BLOCKED'), findsWidgets);
+          // Storage recovers; the tap lands before the sheet redraws.
+          await harness.kvStore.write(
+            knownHostsStorageKey,
+            _encodeKnownHosts([]),
+          );
+          await harness.machineController.refreshKnownHostsOnly();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.text('linux-dev'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(hostsOpened, 0);
+          expect(harness.sessionStore.activeHostScope, _m2.id);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 All Live Hosts keeps its geometry when selected ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          Future<Rect> titleRect() async {
+            await tester.tap(find.byType(HerdrPopoverButton).first);
+            await tester.pumpAndSettle();
+            final r = tester.getRect(
+              find
+                  .descendant(
+                    of: find.byType(HerdrTopSheet),
+                    matching: find.textContaining('All Live Hosts'),
+                  )
+                  .first,
+            );
+            await tester.tap(_sheetClose());
+            await tester.pumpAndSettle();
+            return r;
+          }
+
+          final selected = await titleRect();
+          harness.sessionStore.setHostScope(_m1.id);
+          await tester.pumpAndSettle();
+          final other = await titleRect();
+          expect(selected.width, other.width);
+          expect(selected.left, other.left);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 sheet over LAND-TERM-FULL: live header, density, closed pane ($tag)',
+        (tester) async {
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.landscapeSplit) {
+            return;
+          }
+          final harness = await pumpP7Feed(tester);
+          await tester.tap(find.bySemanticsLabel('Expand terminal full width'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).last);
+          await tester.pumpAndSettle();
+          expect(tester.getSize(find.byType(HerdrTopBar).last).height, 32.0);
+          // Rotating to Portrait redraws the overlay header at 40dp.
+          await _setViewport(tester, Size(size.height, size.width));
+          await tester.pumpAndSettle();
+          expect(tester.getSize(find.byType(HerdrTopBar).last).height, 40.0);
+          // The pane closes while the sheet is open: the header says CLOSED.
+          final key = harness.sessionStore.focusedDetailPaneKey!;
+          harness.sessionStore.markPaneClosed(key);
+          harness.gateway.emit(
+            EventReceived(
+              machineId: key.machineId,
+              connectionGeneration: harness.sessionStore
+                  .stateFor(key.machineId)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(
+                event: EventKind.paneClosed,
+                data: PaneClosedEvent(paneId: key.paneId, workspaceId: 'ws-1'),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 replacing the intents notifier moves the listener ($tag)',
+        (tester) async {
+          final first = ValueNotifier<FeedShellIntent?>(null);
+          final second = ValueNotifier<FeedShellIntent?>(null);
+          addTearDown(first.dispose);
+          addTearDown(second.dispose);
+          await _setViewport(tester, size);
+          final harness = _FeedTestHarness(machines: [_m1]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          Widget app(ValueNotifier<FeedShellIntent?> n) => _buildThemedApp(
+            brightness: brightness,
+            home: FeedShellScreen(
+              sessionStore: harness.sessionStore,
+              machineController: harness.machineController,
+              intents: n,
+            ),
+          );
+          await tester.pumpWidget(app(first));
+          await tester.pumpAndSettle();
+          await tester.pumpWidget(app(second));
+          await tester.pumpAndSettle();
+          second.value = FeedViewStaleHostIntent(_m1.id);
+          await tester.pumpAndSettle();
+          expect(second.value, isNull);
+          expect(harness.sessionStore.activeHostScope, _m1.id);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 an expired feed intent is dropped, never replayed ($tag)',
+        (tester) async {
+          final intents = ValueNotifier<FeedShellIntent?>(null);
+          addTearDown(intents.dispose);
+          final harness = await pumpP7Feed(tester, intents: intents);
+          harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          await tester.pumpAndSettle();
+          intents.value = FeedViewStaleHostIntent(
+            _m1.id,
+            createdAt: DateTime.now().subtract(const Duration(seconds: 6)),
+          );
+          await tester.pumpAndSettle();
+          expect(intents.value, isNull);
+          // Not applied: the workspace scope the reset would clear is still set.
+          expect(
+            harness.sessionStore.scopedWorkspaceKey,
+            WorkspaceKey(_m1.id, 'ws-1'),
+          );
+          intents.value = FeedViewStaleHostIntent(_m1.id);
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.scopedWorkspaceKey, isNull);
+        },
+      );
+
+      testWidgets('NAV-P7 FEED-SYNC-ERR row text is not truncated ($tag)', (
+        tester,
+      ) async {
+        // The Acceptance size is the 390dp Portrait column (rails are narrower).
+        if (size != const Size(390, 780)) return;
+        final harness = await pumpAcceptance(
+          tester,
+          snapshots: {_m1.id: _sampleM1Snapshot()},
+        );
+        harness.nextSnapshots.remove(_m2.id);
+        harness.emitConnectedSyncing(_m2.id);
+        await tester.pumpAndSettle();
+        final text = find.text(
+          'Channel 2 armed · awaiting Resync (SSH kept alive)',
+        );
+        expect(text, findsOneWidget);
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+        // The kit row carries this as the 2-line subtitle (a 1-line mono meta
+        // ellipsizes at 390dp). Test fonts are wider than Inter, so the wrap
+        // itself is not measured here.
+        expect(paragraph.maxLines, 2);
+        final row = tester.widget<HerdrCliRow>(
+          find.ancestor(of: text, matching: find.byType(HerdrCliRow)).first,
+        );
+        expect(
+          row.subtitle,
+          'Channel 2 armed · awaiting Resync (SSH kept alive)',
+        );
+        expect(row.meta, isNull);
+      });
     }
   }
 }
