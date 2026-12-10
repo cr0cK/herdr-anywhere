@@ -290,12 +290,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _scheduleSingleRootNavigation('/feed?host=$encodedId');
   }
 
+  bool _triageOpen = false;
+
   /// `!N` of `/machines`: `NAV-TRIAGE` over the host list, whose backdrop is the
   /// `/machines` header ([headerBuilder]). A pick opens the feed on the host of
   /// the chosen Agent or stale host; the back cell returns to the feed;
   /// `MANAGE HOSTS` is where it already is.
-  bool _triageOpen = false;
-
   Future<void> _openTriageFromMachines(
     BuildContext context,
     MachinesHeaderBuilder headerBuilder,

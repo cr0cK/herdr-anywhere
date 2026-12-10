@@ -461,23 +461,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_openFeedErrorMessage != null) ...[
-                          HerdrBanner(
-                            tone: HerdrTone.danger,
-                            title: 'Open feed failed',
-                            message: _openFeedErrorMessage,
-                            actions: [
-                              HerdrSecondaryButton(
-                                label: 'Dismiss',
-                                compact: true,
-                                onPressed: () => setState(
-                                  () => _openFeedErrorMessage = null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: HerdrSpacing.space12),
-                        ],
                         if (_actionErrorMessage != null) ...[
                           HerdrBanner(
                             tone: HerdrTone.danger,
@@ -532,6 +515,21 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               ),
             ),
           ),
+          // Pinned above the footer: visible whatever the scroll, bounded text.
+          if (_openFeedErrorMessage != null)
+            HerdrBanner(
+              tone: HerdrTone.danger,
+              title: 'Open feed failed',
+              message: _openFeedErrorMessage,
+              inset: 12,
+              actions: [
+                HerdrSecondaryButton(
+                  label: 'Dismiss',
+                  compact: true,
+                  onPressed: () => setState(() => _openFeedErrorMessage = null),
+                ),
+              ],
+            ),
           HerdrFooterBar(
             maxContentWidth: 532,
             compact: isLandscape,
@@ -540,6 +538,12 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         ],
       ),
     );
+  }
+
+  /// First line, capped (about three lines of banner text).
+  static String _boundedError(String text) {
+    final line = text.split('\n').first.trim();
+    return line.length <= 140 ? line : '${line.substring(0, 139)}…';
   }
 
   /// `OPEN FEED`: disabled while the hook runs; a failure is shown, not thrown.
@@ -558,7 +562,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       if (!mounted) return;
       setState(() {
         _openFeedErrorMessage =
-            'Failed to open feed: ${redactAuthCheckUrls('$e')}';
+            'Failed to open feed: ${_boundedError(redactAuthCheckUrls('$e'))}';
       });
     } finally {
       if (mounted) setState(() => _isOpeningFeed = false);

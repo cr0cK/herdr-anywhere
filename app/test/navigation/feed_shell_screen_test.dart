@@ -8218,8 +8218,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(inScroll(), findsOneWidget);
-          // Under 240dp yet still fits: the measured heights decide, not a guess.
-          await _setViewport(tester, const Size(844, 240));
+          // Under 240dp yet still fits (210): the measured heights decide, not a guess.
+          await _setViewport(tester, const Size(844, 210));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(inScroll(), findsNothing);

@@ -128,7 +128,17 @@ void main() {
           expect(find.textContaining('Failed to open feed'), findsOneWidget);
           expect(tester.takeException(), isNull);
           // On screen even in landscape, and the retry stays reachable.
+          // Scrolled to the bottom: the pinned banner is still in the viewport.
+          final scrollable = find.byType(Scrollable).first;
+          await tester.drag(scrollable, const Offset(0, -2000));
+          await tester.pumpAndSettle();
           final screen = Offset.zero & size;
+          expect(
+            screen.contains(
+              tester.getRect(find.text('Open feed failed')).bottomRight,
+            ),
+            isTrue,
+          );
           expect(
             screen.contains(
               tester.getRect(find.textContaining('Failed to open feed')).center,
