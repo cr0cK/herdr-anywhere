@@ -16,6 +16,7 @@ import 'package:herdr_anywhere/src/session/session.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'feed_agent_switcher.dart';
 import 'feed_pane_stage.dart';
 import 'feed_presentation.dart';
 import 'feed_sheets.dart';
@@ -78,6 +79,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   bool _visibleSyncScheduled = false;
   int _fullscreenSlideDir = 1;
   PaneKey? _lastFullscreenKey;
+
+  /// Panes of the Fullscreen switcher as last drawn, so an open pane that left
+  /// the filtered set keeps its position (cleared on leaving Fullscreen).
+  List<PaneKey> _switcherOrder = const <PaneKey>[];
   bool _preferFullscreenOverDetailOnWide = false;
 
   /// Back action of the current header (Fullscreen, `LAND-TERM-FULL`,
@@ -1135,6 +1140,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (fullscreenKey != _lastFullscreenKey) {
       _lastFullscreenKey = fullscreenKey;
     }
+    // A pane that left the switcher's set keeps its position until the user
+    // leaves Fullscreen (a rotation to Landscape / Tablet and back is not leaving).
+    if (!_openedFromFullscreen) _switcherOrder = const <PaneKey>[];
 
     ResolvedFeedAgent? fullscreenAgent;
     ClosedPaneTombstone? fullscreenTombstone;
@@ -1443,6 +1451,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         widget.sessionStore.setFullscreenPane(null);
       };
       builder = _fullscreenHeader(
+        context,
         agent: fullscreenAgent,
         tombstone: fullscreenTombstone,
       );
@@ -1496,9 +1505,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     );
   }
 
-  /// Seam for the Fullscreen terminal header (`TERM-*`, slice `NAV-P7` stage
-  /// chrome): back chevron, `HerdrTerminalTitle`, `!N`.
-  FeedHeaderBuilder _fullscreenHeader({
+  /// Fullscreen terminal header (`TERM-*`, `NAV.md` §4.2): back chevron,
+  /// `HerdrTerminalTitle`, the terminal's header actions (none until `TRM`
+  /// supplies `terminalHeaderActionsBuilder`) and `!N`. The title is centered
+  /// on the bar's full width, so a wider trailing cell never shifts it.
+  FeedHeaderBuilder _fullscreenHeader(
+    BuildContext context, {
     required ResolvedFeedAgent? agent,
     required ClosedPaneTombstone? tombstone,
   }) {
@@ -1506,6 +1518,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final String? subtitle;
     final HerdrTone tone;
     final HerdrAgentGlyph? glyph;
+    var actions = const <Widget>[];
     if (agent != null) {
       final t = widget.machineController.stateFor(agent.machine.id);
       final live = isHostLive(t, agent.sessionState);
@@ -1516,6 +1529,21 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           ? toneForAgentStatus(agent.pane.agentStatus)
           : HerdrTone.neutral;
       glyph = agent.agentGlyph;
+      actions = _resolveHeaderActions(
+        context,
+        agent: agent,
+        streamState:
+            widget.paneStreamCoordinator?.slotStateFor(agent.key) ??
+            const PaneStreamSlotState(),
+        isLandscape: false,
+        isFullScreen: true,
+        isDualPane: false,
+        isMultiOpen: false,
+        onFold: () {
+          _openedFromFullscreen = false;
+          widget.sessionStore.setFullscreenPane(null);
+        },
+      );
     } else {
       final tomb = tombstone!;
       name = tomb.displayName;
@@ -1523,14 +1551,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           ? '${tomb.hostShortName} · ${tomb.workspaceLabel}'
           : tomb.hostShortName;
       tone = HerdrTone.warn;
-      glyph = tomb.isAgent
-          ? switch (tomb.agentKind) {
-              AgentKind.claude => HerdrAgentGlyph.claude,
-              AgentKind.codex => HerdrAgentGlyph.codex,
-              AgentKind.agy => HerdrAgentGlyph.agy,
-              _ => HerdrAgentGlyph.generic,
-            }
-          : null;
+      glyph = glyphForTombstone(tomb);
     }
     return (ctx, open, onCell) => HerdrTopBar(
       leading: [HerdrBackButton(onPressed: () => onCell(FeedHeaderCell.back))],
@@ -1540,66 +1561,68 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         tone: tone,
         glyph: glyph,
       ),
-      trailing: [_triageCell(compact: false, open: open, onCell: onCell)],
+      trailing: [
+        ...actions,
+        _triageCell(compact: false, open: open, onCell: onCell),
+      ],
     );
   }
 
-  /// Seam for the `LAND-TERM-FULL` header (slice `NAV-P7` stage chrome): back
-  /// chevron, `HerdrPaneTitle`, `!N`.
+  /// `LAND-TERM-FULL` header (`NAV.md` §4.3): back chevron (restores the split
+  /// rail), `HerdrPaneTitle` (status chip, agent icon on Agents, verbatim title,
+  /// `HOST <short>`, `WS <ws>`; all inert), the terminal's header actions (none
+  /// until `TRM`) and `!N`. A degraded stream is retried on the body's meta line.
   FeedHeaderBuilder _landscapeFullHeader(
     BuildContext context, {
     required ResolvedFeedAgent? agent,
     required ClosedPaneTombstone? tombstone,
   }) {
     final String label;
-    final List<Widget> chips;
-    Widget? degraded;
+    final Widget statusChip;
+    final HerdrAgentGlyph? glyph;
+    var chips = const <Widget>[];
+    var actions = const <Widget>[];
     if (agent != null) {
       final streamState =
           widget.paneStreamCoordinator?.slotStateFor(agent.key) ??
           const PaneStreamSlotState();
       label = agent.displayName;
-      // Tappable retry sits in a trailing slot (the title is not interactive);
-      // the final stage chrome (slice 4) moves it to the meta line.
-      if (streamState.isDegraded) {
-        degraded = Padding(
-          padding: const EdgeInsets.symmetric(horizontal: HerdrSpacing.space6),
-          child: Center(
-            child: FeedStreamDegradedChip(
-              onTap: () => widget.paneStreamCoordinator?.retryStream(agent.key),
-            ),
-          ),
-        );
-      }
+      glyph = agent.agentGlyph;
+      statusChip = HerdrChip(
+        tone: agent.isStale
+            ? HerdrTone.neutral
+            : toneForAgentStatus(agent.pane.agentStatus),
+        label: shortStatusLabel(agent.pane.agentStatus),
+      );
       chips = [
         HerdrChip(
-          tone: agent.isStale
-              ? HerdrTone.neutral
-              : toneForAgentStatus(agent.pane.agentStatus),
-          label: shortStatusLabel(agent.pane.agentStatus),
+          tone: HerdrTone.neutral,
+          label: 'HOST',
+          value: agent.machine.name,
         ),
-        ...buildStageMetadataChips(
-          agent,
-          showHostChip: true,
-          showWorkspaceChip: true,
-        ),
-        ..._resolveHeaderActions(
-          context,
-          agent: agent,
-          streamState: streamState,
-          isLandscape: true,
-          isFullScreen: true,
-          isDualPane: false,
-          isMultiOpen: false,
-          onFold: () => setState(() {
-            _landscapeFullTerm = false;
-            _openedFromFullscreen = false;
-          }),
+        HerdrChip(
+          tone: HerdrTone.accent,
+          label: 'WS',
+          value: compactWorkspaceTabLabel(agent.workspace),
         ),
       ];
+      actions = _resolveHeaderActions(
+        context,
+        agent: agent,
+        streamState: streamState,
+        isLandscape: true,
+        isFullScreen: true,
+        isDualPane: false,
+        isMultiOpen: false,
+        onFold: () => setState(() {
+          _landscapeFullTerm = false;
+          _openedFromFullscreen = false;
+        }),
+      );
     } else {
       label = tombstone!.displayName;
-      chips = const [HerdrChip(tone: HerdrTone.danger, label: 'CLOSED')];
+      glyph = glyphForTombstone(tombstone);
+      statusChip = const HerdrChip(tone: HerdrTone.danger, label: 'CLOSED');
     }
     return (ctx, open, onCell) => HerdrTopBar(
       compact: true,
@@ -1609,28 +1632,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           onPressed: () => onCell(FeedHeaderCell.back),
         ),
       ],
-      // The chip row scrolls horizontally when it outgrows the bar (slice 4
-      // owns the final stage chrome).
-      title: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              style: ctx.herdrTheme.textBarTitle,
-            ),
-            for (final chip in chips) ...[
-              const SizedBox(width: HerdrSpacing.space6),
-              chip,
-            ],
-          ],
-        ),
+      title: HerdrPaneTitle(
+        label: label,
+        leading: glyph == null
+            ? statusChip
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  statusChip,
+                  const SizedBox(width: 5),
+                  HerdrAgentIcon(glyph: glyph, selected: true),
+                ],
+              ),
+        chips: chips,
       ),
       trailing: [
-        ?degraded,
+        ...actions,
         _triageCell(compact: true, open: open, onCell: onCell),
       ],
     );
@@ -1776,7 +1793,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
       final tokens = context.herdrTheme;
       final isLandscape = mode == FeedLayoutMode.landscapeSplit;
-      final railWidth = isLandscape ? 250.0 : 340.0;
       final showHostChip = widget.machineController.machines.length > 1;
 
       final Widget? layoutControl;
@@ -1847,17 +1863,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       content = Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          FeedSplitRail(
             key: const ValueKey<String>('feed_rail'),
-            width: railWidth,
-            decoration: BoxDecoration(
-              border: Border(right: BorderSide(color: tokens.border)),
-            ),
-            child: feedColumn,
+            viewport: isLandscape
+                ? FeedSplitViewport.landscape
+                : FeedSplitViewport.tablet,
+            children: [Expanded(child: feedColumn)],
           ),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: FeedPaneColumn(
               children: [
                 Expanded(child: stage),
                 if (nextBlocked != null)
@@ -2005,7 +2019,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required ResolvedFeedAgent? rightAgent,
     required ClosedPaneTombstone? rightTombstone,
   }) {
-    final tokens = context.herdrTheme;
     final leftKey = leftAgent?.key ?? leftTombstone?.key;
     final rightKey = rightAgent?.key ?? rightTombstone?.key;
     final swapCandidates = allDualCandidates
@@ -2020,78 +2033,95 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _buildSingleStage(
-                  context,
-                  agent: leftAgent,
-                  tombstone: leftTombstone,
-                  headerVariant: FeedStageHeaderVariant.tabletDual,
-                  isLandscape: false,
-                  isFullScreen: false,
-                  isDualPane: true,
-                  showHostChip: false,
-                  showWorkspaceChip: true,
-                  showHeader: true,
-                  layoutControl: HerdrTopBarIconCell(
-                    icon: HerdrIconName.openInFull,
-                    semanticLabel: 'Focus left pane',
-                    onPressed: () {
-                      _restoreLeftScopeBeforeExitingDual(leftAgent);
-                      _exitTabletDualMode();
-                    },
-                  ),
-                  onFoldTombstone: () {
-                    if (leftTombstone != null) {
-                      if (rightAgent != null) {
-                        final scopedWs = widget.sessionStore.scopedWorkspaceKey;
-                        final promotedWs = WorkspaceKey(
-                          rightAgent.machine.id,
-                          rightAgent.workspace.workspaceId,
-                        );
-                        if (scopedWs != null && scopedWs != promotedWs) {
-                          widget.sessionStore.setScopedWorkspace(null);
-                        }
-                        widget.sessionStore.setFocusedDetailPane(
-                          rightAgent.key,
-                        );
-                      } else if (rightTombstone != null) {
-                        widget.sessionStore.setFocusedDetailPane(
-                          rightTombstone.key,
-                        );
-                      }
-                      widget.sessionStore.dismissTombstone(leftTombstone.key);
-                      _exitTabletDualMode();
-                    }
-                  },
+                child: FeedPaneColumn(
+                  children: [
+                    Expanded(
+                      child: _buildSingleStage(
+                        context,
+                        agent: leftAgent,
+                        tombstone: leftTombstone,
+                        headerVariant: FeedStageHeaderVariant.tabletDual,
+                        isLandscape: false,
+                        isFullScreen: false,
+                        isDualPane: true,
+                        showHostChip: false,
+                        showWorkspaceChip: true,
+                        showHeader: true,
+                        layoutControl: HerdrTopBarIconCell(
+                          icon: HerdrIconName.openInFull,
+                          semanticLabel: 'Focus left pane',
+                          onPressed: () {
+                            _restoreLeftScopeBeforeExitingDual(leftAgent);
+                            _exitTabletDualMode();
+                          },
+                        ),
+                        onFoldTombstone: () {
+                          if (leftTombstone != null) {
+                            if (rightAgent != null) {
+                              final scopedWs =
+                                  widget.sessionStore.scopedWorkspaceKey;
+                              final promotedWs = WorkspaceKey(
+                                rightAgent.machine.id,
+                                rightAgent.workspace.workspaceId,
+                              );
+                              if (scopedWs != null && scopedWs != promotedWs) {
+                                widget.sessionStore.setScopedWorkspace(null);
+                              }
+                              widget.sessionStore.setFocusedDetailPane(
+                                rightAgent.key,
+                              );
+                            } else if (rightTombstone != null) {
+                              widget.sessionStore.setFocusedDetailPane(
+                                rightTombstone.key,
+                              );
+                            }
+                            widget.sessionStore.dismissTombstone(
+                              leftTombstone.key,
+                            );
+                            _exitTabletDualMode();
+                          }
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Container(width: 1, color: tokens.border),
               Expanded(
-                child: _buildSingleStage(
-                  context,
-                  agent: rightAgent,
-                  tombstone: rightTombstone,
-                  headerVariant: FeedStageHeaderVariant.tabletDual,
-                  isLandscape: false,
-                  isFullScreen: false,
-                  isDualPane: true,
-                  showHostChip: false,
-                  showWorkspaceChip: true,
-                  showHeader: true,
-                  layoutControl: HerdrTopBarIconCell(
-                    icon: HerdrIconName.close,
-                    semanticLabel: 'Close right pane',
-                    onPressed: () {
-                      _restoreLeftScopeBeforeExitingDual(leftAgent);
-                      _exitTabletDualMode();
-                    },
-                  ),
-                  onFoldTombstone: () {
-                    if (rightTombstone != null) {
-                      widget.sessionStore.dismissTombstone(rightTombstone.key);
-                    }
-                    _restoreLeftScopeBeforeExitingDual(leftAgent);
-                    _exitTabletDualMode();
-                  },
+                child: FeedPaneColumn(
+                  startRule: true,
+                  children: [
+                    Expanded(
+                      child: _buildSingleStage(
+                        context,
+                        agent: rightAgent,
+                        tombstone: rightTombstone,
+                        headerVariant: FeedStageHeaderVariant.tabletDual,
+                        isLandscape: false,
+                        isFullScreen: false,
+                        isDualPane: true,
+                        showHostChip: false,
+                        showWorkspaceChip: true,
+                        showHeader: true,
+                        layoutControl: HerdrTopBarIconCell(
+                          icon: HerdrIconName.close,
+                          semanticLabel: 'Close right pane',
+                          onPressed: () {
+                            _restoreLeftScopeBeforeExitingDual(leftAgent);
+                            _exitTabletDualMode();
+                          },
+                        ),
+                        onFoldTombstone: () {
+                          if (rightTombstone != null) {
+                            widget.sessionStore.dismissTombstone(
+                              rightTombstone.key,
+                            );
+                          }
+                          _restoreLeftScopeBeforeExitingDual(leftAgent);
+                          _exitTabletDualMode();
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -2193,13 +2223,38 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       widget.machineController.stateFor(agent.machine.id),
       agent.sessionState,
     );
+    // A header with its own `STREAM DEGRADED` chip (inline accordion, stage)
+    // retries from there; Fullscreen and `LAND-TERM-FULL` have none, so the
+    // meta line carries the state and the tap (`NAV.md` §4.2, §4.4).
     return FeedPanePreviewBody(
       agent: agent,
       previewState: _previewController.stateFor(agent.key),
       isHostLive: isLive,
       isMultiOpen: isMultiOpen,
+      streamDegraded: isFullScreen && streamState.isDegraded,
+      onRetryStream: () => widget.paneStreamCoordinator?.retryStream(agent.key),
       onRetry: () => _previewController.refresh(agent.key),
     );
+  }
+
+  /// The panes the Fullscreen switcher steps through: [candidates], plus the
+  /// open pane itself when it fell out of them (a filter or status change, a
+  /// workspace move), kept at the position it last had until the user leaves
+  /// Fullscreen (`NAV.md` §4.2).
+  List<ResolvedFeedAgent> _switcherPanes(
+    List<ResolvedFeedAgent> candidates,
+    ResolvedFeedAgent open,
+  ) {
+    final list = <ResolvedFeedAgent>[...candidates];
+    if (!list.any((a) => a.key == open.key)) {
+      final remembered = _switcherOrder.indexOf(open.key);
+      list.insert(
+        remembered < 0 || remembered > list.length ? list.length : remembered,
+        open,
+      );
+    }
+    _switcherOrder = [for (final a in list) a.key];
+    return list;
   }
 
   Widget _buildPortraitFullscreenView(
@@ -2210,39 +2265,25 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }) {
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     if (fullscreenTombstone != null && fullscreenAgent == null) {
+      // `TERM-PANE-CLOSED`: no switcher and no button, the back chevron leaves.
       return SingleChildScrollView(
         child: FeedTombstoneAccordion(
           tombstone: fullscreenTombstone,
-          isFullscreen: true,
-          onExitFullscreen: () {
-            _openedFromFullscreen = false;
-            widget.sessionStore.setFullscreenPane(null);
-          },
-          onReturn: () {
-            _openedFromFullscreen = false;
-            widget.sessionStore.dismissTombstone(fullscreenTombstone.key);
-          },
+          header: FeedTombstoneHeader.none,
         ),
       );
     }
 
     final agent = fullscreenAgent!;
-    final idx = activeCandidates.indexWhere((a) => a.key == agent.key);
-    final totalCount = activeCandidates.length;
-    final ResolvedFeedAgent? prevAgent;
-    final ResolvedFeedAgent? nextAgent;
-    if (idx >= 0) {
-      prevAgent = totalCount > 1
-          ? activeCandidates[(idx - 1 + totalCount) % totalCount]
-          : null;
-      nextAgent = totalCount > 1
-          ? activeCandidates[(idx + 1) % totalCount]
-          : null;
-    } else {
-      prevAgent = activeCandidates.isNotEmpty ? activeCandidates.last : null;
-      nextAgent = activeCandidates.isNotEmpty ? activeCandidates.first : null;
-    }
-    final safeIdx = idx;
+    final panes = _switcherPanes(activeCandidates, agent);
+    final idx = panes.indexWhere((a) => a.key == agent.key);
+    final totalCount = panes.length;
+    final ResolvedFeedAgent? prevAgent = totalCount > 1
+        ? panes[(idx - 1 + totalCount) % totalCount]
+        : null;
+    final ResolvedFeedAgent? nextAgent = totalCount > 1
+        ? panes[(idx + 1) % totalCount]
+        : null;
 
     void goPrev() {
       if (prevAgent == null) return;
@@ -2260,6 +2301,23 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       widget.sessionStore.openFullscreenPane(nextAgent.key);
     }
 
+    // The counter leaves Fullscreen for the list it counts: `NAV-AGENTS` over
+    // the feed (Agents) or `FEED-SHELLS` (Shells).
+    void openList() {
+      _openedFromFullscreen = false;
+      if (agent.isAgent) {
+        widget.sessionStore.setFullscreenPane(null);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_openAgentsSheet());
+        });
+      } else {
+        if (widget.sessionStore.activeEntityView != FeedEntityView.shells) {
+          widget.sessionStore.setEntityView(FeedEntityView.shells);
+        }
+        widget.sessionStore.setFullscreenPane(null);
+      }
+    }
+
     void exitFullscreen() {
       _openedFromFullscreen = false;
       widget.sessionStore.setFullscreenPane(null);
@@ -2268,75 +2326,55 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final streamState =
         widget.paneStreamCoordinator?.slotStateFor(agent.key) ??
         const PaneStreamSlotState();
-    final headerActions = _resolveHeaderActions(
-      context,
-      agent: agent,
-      streamState: streamState,
-      isLandscape: false,
-      isFullScreen: true,
-      isDualPane: false,
-      isMultiOpen: false,
-      onFold: exitFullscreen,
+
+    final body = KeyedSubtree(
+      key: ValueKey<(PaneKey, int)>((agent.key, _fullscreenSlideDir)),
+      child: _buildPaneBody(
+        context,
+        agent: agent,
+        streamState: streamState,
+        isLandscape: false,
+        isFullScreen: true,
+        isDualPane: false,
+        isMultiOpen: false,
+        onFold: exitFullscreen,
+      ),
     );
 
-    final innerContent = Column(
-      key: ValueKey<(PaneKey, int)>((agent.key, _fullscreenSlideDir)),
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FeedAccordionHeader(
-          agent: agent,
-          isFullscreen: true,
-          streamState: streamState,
-          onRetryStream: () =>
-              widget.paneStreamCoordinator?.retryStream(agent.key),
-          headerActions: headerActions,
-          onExitFullscreen: exitFullscreen,
-          onPrevious: prevAgent != null ? goPrev : null,
-          onNext: nextAgent != null ? goNext : null,
-        ),
-        FeedFullscreenSwipeBar(
-          hostShortName: agent.machine.name,
-          workspaceNumber: agent.workspace.number,
-          workspaceLabel: agent.workspace.label,
-          currentIndex: safeIdx,
-          totalCount: totalCount,
-          onPrevious: prevAgent != null ? goPrev : null,
-          onNext: nextAgent != null ? goNext : null,
-        ),
         Expanded(
-          child: _buildPaneBody(
-            context,
-            agent: agent,
-            streamState: streamState,
-            isLandscape: false,
-            isFullScreen: true,
-            isDualPane: false,
-            isMultiOpen: false,
-            onFold: exitFullscreen,
+          child: _TwoFingerSwipeHost(
+            onSwipePrevious: prevAgent != null ? goPrev : null,
+            onSwipeNext: nextAgent != null ? goNext : null,
+            child: AnimatedSwitcher(
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeOutCubic,
+              layoutBuilder: _frozenLayoutBuilder,
+              transitionBuilder: (child, animation) => SlideTransition(
+                position: Tween<Offset>(
+                  begin: Offset(_fullscreenSlideDir * 0.18, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+              child: body,
+            ),
           ),
         ),
-      ],
-    );
-
-    return _TwoFingerSwipeHost(
-      onSwipePrevious: prevAgent != null ? goPrev : null,
-      onSwipeNext: nextAgent != null ? goNext : null,
-      child: AnimatedSwitcher(
-        duration: disableAnimations
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeOutCubic,
-        layoutBuilder: _frozenLayoutBuilder,
-        transitionBuilder: (child, animation) => SlideTransition(
-          position: Tween<Offset>(
-            begin: Offset(_fullscreenSlideDir * 0.18, 0),
-            end: Offset.zero,
-          ).animate(animation),
-          child: FadeTransition(opacity: animation, child: child),
+        FeedAgentSwitcher(
+          label: '${agent.isAgent ? 'AGENT' : 'SHELL'} ${idx + 1}/$totalCount',
+          previousName: prevAgent?.displayName,
+          nextName: nextAgent?.displayName,
+          onPrevious: prevAgent != null ? goPrev : null,
+          onNext: nextAgent != null ? goNext : null,
+          onCounter: openList,
         ),
-        child: innerContent,
-      ),
+      ],
     );
   }
 
@@ -3519,8 +3557,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           items.add(
             FeedTombstoneAccordion(
               tombstone: tomb,
-              isFullscreen: false,
-              onReturn: () => widget.sessionStore.dismissTombstone(tomb.key),
+              onDismiss: () => widget.sessionStore.dismissTombstone(tomb.key),
             ),
           );
         } else {
@@ -3719,7 +3756,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     children: [
                       FeedAccordionHeader(
                         agent: resolvedAgent,
-                        isFullscreen: false,
                         streamState: streamState,
                         onRetryStream: () =>
                             widget.paneStreamCoordinator?.retryStream(paneKey),

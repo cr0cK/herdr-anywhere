@@ -14,6 +14,7 @@ import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../machines/test_harness.dart';
+import 'nav_icon_finders.dart';
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 
@@ -480,8 +481,8 @@ void main() {
           expect(find.text('REFRESH'), findsNothing);
           expect(find.text('MULTI'), findsNothing);
           expect(find.text('FOLD ALL'), findsNothing);
-          expect(find.text('▴'), findsOneWidget);
-          expect(find.text('⤢'), findsOneWidget);
+          expect(byHerdrIcon(HerdrIconName.chevronUp), findsOneWidget);
+          expect(byHerdrIcon(HerdrIconName.openInFull), findsOneWidget);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
           expect(
             harness.readCommands.any(
@@ -501,14 +502,13 @@ void main() {
             1,
           );
 
-          // Enter Vue 2 Fullscreen (`⤢`).
-          await tester.tap(find.text('⤢'));
+          // Enter Vue 2 Fullscreen (`open-in-full`).
+          await tester.tap(byHerdrIcon(HerdrIconName.openInFull));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrBackButton), findsOneWidget);
-          expect(find.text('⤡'), findsNothing);
-          expect(find.textContaining('1/3'), findsOneWidget);
+          expect(find.text('AGENT 1/3'), findsOneWidget);
 
-          // NAV-PANE-PREVIEW-ERROR keeps existing lines and offers RETRY ›.
+          // NAV-PANE-PREVIEW-ERROR keeps existing lines and offers RETRY.
           failNextRead = true;
           harness.gateway.emit(
             const EventReceived(
@@ -527,30 +527,29 @@ void main() {
           await tester.pump(const Duration(milliseconds: 550));
           await tester.pumpAndSettle();
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
-          expect(find.text('RETRY ›'), findsOneWidget);
+          expect(find.text('RETRY'), findsOneWidget);
 
           failNextRead = false;
-          await tester.tap(find.text('RETRY ›'));
+          await tester.tap(find.text('RETRY'));
           await tester.pumpAndSettle();
-          expect(find.text('RETRY ›'), findsNothing);
+          expect(find.text('RETRY'), findsNothing);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
 
-          // Tap › on FeedFullscreenSwipeBar -> steps sequentially to pane-2 (2/3).
-          await tester.tap(find.text('›'));
+          // The switcher's next half steps sequentially to pane-2 (2/3).
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_next')),
+          );
           await tester.pumpAndSettle();
           expect(find.textContaining('line1 from pane-2'), findsOneWidget);
-          expect(find.textContaining('2/3'), findsOneWidget);
+          expect(find.text('AGENT 2/3'), findsOneWidget);
 
-          // Drag-down >= 48dp on Fullscreen accordion header exits Vue 2 back to Vue 1,
-          // then tapping ▴ on pane-1 folds back cleanly.
-          await tester.drag(
-            find.byType(FeedAccordionHeader),
-            const Offset(0, 80),
-          );
+          // The back chevron exits Vue 2 back to Vue 1 (no header drag any
+          // more), then folding pane-1 with `chevron-up` closes it cleanly.
+          await tester.tap(find.byType(HerdrBackButton));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrBackButton), findsNothing);
           expect(find.textContaining('line1 from pane-1'), findsOneWidget);
-          await tester.tap(find.text('▴'));
+          await tester.tap(byHerdrIcon(HerdrIconName.chevronUp));
           await tester.pumpAndSettle();
           expect(find.byType(FeedAccordionHeader), findsNothing);
 
@@ -578,7 +577,7 @@ void main() {
 
           // Enter Vue 2 Fullscreen on pane-1, then close the ONLY workspace ->
           // TERM-PANE-CLOSED tombstone takes precedence over NAV-HOME-EMPTY.
-          await tester.tap(find.text('⤢').first);
+          await tester.tap(byHerdrIcon(HerdrIconName.openInFull).first);
           await tester.pumpAndSettle();
 
           harness.gateway.emit(
@@ -593,12 +592,18 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
+          // `TERM-PANE-CLOSED`: no agent switcher and no return button.
+          expect(find.byType(FeedAgentSwitcher), findsNothing);
+          expect(find.textContaining('RETURN TO'), findsNothing);
 
-          // Returning from tombstone drops to NAV-HOME-EMPTY when 0 other panes remain.
+          // The back chevron leaves; the tombstone is now a feed banner whose
+          // `DISMISS` drops to NAV-HOME-EMPTY when 0 other panes remain.
           harness.sessionStore.foldPane(PaneKey(m1.id, 'pane-2'));
           harness.sessionStore.foldPane(PaneKey(m1.id, 'pane-3'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('RETURN TO AGENTS'));
+          await tester.tap(find.byType(HerdrBackButton));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('DISMISS'));
           await tester.pumpAndSettle();
           expect(find.text('PANE CLOSED ON HOST'), findsNothing);
           expect(
@@ -741,12 +746,14 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('STREAM DEGRADED'), findsOneWidget);
+          // `LAND-TERM-FULL` has no header chip: the body's meta line carries it.
+          expect(find.text('· STREAM DEGRADED'), findsOneWidget);
+          expect(find.text('STREAM DEGRADED'), findsNothing);
 
           harness.openStreamCommands.clear();
-          await tester.ensureVisible(find.text('STREAM DEGRADED'));
+          await tester.ensureVisible(find.text('· STREAM DEGRADED'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('STREAM DEGRADED'));
+          await tester.tap(find.text('· STREAM DEGRADED'));
           await tester.pumpAndSettle();
           expect(
             harness.openStreamCommands.where((c) => _subPaneId(c) == 'p1'),
@@ -1139,7 +1146,7 @@ void main() {
         );
 
         // Fold inline accordion, then switch from m1 to m2 via NAV-HOST-SWITCHER -> /machines.
-        await tester.tap(find.text('▴'));
+        await tester.tap(byHerdrIcon(HerdrIconName.chevronUp));
         await tester.pumpAndSettle();
         await tester.tap(find.byType(HerdrPopoverButton).first);
         await tester.pumpAndSettle();
@@ -1196,9 +1203,9 @@ void main() {
         expect(find.textContaining('hello from p2'), findsOneWidget);
 
         // Folding p2 inline while scoped to Linux Box folds only m2's pane while preserving m1's state.
-        await tester.tap(find.text('▴'));
+        await tester.tap(byHerdrIcon(HerdrIconName.chevronUp));
         await tester.pumpAndSettle();
-        expect(find.text('▴'), findsNothing);
+        expect(byHerdrIcon(HerdrIconName.chevronUp), findsNothing);
         expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
         expect(find.text('PANE CLOSED ON HOST'), findsNothing);
 
@@ -1440,7 +1447,7 @@ void main() {
         );
 
         // Fold inline accordion, then open Hosts -> Solo Host -> FEED › hook & delete.
-        await tester.tap(find.text('▴'));
+        await tester.tap(byHerdrIcon(HerdrIconName.chevronUp));
         await tester.pumpAndSettle();
         await tester.tap(find.byType(HerdrPopoverButton).first);
         await tester.pumpAndSettle();

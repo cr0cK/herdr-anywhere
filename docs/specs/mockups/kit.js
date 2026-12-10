@@ -917,8 +917,8 @@
         }),
         'x-feed-accordion-header': mk({
           name: 'FeedAccordionHeader', source: N + 'feed_pane_stage.dart#FeedAccordionHeader',
-          summary: 'Portrait .acc-hdr, 40dp: inline accordion (status dot, glyph, name, chips, open-fullscreen, fold) or fullscreen (status chip)',
-          attrs: { fullscreen: BOOL('false', 'true'), tone: TONE_LIST, status: STATUS, glyph: GLYPH, degraded: BOOL('false', 'true'), 'open-fullscreen': BOOL('true', 'false') }, props: ['name'],
+          summary: 'Portrait .acc-hdr, 40dp: inline accordion (status dot, glyph, name, chips, open-fullscreen, fold); Fullscreen has no such header, the top bar is it',
+          attrs: { tone: TONE_LIST, status: STATUS, glyph: GLYPH, degraded: BOOL('false', 'true'), 'open-fullscreen': BOOL('true', 'false') }, props: ['name'],
           sample: '<x-herdr-chip slot="chips" tone="neutral" label="HOST" value="litua"></x-herdr-chip>',
           html: `<span class="d"></span>${nameBlock}<span class="ex">⤢</span><span class="fold">▴</span>`,
           css: `:host { display: flex; align-items: center; flex: none; height: var(--h-tier1-portrait); padding: 0 var(--space-12) 0 var(--space-14); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
@@ -938,20 +938,6 @@
         }),
       };
     })(),
-    'x-feed-fullscreen-swipe-bar': mk({
-      name: 'FeedFullscreenSwipeBar', source: N + 'feed_pane_stage.dart#FeedFullscreenSwipeBar',
-      summary: 'Fullscreen position / gesture bar, 32dp (26dp landscape): previous and next arrows around "host · #ws · i/n · 2-finger swipe"',
-      attrs: { ...DENS, 'previous-enabled': BOOL('true', 'false'), 'next-enabled': BOOL('true', 'false') }, props: ['host-short-name', 'workspace', 'position', 'previous-goto', 'next-goto'], sample: '',
-      html: '<span class="ar l" data-goto="{{previous-goto}}">‹</span><div class="c"><span class="t">{{host-short-name}} · {{workspace}} · </span><span class="p">{{position}}</span></div><span class="ar r" data-goto="{{next-goto}}">›</span>',
-      css: `:host { display: flex; align-items: stretch; flex: none; height: var(--h-tier2-portrait); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
-        :host([density="landscape"]) { height: var(--h-tier2-landscape); }
-        .ar { flex: none; display: flex; align-items: center; justify-content: center; width: var(--w-swipe-arrow); ${F('swipe-arrow')} color: var(--color-fg); }
-        .l { border-right: 1px solid var(--color-border); } .r { border-left: 1px solid var(--color-border); }
-        :host([previous-enabled="false"]) .l, :host([next-enabled="false"]) .r { color: var(--color-muted); }
-        .c { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-8); ${ELL} }
-        .t { ${F('swipe')} color: var(--color-muted); white-space: pre; }
-        .p { ${F('swipe-strong')} color: var(--color-fg); }`,
-    }),
     'x-feed-dual-swap-bar': mk({
       name: 'FeedDualSwapBar', source: N + 'feed_pane_stage.dart#FeedDualSwapBar',
       summary: 'Tablet dual-pane bottom strip, 32dp (26dp landscape): "SWAP RIGHT PANE (MAX 2):" then candidate buttons (default slot)',
@@ -1358,7 +1344,7 @@
         ${TONES.map((t) => `:host([tone="${t}"]) .d { background: var(--color-${t === 'neutral' ? 'muted' : t}); }`).join('\n        ')}`,
     }),
     'x-feed-agent-switcher': mk({
-      name: 'FeedAgentSwitcher', source: 'new',
+      name: 'FeedAgentSwitcher', source: 'app/lib/src/navigation/feed_agent_switcher.dart#FeedAgentSwitcher',
       summary: 'Bottom Tier 1 bar of a fullscreen terminal: ‹ previous name | AGENT n/N (SHELL n/N) | next name ›. Names ellipsized, the whole halves are tappable, the centre opens the list.',
       props: ['previous-name', 'next-name', 'label', 'previous-goto', 'next-goto', 'center-goto'], sample: '',
       html: '<div class="s l" data-goto="{{previous-goto}}"><span class="a">‹</span><span class="nm">{{previous-name}}</span></div><div class="c" data-goto="{{center-goto}}">{{label}}</div><div class="s r" data-goto="{{next-goto}}"><span class="nm">{{next-name}}</span><span class="a">›</span></div>',
@@ -1442,8 +1428,6 @@
   patch('x-herdr-section-header', '<div class="x">×</div>', `<div class="x">${I('close')}</div>`);
   patch('x-herdr-select-field', '<span class="g">▾</span>', `<span class="g">${I('chevron-down')}</span>`, '.g { display: flex; }');
   patch('x-feed-accordion-header', '<span class="ex">⤢</span><span class="fold">▴</span>', `<span class="ex">${I('open-in-full')}</span><span class="fold">${I('chevron-up')}</span>`, '.fold { display: flex; justify-content: center; width: var(--size-icon-s); }');
-  patch('x-feed-fullscreen-swipe-bar', '">‹</span>', `">${I('chevron-left')}</span>`);
-  patch('x-feed-fullscreen-swipe-bar', '">›</span>', `">${I('chevron-right')}</span>`);
   patch('x-feed-agent-switcher', '<span class="a">‹</span>', `<span class="a">${I('chevron-left')}</span>`);
   patch('x-feed-agent-switcher', '<span class="a">›</span>', `<span class="a">${I('chevron-right')}</span>`);
   patch('x-herdr-back-button', '<span class="c"></span>', `<span class="c"><x-herdr-icon name="chevron-left" size="l"></x-herdr-icon></span>`, '.c { width: var(--size-icon-l); height: var(--size-icon-l); margin: 0; border: 0; transform: none; }');
@@ -1547,8 +1531,6 @@
     K.tokens['text-' + n] = t.replace(/var\(--font-size-[0-9-]+\)/, `var(--font-size-${size})`);
   }
     K.tokens['size-agent-icon'] = 'var(--size-icon-s)';
-  // layout fallout of 10.5 -> 11: the swipe bar's centre text no longer fits 390dp with 8dp side padding (arrows stay 48dp)
-  K.components['x-feed-fullscreen-swipe-bar'].css += '\n.c { padding: 0; }';
 })();
 // end NAV-P7 type scale
 

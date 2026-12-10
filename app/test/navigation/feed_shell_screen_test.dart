@@ -22,6 +22,7 @@ import '../machines/test_harness.dart';
 import '../support/mock_ssh_server.dart';
 import '../transport/mock_ssh_integration_test.dart'
     show realShellExecHandler, startMockHerdrSocket;
+import 'nav_icon_finders.dart';
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
@@ -1603,7 +1604,7 @@ void main() {
           expect(find.text('codex-review'), findsOneWidget);
 
           // Open WS-DETAIL via clickable HerdrTelemetryBar.
-          expect(find.text('⋮'), findsNothing);
+          expect(byHerdrIcon(HerdrIconName.moreVert), findsNothing);
           await tester.tap(
             find.bySemanticsLabel('Workspace details for #1 api'),
           );
@@ -2392,7 +2393,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('PANE CLOSED ON HOST'), findsOneWidget);
-          await tester.tap(find.text('RETURN TO AGENTS'));
+          await tester.tap(find.text('DISMISS'));
           await tester.pumpAndSettle();
           expect(
             harness.sessionStore.focusedDetailPaneKey,
@@ -2464,10 +2465,19 @@ void main() {
           // Enter LAND-TERM-FULL and verify metadata chips + block banner.
           await tester.tap(find.bySemanticsLabel('Expand terminal full width'));
           await tester.pumpAndSettle();
-          expect(find.text('PR'), findsOneWidget);
-          expect(find.text('#42'), findsOneWidget);
-          expect(find.text('CI'), findsOneWidget);
-          expect(find.text('ok'), findsOneWidget);
+          // The pane title carries status, HOST and WS (all inert); the metadata
+          // tokens (`ci:ok`, `pr:#42`) are the body's meta line.
+          for (final label in ['HOST', 'WS']) {
+            expect(
+              find.descendant(
+                of: find.byType(HerdrPaneTitle),
+                matching: find.text(label),
+              ),
+              findsOneWidget,
+            );
+          }
+          expect(find.textContaining('pr:#42'), findsOneWidget);
+          expect(find.textContaining('ci:ok'), findsOneWidget);
 
           // Short landscape windows (600x180, 600x250, 600x320) with scoped workspace + tall multiline syncError banner must not overflow or nest vertical scrollables.
           await _setViewport(tester, const Size(600, 180));
@@ -3375,7 +3385,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text('RETURN TO AGENTS'));
+          await tester.tap(find.text('DISMISS'));
           await tester.pumpAndSettle();
           expect(
             harness.sessionStore.focusedDetailPaneKey,
@@ -3423,8 +3433,8 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          while (find.text('RETURN TO AGENTS').evaluate().isNotEmpty) {
-            await tester.tap(find.text('RETURN TO AGENTS').first);
+          while (find.text('DISMISS').evaluate().isNotEmpty) {
+            await tester.tap(find.text('DISMISS').first);
             await tester.pumpAndSettle();
           }
           expect(
@@ -3695,7 +3705,7 @@ void main() {
       );
 
       testWidgets(
-        'NAV-P5 Portrait 2-view flow: PopScope back, PageStorageKey scroll, .acc-hdr swipe, 2-finger swipe lock+centroid-reset+latch, rotation continuity, and cross-entity SPLIT 2',
+        'NAV-P5 Portrait 2-view flow: PopScope back, PageStorageKey scroll, agent switcher, 2-finger swipe lock+centroid-reset+latch, rotation continuity, and cross-entity SPLIT 2',
         (tester) async {
           await _setViewport(tester, const Size(390, 780));
           final harness = _FeedTestHarness(machines: [_m1, _m2]);
@@ -3835,21 +3845,22 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Expand p-a1 inline in Vue 1, then tap ⤢ to open Vue 2 Fullscreen.
+          // Expand p-a1 inline in Vue 1, then tap `open-in-full` to open Vue 2 Fullscreen.
           await tester.tap(find.text('dup-title').first);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('⤢'));
+          await tester.tap(byHerdrIcon(HerdrIconName.openInFull));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrBackButton), findsOneWidget);
           expect(find.textContaining('1/4'), findsOneWidget);
 
-          // Horizontal swipe left on .acc-hdr (`|dx| >= 48dp`) steps to agent-two (`2/4`).
-          await tester.drag(
-            find.byType(FeedAccordionHeader),
-            const Offset(-80, 0),
+          // The switcher's next half steps to agent-two (`2/4`); there is no
+          // header (the top bar is the header) to swipe any more.
+          expect(find.byType(FeedAccordionHeader), findsNothing);
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_next')),
           );
           await tester.pumpAndSettle();
-          expect(find.textContaining('2/4'), findsOneWidget);
+          expect(find.text('AGENT 2/4'), findsOneWidget);
 
           // Rotation continuity from non-first pane (2/4 = p-a2):
           // Portrait Fullscreen (p-a2) -> Landscape LAND-TERM-FULL (p-a2) -> Portrait Vue 2 (2/4).
@@ -3965,7 +3976,7 @@ void main() {
           expect(find.text('AGENTS (4)'), findsWidgets);
 
           // Re-enter Vue 2, then simulate PopScope system back -> returns to Vue 1 preserving expanded p-a1!
-          await tester.tap(find.text('⤢'));
+          await tester.tap(byHerdrIcon(HerdrIconName.openInFull));
           await tester.pumpAndSettle();
           expect(find.byType(HerdrBackButton), findsOneWidget);
           final NavigatorState nav = tester.state(find.byType(Navigator));
@@ -3999,7 +4010,7 @@ void main() {
       );
 
       testWidgets(
-        'NAV-P5 edge invariants: overflowing header swipe, scoped RUN expiry, released-agent stage survival, tombstone across rail switch, rapid Vue toggle GlobalKey safety, pending read ownership, mixed all/ CTA, TopSheet rotation, Landscape chips',
+        'NAV-P5 edge invariants: overflowing title in the switcher, scoped RUN expiry, released-agent stage survival, tombstone across rail switch, rapid Vue toggle GlobalKey safety, pending read ownership, mixed all/ CTA, TopSheet rotation, Landscape chips',
         (tester) async {
           final m1 = _machine(
             id: 'aaaa1111-1111-4111-8111-111111111111',
@@ -4255,10 +4266,10 @@ void main() {
             singleHostHarness.sessionStore.focusedDetailPaneKey,
             PaneKey(m1.id, 'p1'),
           );
-          await tester.tap(find.text('RETURN TO SHELLS'));
+          await tester.tap(find.text('DISMISS'));
           await tester.pumpAndSettle();
 
-          // 4. Portrait: overflowing header title swipe, scoped RUN expiry, rapid toggle GlobalKey safety, pending read ownership, & TopSheet rotation!
+          // 4. Portrait: overflowing header title, scoped RUN expiry, rapid toggle GlobalKey safety, pending read ownership, & TopSheet rotation!
           await _setViewport(tester, const Size(390, 780));
           await tester.pumpAndSettle();
 
@@ -4505,12 +4516,15 @@ void main() {
             twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isDegraded,
             isTrue,
           );
-          expect(find.text('STREAM DEGRADED'), findsOneWidget);
+          // Fullscreen has no header chip: the meta line ends with the warn
+          // `· STREAM DEGRADED`, and a tap on it retries the stream.
+          expect(find.text('· STREAM DEGRADED'), findsOneWidget);
+          expect(find.text('STREAM DEGRADED'), findsNothing);
           expect(
-            tester.getRect(find.text('STREAM DEGRADED')).right,
+            tester.getRect(find.text('· STREAM DEGRADED')).right,
             lessThanOrEqualTo(390.0),
           );
-          await tester.tap(find.text('STREAM DEGRADED'));
+          await tester.tap(find.text('· STREAM DEGRADED'));
           await tester.pumpAndSettle();
           expect(
             twoHostCoord.slotStateFor(PaneKey(m1.id, 'p1')).isLive,
@@ -4533,20 +4547,23 @@ void main() {
             isTrue,
           );
 
-          // Horizontal drag directly on overflowing title steps p1 -> p2 (`1/2 -> 2/2`).
-          expect(find.textContaining('1/2'), findsOneWidget);
-          await tester.dragFrom(
-            tester.getTopLeft(find.text(longTitle).first) + const Offset(40, 8),
-            const Offset(-80, 0),
+          // The switcher's next half steps p1 -> p2 (`AGENT 1/2 -> 2/2`), the
+          // overflowing title ellipsizes inside the bar.
+          expect(find.text('AGENT 1/2'), findsOneWidget);
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_next')),
           );
           await tester.pumpAndSettle();
-          expect(find.textContaining('2/2'), findsOneWidget);
+          expect(find.text('AGENT 2/2'), findsOneWidget);
 
           // Enable RUN filter with both p1 & p2 working, then flip p1 -> done while p2 remains RUN ->
-          // stepping keeps p2 reachable (`1/2` -> › reaches p2 `1/1`), and only when p2 also stops matching RUN becomes `1/1` isolated!
-          await tester.tap(find.text('‹'));
+          // the open p1 keeps its position in the switcher (`1/2`, counted) and next reaches p2 (`1/1`),
+          // which in turn stays counted at `1/1` once it also stops matching RUN!
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_previous')),
+          );
           await tester.pumpAndSettle();
-          expect(find.textContaining('1/2'), findsOneWidget);
+          expect(find.text('AGENT 1/2'), findsOneWidget);
           twoHostHarness.gateway.emit(
             EventReceived(
               machineId: m1.id,
@@ -4581,7 +4598,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.textContaining('0/1'), findsOneWidget);
+          expect(find.text('AGENT 1/2'), findsOneWidget);
           // Rotate expired RUN fullscreen pane Portrait -> Tablet, tap already-selected RUN filter -> Portrait:
           // must stay pinned to p1 in Portrait Fullscreen (no-op filter tap must NOT drop _openedFromFullscreen)!
           await _setViewport(tester, const Size(1024, 768));
@@ -4606,11 +4623,14 @@ void main() {
             twoHostHarness.sessionStore.fullscreenPaneKey,
             PaneKey(m1.id, 'p1'),
           );
-          expect(find.textContaining('0/1'), findsOneWidget);
+          // the retained p1 kept its position through the rotation
+          expect(find.text('AGENT 1/2'), findsOneWidget);
 
-          await tester.tap(find.text('›'));
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_next')),
+          );
           await tester.pumpAndSettle();
-          expect(find.textContaining('1/1'), findsOneWidget);
+          expect(find.text('AGENT 1/1'), findsOneWidget);
           expect(find.text('tab-two'), findsWidgets);
 
           twoHostHarness.gateway.emit(
@@ -4628,8 +4648,13 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.textContaining('0/0'), findsOneWidget);
-          expect(find.text('OK'), findsOneWidget);
+          // p2 left RUN too: retained alone, `N == 1`, both halves inert.
+          expect(find.text('AGENT 1/1'), findsOneWidget);
+          final onlyPane = tester.widget<FeedAgentSwitcher>(
+            find.byType(FeedAgentSwitcher),
+          );
+          expect(onlyPane.onPrevious, isNull);
+          expect(onlyPane.onNext, isNull);
 
           // Open HerdrTopSheet (WS-DETAIL), then rotate Portrait (40dp) -> Landscape (32dp) -> scrim/sheet top updates cleanly without gap!
           await tester.tap(find.byType(HerdrPopoverButton).first);
@@ -4870,7 +4895,7 @@ void main() {
 
           // Fold right tombstone, rotate Tablet -> empty Portrait list -> Tablet closes pending subscription cleanly,
           // then back to Tablet & disconnect `m1` -> SPLIT 2 disabled for offline left pane!
-          await tester.tap(find.text('RETURN TO SHELLS'));
+          await tester.tap(find.text('DISMISS'));
           await tester.pumpAndSettle();
           tabletHarness.sessionStore.foldPane(PaneKey(m1.id, 'ps1'));
           expect(
@@ -5572,7 +5597,7 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(find.text('⋮'), findsNothing);
+          expect(byHerdrIcon(HerdrIconName.moreVert), findsNothing);
           expect(find.textContaining('DIAG'), findsNothing);
           expect(find.text('READ'), findsNothing);
           expect(find.text('READ ›'), findsNothing);
@@ -5615,7 +5640,8 @@ void main() {
             equals(32.0),
           );
 
-          // Portrait 390x780 inline accordion (40dp, tap header collapses, borderless ⤢) + Fullscreen swipe-bar clamped arrows (no ⤡).
+          // Portrait 390x780 inline accordion (40dp, tap header collapses, borderless
+          // `open-in-full`) + Fullscreen switcher pinned at the bottom (no `⤡`).
           await _setViewport(tester, const Size(390, 780));
           await tester.pumpAndSettle();
           await tester.tap(find.text('claude-1'));
@@ -5624,7 +5650,6 @@ void main() {
             tester.getSize(find.byType(FeedAccordionHeader).first).height,
             equals(40.0),
           );
-          expect(find.text('[▾]'), findsNothing);
           expect(
             find.descendant(
               of: find.byType(FeedAccordionHeader),
@@ -5632,20 +5657,22 @@ void main() {
             ),
             findsNothing,
           );
-          expect(find.text('⤢'), findsOneWidget);
-          await tester.tap(find.text('⤢'));
+          expect(byHerdrIcon(HerdrIconName.openInFull), findsOneWidget);
+          await tester.tap(byHerdrIcon(HerdrIconName.openInFull));
           await tester.pumpAndSettle();
           expect(find.text('⤡'), findsNothing);
-          final swipeBarRect = tester.getRect(
-            find.byType(FeedFullscreenSwipeBar),
+          expect(find.byType(FeedAgentSwitcher), findsOneWidget);
+          final switcherRect = tester.getRect(find.byType(FeedAgentSwitcher));
+          expect(switcherRect.height, equals(40.0));
+          expect(
+            switcherRect.bottom,
+            equals(tester.getRect(find.byType(HerdrScaffold)).bottom),
           );
-          expect(swipeBarRect.height, equals(32.0));
-          final prevBtnFinder = find.bySemanticsLabel('Previous session');
-          expect(prevBtnFinder, findsOneWidget);
-          final prevBtnRect = tester.getRect(prevBtnFinder);
-          expect(prevBtnRect.width, equals(48.0));
-          expect(prevBtnRect.top, greaterThanOrEqualTo(swipeBarRect.top));
-          expect(prevBtnRect.bottom, lessThanOrEqualTo(swipeBarRect.bottom));
+          final prevHalf = tester.getRect(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_previous')),
+          );
+          expect(prevHalf.top, greaterThanOrEqualTo(switcherRect.top));
+          expect(prevHalf.bottom, lessThanOrEqualTo(switcherRect.bottom));
 
           // Landscape Fullscreen / Split at 844x390 has no ⤡ exit button.
           await _setViewport(tester, const Size(844, 390));
@@ -6223,6 +6250,62 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
         await tester.pumpAndSettle();
         expect(fetched().toSet(), {_m1.id, _m2.id});
+      });
+
+      testWidgets('NAV-P7 fullscreen chrome: switcher, no swipe bar ($tag)', (
+        tester,
+      ) async {
+        await _setViewport(tester, size);
+        final harness = _FeedTestHarness(machines: [_m1]);
+        addTearDown(harness.dispose);
+        await harness.initialize();
+        await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+        await tester.pumpWidget(
+          _buildThemedApp(
+            brightness: brightness,
+            home: FeedShellScreen(
+              sessionStore: harness.sessionStore,
+              machineController: harness.machineController,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-2'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final portrait = size.width < size.height && size.width < 600;
+        if (portrait) {
+          // Bottom switcher, 40dp, pinned to the bottom edge, counter centred.
+          final switcher = find.byType(FeedAgentSwitcher);
+          expect(switcher, findsOneWidget);
+          final rect = tester.getRect(switcher);
+          expect(rect.height, 40.0);
+          expect(rect.bottom, size.height);
+          expect(rect.width, size.width);
+          expect(find.textContaining('AGENT '), findsOneWidget);
+          expect(
+            tester
+                .getCenter(
+                  find.byKey(
+                    const ValueKey<String>('feed_agent_switcher_counter'),
+                  ),
+                )
+                .dx,
+            closeTo(size.width / 2, 1.0),
+          );
+          // The retired Vue 2 header pieces stay gone.
+          expect(find.text('RETURN TO FEED'), findsNothing);
+          expect(find.text('RETURN TO FEED PREVIEW'), findsNothing);
+          expect(find.byType(FeedAccordionHeader), findsNothing);
+        }
+        // `⋮` is not rendered while no terminal actions builder is wired.
+        expect(byHerdrIcon(HerdrIconName.moreVert), findsNothing);
+
+        // Closing the pane keeps the surface: a tombstone, no switcher, no button.
+        harness.sessionStore.setFullscreenPane(null);
+        await tester.pumpAndSettle();
+        expect(find.byType(FeedAgentSwitcher), findsNothing);
       });
     }
   }

@@ -269,50 +269,62 @@ class HerdrTerminalTitle extends StatelessWidget {
   }
 }
 
-/// Centered title of a pane screen (no cell): optional status dot, [label]
-/// (`1:api`) and a row of [chips] (the Landscape pane summary). Reserves
-/// `w-bar-title-inset-landscape` (220) per side in a Landscape [HerdrTopBar].
+/// Centered title of a pane screen (no cell): optional status dot, an optional
+/// [leading] widget (the status chip), [label] (`1:api`, `[free]`; the only
+/// part that ellipsizes) and a row of [chips] (the Landscape pane summary).
+/// Reserves `w-bar-title-inset-landscape` (220) per side in a Landscape
+/// [HerdrTopBar].
 class HerdrPaneTitle extends StatelessWidget {
   const HerdrPaneTitle({
     super.key,
     required this.label,
     this.dotTone,
+    this.leading,
     this.chips = const <Widget>[],
   });
 
   final String label;
   final HerdrTone? dotTone;
+  final Widget? leading;
   final List<Widget> chips;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final style = tokens.textBarTitle.copyWith(height: 1.5);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (dotTone != null) ...[
-          Container(
-            width: 6,
-            height: 6,
-            color: tokens.tonePalette(dotTone!).foreground,
-          ),
-          const SizedBox(width: 5),
-        ],
-        if (label.isNotEmpty)
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              strutStyle: herdrStrut(style),
-              style: style,
+    // The title is inert and cannot scroll: a label capped at 200dp ellipsizes,
+    // and a row still wider than the bar's room (a 600dp window) scales down
+    // instead of overflowing.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (dotTone != null) ...[
+            Container(
+              width: 6,
+              height: 6,
+              color: tokens.tonePalette(dotTone!).foreground,
             ),
-          ),
-        for (final chip in chips) ...[const SizedBox(width: 5), chip],
-      ],
+            const SizedBox(width: 5),
+          ],
+          if (leading != null) ...[leading!, const SizedBox(width: 5)],
+          if (label.isNotEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                strutStyle: herdrStrut(style),
+                style: style,
+              ),
+            ),
+          for (final chip in chips) ...[const SizedBox(width: 5), chip],
+        ],
+      ),
     );
   }
 }

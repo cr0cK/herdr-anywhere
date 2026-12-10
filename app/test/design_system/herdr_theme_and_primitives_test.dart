@@ -2869,6 +2869,11 @@ void main() {
                   title: const HerdrPaneTitle(
                     label: '1:api',
                     dotTone: HerdrTone.warn,
+                    leading: SizedBox(
+                      key: ValueKey<String>('title_lead'),
+                      width: 16,
+                      height: 16,
+                    ),
                     chips: [HerdrChip(tone: HerdrTone.warn, label: 'RUN')],
                   ),
                   trailing: [
@@ -2889,6 +2894,13 @@ void main() {
             final title = tester.getRect(find.byType(HerdrPaneTitle));
             expect(title.left, greaterThanOrEqualTo(landscape ? 220 : 88));
             expect((title.center.dx - size.width / 2).abs(), lessThan(0.5));
+            // `leading` sits after the dot and before the label.
+            expect(
+              tester
+                  .getRect(find.byKey(const ValueKey<String>('title_lead')))
+                  .right,
+              lessThan(tester.getRect(find.text('1:api')).left),
+            );
             await tester.tap(find.byType(HerdrBackButton));
             expect(backs, 1);
           },
