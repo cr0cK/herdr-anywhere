@@ -31,7 +31,7 @@ class NavState {
 
 final GlobalKey shotKey = GlobalKey(debugLabel: 'nav-golden');
 
-/// Directory the PNGs land in (untracked: `app/build/` is gitignored).
+/// Directory the PNG files land in (untracked: `app/build/` is gitignored).
 Directory get outDir {
   final dir = Directory('build/nav_p7_goldens')..createSync(recursive: true);
   return dir;
