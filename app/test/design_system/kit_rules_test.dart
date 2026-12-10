@@ -384,7 +384,8 @@ List<String> bannerBreaches(String source, String path) {
         ? n.name.lexeme
         : (n as VariableDeclaration).name.lexeme;
     final idents = <SimpleIdentifier>[];
-    cls.accept(_IdentNodes(idents));
+    // Every reference in the file, whatever class it sits in (`A().banner()`).
+    cls.root.accept(_IdentNodes(idents));
     // Every use of a piece (the kit's `closest()` runs per element, so each
     // use of a helper must itself be padded, not just one of them).
     List<SimpleIdentifier> usesOf(AstNode piece) => [
@@ -1251,6 +1252,18 @@ class A {
       expect(bannerBreaches(onePadded, 'lib/a.dart'), isEmpty);
     });
 
+    test('a cross-class use of a helper is checked too', () {
+      const crossClass = r"""
+class A {
+  Widget w() => Padding(padding: p, child: banner());
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+}
+class B {
+  Widget w() => Column(children: [A().banner()]);
+}""";
+      expect(bannerBreaches(crossClass, 'lib/a.dart'), isNotEmpty);
+    });
+
     test('a helper name in a string or comment is no padding', () {
       const inText = r"""
 class A {
@@ -1766,43 +1779,10 @@ class A {
       },
     );
 
-    testWidgets(
-      'pane title: glyph, chips and type keep their size, the label ellipsizes at 600dp',
-      (tester) async {
-        Future<(Size, bool)> measure(Size size) async {
-          await _pump(
-            tester,
-            Scaffold(
-              appBar: HerdrTopBar(
-                compact: true,
-                leading: [HerdrBackButton(onPressed: () {})],
-                title: const HerdrPaneTitle(
-                  label: '1:api-with-a-long-label',
-                  dotTone: HerdrTone.warn,
-                  chips: [HerdrChip(tone: HerdrTone.warn, label: 'RUN')],
-                ),
-                trailing: [
-                  HerdrTopBarIconCell(
-                    icon: HerdrIconName.moreVert,
-                    semanticLabel: 'More',
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-            ),
-            size: size,
-          );
-          expect(tester.takeException(), isNull);
-          return (
-            tester.getSize(find.byType(HerdrChip)),
-            tester
-                .renderObject<RenderParagraph>(find.textContaining('1:api'))
-                .didExceedMaxLines,
-          );
-        }
-
-        // 600x180 (the storage-blocked LAND-TERM-FULL window): never an overflow.
-        await measure(const Size(600, 180));
+    testWidgets('pane title: glyph, chips and type keep their size at 600dp', (
+      tester,
+    ) async {
+      Future<(Size, bool)> measure(Size size) async {
         await _pump(
           tester,
           Scaffold(
@@ -1812,34 +1792,133 @@ class A {
               title: const HerdrPaneTitle(
                 label: '1:api-with-a-long-label',
                 dotTone: HerdrTone.warn,
-                chips: [
-                  HerdrChip(
-                    tone: HerdrTone.warn,
-                    label: 'RUN',
-                    value: 'xxxxxx',
+                chips: [HerdrChip(tone: HerdrTone.warn, label: 'RUN')],
+              ),
+              trailing: [
+                HerdrTopBarIconCell(
+                  icon: HerdrIconName.moreVert,
+                  semanticLabel: 'More',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+          size: size,
+        );
+        expect(tester.takeException(), isNull);
+        return (
+          tester.getSize(find.byType(HerdrChip)),
+          tester
+              .renderObject<RenderParagraph>(find.textContaining('1:api'))
+              .didExceedMaxLines,
+        );
+      }
+
+      // 600x180 (the storage-blocked LAND-TERM-FULL window): never an overflow.
+      await measure(const Size(600, 180));
+      await _pump(
+        tester,
+        Scaffold(
+          appBar: HerdrTopBar(
+            compact: true,
+            leading: [HerdrBackButton(onPressed: () {})],
+            title: const HerdrPaneTitle(
+              label: '1:api-with-a-long-label',
+              dotTone: HerdrTone.warn,
+              chips: [
+                HerdrChip(tone: HerdrTone.warn, label: 'RUN', value: 'xxxxxx'),
+                HerdrChip(tone: HerdrTone.ok, label: 'LIVE', value: 'yyyyyyyy'),
+                HerdrChip(label: 'SPLIT', value: '2'),
+              ],
+            ),
+          ),
+        ),
+        size: const Size(600, 180),
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'chips dropped, no overflow',
+      );
+      final wide = await measure(const Size(844, 390));
+      final narrow = await measure(const Size(600, 390));
+      expect(narrow.$1, wide.$1, reason: 'chip is not scaled down');
+      expect(wide.$2, isFalse);
+    });
+
+    testWidgets(
+      'pane title: Landscape keeps both context chips at 600dp, 220dp reserve at 844dp',
+      (tester) async {
+        Future<Rect> pump(Size size) async {
+          await _pump(
+            tester,
+            Scaffold(
+              appBar: HerdrTopBar(
+                compact: true,
+                leading: [HerdrBackButton(onPressed: () {})],
+                title: const HerdrPaneTitle(
+                  label: '1:api-with-a-long-label',
+                  dotTone: HerdrTone.warn,
+                  chips: [
+                    HerdrChip(label: 'WS', value: '#1 api'),
+                    HerdrChip(label: 'HOST', value: 'mbp-m3'),
+                  ],
+                ),
+                trailing: [
+                  HerdrTopBarIconCell(
+                    icon: HerdrIconName.moreVert,
+                    semanticLabel: 'More',
+                    onPressed: () {},
                   ),
-                  HerdrChip(
-                    tone: HerdrTone.ok,
-                    label: 'LIVE',
-                    value: 'yyyyyyyy',
+                  HerdrPopoverButton(
+                    label: '!1',
+                    showRightBorder: false,
+                    onPressed: () {},
                   ),
-                  HerdrChip(label: 'SPLIT', value: '2'),
                 ],
               ),
             ),
-          ),
-          size: const Size(600, 180),
-        );
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'chips dropped, no overflow',
-        );
-        final wide = await measure(const Size(844, 390));
-        final narrow = await measure(const Size(600, 390));
-        expect(narrow.$1, wide.$1, reason: 'chip is not scaled down');
-        expect(wide.$2, isFalse);
-        expect(narrow.$2, isTrue);
+            size: size,
+          );
+          expect(tester.takeException(), isNull);
+          final title = tester.getRect(find.byType(HerdrPaneTitle));
+          final back = tester.getRect(find.byType(HerdrBackButton));
+          expect(title.left, greaterThanOrEqualTo(back.right));
+          for (final chip in find.byType(HerdrChip).evaluate()) {
+            final r = tester.getRect(find.byWidget(chip.widget));
+            expect(r.left, greaterThanOrEqualTo(title.left));
+            expect(r.right, lessThanOrEqualTo(title.right + 0.5));
+            expect(r.left, greaterThanOrEqualTo(0), reason: 'chip is shown');
+          }
+          expect(find.byType(HerdrChip), findsNWidgets(2));
+          return title;
+        }
+
+        final narrow = await pump(const Size(600, 390));
+        expect(narrow.width, greaterThanOrEqualTo(400));
+        final wide = await pump(const Size(844, 390));
+        expect(wide.left, greaterThanOrEqualTo(220));
+      },
+    );
+
+    testWidgets(
+      'plain and pane titles on a bar narrower than 48dp throw nothing',
+      (tester) async {
+        for (final title in const <Widget>[
+          HerdrBarTitle('HOSTS'),
+          HerdrPaneTitle(label: '1:api'),
+        ]) {
+          await _pump(
+            tester,
+            Scaffold(appBar: HerdrTopBar(title: title)),
+            size: const Size(40, 780),
+          );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${title.runtimeType}',
+          );
+        }
       },
     );
 

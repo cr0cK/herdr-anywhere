@@ -142,15 +142,17 @@ class FeedTopBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ],
       trailing: [
-        HerdrPopoverButton(
-          label: '!$blocked',
-          compact: compact,
-          open: open == FeedHeaderCell.triage,
-          tone: blocked > 0 ? HerdrTone.danger : null,
-          showRightBorder: false,
-          semanticLabel: 'Blocked triage, $blocked blocked',
-          onPressed: () => onCell(FeedHeaderCell.triage),
-        ),
+        // Hidden when a mid-session store block makes the feed unavailable.
+        if (machineController.isFeedAvailable)
+          HerdrPopoverButton(
+            label: '!$blocked',
+            compact: compact,
+            open: open == FeedHeaderCell.triage,
+            tone: blocked > 0 ? HerdrTone.danger : null,
+            showRightBorder: false,
+            semanticLabel: 'Blocked triage, $blocked blocked',
+            onPressed: () => onCell(FeedHeaderCell.triage),
+          ),
       ],
     );
   }
@@ -184,11 +186,15 @@ class FeedResyncShortcut extends StatelessWidget {
   const FeedResyncShortcut({
     required this.sessionStore,
     required this.child,
+    this.autofocus = true,
     super.key,
   });
 
   final SessionStoreController sessionStore;
   final Widget child;
+
+  /// The sheet body takes the focus; its header only forwards key events.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +208,7 @@ class FeedResyncShortcut extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.keyR, control: true): resync,
         const SingleActivator(LogicalKeyboardKey.keyR, meta: true): resync,
       },
-      child: Focus(autofocus: true, child: child),
+      child: Focus(autofocus: autofocus, child: child),
     );
   }
 }
@@ -220,6 +226,7 @@ Future<FeedSheetResult?> _showFeedSheet({
   required FeedHeaderCell? open,
   required WidgetBuilder builder,
   FeedHeaderBuilder? headerBuilder,
+  bool resyncShortcut = true,
 }) {
   final controller = machineController;
   final FeedHeaderBuilder? resolved =
@@ -233,44 +240,51 @@ Future<FeedSheetResult?> _showFeedSheet({
               open: open,
               onCell: onCell,
             ));
+  // Ctrl/Cmd+R belongs to the feed's own sheets, not to `NAV-TRIAGE` over
+  // `/machines` (`NAV.md` §2.1).
+  Widget withResync(Widget child, {bool autofocus = true}) => resyncShortcut
+      ? FeedResyncShortcut(
+          sessionStore: sessionStore,
+          autofocus: autofocus,
+          child: child,
+        )
+      : child;
   return HerdrTopSheet.show<FeedSheetResult>(
     context: context,
     alignment: alignment,
     maxWidth: maxWidth,
     topBarBuilder: resolved == null
         ? null
-        : (dialogCtx) => FeedReactiveScope(
-            sessionStore: sessionStore,
-            machineController: controller,
-            builder: (ctx) {
-              final bar = resolved(
-                ctx,
-                open,
-                (cell) =>
-                    Navigator.of(dialogCtx)
-                        .pop(cell == open ? null : FeedSheetHeaderTap(cell)),
-              );
-              // A resize can swap the opener's header for one without this
-              // tab (`AGENTS`, `HOSTS` exist on the feed's own bar only): the
-              // sheet closes rather than float under a header that lacks it.
-              if (open != null &&
-                  open != FeedHeaderCell.triage &&
-                  bar is! FeedTopBar) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!dialogCtx.mounted) return;
-                  final route = ModalRoute.of(dialogCtx);
-                  if (route != null && route.isActive) {
-                    Navigator.of(dialogCtx).removeRoute(route);
-                  }
-                });
-              }
-              return bar;
-            },
+        : (dialogCtx) => withResync(
+            FeedReactiveScope(
+              sessionStore: sessionStore,
+              machineController: controller,
+              builder: (ctx) {
+                final bar = resolved(
+                  ctx,
+                  open,
+                  (cell) =>
+                      Navigator.of(dialogCtx)
+                          .pop(cell == open ? null : FeedSheetHeaderTap(cell)),
+                );
+                // A resize can swap the opener's header for one without this
+                // tab (`AGENTS`, `HOSTS` exist on the feed's own bar only; a list-only
+                // sheet has none): the sheet closes rather than float under a header that lacks it.
+                if (open != FeedHeaderCell.triage && bar is! FeedTopBar) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!dialogCtx.mounted) return;
+                    final route = ModalRoute.of(dialogCtx);
+                    if (route != null && route.isActive) {
+                      Navigator.of(dialogCtx).removeRoute(route);
+                    }
+                  });
+                }
+                return bar;
+              },
+            ),
+            autofocus: false,
           ),
-    builder: (ctx) => FeedResyncShortcut(
-      sessionStore: sessionStore,
-      child: Builder(builder: builder),
-    ),
+    builder: (ctx) => withResync(Builder(builder: builder)),
   );
 }
 
@@ -1165,6 +1179,7 @@ Future<FeedSheetResult?> showBlockedTriageSheet({
   required SessionStoreController sessionStore,
   MachineShellController? machineController,
   FeedHeaderBuilder? headerBuilder,
+  bool resyncShortcut = true,
 }) {
   return _showFeedSheet(
     context: context,
@@ -1174,6 +1189,7 @@ Future<FeedSheetResult?> showBlockedTriageSheet({
     maxWidth: 440,
     open: FeedHeaderCell.triage,
     headerBuilder: headerBuilder,
+    resyncShortcut: resyncShortcut,
     builder: (sheetCtx) {
       return FeedReactiveScope(
         sessionStore: sessionStore,

@@ -116,16 +116,13 @@ AgentInfo _agent(
 /// Cached branches by workspace id (mbp-m3's `#1 api`).
 const _branches = {'ws-1': 'feat/nav'};
 
-/// Waits (bounded) until the session store holds a graph for [machineId]: the
-/// state the goldens depend on, instead of a fixed number of microtasks.
-Future<void> settleSync(SessionStoreController store, String machineId) async {
-  for (var i = 0; i < 500; i++) {
-    if (store.stateFor(machineId)?.snapshot != null) break;
+/// Waits (bounded) until [done] holds, and throws when it never does: the
+/// goldens depend on a real state, not on a fixed number of microtasks.
+Future<void> _until(bool Function() done, String what) async {
+  for (var i = 0; i < 2000 && !done(); i++) {
     await Future<void>.microtask(() {});
   }
-  for (var i = 0; i < 8; i++) {
-    await Future<void>.microtask(() {});
-  }
+  if (!done()) throw StateError('golden fixture: $what never happened');
 }
 
 const _api = WorkspaceWorktreeInfo(
@@ -582,7 +579,13 @@ final class FeedFx {
         overflow: false,
       ),
     );
-    await settleSync(sessionStore, id);
+    final syncs = !failSnapshot.contains(id) && !holdSnapshot.contains(id);
+    if (syncs) {
+      await _until(
+        () => sessionStore.stateFor(id)?.snapshot != null,
+        'session sync of $id',
+      );
+    }
     // The cached `WorktreeInfo.branch` of a workspace arrives with a worktree
     // event (`NAV.md` §3), not with the snapshot.
     for (final ws in snap.workspaces) {
@@ -611,7 +614,22 @@ final class FeedFx {
         ),
       );
     }
-    await settleSync(sessionStore, id);
+    if (syncs &&
+        id == _m1id &&
+        snap.workspaces.any(
+          (w) => w.worktree != null && _branches.containsKey(w.workspaceId),
+        )) {
+      await _until(
+        () =>
+            sessionStore
+                .stateFor(id)
+                ?.snapshot
+                ?.worktreeBranchesByWorkspaceId
+                .containsKey('ws-1') ??
+            false,
+        'cached branch of $id',
+      );
+    }
   }
 
   Future<void> dispose() async {

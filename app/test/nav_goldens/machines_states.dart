@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/src/crypto/ssh_key_crypto_service.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/machines/key_detail_screen.dart';
+import 'package:herdr_anywhere/src/machines/key_file_picker.dart';
+import 'package:herdr_anywhere/src/machines/key_import_screen.dart';
 import 'package:herdr_anywhere/src/machines/machines.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
@@ -443,9 +445,14 @@ final machineStates = <NavState>[
       );
     }
     // Wait for the rendered sync result (the chip), not a fixed step count.
-    for (var i = 0; i < 200 && find.text('BLK 2').evaluate().isEmpty; i++) {
+    final blk = find.byWidgetPredicate(
+      (w) => w is HerdrChip && w.label == 'BLK' && w.value == '2',
+    );
+    for (var i = 0; i < 400 && blk.evaluate().isEmpty; i++) {
+      await Future<void>.microtask(() {});
       await t.pump(const Duration(milliseconds: 10));
     }
+    expect(blk, findsOneWidget, reason: 'session sync never rendered');
     await t.pumpAndSettle();
   }),
   NavState('SSH-FORM', portrait, (t, b, sz) async {
@@ -702,7 +709,26 @@ final machineStates = <NavState>[
     await _app(t, await _harnessWith(t), '/keys/import', sz, b);
   }),
   NavState('AUT-KEY-IMPORT-FILE', portrait, (t, b, sz) async {
-    await _app(t, await _harnessWith(t), '/keys/import?mode=file', sz, b);
+    final h = await _harnessWith(t);
+    final bytes = Uint8List.fromList(utf8.encode(_encKey!.privateKeyPem));
+    await pumpShot(
+      t,
+      themed(
+        b,
+        KeyImportScreen(
+          controller: h.controller,
+          picker: _FixedPicker((name: 'id_ed25519', bytes: bytes)),
+          startWithFile: true,
+        ),
+      ),
+      sz,
+      b,
+    );
+    await _tap(t, find.text('CHOOSE KEY FILE'));
+    expect(find.text('ENCRYPTED'), findsOneWidget, reason: 'file selected');
+    await t.enterText(_label('Key Name'), 'id_ed25519');
+    await t.enterText(_label('Passphrase'), _encPass);
+    await t.pumpAndSettle();
   }),
   NavState('AUT-KEY-IMPORT-ERROR', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);
@@ -739,3 +765,12 @@ final machineStates = <NavState>[
     await _tap(t, find.text('DELETE KEY'));
   }),
 ];
+
+/// A picker that always returns [file] (the selected key file of the golden).
+final class _FixedPicker implements KeyFilePicker {
+  _FixedPicker(this.file);
+  final PickedKeyFile file;
+
+  @override
+  Future<PickedKeyFile?> pick() async => file;
+}

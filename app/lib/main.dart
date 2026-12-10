@@ -305,6 +305,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       context: context,
       sessionStore: sessionStore,
       machineController: controller,
+      resyncShortcut: false,
       headerBuilder: (ctx, open, onCell) => headerBuilder(
         ctx,
         triageOpen: open == FeedHeaderCell.triage,
@@ -332,7 +333,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         _feedIntents.value = FeedOpenAgentIntent(item);
         _openFeedRoot();
       case BlockedTriageViewStale(:final machineId):
-        if (controller.machineById(machineId) == null) return;
+        if (!isStaleTriageHost(sessionStore, machineId)) return;
         _feedIntents.value = FeedViewStaleHostIntent(machineId);
         _openFeedRoot();
       case FeedSheetHeaderTap(cell: FeedHeaderCell.back):

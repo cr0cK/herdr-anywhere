@@ -118,13 +118,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   /// Panes of the Fullscreen switcher as last drawn, so an open pane that left
   /// the filtered set keeps its position (cleared on leaving Fullscreen).
-  List<PaneKey> _switcherOrder = const <PaneKey>[];
+  List<PaneKey> _switcherMaster = const <PaneKey>[];
   // Panes opened while outside the switcher's set; they stay in it until Fullscreen closes.
   Set<PaneKey> _switcherRetained = <PaneKey>{};
 
-  /// The slot each retained pane had when it first fell out of the set; it
-  /// survives the list shrinking to nothing before regrowing.
-  final Map<PaneKey, int> _switcherSlots = <PaneKey, int>{};
   List<ResolvedFeedAgent> _allAgentsNow = const <ResolvedFeedAgent>[];
   bool _preferFullscreenOverDetailOnWide = false;
 
@@ -319,6 +316,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   @override
   void dispose() {
+    _overlayHeaderContexts.clear();
     WidgetsBinding.instance.removeObserver(this);
     _observedRoute?.secondaryAnimation?.removeStatusListener(
       _onSecondaryAnimationStatus,
@@ -516,7 +514,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       case BlockedTriageJump(:final item):
         _openLiveAgent(item, requireBlocked: true);
       case BlockedTriageViewStale(:final machineId):
-        if (widget.machineController.machineById(machineId) == null) return;
+        if (!isStaleTriageHost(widget.sessionStore, machineId)) return;
         _exitTabletDualMode();
         _openedFromFullscreen = false;
         // A cached Agent must not keep the terminal on screen over FEED-STALE.
@@ -1230,9 +1228,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     // A pane that left the switcher's set keeps its position until the user
     // leaves Fullscreen (a rotation to Landscape / Tablet and back is not leaving).
     if (!_openedFromFullscreen) {
-      _switcherOrder = const <PaneKey>[];
+      _switcherMaster = const <PaneKey>[];
       _switcherRetained = <PaneKey>{};
-      _switcherSlots.clear();
     }
 
     ResolvedFeedAgent? fullscreenAgent;
@@ -1549,6 +1546,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   _HeaderInputs? _lastHeaderInputs;
 
+  @visibleForTesting
+  int get overlayHeaderContextCount => _overlayHeaderContexts.length;
+
   /// Contexts of the headers drawn over open sheets, redrawn when the inputs
   /// above change after the overlay already built with the previous ones.
   final Set<BuildContext> _overlayHeaderContexts = <BuildContext>{};
@@ -1651,7 +1651,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         onCell: onCell,
       );
     }
-    _overlayHeaderContexts.add(ctx);
+    _overlayHeaderContexts
+      ..removeWhere((c) => !c.mounted)
+      ..add(ctx);
     final selected = _selectHeader(ctx, mode, inputs);
     _headerBackAction = selected.back;
     return selected.builder(ctx, open, onCell);
@@ -1750,7 +1752,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         ),
         trailing: [
           ...actions,
-          _triageCell(compact: compact, open: open, onCell: onCell),
+          if (widget.machineController.isFeedAvailable)
+            _triageCell(compact: compact, open: open, onCell: onCell),
         ],
       );
     };
@@ -1848,7 +1851,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         ),
         trailing: [
           ...actions,
-          _triageCell(compact: compact, open: open, onCell: onCell),
+          if (widget.machineController.isFeedAvailable)
+            _triageCell(compact: compact, open: open, onCell: onCell),
         ],
       );
     };
@@ -2448,28 +2452,44 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     List<ResolvedFeedAgent> candidates,
     ResolvedFeedAgent open,
   ) {
-    final list = <ResolvedFeedAgent>[...candidates];
     if (!candidates.any((a) => a.key == open.key)) {
       _switcherRetained = {..._switcherRetained, open.key};
-      final slot = _switcherOrder.indexOf(open.key);
-      if (slot >= 0) _switcherSlots.putIfAbsent(open.key, () => slot);
     }
-    // Ascending original slot, so earlier slots are placed first and later ones
-    // keep theirs ([A, B, C] with B then A retained stays [A, B, C]); a pane
-    // that never had a slot goes last.
-    int slotOf(PaneKey k) => _switcherSlots[k] ?? (1 << 30);
-    final retained = _switcherRetained.toList()
-      ..sort((x, y) => slotOf(x).compareTo(slotOf(y)));
-    for (final key in retained) {
-      if (list.any((a) => a.key == key)) continue;
-      final agent = key == open.key
-          ? open
-          : _allAgentsNow.where((a) => a.key == key).firstOrNull;
-      if (agent == null) continue;
-      final remembered = slotOf(key);
-      list.insert(remembered > list.length ? list.length : remembered, agent);
+    // The candidates are the spine; every other pane seen so far keeps its
+    // place next to its neighbours (after the nearest earlier one still
+    // there, else before the nearest later one), so a pane that left and
+    // came back is where it last was, not at its first absolute slot.
+    final master = <PaneKey>[for (final a in candidates) a.key];
+    for (var i = 0; i < _switcherMaster.length; i++) {
+      final key = _switcherMaster[i];
+      if (master.contains(key)) continue;
+      var at = -1;
+      for (var j = i - 1; j >= 0 && at < 0; j--) {
+        final k = master.indexOf(_switcherMaster[j]);
+        if (k >= 0) at = k + 1;
+      }
+      for (var j = i + 1; j < _switcherMaster.length && at < 0; j++) {
+        final k = master.indexOf(_switcherMaster[j]);
+        if (k >= 0) at = k;
+      }
+      master.insert(at < 0 ? master.length : at, key);
     }
-    _switcherOrder = [for (final a in list) a.key];
+    for (final key in _switcherRetained) {
+      if (!master.contains(key)) master.add(key);
+    }
+    _switcherMaster = master;
+    final byKey = {for (final a in candidates) a.key: a};
+    final list = <ResolvedFeedAgent>[];
+    for (final key in master) {
+      final agent =
+          byKey[key] ??
+          (!_switcherRetained.contains(key)
+              ? null
+              : key == open.key
+              ? open
+              : _allAgentsNow.where((a) => a.key == key).firstOrNull);
+      if (agent != null) list.add(agent);
+    }
     return list;
   }
 
@@ -4499,3 +4519,9 @@ bool canOpenLiveAgent(
   }
   return !requireBlocked || pane.agentStatus == AgentStatus.blocked;
 }
+
+/// Whether [machineId] is still a `NAV-TRIAGE` stale row at dispatch time (a
+/// cached snapshot and a host that is not connected): checked by the feed and
+/// by `/machines` before it leaves for the feed.
+bool isStaleTriageHost(SessionStoreController store, String machineId) =>
+    store.staleHosts.any((h) => h.machine.id == machineId);

@@ -137,13 +137,20 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
                       )
                     : cells;
                 if (title == null) return cellLayer;
-                if (title is HerdrTerminalTitle && titleInset == null) {
+                if ((title is HerdrTerminalTitle || title is HerdrPaneTitle) &&
+                    titleInset == null) {
                   // The `!N` cell is wider than the back cell (`!123`, scaled
                   // text): reserve the widest side on both sides, so the title
                   // stays centred on the full width and never overlaps a cell.
                   return CustomMultiChildLayout(
                     delegate: _CentredTitleLayout(
                       minReserve: resolvedInset,
+                      // A Landscape pane title keeps its two context chips:
+                      // its 220dp reserve shrinks (never below the cells)
+                      // to leave the title `400dp`.
+                      minTitleWidth: title is HerdrPaneTitle && compact
+                          ? 400
+                          : null,
                       hasTrailing: trailingWidget != null,
                     ),
                     children: [
@@ -178,7 +185,10 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
                     ? constraints.maxWidth
                     : 0.0;
                 final inset = width > 0
-                    ? resolvedInset.clamp(0.0, width / 2 - 24)
+                    ? resolvedInset.clamp(
+                        0.0,
+                        width / 2 - 24 < 0 ? 0.0 : width / 2 - 24,
+                      )
                     : resolvedInset;
                 return Stack(
                   fit: StackFit.expand,
@@ -211,9 +221,14 @@ enum _TitleSlot { leading, trailing, title }
 /// unlike the plain-title layout there is no horizontal scroll, so cells wider
 /// than the bar itself are the caller's overflow.
 class _CentredTitleLayout extends MultiChildLayoutDelegate {
-  _CentredTitleLayout({required this.minReserve, required this.hasTrailing});
+  _CentredTitleLayout({
+    required this.minReserve,
+    required this.hasTrailing,
+    this.minTitleWidth,
+  });
 
   final double minReserve;
+  final double? minTitleWidth;
   final bool hasTrailing;
 
   @override
@@ -229,7 +244,12 @@ class _CentredTitleLayout extends MultiChildLayoutDelegate {
     }
     final widest = lead.width > trail.width ? lead.width : trail.width;
     final needed = widest + HerdrSpacing.space8;
-    final reserve = needed > minReserve ? needed : minReserve;
+    var base = minReserve;
+    if (minTitleWidth != null) {
+      final fit = (size.width - minTitleWidth!) / 2;
+      if (fit < base) base = fit < 0 ? 0 : fit;
+    }
+    final reserve = needed > base ? needed : base;
     var left = reserve;
     var width = size.width - 2 * reserve;
     if (width < _minCentredTitle) {
@@ -252,7 +272,9 @@ class _CentredTitleLayout extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_CentredTitleLayout old) =>
-      old.minReserve != minReserve || old.hasTrailing != hasTrailing;
+      old.minReserve != minReserve ||
+      old.minTitleWidth != minTitleWidth ||
+      old.hasTrailing != hasTrailing;
 }
 
 /// Plain screen title of a top bar (`text-bar-title`: `font-size-m` bold mono
