@@ -180,7 +180,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   /// A moved pane gets a new ID: the switcher follows it, same slot.
   void _onPaneMoved(PaneKey from, PaneKey to) {
-    _switcherMaster = [for (final k in _switcherMaster) k == from ? to : k];
+    // The new ID may already be known (a re-move): keep one entry.
+    final seen = <PaneKey>{};
+    _switcherMaster = [
+      for (final k in _switcherMaster)
+        if (seen.add(k == from ? to : k)) k == from ? to : k,
+    ];
     if (_switcherRetained.contains(from)) {
       _switcherRetained = {
         for (final k in _switcherRetained) k == from ? to : k,
@@ -449,14 +454,17 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
   }
 
-  /// Runs a `/feed` sheet and dispatches its result once the feed route is
-  /// current again (`NAV.md` §4.1: a sheet pops first, then acts).
   bool _feedSheetOpen = false;
 
+  /// Runs a `/feed` sheet and dispatches its result once the feed route is
+  /// current again (`NAV.md` §4.1: a sheet pops first, then acts).
   Future<void> _openFeedSheet(Future<FeedSheetResult?> Function() show) async {
     // One sheet at a time: a second activation before the first is on screen
     // (the Fullscreen counter's queued callback) would stack another.
     if (_feedSheetOpen) return;
+    // Not over a dialog or another route that opened first (an SSH challenge
+    // queued behind a counter tap): `NAV.md` §4.1 overlay ordering.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _feedSheetOpen = true;
     final initialStore = widget.sessionStore;
     final initialMachineController = widget.machineController;

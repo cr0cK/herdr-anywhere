@@ -614,7 +614,6 @@ class HerdrTopSheet extends StatelessWidget {
       body: body,
       footer: footer,
       fullHeight: fullHeight,
-      maxHeight: maxHeight,
       bottomRuleColor: bottomRuleColor,
     );
 
@@ -699,17 +698,20 @@ class _DialogActionsGrid extends StatelessWidget {
 }
 
 /// Header, scrolling body and footer of a [HerdrTopSheet]. The footer is
-/// pinned at the bottom while header + footer + a minimal body fit
-/// [maxHeight]; in a window too short for that (a ~120dp desktop window) it
-/// scrolls with the body so its actions stay reachable instead of clipped.
-/// The body keeps its place in the tree on both sides of the switch.
+/// pinned at the bottom while header + footer + a minimal body fit the height
+/// the layout gives it; in a window too short for that (a ~120dp desktop
+/// window) it scrolls with the body so its actions stay reachable instead of
+/// clipped. The choice is made DURING layout (a [LayoutBuilder] over the
+/// header and footer heights the last layout measured), so a window that
+/// shrinks under an open sheet never lays out an overflowing frame. The very
+/// first layout has no measurement: it guesses from the height alone. The
+/// body keeps its place in the tree on both sides of the switch.
 class _TopSheetColumn extends StatefulWidget {
   const _TopSheetColumn({
     required this.header,
     required this.body,
     required this.footer,
     required this.fullHeight,
-    required this.maxHeight,
     required this.bottomRuleColor,
   });
 
@@ -717,7 +719,6 @@ class _TopSheetColumn extends StatefulWidget {
   final Widget body;
   final Widget? footer;
   final bool fullHeight;
-  final double maxHeight;
   final Color bottomRuleColor;
 
   @override
@@ -727,54 +728,82 @@ class _TopSheetColumn extends StatefulWidget {
 class _TopSheetColumnState extends State<_TopSheetColumn> {
   static const double _minBody = 48;
 
+  double? _headerHeight;
+  double? _footerHeight;
+  bool _lastScrollFooter = true;
+  double _lastMaxHeight = 0;
+  bool _rebuildScheduled = false;
+
+  bool _scrollFooterFor(double maxHeight) {
+    final header = _headerHeight;
+    final footer = _footerHeight;
+    if (widget.footer == null) return false;
+    // Unmeasured (first layout): a roomy sheet starts pinned, a short one
+    // scrolls; the measured heights decide from the next layout on.
+    if (header == null || footer == null) return maxHeight < 240;
+    final rule = widget.fullHeight ? 0 : 2;
+    return header + footer + _minBody + rule > maxHeight;
+  }
+
   final GlobalKey _headerKey = GlobalKey();
   final GlobalKey _footerKey = GlobalKey();
-  // Before the first measurement a short window already starts scrolled, so
-  // the first frame does not overflow; the measure then decides for real.
-  late bool _scrollFooter = widget.footer != null && widget.maxHeight < 240;
 
+  /// Reads the laid-out header and footer heights once the frame is done; the
+  /// next layout decides with them (a changed answer rebuilds once).
   void _measure() {
-    if (!mounted || widget.footer == null) return;
+    _rebuildScheduled = false;
+    if (!mounted) return;
     final header = _headerKey.currentContext?.size?.height;
     final footer = _footerKey.currentContext?.size?.height;
-    if (header == null || footer == null) return;
-    final rule = widget.fullHeight ? 0 : 2;
-    final cramped = header + footer + _minBody + rule > widget.maxHeight;
-    if (cramped != _scrollFooter) setState(() => _scrollFooter = cramped);
+    if (header != null) _headerHeight = header;
+    if (footer != null) _footerHeight = footer;
+    if (_scrollFooterFor(_lastMaxHeight) != _lastScrollFooter) {
+      setState(() {});
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    final footer = widget.footer == null
-        ? null
-        : KeyedSubtree(key: _footerKey, child: widget.footer!);
-    final scroll = SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [widget.body, if (_scrollFooter) ?footer],
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scrollFooter = _scrollFooterFor(constraints.maxHeight);
+        _lastScrollFooter = scrollFooter;
+        _lastMaxHeight = constraints.maxHeight;
+        if (!_rebuildScheduled) {
+          _rebuildScheduled = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        }
+        final footer = widget.footer == null
+            ? null
+            : KeyedSubtree(key: _footerKey, child: widget.footer!);
+        final scroll = SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [widget.body, if (scrollFooter) ?footer],
+          ),
+        );
+        final header = KeyedSubtree(key: _headerKey, child: widget.header);
+        final pinned = scrollFooter ? null : footer;
+        return widget.fullHeight
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Expanded(child: scroll),
+                  ?pinned,
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Flexible(child: scroll),
+                  ?pinned,
+                  Container(height: 2, color: widget.bottomRuleColor),
+                ],
+              );
+      },
     );
-    final header = KeyedSubtree(key: _headerKey, child: widget.header);
-    final pinned = _scrollFooter ? null : footer;
-    return widget.fullHeight
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Expanded(child: scroll),
-              ?pinned,
-            ],
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Flexible(child: scroll),
-              ?pinned,
-              Container(height: 2, color: widget.bottomRuleColor),
-            ],
-          );
   }
 }

@@ -114,10 +114,31 @@ void main() {
           button.onPressed!();
           await tester.pump();
           expect(calls, 1);
-          pending.completeError(StateError('boom'));
+          // The pending rebuild disables the button itself.
+          expect(
+            tester
+                .widget<HerdrPrimaryButton>(
+                  find.widgetWithText(HerdrPrimaryButton, 'OPEN FEED'),
+                )
+                .onPressed,
+            isNull,
+          );
+          pending.completeError(StateError('boom ${'very long ' * 60}'));
           await tester.pumpAndSettle();
           expect(find.textContaining('Failed to open feed'), findsOneWidget);
           expect(tester.takeException(), isNull);
+          // On screen even in landscape, and the retry stays reachable.
+          final screen = Offset.zero & size;
+          expect(
+            screen.contains(
+              tester.getRect(find.textContaining('Failed to open feed')).center,
+            ),
+            isTrue,
+          );
+          expect(
+            screen.contains(tester.getCenter(find.text('OPEN FEED'))),
+            isTrue,
+          );
           await tester.tap(find.text('OPEN FEED'));
           await tester.pump();
           expect(calls, 2);

@@ -1021,8 +1021,14 @@ void main() {
             await tester.pumpAndSettle();
           }
           expect(find.byType(FeedAgentSwitcher), findsNothing);
-          await tester.tap(find.text('!1'));
+          // Two `!N` activations in one frame open ONE NAV-TRIAGE route.
+          final triageTab = tester.widget<HerdrPopoverButton>(
+            find.widgetWithText(HerdrPopoverButton, '!1'),
+          );
+          triageTab.onPressed!();
+          triageTab.onPressed!();
           await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
           // Ctrl/Cmd+R is the feed's shortcut: NAV-TRIAGE over /machines has none.
           var resets = 0;
           final onCommand = gateway.onCommand;

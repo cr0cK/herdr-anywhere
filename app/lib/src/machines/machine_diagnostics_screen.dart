@@ -461,6 +461,23 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_openFeedErrorMessage != null) ...[
+                          HerdrBanner(
+                            tone: HerdrTone.danger,
+                            title: 'Open feed failed',
+                            message: _openFeedErrorMessage,
+                            actions: [
+                              HerdrSecondaryButton(
+                                label: 'Dismiss',
+                                compact: true,
+                                onPressed: () => setState(
+                                  () => _openFeedErrorMessage = null,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: HerdrSpacing.space12),
+                        ],
                         if (_actionErrorMessage != null) ...[
                           HerdrBanner(
                             tone: HerdrTone.danger,
@@ -515,28 +532,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               ),
             ),
           ),
-          if (_openFeedErrorMessage != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                HerdrSpacing.space16,
-                HerdrSpacing.space8,
-                HerdrSpacing.space16,
-                0,
-              ),
-              child: HerdrBanner(
-                tone: HerdrTone.danger,
-                title: 'Open feed failed',
-                message: _openFeedErrorMessage,
-                actions: [
-                  HerdrSecondaryButton(
-                    label: 'Dismiss',
-                    compact: true,
-                    onPressed: () =>
-                        setState(() => _openFeedErrorMessage = null),
-                  ),
-                ],
-              ),
-            ),
           HerdrFooterBar(
             maxContentWidth: 532,
             compact: isLandscape,

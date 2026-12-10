@@ -421,10 +421,14 @@ List<String> bannerBreaches(
     final fn = _enclosingFunction(c.node);
     final pieces = <AstNode>[];
     fn?.visitChildren(_PieceCollector(pieces));
-    final decl = pieces
-        .whereType<VariableDeclaration>()
-        .where((v) => v.name.lexeme == src)
-        .firstOrNull;
+    // The local this use resolves to: declared in a block the use sits in
+    // (a same-named local of a sibling block, or a parameter, is not it).
+    final decl = pieces.whereType<VariableDeclaration>().where((v) {
+      if (v.name.lexeme != src) return false;
+      if (v.parent?.parent is! VariableDeclarationStatement) return false;
+      final scope = v.thisOrAncestorOfType<Block>();
+      return scope != null && _within(c.node, scope);
+    }).firstOrNull;
     const ok = r'(8|12)(\.0)?';
     if (decl == null ||
         !RegExp('^\\w+ = [^?]+\\? $ok : $ok\$')
@@ -1454,6 +1458,19 @@ class A {
         expect(bannerBreaches(nestedLocal, 'lib/a.dart'), isNotEmpty);
       },
     );
+
+    test('a gutter local of a nested block does not resolve outside it', () {
+      const src = r'''
+class A {
+  Widget w(bool compact, double gutter) {
+    if (compact) {
+      final gutter = compact ? 8.0 : 12.0;
+    }
+    return HerdrBanner(tone: t, title: 'x', inset: gutter);
+  }
+}''';
+      expect(bannerBreaches(src, 'lib/a.dart'), isNotEmpty);
+    });
 
     test('a compound assignment to the inset local is a breach', () {
       const src = r'''

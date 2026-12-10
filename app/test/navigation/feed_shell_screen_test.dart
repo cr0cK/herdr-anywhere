@@ -8182,6 +8182,79 @@ void main() {
           expect(find.byType(FeedShellScreen), findsOneWidget);
         },
       );
+
+      testWidgets(
+        'NAV-P7 a shrinking window never overflows an open sheet ($tag)',
+        (tester) async {
+          if (size != const Size(390, 780)) return;
+          final harness = await pumpAcceptance(tester, pump: false);
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          // Pinned while it fits.
+          Finder inScroll() => find.descendant(
+            of: find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.byType(SingleChildScrollView),
+            ),
+            matching: find.text('MANAGE HOSTS'),
+          );
+          expect(inScroll(), findsNothing);
+          await _setViewport(tester, const Size(844, 120));
+          await tester.pump();
+          // The very frame of the resize: no overflow, footer scrolls already.
+          expect(tester.takeException(), isNull);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(inScroll(), findsOneWidget);
+          // Under 240dp yet still fits: the measured heights decide, not a guess.
+          await _setViewport(tester, const Size(844, 240));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(inScroll(), findsNothing);
+          await _setViewport(tester, const Size(844, 390));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(inScroll(), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 a queued NAV-AGENTS does not cover a dialog that opened first ($tag)',
+        (tester) async {
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.singleColumn) {
+            return;
+          }
+          final harness = await pumpAcceptance(tester);
+          harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-1'));
+          await tester.pumpAndSettle();
+          final counter = tester.widget<InkWell>(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_counter')),
+          );
+          counter.onTap!();
+          // The security dialog opens in the same frame, before the sheet.
+          unawaited(
+            showDialog<void>(
+              context: tester.element(find.byType(FeedShellScreen)),
+              builder: (_) => const AlertDialog(title: Text('SECURITY')),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('SECURITY'), findsOneWidget);
+          expect(find.byType(HerdrTopSheet), findsNothing);
+        },
+      );
     }
   }
 }

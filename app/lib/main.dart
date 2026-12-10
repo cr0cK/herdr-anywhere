@@ -294,6 +294,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   /// `/machines` header ([headerBuilder]). A pick opens the feed on the host of
   /// the chosen Agent or stale host; the back cell returns to the feed;
   /// `MANAGE HOSTS` is where it already is.
+  bool _triageOpen = false;
+
   Future<void> _openTriageFromMachines(
     BuildContext context,
     MachinesHeaderBuilder headerBuilder,
@@ -301,20 +303,29 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final sessionStore = _sessionStore;
     final controller = _controller;
     if (sessionStore == null || controller == null) return;
-    final result = await showBlockedTriageSheet(
-      context: context,
-      sessionStore: sessionStore,
-      machineController: controller,
-      resyncShortcut: false,
-      headerBuilder: (ctx, open, onCell) => headerBuilder(
-        ctx,
-        triageOpen: open == FeedHeaderCell.triage,
-        onCell: (cell) => onCell(switch (cell) {
-          MachinesHeaderCell.back => FeedHeaderCell.back,
-          MachinesHeaderCell.triage => FeedHeaderCell.triage,
-        }),
-      ),
-    );
+    // One NAV-TRIAGE at a time: a second `!N` activation before the first
+    // sheet is on screen would stack another route.
+    if (_triageOpen) return;
+    _triageOpen = true;
+    final FeedSheetResult? result;
+    try {
+      result = await showBlockedTriageSheet(
+        context: context,
+        sessionStore: sessionStore,
+        machineController: controller,
+        resyncShortcut: false,
+        headerBuilder: (ctx, open, onCell) => headerBuilder(
+          ctx,
+          triageOpen: open == FeedHeaderCell.triage,
+          onCell: (cell) => onCell(switch (cell) {
+            MachinesHeaderCell.back => FeedHeaderCell.back,
+            MachinesHeaderCell.triage => FeedHeaderCell.triage,
+          }),
+        ),
+      );
+    } finally {
+      _triageOpen = false;
+    }
     if (_disposed || !mounted) return;
     // Storage may have locked while the sheet was open: the feed is then
     // unavailable (the same gate as the screen's Back and `!N`), so stay.
