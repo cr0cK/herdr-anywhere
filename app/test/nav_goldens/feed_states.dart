@@ -414,6 +414,7 @@ final class FeedFx {
   final Set<String> holdSnapshot = {};
   final List<OpenPaneSubscription> openStreams = [];
   bool failReads = false;
+  bool parseFailReads = false;
   bool _initialized = false;
 
   void _onCommand(TransportCommand cmd, FakeTransportGateway gw) {
@@ -454,7 +455,15 @@ final class FeedFx {
         ),
       );
     } else if (cmd is ReadPaneOutput) {
-      if (failReads) {
+      if (parseFailReads) {
+        gw.emit(
+          PaneReadResponse(
+            callId: cmd.callId,
+            machineId: cmd.machineId,
+            parseError: const PreviewParseError('bad field'),
+          ),
+        );
+      } else if (failReads) {
         gw.emit(
           PaneReadResponse(
             callId: cmd.callId,
@@ -817,22 +826,9 @@ final feedStates = <NavState>[
   NavState('NAV-PANE-PREVIEW-ERROR', portrait, (t, b, sz) async {
     final fx = await _feed(t, sz, b);
     await _full(t, fx, _m1id, 'p1');
-    fx.failReads = true;
-    fx.gateway.emit(
-      const EventReceived(
-        machineId: _m1id,
-        connectionGeneration: 1,
-        envelope: EventEnvelope(
-          event: EventKind.paneOutputChanged,
-          data: PaneOutputChangedEvent(
-            paneId: 'p1',
-            workspaceId: 'ws-1',
-            revision: 200,
-          ),
-        ),
-      ),
-    );
-    await t.pump(const Duration(milliseconds: 550));
+    fx.parseFailReads = true;
+    // The visible pane refreshes itself every 2s.
+    await t.pump(const Duration(seconds: 3));
     await t.pumpAndSettle();
   }),
   NavState('TERM-PANE-CLOSED', portrait, (t, b, sz) async {
@@ -846,14 +842,17 @@ final feedStates = <NavState>[
   }),
   NavState('LAND-TERM-FULL', landscape, (t, b, sz) async {
     final fx = await _feed(t, sz, b);
-    await _full(t, fx, _m1id, 'p4');
+    fx.sessionStore.setFocusedDetailPane(_k(_m1id, 'p4'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Expand terminal full width'));
+    await t.pumpAndSettle();
   }),
   NavState('TAB-MASTER-DETAIL', tablet, (t, b, sz) async {
     await _feed(t, sz, b);
   }),
   NavState('TAB-DUAL-TERM', tablet, (t, b, sz) async {
     final fx = await _feed(t, sz, b);
-    fx.sessionStore.setFocusedDetailPane(_k(_m1id, 'p1'));
+    await _tapText(t, 'SPLIT 2');
     fx.sessionStore.setDualRightPane(_k(_m1id, 'p4'));
     await t.pumpAndSettle();
   }),

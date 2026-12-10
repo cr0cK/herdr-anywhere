@@ -550,7 +550,7 @@ final machineStates = <NavState>[
       state: _cred(
         6,
         kind: CredentialKind.keyPassphrase,
-        err: 'Wrong passphrase. Try again.',
+        err: 'Incorrect passphrase — please try again',
       ),
       keys: true,
     );

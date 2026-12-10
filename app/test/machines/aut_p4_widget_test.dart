@@ -882,6 +882,14 @@ void main() {
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
             expect(find.text(retryMessage), findsOneWidget);
+            expect(
+              find.ancestor(
+                of: find.text(retryMessage),
+                matching: find.byType(HerdrBanner),
+              ),
+              findsOneWidget,
+            );
+            expect(find.text('Incorrect passphrase'), findsOneWidget);
             final retryField = tester.widget<EditableText>(
               _field('Passphrase'),
             );

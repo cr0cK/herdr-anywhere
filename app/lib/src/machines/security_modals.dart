@@ -825,7 +825,6 @@ class _CredentialModalViewState extends State<_CredentialModalView> {
             ? widget.controller.areCredentialConnectionsBlocked
             : widget.controller.areKeyConnectionsBlocked;
         final canRemember = challenge.allowRemember && !storeBlocked;
-        final tokens = context.herdrTheme;
         return HerdrModalDialog(
           title: isPassword
               ? 'SSH PASSWORD REQUIRED'
@@ -854,8 +853,12 @@ class _CredentialModalViewState extends State<_CredentialModalView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (challenge.errorMessage case final message?) ...[
+                HerdrBanner(tone: HerdrTone.danger, title: message),
+                const SizedBox(height: HerdrSpacing.space12),
+              ],
               HerdrKeyValueList(
-                labelWidth: 84,
+                labelWidth: 104,
                 rows: [
                   HerdrKeyValueRow(
                     label: isPassword ? 'Host' : 'SSH Key',
@@ -885,15 +888,13 @@ class _CredentialModalViewState extends State<_CredentialModalView> {
                 enabled: !_submitted,
                 obscureText: true,
                 allowVisibilityToggle: true,
+                errorText: challenge.errorMessage == null
+                    ? null
+                    : (isPassword
+                          ? 'Incorrect password'
+                          : 'Incorrect passphrase'),
                 onChanged: (_) => setState(() {}),
               ),
-              if (challenge.errorMessage case final message?) ...[
-                const SizedBox(height: HerdrSpacing.space6),
-                Text(
-                  message,
-                  style: tokens.monoBody.copyWith(color: tokens.danger),
-                ),
-              ],
               const SizedBox(height: HerdrSpacing.space12),
               HerdrSwitch(
                 title: isPassword
