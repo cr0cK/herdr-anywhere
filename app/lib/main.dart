@@ -104,6 +104,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   int _lastKnownMachineCount = 0;
   String? _topRouteName;
   final ValueNotifier<int> _bootstrapVersion = ValueNotifier<int>(0);
+  final ValueNotifier<FeedShellIntent?> _feedIntents =
+      ValueNotifier<FeedShellIntent?>(null);
   late TransportAppLifecycle _latestTransportLifecycle =
       _mapLifecycle(WidgetsBinding.instance.lifecycleState) ??
       TransportAppLifecycle.resumed;
@@ -288,6 +290,70 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _scheduleSingleRootNavigation('/feed?host=$encodedId');
   }
 
+  bool _triageOpen = false;
+
+  /// `!N` of `/machines`: `NAV-TRIAGE` over the host list, whose backdrop is the
+  /// `/machines` header ([headerBuilder]). A pick opens the feed on the host of
+  /// the chosen Agent or stale host; the back cell returns to the feed;
+  /// `MANAGE HOSTS` is where it already is.
+  Future<void> _openTriageFromMachines(
+    BuildContext context,
+    MachinesHeaderBuilder headerBuilder,
+  ) async {
+    final sessionStore = _sessionStore;
+    final controller = _controller;
+    if (sessionStore == null || controller == null) return;
+    // One NAV-TRIAGE at a time: a second `!N` activation before the first
+    // sheet is on screen would stack another route.
+    if (_triageOpen) return;
+    _triageOpen = true;
+    final FeedSheetResult? result;
+    try {
+      result = await showBlockedTriageSheet(
+        context: context,
+        sessionStore: sessionStore,
+        machineController: controller,
+        resyncShortcut: false,
+        headerBuilder: (ctx, open, onCell) => headerBuilder(
+          ctx,
+          triageOpen: open == FeedHeaderCell.triage,
+          onCell: (cell) => onCell(switch (cell) {
+            MachinesHeaderCell.back => FeedHeaderCell.back,
+            MachinesHeaderCell.triage => FeedHeaderCell.triage,
+          }),
+        ),
+      );
+    } finally {
+      _triageOpen = false;
+    }
+    if (_disposed || !mounted) return;
+    // Storage may have locked while the sheet was open: the feed is then
+    // unavailable (the same gate as the screen's Back and `!N`), so stay.
+    if (!controller.isFeedAvailable) return;
+    switch (result) {
+      case BlockedTriageJump(:final item):
+        // The agent may have unblocked or closed while the sheet was open.
+        if (!canOpenLiveAgent(
+          sessionStore,
+          controller,
+          item,
+          requireBlocked: true,
+        )) {
+          return;
+        }
+        _feedIntents.value = FeedOpenAgentIntent(item);
+        _openFeedRoot();
+      case BlockedTriageViewStale(:final machineId):
+        if (!isStaleTriageHost(sessionStore, machineId)) return;
+        _feedIntents.value = FeedViewStaleHostIntent(machineId);
+        _openFeedRoot();
+      case FeedSheetHeaderTap(cell: FeedHeaderCell.back):
+        _openFeedRoot();
+      case _:
+        break;
+    }
+  }
+
   void _resetToMachinesRoot() {
     _scheduleSingleRootNavigation('/machines');
   }
@@ -363,6 +429,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _controller?.removeListener(_onControllerChanged);
     _bootstrapVersion.dispose();
+    _feedIntents.dispose();
     unawaited(_paneStreamCoordinator?.dispose());
     unawaited(_sessionStore?.dispose());
     unawaited(_controller?.dispose());
@@ -515,15 +582,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           .firstMatch(path);
       if (diagMatch != null) {
         final machineId = Uri.decodeComponent(diagMatch.group(1)!);
-        final backLabel = uri?.queryParameters['from'] == 'feed'
-            ? '‹ FEED'
-            : '‹ HOSTS';
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => MachineDiagnosticsScreen(
             controller: controller,
             machineId: machineId,
-            backLabel: backLabel,
             onOpenFeedForHost: controller.onOpenConnectedMachine,
             onResetToMachines: _resetToMachinesRoot,
           ),
@@ -545,27 +608,31 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_initError != null) {
       return _buildInitErrorScaffold(_initError!);
     }
-    return const HerdrScaffold(
-      appBar: HerdrTopBar(
-        leading: <Widget>[HerdrTopBarCellButton(label: 'HERDR', active: true)],
+    return Builder(
+      builder: (context) => HerdrScaffold(
+        appBar: HerdrTopBar(
+          compact: isHerdrLandscape(context),
+          title: const HerdrBarTitle('HOSTS'),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
       ),
-      body: Center(child: CircularProgressIndicator()),
     );
   }
 
   Widget _buildInitErrorScaffold(Object error) {
-    return HerdrScaffold(
-      appBar: const HerdrAppBar(
-        title: 'Hosts',
-        subtitle: 'Initialization error',
-        automaticallyImplyLeading: false,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(HerdrSpacing.space16),
-        child: HerdrBanner(
-          tone: HerdrTone.danger,
-          title: 'Failed to initialize host storage',
-          message: '$error',
+    return Builder(
+      builder: (context) => HerdrScaffold(
+        appBar: HerdrTopBar(
+          compact: isHerdrLandscape(context),
+          title: const HerdrBarTitle('HOSTS'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(HerdrSpacing.space16),
+          child: HerdrBanner(
+            tone: HerdrTone.danger,
+            title: 'Failed to initialize host storage',
+            message: '$error',
+          ),
         ),
       ),
     );
@@ -585,7 +652,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       machineController: controller,
       paneStreamCoordinator: _paneStreamCoordinator,
       initialHostScope: hostScope,
+      intents: _feedIntents,
       onOpenHosts: _openHostsFromFeed,
+      onOpenKeys: () => _navigatorKey.currentState?.pushNamed('/keys'),
+      onAddHost: () => _navigatorKey.currentState?.pushNamed('/machines/new'),
       onOpenDiagnostics: _openDiagnosticsFromFeed,
       paneBodyBuilder: widget.paneBodyBuilder,
       terminalHeaderActionsBuilder: widget.paneHeaderActionsBuilder,
@@ -599,20 +669,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
     final controller = _controller;
     if (controller == null) {
-      return const HerdrScaffold(
-        appBar: HerdrAppBar(
-          title: 'Hosts',
-          subtitle: 'Tailscale SSH • Protocol 22',
-          automaticallyImplyLeading: false,
-        ),
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return _buildBootstrapPlaceholder();
     }
 
     return MachinesScreen(
       controller: controller,
       sessionStore: _sessionStore,
       onOpenFeed: _openFeedRoot,
+      onOpenTriage: _openTriageFromMachines,
       onOpenFeedForHost: _openFeedForHost,
       onResetToMachines: _resetToMachinesRoot,
     );

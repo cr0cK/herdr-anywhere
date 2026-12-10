@@ -231,8 +231,11 @@ void main() {
           cachedBranch: 'feat/nav',
         ),
         [
-          (label: 'Repo', value: 'herdr-anywhere (Linked worktree · feat/nav)'),
-          (label: 'Checkout', value: '~/workspace/herdr-anywhere-nav'),
+          (label: 'Repo', value: 'herdr-anywhere (Linked worktree)'),
+          (
+            label: 'Checkout',
+            value: '~/workspace/herdr-anywhere-nav (feat/nav)',
+          ),
           (label: 'Session', value: 'work · 2 agents · 1 shell'),
         ],
       );

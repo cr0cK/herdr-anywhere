@@ -63,13 +63,9 @@ String _encodeKnownHosts({
   });
 }
 
-Finder _addHostTopBarButton() => find.byWidgetPredicate(
-  (w) => w is HerdrTopBarCellButton && w.semanticLabel == 'Add Host',
-);
+Finder _addHostButton() => find.widgetWithText(FilledButton, '+ ADD HOST');
 
-Finder _reconnectTopBarButton() => find.byWidgetPredicate(
-  (w) => w is HerdrTopBarCellButton && w.semanticLabel == 'Reconnect All',
-);
+Finder _reconnectButton() => find.widgetWithText(OutlinedButton, 'RECONNECT');
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -77,7 +73,7 @@ void main() {
 
     group('MachinesScreen ($themeLabel theme)', () {
       testWidgets(
-        'renders SSH-EMPTY with KEYS only topbar, multi-auth telemetry, 40dp CTA, and navigates to NEW HOST',
+        'renders SSH-EMPTY with the HOSTS (0) title only, pinned SSH KEYS + + ADD HOST footer, 40dp CTA, and navigates to NEW HOST',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -88,13 +84,15 @@ void main() {
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
 
           expect(find.text('HOSTS (0)'), findsOneWidget);
-          expect(find.text('KEYS'), findsOneWidget);
-          expect(_addHostTopBarButton(), findsNothing);
+          expect(find.text('KEYS'), findsNothing);
+          expect(find.text('SSH KEYS'), findsOneWidget);
+          expect(find.byType(HerdrBackButton), findsNothing);
+          expect(find.byType(HerdrPopoverButton), findsNothing);
           expect(
             find.text('TAILSCALE SSH · PASSWORD · KEY │ PROTOCOL 22'),
-            findsOneWidget,
+            findsNothing,
           );
-          expect(find.text('MULTI-AUTH'), findsOneWidget);
+          expect(find.text('MULTI-AUTH'), findsNothing);
           expect(find.text('NO HOSTS'), findsOneWidget);
           expect(find.text('Connect a Herdr host'), findsOneWidget);
           expect(find.text('+ ADD HOST'), findsOneWidget);
@@ -203,7 +201,8 @@ void main() {
           expect(find.text('DIAG'), findsNothing);
           expect(find.text('EDIT'), findsNothing);
           expect(find.text('VERIFY'), findsNothing);
-          expect(find.text('▸'), findsNWidgets(3));
+          expect(find.byType(HerdrRowChevron), findsNWidgets(3));
+          expect(find.text('▸'), findsNothing);
 
           for (final row in tester.widgetList<HerdrCliRow>(
             find.byType(HerdrCliRow),
@@ -213,12 +212,12 @@ void main() {
           }
 
           // Tapping row opens Host Details (no auto-pop modal, no direct jump);
-          // tapping FEED › invokes onOpenConnectedMachine hook.
+          // tapping OPEN FEED invokes onOpenConnectedMachine hook.
           await tester.tap(find.text('MacBook Pro M3'));
           await tester.pumpAndSettle();
           expect(openedConnected, isNull);
-          expect(find.text('Protocol & Server'), findsOneWidget);
-          await tester.tap(find.text('FEED ›'));
+          expect(find.text('Server'), findsOneWidget);
+          await tester.tap(find.text('OPEN FEED'));
           await tester.pumpAndSettle();
           expect(openedConnected?.id, m1.id);
         },
@@ -432,7 +431,7 @@ void main() {
             await tester.tap(find.text(mismatchHostName));
             await tester.pumpAndSettle();
             expect(find.byType(HerdrModalDialog), findsNothing);
-            expect(find.text('‹ HOSTS'), findsOneWidget);
+            expect(find.byType(HerdrBackButton), findsOneWidget);
 
             await tester.tap(
               find.widgetWithText(FilledButton, 'REVIEW KEY CHANGE'),
@@ -477,7 +476,7 @@ void main() {
           await tester.tap(find.text('Host Connected'));
           await tester.pumpAndSettle();
           expect(openedConnectedTap, isFalse);
-          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
         },
       );
 
@@ -612,12 +611,10 @@ void main() {
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
 
           expect(find.text('Saved machine store is corrupted'), findsOneWidget);
-          final plusBtn = tester.widget<HerdrTopBarCellButton>(
-            _addHostTopBarButton(),
-          );
+          final plusBtn = tester.widget<FilledButton>(_addHostButton());
           expect(plusBtn.onPressed, isNull);
-          final reconnectAllBtn = tester.widget<HerdrTopBarCellButton>(
-            _reconnectTopBarButton(),
+          final reconnectAllBtn = tester.widget<OutlinedButton>(
+            _reconnectButton(),
           );
           expect(reconnectAllBtn.onPressed, isNull);
 
@@ -676,15 +673,11 @@ void main() {
           );
           expect(find.text('Reset Corrupted Store'), findsNothing);
           expect(
-            tester
-                .widget<HerdrTopBarCellButton>(_addHostTopBarButton())
-                .onPressed,
+            tester.widget<FilledButton>(_addHostButton()).onPressed,
             isNull,
           );
           expect(
-            tester
-                .widget<HerdrTopBarCellButton>(_reconnectTopBarButton())
-                .onPressed,
+            tester.widget<OutlinedButton>(_reconnectButton()).onPressed,
             isNull,
           );
 
@@ -780,9 +773,7 @@ void main() {
 
           expect(find.text('Known hosts store is corrupted'), findsOneWidget);
           expect(
-            tester
-                .widget<HerdrTopBarCellButton>(_reconnectTopBarButton())
-                .onPressed,
+            tester.widget<OutlinedButton>(_reconnectButton()).onPressed,
             isNull,
           );
           await tester.tap(find.text('Valid Host'));
@@ -1000,7 +991,7 @@ void main() {
         await tester.pumpAndSettle();
 
         harness.gateway.sentCommands.clear();
-        await tester.tap(_reconnectTopBarButton());
+        await tester.tap(_reconnectButton());
         await tester.pumpAndSettle();
 
         final retriedIds = harness.gateway.sentCommands
@@ -1076,7 +1067,7 @@ void main() {
           TransportAppLifecycle.resumed,
         ]);
 
-        // Connected machine tap opens Host Details -> FEED › opens /feed?host=<id>.
+        // Connected machine tap opens Host Details -> OPEN FEED opens /feed?host=<id>.
         harness.gateway.emitState(
           MachineTransportState(
             machineId: m1.id,
@@ -1088,28 +1079,27 @@ void main() {
 
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
-        expect(find.text('Multiplexed Channels'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
+        expect(find.text('Channels'), findsOneWidget);
 
-        await tester.tap(find.text('FEED ›'));
+        await tester.tap(find.text('OPEN FEED'));
         await tester.pumpAndSettle();
         expect(
-          find.descendant(
-            of: find.byType(HerdrHostPathButton),
-            matching: find.text('Primary Mac'),
-          ),
+          find.widgetWithText(HerdrPopoverButton, 'Primary Mac'),
           findsOneWidget,
         );
 
         // Switch back to Hosts and tap Primary Mac row -> returns to Host Details.
-        await tester.tap(find.byType(HerdrHostPathButton));
+        await tester.tap(
+          find.widgetWithText(HerdrPopoverButton, 'Primary Mac'),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
-        expect(find.text('Multiplexed Channels'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
+        expect(find.text('Channels'), findsOneWidget);
       },
     );
 
@@ -1161,15 +1151,12 @@ void main() {
 
         await tester.tapAt(rowEdgePoint);
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
 
-        await tester.tap(find.text('FEED ›'));
+        await tester.tap(find.text('OPEN FEED'));
         await tester.pumpAndSettle();
         expect(
-          find.descendant(
-            of: find.byType(HerdrHostPathButton),
-            matching: find.text('Narrow Phone Host'),
-          ),
+          find.widgetWithText(HerdrPopoverButton, 'Narrow Phone Host'),
           findsOneWidget,
         );
       },
@@ -1774,7 +1761,7 @@ void main() {
 
         // Also save a brand-new autoConnect profile while known_hosts is locked,
         // then rename only Display Name while still locked -> must stay queued.
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final addFields = find.byType(TextFormField);
         await tester.enterText(addFields.at(0), 'New Auto Locked');
@@ -1877,7 +1864,7 @@ void main() {
         unawaited(nav.pushNamed('/machines/${m1.id}/diagnostics'));
         await tester.pumpAndSettle();
         expect(find.text('Routed Host'), findsOneWidget);
-        expect(find.text('Target Summary'), findsOneWidget);
+        expect(find.text('Intent'), findsOneWidget);
       },
     );
 
@@ -1921,7 +1908,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Add a new autoConnect machine while locked -> deferred.
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'Deferred New');
@@ -1978,7 +1965,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final f2 = find.byType(TextFormField);
         await tester.enterText(f2.at(0), 'Deferred Bg Flush');
@@ -2049,7 +2036,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Add a new autoConnect machine while locked -> deferred.
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'Deferred Display');
@@ -2159,7 +2146,7 @@ void main() {
         kv.machinesWriteGate = writeGate;
         kv.machinesWriteEntered = writeEntered;
 
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'Deferred Race');
@@ -2237,7 +2224,7 @@ void main() {
           code: 'errSecInteractionNotAllowed',
           details: -25308,
         );
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fAdd = find.byType(TextFormField);
         await tester.enterText(fAdd.at(0), 'Deferred Edit Fresh');
@@ -2315,7 +2302,7 @@ void main() {
               code: 'errSecInteractionNotAllowed',
               details: -25308,
             );
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fAdd = find.byType(TextFormField);
         await tester.enterText(fAdd.at(0), 'Deferred Locked Reload');

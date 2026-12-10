@@ -110,7 +110,15 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('Trust "Workstation Linux"?'), findsOneWidget);
-          expect(find.text('New SSH Host Key'), findsOneWidget);
+          // No status badge: the status is in the dialog's Semantics label.
+          final semantics = tester.ensureSemantics();
+          await tester.pump();
+          expect(find.text('New SSH Host Key'), findsNothing);
+          expect(
+            find.bySemanticsLabel(RegExp(r'^New SSH host key')),
+            findsOneWidget,
+          );
+          semantics.dispose();
           expect(find.text(_fp2), findsOneWidget);
 
           expect(
@@ -140,7 +148,7 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
           expect(find.text('PING NOW'), findsOneWidget);
           final pin = await harness.knownHostRepo.getPin(m1.hostPortKey);
           expect(pin?.fingerprintSha256, _fp2);
@@ -251,6 +259,13 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
+          expect(
+            tester
+                .widget<HerdrModalDialog>(find.byType(HerdrModalDialog))
+                .destructive,
+            isTrue,
+            reason: 'the key-changed warning carries the danger top rule',
+          );
           expect(find.text('Previously trusted (2026-11-18)'), findsOneWidget);
           expect(
             find.text('Also affects saved profiles: Build Rig Default'),
@@ -321,7 +336,7 @@ void main() {
             ),
             isTrue,
           );
-          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
 
           // Simulate hostKeyMismatch on Diagnostics -> RETRY triggers retryInteractive (RetryMachine).
           harness.gateway.emitState(
@@ -730,7 +745,7 @@ void main() {
 
           expect(
             tester
-                .getSize(find.widgetWithText(FilledButton, 'PING NOW'))
+                .getSize(find.widgetWithText(OutlinedButton, 'PING NOW'))
                 .height,
             40,
           );
@@ -753,9 +768,9 @@ void main() {
             40,
           );
 
-          expect(find.text('Protocol & Server'), findsOneWidget);
-          expect(find.text('Protocol 22'), findsOneWidget);
-          expect(find.text('Subscribed • 24 global kinds'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
+          expect(find.textContaining('(proto 22)'), findsOneWidget);
+          expect(find.textContaining('CH2 24 kinds'), findsOneWidget);
           expect(
             find.text('python3 -> ~/.config/herdr/herdr.sock'),
             findsOneWidget,
@@ -764,22 +779,22 @@ void main() {
 
           // PING NOW succeeds.
           await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'PING NOW'),
+            find.widgetWithText(OutlinedButton, 'PING NOW'),
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
+          await tester.tap(find.widgetWithText(OutlinedButton, 'PING NOW'));
           await tester.pumpAndSettle();
-          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
 
           // PING NOW RPC rejection redacts any auth check URL token.
           pingFail = true;
           await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'PING NOW'),
+            find.widgetWithText(OutlinedButton, 'PING NOW'),
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
+          await tester.tap(find.widgetWithText(OutlinedButton, 'PING NOW'));
           await tester.pumpAndSettle();
           expect(find.textContaining('Ping failed:'), findsOneWidget);
-          expect(find.text('Protocol & Server'), findsOneWidget);
-          expect(find.text('FEED ›'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
+          expect(find.text('OPEN FEED'), findsOneWidget);
 
           // Also verify HerdrRpcError branch redacts auth tokens.
           harness.gateway.onCommand = (cmd, gw) {
@@ -810,9 +825,9 @@ void main() {
             }
           };
           await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'PING NOW'),
+            find.widgetWithText(OutlinedButton, 'PING NOW'),
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
+          await tester.tap(find.widgetWithText(OutlinedButton, 'PING NOW'));
           await tester.pumpAndSettle();
           expect(find.textContaining('/a/[REDACTED]'), findsOneWidget);
           expect(find.textContaining('tokensecret999'), findsNothing);
@@ -839,7 +854,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Stays on Diagnostics in DIAG-DISCONNECTED!
-          expect(find.text('Target Summary'), findsOneWidget);
+          expect(find.text('Intent'), findsOneWidget);
           expect(
             find.text('userDisconnected (manual connect required)'),
             findsOneWidget,
@@ -1060,8 +1075,11 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('Completing Tailscale SSH Check…'), findsNothing);
-          expect(find.text('Protocol & Server'), findsOneWidget);
-          expect(find.widgetWithText(FilledButton, 'PING NOW'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
+          expect(
+            find.widgetWithText(OutlinedButton, 'PING NOW'),
+            findsOneWidget,
+          );
         },
       );
 
@@ -1433,7 +1451,7 @@ void main() {
 
     await tester.tap(find.text('Direct Mac'));
     await tester.pumpAndSettle();
-    expect(find.text('Protocol & Server'), findsOneWidget);
+    expect(find.text('Server'), findsOneWidget);
 
     await tester.ensureVisible(
       find.widgetWithText(OutlinedButton, 'DISCONNECT'),
@@ -1441,7 +1459,7 @@ void main() {
     await tester.tap(find.widgetWithText(OutlinedButton, 'DISCONNECT'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Target Summary'), findsOneWidget);
+    expect(find.text('Intent'), findsOneWidget);
     expect(find.text('Disconnected'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'CONNECT'), findsOneWidget);
   });
@@ -1466,7 +1484,7 @@ void main() {
 
       await tester.tap(find.text('Direct Mac'));
       await tester.pumpAndSettle();
-      expect(find.text('Target Summary'), findsOneWidget);
+      expect(find.text('Intent'), findsOneWidget);
 
       await tester.ensureVisible(
         find.widgetWithText(OutlinedButton, 'EDIT PROFILE'),
@@ -1566,8 +1584,8 @@ void main() {
 
       expect(find.text('Updating connection…'), findsNothing);
       expect(find.byType(Dialog), findsNothing);
-      expect(find.text('Protocol & Server'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'PING NOW'), findsOneWidget);
+      expect(find.text('Server'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'PING NOW'), findsOneWidget);
     },
   );
 
@@ -1916,8 +1934,10 @@ void main() {
       await tester.tap(find.text('Diag Focus'));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'PING NOW'));
-      await tester.tap(find.widgetWithText(FilledButton, 'PING NOW'));
+      await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'PING NOW'),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, 'PING NOW'));
       await tester.pumpAndSettle();
       expect(
         harness.gateway.sentCommands
@@ -2087,12 +2107,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Diag Land'), findsOneWidget);
-      expect(find.text('‹ HOSTS'), findsOneWidget);
+      expect(find.byType(HerdrBackButton), findsOneWidget);
       expect(find.text('KEY VAULT'), findsOneWidget);
-      expect(find.text('FEED ›'), findsOneWidget);
+      expect(find.text('OPEN FEED'), findsOneWidget);
       expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
       expect(
-        tester.getSize(find.widgetWithText(FilledButton, 'PING NOW')).height,
+        tester.getSize(find.widgetWithText(OutlinedButton, 'PING NOW')).height,
         32.0,
       );
 
@@ -2100,12 +2120,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Opening Host Details with a pre-existing challenge does NOT auto-pop modal,
-      // and omits KEY VAULT / FEED › when disconnected/pending.
+      // and omits KEY VAULT / OPEN FEED when disconnected/pending.
       await tester.tap(find.text('Preexisting Challenge'));
       await tester.pumpAndSettle();
       expect(find.byType(HerdrModalDialog), findsNothing);
       expect(find.text('KEY VAULT'), findsNothing);
-      expect(find.text('FEED ›'), findsNothing);
+      expect(find.text('OPEN FEED'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'VERIFY'), findsOneWidget);
 
       // A pre-existing connecting handshake transitioning to awaitingHostKey while

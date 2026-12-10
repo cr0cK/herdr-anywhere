@@ -2,27 +2,26 @@ import 'package:material_ui/material_ui.dart';
 
 import 'chip_layout_metrics.dart';
 import 'herdr_buttons.dart';
-import 'herdr_feedback.dart';
 import 'herdr_theme.dart';
 
 /// Shared `0px` CLI modal dialog surface (`3px` top accent or danger rule)
 /// with explicit [PopScope] dismissal control for TOFU, auth check, and
-/// confirmation modals.
+/// confirmation modals. It carries **no status badge**: its top rule
+/// ([destructive]) and title carry the status, and [semanticLabel] names the
+/// status for assistive technology.
 class HerdrModalDialog extends StatelessWidget {
   const HerdrModalDialog({
     super.key,
     required this.title,
-    this.badgeTone,
-    this.badgeLabel,
     required this.child,
     this.actions = const <Widget>[],
     this.dismissible = false,
     this.destructive = false,
+    this.semanticLabel,
   });
 
   final String title;
-  final HerdrTone? badgeTone;
-  final String? badgeLabel;
+  final String? semanticLabel;
   final Widget child;
   final List<Widget> actions;
   final bool dismissible;
@@ -43,14 +42,13 @@ class HerdrModalDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final isDanger = destructive || badgeTone == HerdrTone.danger;
+    final isDanger = destructive;
     final topRuleColor = isDanger ? tokens.danger : tokens.accent;
     final topRuleWidth = isDanger ? 3.0 : 2.0;
     final maxDialogHeight = MediaQuery.sizeOf(context).height - 32;
 
-    final rawTitleStyle = tokens.monoBody.copyWith(
+    final rawTitleStyle = tokens.monoL.copyWith(
       color: tokens.fg,
-      fontSize: 15,
       height: 1.25,
       fontWeight: FontWeight.w700,
     );
@@ -60,8 +58,8 @@ class HerdrModalDialog extends StatelessWidget {
     final dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
     final iconTheme = IconTheme.of(context);
     final resolvedIconSize = (iconTheme.applyTextScaling ?? false)
-        ? textScaler.scale(16.0)
-        : 16.0;
+        ? textScaler.scale(HerdrSizes.iconS)
+        : HerdrSizes.iconS;
 
     final isLandscape = isHerdrLandscape(context);
     final defaultBtnMinH = isLandscape ? 32.0 : 40.0;
@@ -80,27 +78,7 @@ class HerdrModalDialog extends StatelessWidget {
       final titleHeight = titlePainter.height;
       titlePainter.dispose();
 
-      var badgeH = 0.0;
-      if (badgeTone != null && badgeLabel != null) {
-        final badgeStyle = dialogBaseStyle.merge(
-          tokens.monoBody.copyWith(
-            fontSize: 10,
-            height: 1.2,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.4,
-          ),
-        );
-        final badgePainter = TextPainter(
-          text: TextSpan(text: badgeLabel, style: badgeStyle),
-          textDirection: dir,
-          textScaler: textScaler,
-        )..layout(maxWidth: safeInnerW > 14 ? safeInnerW - 14 : safeInnerW);
-        badgeH = badgePainter.height + 6.0 + HerdrSpacing.space8;
-        badgePainter.dispose();
-      }
-
-      final headerH =
-          HerdrSpacing.space14 + HerdrSpacing.space10 + badgeH + titleHeight;
+      final headerH = HerdrSpacing.space14 + HerdrSpacing.space10 + titleHeight;
 
       var actionsH = 0.0;
       if (actions.isNotEmpty) {
@@ -184,16 +162,7 @@ class HerdrModalDialog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [
-          if (badgeTone != null && badgeLabel != null) ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: HerdrStatusPill(tone: badgeTone!, label: badgeLabel!),
-            ),
-            const SizedBox(height: HerdrSpacing.space8),
-          ],
-          Text(title, style: rawTitleStyle),
-        ],
+        children: [Text(title, style: rawTitleStyle)],
       ),
     );
 
@@ -205,7 +174,7 @@ class HerdrModalDialog extends StatelessWidget {
             child: _DialogActionsGrid(actions: actions),
           );
 
-    return PopScope(
+    final dialog = PopScope(
       canPop: dismissible,
       child: Dialog(
         backgroundColor: tokens.surface,
@@ -295,6 +264,14 @@ class HerdrModalDialog extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (semanticLabel == null) return dialog;
+    return Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: semanticLabel,
+      child: dialog,
     );
   }
 }
@@ -414,10 +391,17 @@ class _HerdrBottomSheetMaxWidthScope extends InheritedWidget {
 /// Horizontal alignment on wide viewports (`>= 600dp`) for [HerdrTopSheet].
 enum HerdrTopSheetAlignment { start, center, end }
 
-/// Top-anchored `0px` CLI overlay sheet (`gap === 0` directly beneath
-/// `HerdrTopBar`, `2px` bottom `accent` or `danger` rule, un-dimmed topbar
-/// with transparent `showGeneralDialog` barrier + inset visual scrim) per
-/// `NAV.md` §4.1.
+/// Top-anchored `0px` CLI overlay sheet hanging from its open header tab
+/// (`gap === 0` directly beneath `HerdrTopBar`) per `NAV.md` §4.1.
+///
+/// [fullHeight] (default) runs the sheet to the bottom of the screen: pinned
+/// [header], scrolling [body], pinned [footer] (a `HerdrFooterBar`), no bottom
+/// rule. The route ([show]) is a `showGeneralDialog` with a transparent,
+/// **non**-dismissible barrier (a tap beside a width-limited sheet at `>= 600dp`
+/// does nothing) that draws the screen's own top bar through `topBarBuilder`, so
+/// its cells stay tappable above the barrier (a cell pops the sheet first, then
+/// acts). `fullHeight: false` keeps the legacy content-height sheet with its
+/// `2px` bottom `accent` / `danger` rule.
 class HerdrTopSheet extends StatelessWidget {
   const HerdrTopSheet({
     super.key,
@@ -427,6 +411,7 @@ class HerdrTopSheet extends StatelessWidget {
     this.dangerAccent = false,
     this.alignment = HerdrTopSheetAlignment.center,
     this.maxWidth,
+    this.fullHeight = true,
   });
 
   final Widget header;
@@ -435,6 +420,7 @@ class HerdrTopSheet extends StatelessWidget {
   final bool dangerAccent;
   final HerdrTopSheetAlignment alignment;
   final double? maxWidth;
+  final bool fullHeight;
 
   static ({
     bool isLandscape,
@@ -478,20 +464,24 @@ class HerdrTopSheet extends StatelessWidget {
     );
   }
 
+  /// Opens a sheet route. [topBarBuilder] draws the opener screen's top bar
+  /// (cells, open tab joined) above the barrier; [scrim] dims the area under the
+  /// bar for a non-[fullHeight] sheet.
   static Future<T?> show<T>({
     required BuildContext context,
     required WidgetBuilder builder,
-    bool isDismissible = true,
+    WidgetBuilder? topBarBuilder,
     HerdrTopSheetAlignment alignment = HerdrTopSheetAlignment.center,
     double? maxWidth,
     double? topBarHeight,
+    bool scrim = false,
   }) {
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return showGeneralDialog<T>(
       context: context,
-      barrierDismissible: isDismissible,
-      barrierLabel: 'Dismiss',
+      barrierDismissible: false,
+      barrierLabel: 'Sheet',
       barrierColor: Colors.transparent,
       transitionDuration: disableAnimations
           ? Duration.zero
@@ -533,18 +523,19 @@ class HerdrTopSheet extends StatelessWidget {
 
         return Stack(
           children: [
-            Positioned(
-              top: metrics.topOffset,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: IgnorePointer(
-                child: FadeTransition(
-                  opacity: curved,
-                  child: const ColoredBox(color: Color(0x8C000000)),
+            if (scrim)
+              Positioned(
+                top: metrics.topOffset,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: FadeTransition(
+                    opacity: curved,
+                    child: const ColoredBox(color: Color(0x8C000000)),
+                  ),
                 ),
               ),
-            ),
             Positioned(
               top: metrics.topOffset,
               left: 0,
@@ -555,6 +546,16 @@ class HerdrTopSheet extends StatelessWidget {
                 child: SlideTransition(position: slideAnimation, child: child),
               ),
             ),
+            if (topBarBuilder != null)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: topBarBuilder(dialogCtx),
+                ),
+              ),
           ],
         );
       },
@@ -585,7 +586,9 @@ class HerdrTopSheet extends StatelessWidget {
       0.0,
       size.height,
     );
-    final maxHeight = isLandscape ? availableHeight : availableHeight * 0.92;
+    final maxHeight = fullHeight || isLandscape
+        ? availableHeight
+        : availableHeight * 0.92;
     final bottomRuleColor = dangerAccent ? tokens.danger : tokens.accent;
 
     final Border? sideBorders;
@@ -606,10 +609,19 @@ class HerdrTopSheet extends StatelessWidget {
       };
     }
 
+    final Widget column = _TopSheetColumn(
+      header: header,
+      body: body,
+      footer: footer,
+      fullHeight: fullHeight,
+      bottomRuleColor: bottomRuleColor,
+    );
+
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: resolvedMaxWidth,
         maxHeight: maxHeight,
+        minHeight: fullHeight ? maxHeight : 0,
       ),
       child: Material(
         color: tokens.surface,
@@ -617,16 +629,7 @@ class HerdrTopSheet extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: DecoratedBox(
           decoration: BoxDecoration(border: sideBorders),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Flexible(child: SingleChildScrollView(child: body)),
-              ?footer,
-              Container(height: 2, color: bottomRuleColor),
-            ],
-          ),
+          child: column,
         ),
       ),
     );
@@ -690,6 +693,117 @@ class _DialogActionsGrid extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: rows,
+    );
+  }
+}
+
+/// Header, scrolling body and footer of a [HerdrTopSheet]. The footer is
+/// pinned at the bottom while header + footer + a minimal body fit the height
+/// the layout gives it; in a window too short for that (a ~120dp desktop
+/// window) it scrolls with the body so its actions stay reachable instead of
+/// clipped. The choice is made DURING layout (a [LayoutBuilder] over the
+/// header and footer heights the last layout measured), so a window that
+/// shrinks under an open sheet never lays out an overflowing frame. The very
+/// first layout has no measurement: it guesses from the height alone. The
+/// body keeps its place in the tree on both sides of the switch.
+class _TopSheetColumn extends StatefulWidget {
+  const _TopSheetColumn({
+    required this.header,
+    required this.body,
+    required this.footer,
+    required this.fullHeight,
+    required this.bottomRuleColor,
+  });
+
+  final Widget header;
+  final Widget body;
+  final Widget? footer;
+  final bool fullHeight;
+  final Color bottomRuleColor;
+
+  @override
+  State<_TopSheetColumn> createState() => _TopSheetColumnState();
+}
+
+class _TopSheetColumnState extends State<_TopSheetColumn> {
+  static const double _minBody = 48;
+
+  double? _headerHeight;
+  double? _footerHeight;
+  bool _lastScrollFooter = true;
+  double _lastMaxHeight = 0;
+  bool _rebuildScheduled = false;
+
+  bool _scrollFooterFor(double maxHeight) {
+    final header = _headerHeight;
+    final footer = _footerHeight;
+    if (widget.footer == null) return false;
+    // Unmeasured (first layout): a roomy sheet starts pinned, a short one
+    // scrolls; the measured heights decide from the next layout on.
+    if (header == null || footer == null) return maxHeight < 240;
+    final rule = widget.fullHeight ? 0 : 2;
+    return header + footer + _minBody + rule > maxHeight;
+  }
+
+  final GlobalKey _headerKey = GlobalKey();
+  final GlobalKey _footerKey = GlobalKey();
+
+  /// Reads the laid-out header and footer heights once the frame is done; the
+  /// next layout decides with them (a changed answer rebuilds once).
+  void _measure() {
+    _rebuildScheduled = false;
+    if (!mounted) return;
+    final header = _headerKey.currentContext?.size?.height;
+    final footer = _footerKey.currentContext?.size?.height;
+    if (header != null) _headerHeight = header;
+    if (footer != null) _footerHeight = footer;
+    if (_scrollFooterFor(_lastMaxHeight) != _lastScrollFooter) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scrollFooter = _scrollFooterFor(constraints.maxHeight);
+        _lastScrollFooter = scrollFooter;
+        _lastMaxHeight = constraints.maxHeight;
+        if (!_rebuildScheduled) {
+          _rebuildScheduled = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        }
+        final footer = widget.footer == null
+            ? null
+            : KeyedSubtree(key: _footerKey, child: widget.footer!);
+        final scroll = SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [widget.body, if (scrollFooter) ?footer],
+          ),
+        );
+        final header = KeyedSubtree(key: _headerKey, child: widget.header);
+        final pinned = scrollFooter ? null : footer;
+        return widget.fullHeight
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Expanded(child: scroll),
+                  ?pinned,
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Flexible(child: scroll),
+                  ?pinned,
+                  Container(height: 2, color: widget.bottomRuleColor),
+                ],
+              );
+      },
     );
   }
 }

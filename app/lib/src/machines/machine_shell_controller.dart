@@ -105,7 +105,8 @@ final class MachineShellController implements MachineProfileSource, Listenable {
       _knownHostLoad.isWholeBlobCorrupt || _knownHostLoad.isLocked;
 
   bool get areKeyConnectionsBlocked => _keyLoad.status.isBlocked;
-  bool get hasSessionSecrets => coordinator.sessionCredentialCache.isNotEmpty;
+  int get sessionSecretCount => coordinator.sessionCredentialCache.secretCount;
+  bool get hasSessionSecrets => sessionSecretCount > 0;
   bool get areCredentialConnectionsBlocked => _credentialLoad.status.isBlocked;
 
   bool isProfileBlockedByAuthStores(MachineProfile machine) =>
@@ -118,6 +119,14 @@ final class MachineShellController implements MachineProfileSource, Listenable {
 
   bool get areAllConfiguredHostsBlockedByAuthStores =>
       machines.isNotEmpty && machines.every(isProfileBlockedByAuthStores);
+
+  /// Whether `/feed` can open: a host exists and neither storage nor every
+  /// host's known_hosts / auth store blocks the connections.
+  bool get isFeedAvailable =>
+      machines.isNotEmpty &&
+      !_machineLoad.isBlocked &&
+      !areAllConnectionsBlockedByKnownHosts &&
+      !areAllConfiguredHostsBlockedByAuthStores;
 
   bool isConnectionBlocked(MachineProfile machine) =>
       _machineLoad.isBlocked ||

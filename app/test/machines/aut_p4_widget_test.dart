@@ -36,6 +36,12 @@ Future<void> _tap(WidgetTester tester, String label) async {
   await tester.pump(const Duration(milliseconds: 350));
 }
 
+/// Taps the back chevron of the visible screen (no label: `NAV.md` §4.0).
+Future<void> _back(WidgetTester tester) async {
+  await tester.tap(find.byType(HerdrBackButton).last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _enter(WidgetTester tester, String label, String value) async {
   final field = _field(label);
   await tester.ensureVisible(field);
@@ -167,7 +173,8 @@ void main() {
           'form modes, custom port, key selector and auth probe error',
           (tester) async {
             await start(tester, '/machines/new');
-            expect(find.text('FIXED'), findsNWidgets(2));
+            expect(find.text('FIXED'), findsNothing);
+            expect(find.text('Port'), findsNothing);
             await _enter(tester, _hostLabel, '192.168.1.8');
             expect(find.text(tailscaleHostWarningHint), findsOneWidget);
             await _tap(tester, 'KEY');
@@ -175,9 +182,9 @@ void main() {
             await _tap(tester, 'Select a saved key');
             expect(find.text('No saved SSH keys.'), findsOneWidget);
             await _tap(tester, 'CANCEL');
-            await _tap(tester, 'MANAGE KEYS →');
+            await _tap(tester, 'MANAGE KEYS');
             expect(find.text('SSH KEYS (0)'), findsOneWidget);
-            await _tap(tester, '‹ HOSTS');
+            await _back(tester);
 
             final controller = tester
                 .widget<MachineFormScreen>(find.byType(MachineFormScreen))
@@ -631,10 +638,10 @@ void main() {
                   .onPressed,
               isNull,
             );
-            await _tap(tester, '‹ HOSTS');
+            await _back(tester);
             await tester.pumpAndSettle();
 
-            await _tap(tester, '+ ADD');
+            await _tap(tester, '+ ADD HOST');
             await _tap(tester, 'PASSWORD');
             await _enter(tester, 'Display Name', 'New host');
             await _enter(tester, 'Host / IP', '192.168.1.9');
@@ -651,6 +658,12 @@ void main() {
 
             await _tap(tester, 'Reset Saved Passwords');
             expect(find.text('Reset Saved Passwords?'), findsOneWidget);
+            expect(
+              tester
+                  .widget<HerdrModalDialog>(find.byType(HerdrModalDialog))
+                  .semanticLabel,
+              'Warning: Reset Saved Passwords?',
+            );
             await _tap(tester, 'Cancel');
             expect(await harness.kvStore.read(credentialsStorageKey), '{');
 
@@ -695,7 +708,7 @@ void main() {
             );
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
-            await _tap(tester, '‹ HOSTS');
+            await _back(tester);
             await tester.pumpAndSettle();
             await _tap(tester, 'Reset Saved Passwords');
             await _tap(tester, 'Reset Saved Passwords');
@@ -750,7 +763,7 @@ void main() {
           );
         });
 
-        matrixTest('clear session secrets clears RAM and hides the action', (
+        matrixTest('CLEAR SECRETS (n) clears RAM and hides the action', (
           tester,
         ) async {
           final host = _profile(remember: true);
@@ -758,15 +771,21 @@ void main() {
           await harness.machineRepo.save(host);
           await repository.setPassword(host.id, _password);
           await start(tester);
-          expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+          expect(find.textContaining('CLEAR SECRETS'), findsNothing);
           final cache = harness.pool.sessionCredentialCache;
-          cache.setMachinePassword(host.id, _password);
-          cache.setKeyPassphrase('test-key', _passphrase);
           cache.bypassDiskPassphrase('test-key');
           await tester.pumpAndSettle();
-          await _tap(tester, 'CLEAR SESSION SECRETS');
+          expect(
+            find.textContaining('CLEAR SECRETS'),
+            findsNothing,
+            reason: 'a bypass flag alone is not a session secret',
+          );
+          cache.setMachinePassword(host.id, _password);
+          cache.setKeyPassphrase('test-key', _passphrase);
+          await tester.pumpAndSettle();
+          await _tap(tester, 'CLEAR SECRETS (2)');
           expect(cache.isNotEmpty, isFalse);
-          expect(find.text('CLEAR SESSION SECRETS'), findsNothing);
+          expect(find.textContaining('CLEAR SECRETS'), findsNothing);
           expect((await repository.getPassword(host.id)).password, _password);
         });
 
@@ -805,8 +824,8 @@ void main() {
               findsOneWidget,
             );
             expect(_field('SSH Password'), findsNothing);
-            await _tap(tester, '‹ HOSTS');
-            await _tap(tester, '‹ HOSTS');
+            await _back(tester);
+            await _back(tester);
             expect(warning, findsNothing);
           },
         );
@@ -869,6 +888,20 @@ void main() {
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
             expect(find.text(retryMessage), findsOneWidget);
+            expect(
+              find.ancestor(
+                of: find.text(retryMessage),
+                matching: find.byType(HerdrBanner),
+              ),
+              findsOneWidget,
+            );
+            expect(find.text('Incorrect passphrase'), findsOneWidget);
+            expect(
+              tester
+                  .widget<HerdrModalDialog>(find.byType(HerdrModalDialog))
+                  .destructive,
+              isTrue,
+            );
             final retryField = tester.widget<EditableText>(
               _field('Passphrase'),
             );

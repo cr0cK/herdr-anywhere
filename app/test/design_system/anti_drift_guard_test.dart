@@ -2,13 +2,71 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
+import 'package:analyzer/source/line_info.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// The only `fontSize:` literals of the app: the six text-style definitions of
+/// `HerdrThemeTokens` (`font-size-s|m|l`, UI and mono). Everything else takes
+/// `textS|M|L` / `monoS|M|L` and `copyWith` for colour, weight and height.
+const Set<String> _fontSizeDefinitions = <String>{
+  '_textS',
+  '_textM',
+  '_textL',
+  '_monoS',
+  '_monoM',
+  '_monoL',
+};
+
+/// `fontSize:` named arguments in [source] that are not one of the six
+/// `HerdrThemeTokens` definitions (`herdr_theme.dart`).
+List<String> fontSizeLiteralBreaches(String source, String path) {
+  final result = parseString(
+    content: source,
+    path: path,
+    throwIfDiagnostics: false,
+  );
+  final found = <String>[];
+  result.unit.accept(_FontSizeVisitor(path, result.lineInfo, found));
+  return found;
+}
+
+class _FontSizeVisitor extends RecursiveAstVisitor<void> {
+  _FontSizeVisitor(this.path, this.lineInfo, this.found);
+
+  final String path;
+  final LineInfo lineInfo;
+  final List<String> found;
+
+  @override
+  void visitNamedArgument(NamedArgument node) {
+    if (node.name.lexeme == 'fontSize') {
+      String? definition;
+      for (AstNode? n = node.parent; n != null; n = n.parent) {
+        if (n is VariableDeclaration) {
+          definition = n.name.lexeme;
+          break;
+        }
+      }
+      final allowed =
+          path.endsWith('design_system/herdr_theme.dart') &&
+          _fontSizeDefinitions.contains(definition);
+      if (!allowed) {
+        found.add(
+          '$path:${lineInfo.getLocation(node.offset).lineNumber} '
+          'fontSize: ${node.argumentExpression.toSource()}',
+        );
+      }
+    }
+    super.visitNamedArgument(node);
+  }
+}
 
 class AntiDriftViolation {
   const AntiDriftViolation({
@@ -479,5 +537,60 @@ String bad() => '\${const Color(0xFF000000)}';
         );
       });
     }
+  });
+
+  group('font-size guard (Type: three sizes only)', () {
+    test(
+      'no fontSize literal in app/lib but the HerdrThemeTokens definitions',
+      () {
+        final breaches = <String>[];
+        var scanned = 0;
+        for (final f in Directory(libRoot).listSync(recursive: true)) {
+          if (f is! File || !f.path.endsWith('.dart')) continue;
+          scanned++;
+          breaches.addAll(
+            fontSizeLiteralBreaches(f.readAsStringSync(), f.path),
+          );
+        }
+        expect(scanned, greaterThan(20));
+        expect(
+          breaches,
+          isEmpty,
+          reason: 'fontSize literals:\n${breaches.join('\n')}',
+        );
+      },
+    );
+
+    test('the six definitions are exempt only in herdr_theme.dart', () {
+      const def = 'class T { static const _textS = TextStyle(fontSize: 11); }';
+      expect(
+        fontSizeLiteralBreaches(def, 'lib/src/design_system/herdr_theme.dart'),
+        isEmpty,
+      );
+      expect(fontSizeLiteralBreaches(def, 'lib/src/other.dart'), hasLength(1));
+      expect(
+        fontSizeLiteralBreaches(
+          'class T { static const _extra = TextStyle(fontSize: 12); }',
+          'lib/src/design_system/herdr_theme.dart',
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('catches a literal in every form (TextStyle, copyWith, const, other widget)', () {
+      for (final sample in <String>[
+        'final a = TextStyle(fontSize: 14);',
+        'final a = const TextStyle(fontSize: 14);',
+        'final a = tokens.textM.copyWith(fontSize: 12.5);',
+        'final a = tokens.textM.copyWith(fontSize: size);',
+        'final a = Icon(Icons.x, size: 1); final b = Foo(fontSize: HerdrTypography.sizeM);',
+      ]) {
+        expect(
+          fontSizeLiteralBreaches(sample, 'lib/src/x.dart'),
+          isNotEmpty,
+          reason: sample,
+        );
+      }
+    });
   });
 }

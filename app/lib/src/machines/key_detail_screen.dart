@@ -5,6 +5,7 @@ import '../design_system/design_system.dart';
 import '../models/models.dart';
 import '../storage/storage.dart';
 import 'key_vault_layout.dart';
+import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
 
 class KeyDetailScreen extends StatefulWidget {
@@ -119,8 +120,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
         builder: (context) => HerdrModalDialog(
           title: 'DELETE SSH KEY?',
           destructive: true,
-          badgeLabel: 'IRREVERSIBLE',
-          badgeTone: HerdrTone.danger,
+          semanticLabel: 'Irreversible: delete SSH key',
           actions: [
             HerdrSecondaryButton(
               label: 'CANCEL',
@@ -198,8 +198,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       builder: (context) => HerdrModalDialog(
         title: 'KEY IN USE — CANNOT DELETE',
         destructive: true,
-        badgeTone: HerdrTone.danger,
-        badgeLabel: 'BLOCKED',
+        semanticLabel: 'Blocked: key in use, cannot delete',
         actions: [
           HerdrSecondaryButton(
             label: 'OK',
@@ -232,24 +231,34 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
     }
   }
 
-  List<Widget> _publicKey(SshKeyEntry key) => [
-    const Text('Public Key (authorized_keys)'),
-    HerdrMonoBox(text: key.publicKeyAuthorized),
-    HerdrSecondaryButton(label: 'COPY PUBLIC KEY', onPressed: () => _copy(key)),
-    if (_publicKeyCopied)
-      Semantics(liveRegion: true, child: const Text('Public key copied.')),
-  ];
+  Widget _publicKey(SshKeyEntry key) => HerdrFormSection(
+    title: 'PUBLIC KEY (AUTHORIZED_KEYS)',
+    spacing: HerdrSpacing.space12,
+    children: [
+      HerdrMonoBox(text: key.publicKeyAuthorized),
+      HerdrPrimaryButton(
+        label: 'COPY PUBLIC KEY',
+        expanded: true,
+        onPressed: () => _copy(key),
+      ),
+      if (_publicKeyCopied)
+        Semantics(liveRegion: true, child: const Text('Public key copied.')),
+    ],
+  );
 
   Widget _metadata(SshKeyEntry key, {required bool generated}) {
     return HerdrKeyValueList(
       rows: [
-        HerdrKeyValueRow(label: 'Key Type', value: keyTypeLabel(key)),
+        HerdrKeyValueRow(
+          label: 'Key Type',
+          value: key.keyType,
+          monospaceValue: true,
+        ),
         if (!generated) ...[
-          HerdrKeyValueRow(label: 'Origin', value: keyOriginLabel(key)),
+          HerdrKeyValueRow(label: 'Origin', value: keyDetailOriginLabel(key)),
           HerdrKeyValueRow(
             label: 'Created',
-            value: key.createdAt.toIso8601String(),
-            monospaceValue: true,
+            value: formatKeyCreated(key.createdAt),
           ),
         ],
         HerdrKeyValueRow(
@@ -257,7 +266,10 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
           value: key.fingerprintSha256,
           monospaceValue: true,
         ),
-        HerdrKeyValueRow(label: 'Passphrase', value: keyPolicyLabel(key)),
+        HerdrKeyValueRow(
+          label: 'Passphrase',
+          value: keyDetailPassphraseLabel(key),
+        ),
         if (!generated)
           HerdrKeyValueRow(
             label: 'Used By',
@@ -277,15 +289,17 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       if (key == null) {
         return KeyVaultPage(
           title: 'SSH KEY',
-          children: [
-            if (controller.isLoading)
-              const Center(child: CircularProgressIndicator())
-            else
+          banners: [
+            if (!controller.isLoading)
               KeyVaultError(switch (load.status) {
                 AuthStoreStatus.corrupt => 'The SSH key vault is corrupted.',
                 AuthStoreStatus.locked => 'Keychain / Keystore is locked.',
                 _ => 'This SSH key is unavailable.',
               }),
+          ],
+          children: [
+            if (controller.isLoading)
+              const Center(child: CircularProgressIndicator()),
           ],
         );
       }
@@ -294,60 +308,92 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
           widget.justGenerated && key.origin == SshKeyOrigin.generatedEd25519;
       return KeyVaultPage(
         title: 'KEY: ${key.name}',
-        children: [
+        banners: [
           if (_error case final error?) KeyVaultError(error),
-          if (generated) ...[
+          if (generated)
             const HerdrBanner(
+              inset: 12,
               tone: HerdrTone.ok,
               title: 'KEY GENERATED & SAVED',
               message: 'Your Ed25519 key is stored in the Keychain / Keystore.',
             ),
-            const Text(
-              'Add the public key to ~/.ssh/authorized_keys on your server.',
+        ],
+        footerActions: [
+          if (generated) ...[
+            HerdrSecondaryButton(
+              label: 'DONE',
+              expanded: true,
+              onPressed: () => leaveKeyPage(context, '/keys'),
             ),
-            ..._publicKey(key),
-            _metadata(key, generated: true),
             HerdrPrimaryButton(
               label: 'USE IN NEW HOST',
+              expanded: true,
               onPressed: () =>
                   Navigator.of(context)
                       .pushNamed('/machines/new', arguments: key.id),
             ),
-            HerdrSecondaryButton(
-              label: 'DONE',
-              onPressed: () => leaveKeyPage(context, '/keys'),
+          ],
+        ],
+        children: [
+          if (generated) ...[
+            const Text(
+              'Add the public key to ~/.ssh/authorized_keys on your server.',
             ),
+            _publicKey(key),
+            _metadata(key, generated: true),
           ] else ...[
             _metadata(key, generated: false),
-            HerdrTextField(
-              key: ValueKey(key.name),
-              label: 'Key Name',
-              initialValue: _draftName ?? key.name,
-              onChanged: (value) => _draftName = value,
-              errorText: _nameError,
-              enabled: !_busy,
-            ),
-            HerdrSecondaryButton(
-              label: 'RENAME',
-              onPressed: _busy ? null : () => _rename(key),
-            ),
-            ..._publicKey(key),
-            if (key.isEncrypted) ...[
-              const Text('Passphrase Policy'),
-              if (key.hasStoredPassphrase)
-                HerdrSecondaryButton(
-                  label: 'FORGET SAVED PASSPHRASE',
-                  onPressed: _busy ? null : () => _forgetPassphrase(key),
+            HerdrFormSection(
+              title: 'IDENTITY',
+              spacing: HerdrSpacing.space12,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: HerdrTextField(
+                        key: ValueKey(key.name),
+                        label: 'Key Name',
+                        required: true,
+                        initialValue: _draftName ?? key.name,
+                        onChanged: (value) => _draftName = value,
+                        errorText: _nameError,
+                        enabled: !_busy,
+                      ),
+                    ),
+                    const SizedBox(width: HerdrSpacing.space8),
+                    HerdrSecondaryButton(
+                      label: 'RENAME',
+                      onPressed: _busy ? null : () => _rename(key),
+                    ),
+                  ],
                 ),
-              HerdrSecondaryButton(
-                label: key.hasStoredPassphrase
-                    ? 'CHANGE SAVED PASSPHRASE'
-                    : 'SAVE PASSPHRASE',
-                onPressed: _busy ? null : () => _promptPassphrase(key),
+              ],
+            ),
+            _publicKey(key),
+            if (key.isEncrypted)
+              HerdrFormSection(
+                title: 'PASSPHRASE POLICY',
+                spacing: HerdrSpacing.space12,
+                children: [
+                  HerdrSecondaryButton(
+                    label: key.hasStoredPassphrase
+                        ? 'CHANGE SAVED PASSPHRASE'
+                        : 'SAVE PASSPHRASE',
+                    expanded: true,
+                    onPressed: _busy ? null : () => _promptPassphrase(key),
+                  ),
+                  if (key.hasStoredPassphrase)
+                    HerdrSecondaryButton(
+                      label: 'FORGET SAVED PASSPHRASE',
+                      expanded: true,
+                      onPressed: _busy ? null : () => _forgetPassphrase(key),
+                    ),
+                ],
               ),
-            ],
             HerdrDangerOutlineButton(
               label: 'DELETE KEY',
+              expanded: true,
               onPressed: _busy ? null : () => _delete(key),
             ),
           ],
@@ -400,8 +446,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   @override
   Widget build(BuildContext context) => HerdrModalDialog(
     title: widget.title,
-    badgeTone: HerdrTone.neutral,
-    badgeLabel: 'KEYCHAIN',
+    semanticLabel: 'Keychain: ${widget.title}',
     actions: [
       HerdrSecondaryButton(
         label: 'CANCEL',

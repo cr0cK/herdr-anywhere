@@ -16,6 +16,10 @@ final class SessionCredentialCache {
       _keyPassphrases.isNotEmpty ||
       _bypassDiskPassphraseForKeyIds.isNotEmpty;
 
+  /// Cached machine passwords + key passphrases (the user-visible session
+  /// secrets). The disk-passphrase bypass flags are not secrets and not counted.
+  int get secretCount => _machinePasswords.length + _keyPassphrases.length;
+
   String? machinePassword(String machineId) => _machinePasswords[machineId];
 
   String? keyPassphrase(String keyId) => _keyPassphrases[keyId];
@@ -60,8 +64,11 @@ final class SessionCredentialCache {
   }
 
   void _update(void Function() update) {
+    final before = secretCount;
     final wasNotEmpty = isNotEmpty;
     update();
-    if (wasNotEmpty != isNotEmpty) _availability.add(null);
+    if (before != secretCount || wasNotEmpty != isNotEmpty) {
+      _availability.add(null);
+    }
   }
 }

@@ -239,15 +239,15 @@ abstract final class PanePresentation {
       final modeLabel = wt.isLinkedWorktree
           ? 'Linked worktree'
           : 'Main checkout';
-      final branchSuffix =
-          (cachedBranch != null && cachedBranch.trim().isNotEmpty)
-          ? ' · ${cachedBranch.trim()}'
+      final branch = cachedBranch?.trim();
+      final branchSuffix = (branch != null && branch.isNotEmpty)
+          ? ' ($branch)'
           : '';
+      rows.add((label: 'Repo', value: '${wt.repoName} ($modeLabel)'));
       rows.add((
-        label: 'Repo',
-        value: '${wt.repoName} ($modeLabel$branchSuffix)',
+        label: 'Checkout',
+        value: '${compactPath(wt.checkoutPath)}$branchSuffix',
       ));
-      rows.add((label: 'Checkout', value: compactPath(wt.checkoutPath)));
     }
     final effectiveSession =
         (sessionName != null && sessionName.trim().isNotEmpty)

@@ -101,9 +101,8 @@ class HerdrKeyValueList extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       rows[i].label,
-                      style: tokens.monoBody.copyWith(
+                      style: tokens.monoS.copyWith(
                         color: tokens.muted,
-                        fontSize: 11,
                         height: 1.35,
                       ),
                     ),
@@ -122,16 +121,13 @@ class HerdrKeyValueList extends StatelessWidget {
                           Text(
                             rows[i].value,
                             style: rows[i].monospaceValue
-                                ? tokens.monoBody.copyWith(
+                                ? tokens.monoM.copyWith(
                                     color: tokens.fg,
-                                    fontSize: 11.5,
                                     height: 1.3,
                                     fontWeight: FontWeight.w500,
                                   )
-                                : TextStyle(
-                                    fontFamily: HerdrTypography.uiFamily,
+                                : tokens.textM.copyWith(
                                     color: tokens.fg,
-                                    fontSize: 12,
                                     height: 1.3,
                                     fontWeight: FontWeight.w500,
                                   ),

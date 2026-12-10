@@ -3,6 +3,7 @@ import 'dart:ui' show clampDouble;
 import 'package:material_ui/material_ui.dart';
 
 import 'chip_layout_metrics.dart';
+import 'herdr_icons.dart';
 import 'herdr_theme.dart';
 
 /// Borderless two-tone `KEY value` CLI chip (`height: 18`, `0px` geometry)
@@ -151,10 +152,9 @@ class HerdrStatusPill extends StatelessWidget {
             child: Text(
               label,
               softWrap: true,
-              style: tokens.monoBody.copyWith(
+              style: tokens.monoS.copyWith(
                 color: palette.foreground,
-                fontSize: 10,
-                height: 1.2,
+                height: herdrChipLineHeight,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.4,
               ),
@@ -166,28 +166,53 @@ class HerdrStatusPill extends StatelessWidget {
   }
 }
 
-/// Subtle borderless monospace action cue (`DETAILS ›`, `RESYNC ›`, `RETRY ›`)
-/// used inside clickable banners and recovery rows (`NAV.md` §3 & §4.0).
+/// Subtle borderless monospace action cue (`DETAILS`, `RESYNC`, `RETRY`) used
+/// inside clickable banners and recovery rows (`NAV.md` §3 & §4.0). An optional
+/// trailing [icon] is a filled `caret-*` (an arrow inside a text label).
 class HerdrActionCue extends StatelessWidget {
-  const HerdrActionCue({super.key, required this.label, this.accent = false});
+  const HerdrActionCue({
+    super.key,
+    required this.label,
+    this.accent = false,
+    this.icon,
+  }) : assert(
+         icon == null ||
+             icon == HerdrIconName.caretRight ||
+             icon == HerdrIconName.caretDown ||
+             icon == HerdrIconName.caretUp,
+         'an arrow inside a text label is a filled caret',
+       );
 
   final String label;
   final bool accent;
+  final HerdrIconName? icon;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    return Text(
+    final color = accent ? tokens.accent : tokens.fg;
+    final text = Text(
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: tokens.monoBody.copyWith(
-        color: accent ? tokens.accent : tokens.fg,
-        fontSize: 11,
+      style: tokens.monoS.copyWith(
+        color: color,
         height: 1.0,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.44,
       ),
+    );
+    if (icon == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: text),
+        const SizedBox(width: HerdrSpacing.space4),
+        IconTheme.merge(
+          data: IconThemeData(color: color),
+          child: HerdrIcon(icon!),
+        ),
+      ],
     );
   }
 }
@@ -205,7 +230,17 @@ class HerdrBanner extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.semanticLabel,
-  });
+    this.inset = 0,
+  }) : assert(
+         inset == 0 || inset == 8 || inset == 12,
+         'a banner inset is 0 (none), 12 (content screens) or 8 (feed)',
+       );
+
+  /// Margin on every side: `12` (screen gutter of content screens), `8` (the
+  /// feed's gutter) or `0` (none). A banner is never full-bleed: outside a
+  /// padded parent or a modal it carries an inset, and its neighbour drops its
+  /// own padding on that side.
+  final double inset;
 
   final HerdrTone tone;
   final String title;
@@ -227,9 +262,8 @@ class HerdrBanner extends StatelessWidget {
       children: [
         Text(
           title,
-          style: tokens.monoBody.copyWith(
+          style: tokens.monoM.copyWith(
             color: palette.foreground,
-            fontSize: 11.5,
             height: 1.25,
             fontWeight: FontWeight.w700,
           ),
@@ -238,7 +272,7 @@ class HerdrBanner extends StatelessWidget {
           const SizedBox(height: HerdrSpacing.space4),
           Text(
             message!,
-            style: TextStyle(color: tokens.fg, fontSize: 12, height: 1.35),
+            style: tokens.textM.copyWith(color: tokens.fg, height: 1.35),
           ),
         ],
         if (body != null) ...[
@@ -296,14 +330,16 @@ class HerdrBanner extends StatelessWidget {
       child: interactive,
     );
 
-    if (onTap == null && semanticLabel == null) return box;
-    if (semanticLabel == null) return box;
-    return Semantics(
-      container: true,
-      button: onTap != null,
-      label: semanticLabel,
-      onTap: onTap,
-      child: ExcludeSemantics(child: box),
-    );
+    final Widget result = semanticLabel == null
+        ? box
+        : Semantics(
+            container: true,
+            button: onTap != null,
+            label: semanticLabel,
+            onTap: onTap,
+            child: ExcludeSemantics(child: box),
+          );
+    if (inset == 0) return result;
+    return Padding(padding: EdgeInsets.all(inset), child: result);
   }
 }
