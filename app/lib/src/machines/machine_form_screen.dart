@@ -858,7 +858,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               ? (_keyId == null
                     ? 'Select a saved key'
                     : 'Selected key unavailable')
-              : '${key.name} · ${key.fingerprintSha256}',
+              : '${key.name} · ${shortFingerprint(key.fingerprintSha256)}',
           statusLabel: key == null ? null : 'SAVED',
           statusTone: HerdrTone.ok,
           onPressed: _isSaving ? null : _pickKey,

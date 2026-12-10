@@ -2695,7 +2695,7 @@ void main() {
           for (var i = 0; i < HerdrIconName.values.length; i++) {
             final name = HerdrIconName.values[i];
             expect(icons[i].icon, name.data);
-            expect(icons[i].size, name.isCaret ? 19.2 : 16);
+            expect(icons[i].size, name.isCaret ? HerdrIcon.caretGlyphSize : 16);
             expect(
               tester.getSize(find.byType(HerdrIcon).at(i)),
               const Size(16, 16),
@@ -2763,7 +2763,7 @@ void main() {
               find.descendant(of: back, matching: find.byType(Icon)),
             );
             expect(icon.icon, Icons.chevron_left);
-            expect(icon.size, 20);
+            expect(icon.size, 20 * HerdrIcon.largeGlyphScale);
             final decoration =
                 tester
                         .widget<Container>(

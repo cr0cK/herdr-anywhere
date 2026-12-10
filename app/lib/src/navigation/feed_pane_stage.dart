@@ -314,6 +314,7 @@ class FeedPanePreviewBody extends StatelessWidget {
     required this.previewState,
     required this.isHostLive,
     required this.onRetry,
+    this.isHostSyncing = false,
     this.isMultiOpen = false,
     this.statusLine = FeedPreviewStatusLine.meta,
     this.streamDegraded = false,
@@ -323,6 +324,9 @@ class FeedPanePreviewBody extends StatelessWidget {
   final ResolvedFeedAgent agent;
   final PanePreviewSlotState previewState;
   final bool isHostLive;
+
+  /// Connected host whose session is resyncing (`SYNCING…`, not `STALE`).
+  final bool isHostSyncing;
   final VoidCallback onRetry;
   final bool isMultiOpen;
   final FeedPreviewStatusLine statusLine;
@@ -480,7 +484,7 @@ class FeedPanePreviewBody extends StatelessWidget {
     final String label;
     final Color color;
     if (!isHostLive) {
-      label = '· STALE';
+      label = isHostSyncing ? '· SYNCING…' : '· STALE';
       color = tokens.warn;
     } else if (streamDegraded) {
       label = '· STREAM DEGRADED';

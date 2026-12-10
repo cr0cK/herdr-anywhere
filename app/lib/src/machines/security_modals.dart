@@ -36,7 +36,8 @@ Future<bool> showHerdrConfirmModal({
       final tokens = ctx.herdrTheme;
       return HerdrModalDialog(
         title: title,
-        semanticLabel: semanticLabel,
+        semanticLabel:
+            semanticLabel ?? '${isDanger ? 'Warning' : 'Confirm'}: $title',
         dismissible: false,
         destructive: isDanger,
         actions: [
@@ -833,6 +834,7 @@ class _CredentialModalViewState extends State<_CredentialModalView> {
               ? 'Action required: ${isPassword ? 'SSH password' : 'key passphrase'}'
               : 'Retry: ${isPassword ? 'SSH password' : 'key passphrase'} rejected',
           dismissible: false,
+          destructive: challenge.errorMessage != null,
           actions: [
             HerdrSecondaryButton(label: 'CANCEL', onPressed: widget.onCancel),
             HerdrPrimaryButton(
@@ -1022,6 +1024,7 @@ class _TofuMismatchModalView extends StatelessWidget {
       semanticLabel: 'Security warning, key changed: remote host key changed',
       title: 'Remote Host Key Changed!',
       dismissible: false,
+      destructive: true,
       actions: [
         HerdrPrimaryButton(
           label: 'Cancel (Keep Existing Pin)',

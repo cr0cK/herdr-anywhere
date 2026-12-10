@@ -604,6 +604,7 @@ final machineStates = <NavState>[
   NavState('AUT-KEYS-CORRUPT', portrait, (t, b, sz) async {
     final h = MachineUiHarness(initialKv: {keysStorageKey: '{corrupt'});
     await h.controller.initialize();
+    h.pool.sessionCredentialCache.setKeyPassphrase('k', 'pp');
     await _app(t, h, '/keys', sz, b);
   }),
   NavState('AUT-KEYS-LOCKED', portrait, (t, b, sz) async {
@@ -612,6 +613,7 @@ final machineStates = <NavState>[
       code: 'keystore locked',
     );
     await h.controller.initialize();
+    h.pool.sessionCredentialCache.setKeyPassphrase('k', 'pp');
     await _app(t, h, '/keys', sz, b);
   }),
   NavState('AUT-KEY-GENERATE', portrait, (t, b, sz) async {

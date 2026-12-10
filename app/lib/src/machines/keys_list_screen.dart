@@ -89,8 +89,10 @@ class _KeysListScreenState extends State<KeysListScreen> {
                   'The key vault cannot be read. SSH key authentication is '
                   'blocked until the vault is reset.',
               actions: [
-                HerdrDangerButton(
+                HerdrInlineCliButton(
                   label: 'RESET KEY VAULT',
+                  variant: HerdrInlineCliButtonVariant.danger,
+                  minHeight: isHerdrLandscape(context) ? 28 : 32,
                   onPressed: _busy ? null : _resetVault,
                 ),
               ],
@@ -105,8 +107,10 @@ class _KeysListScreenState extends State<KeysListScreen> {
                   'Unlock your device or signing store, then retry reading '
                   'the key vault.',
               actions: [
-                HerdrPrimaryButton(
+                HerdrInlineCliButton(
                   label: 'RETRY READ',
+                  variant: HerdrInlineCliButtonVariant.accent,
+                  minHeight: isHerdrLandscape(context) ? 28 : 32,
                   onPressed: _busy
                       ? null
                       : () => _run(

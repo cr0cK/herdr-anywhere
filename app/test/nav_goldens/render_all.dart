@@ -37,10 +37,7 @@ void main() {
         await s.build(tester, b, s.size);
         await capture(tester, '${s.id}-${b.name}');
         final err = tester.takeException();
-        if (err != null) {
-          File('${outDir.path}/${s.id}-${b.name}.error.txt')
-              .writeAsStringSync('$err');
-        }
+        if (err != null) fail('render exception in ${s.id}-${b.name}: $err');
       });
     }
   }

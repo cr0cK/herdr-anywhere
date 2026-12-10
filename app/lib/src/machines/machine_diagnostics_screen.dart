@@ -785,124 +785,72 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         '${state.queuedRpcCount > 0 ? ' (${state.queuedRpcCount} queued)' : ''}';
 
     return [
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      HerdrKeyValueList(
+        rows: [
+          _statusRow(state),
+          HerdrKeyValueRow(
+            label: 'Server',
+            value: '${state.serverVersion ?? '0.9.0'} (Protocol 22)',
+          ),
+          HerdrKeyValueRow(
+            label: 'Capabilities',
+            value: formatServerCapabilities(state.capabilities),
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
+            label: 'Auth Mode',
+            value: _authModeLabel(machine),
+            valueWidget: machine.authMode == AuthMode.privateKey
+                ? _buildAuthModeWithKeyVault(context, machine)
+                : null,
+          ),
+          HerdrKeyValueRow(
+            label: 'Endpoint',
+            value: formatMachineEndpoint(machine),
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
+            label: 'Ping RTT',
+            value: rttLabel,
+            valueWidget: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Text(
-                    'Protocol & Server',
-                    style: tokens.textL.copyWith(
-                      color: tokens.fg,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const HerdrStatusPill(tone: HerdrTone.ok, label: 'Protocol 22'),
-              ],
-            ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                _statusRow(state),
-                HerdrKeyValueRow(
-                  label: 'Herdr Version',
-                  value: state.serverVersion ?? '0.9.0',
-                ),
-                HerdrKeyValueRow(
-                  label: 'Capabilities',
-                  value: formatServerCapabilities(state.capabilities),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Auth Mode',
-                  value: _authModeLabel(machine),
-                  valueWidget: machine.authMode == AuthMode.privateKey
-                      ? _buildAuthModeWithKeyVault(context, machine)
-                      : null,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Endpoint',
-                  value: formatMachineEndpoint(machine),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Last Ping RTT',
-                  value: rttLabel,
-                  valueWidget: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        rttLabel,
-                        style: tokens.textS.copyWith(
-                          color: tokens.fg,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      if (_pingErrorMessage != null) ...[
-                        const SizedBox(height: HerdrSpacing.space4),
-                        Text(
-                          _pingErrorMessage!,
-                          style: tokens.textS.copyWith(
-                            color: tokens.danger,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: HerdrSpacing.space12),
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Multiplexed Channels',
-                    style: tokens.textL.copyWith(
-                      color: tokens.fg,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
                 Text(
-                  '1 SSH TCP',
-                  style: tokens.textS.copyWith(color: tokens.muted),
+                  rttLabel,
+                  style: tokens.textS.copyWith(
+                    color: tokens.fg,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
+                if (_pingErrorMessage != null) ...[
+                  const SizedBox(height: HerdrSpacing.space4),
+                  Text(
+                    _pingErrorMessage!,
+                    style: tokens.textS.copyWith(
+                      color: tokens.danger,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                HerdrKeyValueRow(label: 'RPC Exec Pool', value: rpcSummary),
-                const HerdrKeyValueRow(
-                  label: 'Channel 2 (Events)',
-                  value: 'Subscribed • 24 global kinds',
-                ),
-                const HerdrKeyValueRow(
-                  label: 'Keepalive',
-                  value: '15 s interval (3 misses max)',
-                ),
-                HerdrKeyValueRow(
-                  label: 'Socket Bridge',
-                  value: bridgeSummary,
-                  monospaceValue: true,
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          HerdrKeyValueRow(label: 'RPC Pool', value: rpcSummary),
+          const HerdrKeyValueRow(
+            label: 'Channel 2',
+            value: 'Subscribed • 24 global kinds',
+          ),
+          const HerdrKeyValueRow(
+            label: 'Keepalive',
+            value: '15 s interval (3 misses max)',
+          ),
+          HerdrKeyValueRow(
+            label: 'Bridge',
+            value: bridgeSummary,
+            monospaceValue: true,
+          ),
+        ],
       ),
       const SizedBox(height: HerdrSpacing.space12),
       _buildHostKeyPinCard(
@@ -948,72 +896,53 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         message: bannerMessage,
       ),
       const SizedBox(height: HerdrSpacing.space12),
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Failure Details',
-              style: tokens.textL.copyWith(
-                color: tokens.fg,
-                fontWeight: FontWeight.w600,
-              ),
+      HerdrKeyValueList(
+        rows: [
+          _statusRow(state),
+          HerdrKeyValueRow(
+            label: 'Endpoint',
+            value: formatMachineEndpoint(machine),
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(label: 'Auth Mode', value: _authModeLabel(machine)),
+          if (key != null)
+            HerdrKeyValueRow(
+              label: 'Key FP',
+              value: key.fingerprintSha256,
+              monospaceValue: true,
             ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                _statusRow(state),
-                HerdrKeyValueRow(
-                  label: 'Endpoint',
-                  value: formatMachineEndpoint(machine),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Auth Mode',
-                  value: _authModeLabel(machine),
-                ),
-                if (key != null)
-                  HerdrKeyValueRow(
-                    label: 'Key FP',
-                    value: key.fingerprintSha256,
-                    monospaceValue: true,
-                  ),
-                if (machine.sessionName != null &&
-                    machine.sessionName!.isNotEmpty)
-                  HerdrKeyValueRow(
-                    label: 'Session',
-                    value: machine.sessionName!,
-                    monospaceValue: true,
-                  ),
-                if (machine.customSocketPath != null &&
-                    machine.customSocketPath!.isNotEmpty)
-                  HerdrKeyValueRow(
-                    label: 'Socket Path',
-                    value: machine.customSocketPath!,
-                    monospaceValue: true,
-                  ),
-                HerdrKeyValueRow(
-                  label: 'Error Code',
-                  value: state.error?.kind.name ?? 'reconnecting',
-                  monospaceValue: true,
-                ),
-                if (state.error?.diagnostics != null &&
-                    state.error!.diagnostics!.isNotEmpty)
-                  HerdrKeyValueRow(
-                    label: 'Details',
-                    value: redactAuthCheckUrls(state.error!.diagnostics!),
-                    monospaceValue: true,
-                  ),
-                HerdrKeyValueRow(
-                  label: 'Auto-retry',
-                  value: isReconnecting
-                      ? 'Attempt #${state.attempt}$countdown'
-                      : 'Disabled (fatal error)',
-                ),
-              ],
+          if (machine.sessionName != null && machine.sessionName!.isNotEmpty)
+            HerdrKeyValueRow(
+              label: 'Session',
+              value: machine.sessionName!,
+              monospaceValue: true,
             ),
-          ],
-        ),
+          if (machine.customSocketPath != null &&
+              machine.customSocketPath!.isNotEmpty)
+            HerdrKeyValueRow(
+              label: 'Socket Path',
+              value: machine.customSocketPath!,
+              monospaceValue: true,
+            ),
+          HerdrKeyValueRow(
+            label: 'Error Code',
+            value: state.error?.kind.name ?? 'reconnecting',
+            monospaceValue: true,
+          ),
+          if (state.error?.diagnostics != null &&
+              state.error!.diagnostics!.isNotEmpty)
+            HerdrKeyValueRow(
+              label: 'Details',
+              value: redactAuthCheckUrls(state.error!.diagnostics!),
+              monospaceValue: true,
+            ),
+          HerdrKeyValueRow(
+            label: 'Auto-retry',
+            value: isReconnecting
+                ? 'Attempt #${state.attempt}$countdown'
+                : 'Disabled (fatal error)',
+          ),
+        ],
       ),
       const SizedBox(height: HerdrSpacing.space12),
       HerdrCard(
@@ -1062,7 +991,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     required bool hasPinOrQuarantined,
     required bool knownHostsBlocked,
   }) {
-    final tokens = context.herdrTheme;
     final intentText = switch (state.intent) {
       ConnectionIntent.userDisconnected =>
         'userDisconnected (manual connect required)',
@@ -1076,45 +1004,27 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         : 'Not pinned (will prompt TOFU on connect)';
 
     return [
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Target Summary',
-              style: tokens.textL.copyWith(
-                color: tokens.fg,
-                fontWeight: FontWeight.w600,
-              ),
+      HerdrKeyValueList(
+        rows: [
+          _statusRow(state),
+          HerdrKeyValueRow(
+            label: 'Endpoint',
+            value: formatMachineEndpoint(machine),
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(label: 'Auth Mode', value: _authModeLabel(machine)),
+          HerdrKeyValueRow(label: 'Intent', value: intentText),
+          if (state.phase == ConnectionPhase.connecting)
+            HerdrKeyValueRow(
+              label: 'Stage',
+              value: formatSubStage(state.subStage),
             ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                _statusRow(state),
-                HerdrKeyValueRow(
-                  label: 'Endpoint',
-                  value: formatMachineEndpoint(machine),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Auth Mode',
-                  value: _authModeLabel(machine),
-                ),
-                HerdrKeyValueRow(label: 'Intent', value: intentText),
-                if (state.phase == ConnectionPhase.connecting)
-                  HerdrKeyValueRow(
-                    label: 'Stage',
-                    value: formatSubStage(state.subStage),
-                  ),
-                HerdrKeyValueRow(
-                  label: 'Host Key Pin',
-                  value: pinSummary,
-                  monospaceValue: pin != null,
-                ),
-              ],
-            ),
-          ],
-        ),
+          HerdrKeyValueRow(
+            label: 'Host Key Pin',
+            value: pinSummary,
+            monospaceValue: pin != null,
+          ),
+        ],
       ),
       if (hasPinOrQuarantined) ...[
         const SizedBox(height: HerdrSpacing.space12),

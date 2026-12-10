@@ -1156,7 +1156,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
         await tester.tap(find.byType(HerdrBackButton));
         await tester.pumpAndSettle();
         await tester.tap(find.byType(HerdrBackButton).first);

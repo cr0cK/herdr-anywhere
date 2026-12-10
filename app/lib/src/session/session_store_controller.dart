@@ -715,7 +715,12 @@ final class SessionStoreController {
       return;
     }
     final gen = transportState.connectionGeneration;
-    transportPool.resetSessionSyncBuffer(machineId, gen);
+    // A stopped transport isolate must not surface as an unhandled async error.
+    try {
+      transportPool.resetSessionSyncBuffer(machineId, gen);
+    } catch (_) {
+      return;
+    }
     await _runSyncSequence(
       SessionSyncBoundary(
         machineId: machineId,

@@ -375,44 +375,64 @@ class HerdrWorkspaceHeader extends StatelessWidget {
             ? Border(bottom: BorderSide(color: tokens.border))
             : null,
       ),
-      child: Row(
-        children: [
-          Flexible(
-            flex: 3,
-            fit: FlexFit.loose,
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tokens.monoM.copyWith(
-                color: tokens.fg,
-                height: 18 / HerdrTypography.sizeM,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (contextText != null && contextText!.isNotEmpty) ...[
-            const SizedBox(width: HerdrSpacing.space8),
-            Expanded(
-              flex: 2,
-              child: Text(
-                contextText!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: tokens.monoS.copyWith(
-                  color: tokens.muted,
-                  height: 18 / HerdrTypography.sizeS,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Kit `x-herdr-workspace-header`: the title keeps its natural width
+          // (shrinking only when it must), the context takes everything left
+          // of the chevron, which stays on the right edge.
+          final titleStyle = tokens.monoM.copyWith(
+            color: tokens.fg,
+            height: 18 / HerdrTypography.sizeM,
+            fontWeight: FontWeight.w700,
+          );
+          final hasContext = contextText != null && contextText!.isNotEmpty;
+          final chevronWidth = showChevron
+              ? HerdrSpacing.space8 + HerdrSizes.iconS
+              : 0.0;
+          final gap = hasContext ? HerdrSpacing.space8 : 0.0;
+          final room = constraints.maxWidth - chevronWidth - gap;
+          final natural =
+              measureTextWidth(
+                context,
+                title,
+                DefaultTextStyle.of(context).style.merge(titleStyle),
+              ).ceilToDouble() +
+              1;
+          final titleWidth = clampDouble(natural, 0.0, room < 0 ? 0.0 : room);
+          return Row(
+            children: [
+              SizedBox(
+                width: titleWidth,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle,
                 ),
               ),
-            ),
-          ] else
-            const Spacer(),
-          if (showChevron) ...[
-            const SizedBox(width: HerdrSpacing.space8),
-            const HerdrRowChevron(),
-          ],
-        ],
+              if (hasContext) ...[
+                SizedBox(width: gap),
+                Expanded(
+                  child: Text(
+                    contextText!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: tokens.monoS.copyWith(
+                      color: tokens.muted,
+                      height: 18 / HerdrTypography.sizeS,
+                    ),
+                  ),
+                ),
+              ] else
+                const Spacer(),
+              if (showChevron) ...[
+                const SizedBox(width: HerdrSpacing.space8),
+                const HerdrRowChevron(),
+              ],
+            ],
+          );
+        },
       ),
     );
 
@@ -533,11 +553,10 @@ class HerdrAgentRow extends StatelessWidget {
       ],
     );
 
+    // The selected 2dp accent rule is painted over the row (foreground), not
+    // part of its layout: selection changes colour only, nothing moves.
     final rowDecoration = BoxDecoration(
       border: Border(
-        right: selected
-            ? BorderSide(color: tokens.accent, width: 2)
-            : BorderSide.none,
         bottom: hasBottomBorder
             ? BorderSide(color: tokens.border)
             : BorderSide.none,
@@ -565,6 +584,7 @@ class HerdrAgentRow extends StatelessWidget {
     final Widget content = Container(
       height: rowHeight,
       decoration: rowDecoration,
+      foregroundDecoration: _selectedRule(tokens, selected),
       padding: rowPadding,
       child: Row(
         children: [
@@ -688,14 +708,12 @@ class HerdrCliRow extends StatelessWidget {
       constraints: BoxConstraints(minHeight: resolvedMinHeight),
       decoration: BoxDecoration(
         border: Border(
-          right: selected
-              ? BorderSide(color: tokens.accent, width: 2)
-              : BorderSide.none,
           bottom: hasBottomBorder
               ? BorderSide(color: tokens.border)
               : BorderSide.none,
         ),
       ),
+      foregroundDecoration: _selectedRule(tokens, selected),
       padding: isCompact
           ? const EdgeInsets.symmetric(
               horizontal: HerdrSpacing.space10,
@@ -990,3 +1008,11 @@ class _TitleAndChipsLine extends StatelessWidget {
     );
   }
 }
+
+/// The selected row's `2px` right accent rule, drawn over the row so it never
+/// takes layout space (*A selected state* changes colour and background only).
+BoxDecoration? _selectedRule(HerdrThemeTokens tokens, bool selected) => selected
+    ? BoxDecoration(
+        border: Border(right: BorderSide(color: tokens.accent, width: 2)),
+      )
+    : null;

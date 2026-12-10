@@ -104,6 +104,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   int _lastKnownMachineCount = 0;
   String? _topRouteName;
   final ValueNotifier<int> _bootstrapVersion = ValueNotifier<int>(0);
+  final ValueNotifier<FeedShellIntent?> _feedIntents =
+      ValueNotifier<FeedShellIntent?>(null);
   late TransportAppLifecycle _latestTransportLifecycle =
       _mapLifecycle(WidgetsBinding.instance.lifecycleState) ??
       TransportAppLifecycle.resumed;
@@ -315,9 +317,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_disposed || !mounted) return;
     switch (result) {
       case BlockedTriageJump(:final item):
-        _openFeedForHost(item.machine.id);
+        _feedIntents.value = FeedOpenAgentIntent(item);
+        _openFeedRoot();
       case BlockedTriageViewStale(:final machineId):
-        _openFeedForHost(machineId);
+        _feedIntents.value = FeedViewStaleHostIntent(machineId);
+        _openFeedRoot();
       case FeedSheetHeaderTap(cell: FeedHeaderCell.back):
         _openFeedRoot();
       case _:
@@ -400,6 +404,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _controller?.removeListener(_onControllerChanged);
     _bootstrapVersion.dispose();
+    _feedIntents.dispose();
     unawaited(_paneStreamCoordinator?.dispose());
     unawaited(_sessionStore?.dispose());
     unawaited(_controller?.dispose());
@@ -578,22 +583,31 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_initError != null) {
       return _buildInitErrorScaffold(_initError!);
     }
-    return const HerdrScaffold(
-      appBar: HerdrTopBar(title: HerdrBarTitle('HOSTS')),
-      body: Center(child: CircularProgressIndicator()),
+    return Builder(
+      builder: (context) => HerdrScaffold(
+        appBar: HerdrTopBar(
+          compact: isHerdrLandscape(context),
+          title: const HerdrBarTitle('HOSTS'),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
     );
   }
 
   Widget _buildInitErrorScaffold(Object error) {
-    return HerdrScaffold(
-      appBar: const HerdrTopBar(title: HerdrBarTitle('HOSTS')),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: HerdrBanner(
-          inset: 12,
-          tone: HerdrTone.danger,
-          title: 'Failed to initialize host storage',
-          message: '$error',
+    return Builder(
+      builder: (context) => HerdrScaffold(
+        appBar: HerdrTopBar(
+          compact: isHerdrLandscape(context),
+          title: const HerdrBarTitle('HOSTS'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(HerdrSpacing.space16),
+          child: HerdrBanner(
+            tone: HerdrTone.danger,
+            title: 'Failed to initialize host storage',
+            message: '$error',
+          ),
         ),
       ),
     );
@@ -613,6 +627,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       machineController: controller,
       paneStreamCoordinator: _paneStreamCoordinator,
       initialHostScope: hostScope,
+      intents: _feedIntents,
       onOpenHosts: _openHostsFromFeed,
       onOpenKeys: () => _navigatorKey.currentState?.pushNamed('/keys'),
       onAddHost: () => _navigatorKey.currentState?.pushNamed('/machines/new'),
@@ -629,10 +644,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
     final controller = _controller;
     if (controller == null) {
-      return const HerdrScaffold(
-        appBar: HerdrTopBar(title: HerdrBarTitle('HOSTS')),
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return _buildBootstrapPlaceholder();
     }
 
     return MachinesScreen(

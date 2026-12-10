@@ -923,4 +923,53 @@ void main() {
       );
     });
   });
+
+  group('/machines CLEAR SECRETS', () {
+    testWidgets('is disabled while the clear runs, then shows the result', (
+      tester,
+    ) async {
+      final harness = await _harness(tester);
+      harness.pool.sessionCredentialCache.setMachinePassword('m', 'pw');
+      final gate = Completer<void>();
+      await _pump(
+        tester,
+        MachinesScreen(
+          controller: harness.controller,
+          clearSecretsOverride: () => gate.future,
+        ),
+        Brightness.dark,
+      );
+      final button = find.widgetWithText(
+        HerdrSecondaryButton,
+        'CLEAR SECRETS (1)',
+      );
+      expect(tester.widget<HerdrSecondaryButton>(button).onPressed, isNotNull);
+      await tester.tap(button);
+      await tester.pump();
+      expect(tester.widget<HerdrSecondaryButton>(button).onPressed, isNull);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<HerdrSecondaryButton>(button).onPressed, isNotNull);
+    });
+
+    testWidgets('a failing clear shows the storage-action banner', (
+      tester,
+    ) async {
+      final harness = await _harness(tester);
+      harness.pool.sessionCredentialCache.setMachinePassword('m', 'pw');
+      await _pump(
+        tester,
+        MachinesScreen(
+          controller: harness.controller,
+          clearSecretsOverride: () async => throw StateError('keychain'),
+        ),
+        Brightness.dark,
+      );
+      await tester.tap(find.text('CLEAR SECRETS (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Storage action failed'), findsOneWidget);
+      expect(find.text('Could not clear session secrets.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

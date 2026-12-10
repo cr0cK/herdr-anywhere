@@ -127,19 +127,12 @@ void main() {
           tester.getCenter(find.text('HOSTS')).dx,
           closeTo(size.width / 2, 1),
         );
+        // The body is unchanged by NAV-P7 (only the header moves): the
+        // banner keeps the screen's own 16dp padding, which exempts it from
+        // the inset rule.
         final banner = find.byType(HerdrBanner);
-        expect(tester.widget<HerdrBanner>(banner).inset, 12);
-        expect(tester.getRect(banner).left, 0);
-        expect(
-          tester
-              .getRect(
-                find
-                    .descendant(of: banner, matching: find.byType(Container))
-                    .first,
-              )
-              .left,
-          12,
-        );
+        expect(tester.widget<HerdrBanner>(banner).inset, 0);
+        expect(tester.getRect(banner).left, 16);
       });
     }
   }

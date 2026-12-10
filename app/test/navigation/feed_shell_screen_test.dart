@@ -4630,7 +4630,8 @@ void main() {
             find.byKey(const ValueKey<String>('feed_agent_switcher_next')),
           );
           await tester.pumpAndSettle();
-          expect(find.text('AGENT 1/1'), findsOneWidget);
+          // p1 left the RUN set but stays in the switcher until Fullscreen closes.
+          expect(find.text('AGENT 2/2'), findsOneWidget);
           expect(find.text('tab-two'), findsWidgets);
 
           twoHostHarness.gateway.emit(
@@ -4648,13 +4649,12 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          // p2 left RUN too: retained alone, `N == 1`, both halves inert.
-          expect(find.text('AGENT 1/1'), findsOneWidget);
-          final onlyPane = tester.widget<FeedAgentSwitcher>(
+          // p2 left RUN too: both stay (visited), so previous still reaches p1.
+          expect(find.text('AGENT 2/2'), findsOneWidget);
+          final bothKept = tester.widget<FeedAgentSwitcher>(
             find.byType(FeedAgentSwitcher),
           );
-          expect(onlyPane.onPrevious, isNull);
-          expect(onlyPane.onNext, isNull);
+          expect(bothKept.onPrevious, isNotNull);
 
           // Open HerdrTopSheet (WS-DETAIL), then rotate Portrait (40dp) -> Landscape (32dp) -> scrim/sheet top updates cleanly without gap!
           await tester.tap(find.byType(HerdrPopoverButton).first);
@@ -6274,7 +6274,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        final portrait = size.width < size.height && size.width < 600;
+        final portrait =
+            resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn;
         if (portrait) {
           // Bottom switcher, 40dp, pinned to the bottom edge, counter centred.
           final switcher = find.byType(FeedAgentSwitcher);
@@ -6307,6 +6308,800 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(FeedAgentSwitcher), findsNothing);
       });
+
+      Future<_FeedTestHarness> pumpP7Feed(
+        WidgetTester tester, {
+        PaneStreamCoordinator? coordinator,
+        ValueNotifier<FeedShellIntent?>? intents,
+      }) async {
+        await _setViewport(tester, size);
+        final harness = _FeedTestHarness(machines: [_m1]);
+        addTearDown(harness.dispose);
+        await harness.initialize();
+        await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+        await tester.pumpWidget(
+          _buildThemedApp(
+            brightness: brightness,
+            home: FeedShellScreen(
+              sessionStore: harness.sessionStore,
+              machineController: harness.machineController,
+              paneStreamCoordinator: coordinator,
+              intents: intents,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return harness;
+      }
+
+      testWidgets(
+        'NAV-P7 meta line LIVE / SYNCING / STALE, switcher wrap ($tag)',
+        (tester) async {
+          final harness = await pumpP7Feed(tester);
+          final key = PaneKey(_m1.id, 'pane-1');
+          harness.sessionStore.openFullscreenPane(key);
+          await tester.pumpAndSettle();
+          final portrait =
+              resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn;
+          if (!portrait) return;
+          expect(find.text('· LIVE'), findsOneWidget);
+
+          // A connected host resyncing says SYNCING…, never STALE.
+          harness.holdSnapshotMachines.add(_m1.id);
+          unawaited(harness.sessionStore.resyncMachine(_m1.id));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          if (harness.sessionStore.stateFor(_m1.id)!.syncPhase ==
+              SessionSyncPhase.syncing) {
+            expect(find.text('· SYNCING…'), findsOneWidget);
+            expect(find.text('· STALE'), findsNothing);
+          }
+
+          // A disconnected host is STALE.
+          harness.emitTransportPhase(_m1.id, ConnectionPhase.disconnected);
+          await tester.pumpAndSettle();
+          expect(find.text('· STALE'), findsOneWidget);
+          expect(find.text('· LIVE'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 switcher wraps N to 1 and the counter opens the list ($tag)',
+        (tester) async {
+          final harness = await pumpP7Feed(tester);
+          harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-1'));
+          await tester.pumpAndSettle();
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.singleColumn) {
+            return;
+          }
+          final total = harness.sessionStore.liveAgentsCount;
+          expect(find.text('AGENT 1/$total'), findsOneWidget);
+          for (var i = 0; i < total; i++) {
+            await tester.tap(
+              find.byKey(const ValueKey<String>('feed_agent_switcher_next')),
+            );
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('AGENT 1/$total'), findsOneWidget);
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_counter')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
+          expect(find.text('AGENTS ($total)'), findsWidgets);
+        },
+      );
+
+      testWidgets('NAV-P7 TERM-PANE-CLOSED: no switcher, no button ($tag)', (
+        tester,
+      ) async {
+        final harness = await pumpP7Feed(tester);
+        final key = PaneKey(_m1.id, 'pane-2');
+        harness.sessionStore.openFullscreenPane(key);
+        await tester.pumpAndSettle();
+        harness.sessionStore.markPaneClosed(key);
+        harness.gateway.emit(
+          EventReceived(
+            machineId: _m1.id,
+            connectionGeneration: harness.sessionStore
+                .stateFor(_m1.id)!
+                .connectionGeneration,
+            envelope: const EventEnvelope(
+              event: EventKind.paneClosed,
+              data: PaneClosedEvent(paneId: 'pane-2', workspaceId: 'ws-1'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // The fullscreen tombstone is still the surface here.
+        expect(harness.sessionStore.closedPaneTombstones[key], isNotNull);
+        expect(find.text('PANE CLOSED ON HOST'), findsWidgets);
+        expect(find.byType(FeedAgentSwitcher), findsNothing);
+        expect(find.text('RETURN TO FEED'), findsNothing);
+        if (resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn) {
+          // `header: none`: the top bar is the header, no CLOSED bar, no button.
+          expect(find.text('CLOSED'), findsNothing);
+          expect(find.byType(FeedTombstoneAccordion), findsOneWidget);
+        }
+      });
+
+      testWidgets(
+        'NAV-P7 feed intents: open the Agent, or reset to FEED-STALE ($tag)',
+        (tester) async {
+          final intents = ValueNotifier<FeedShellIntent?>(null);
+          addTearDown(intents.dispose);
+          final harness = await pumpP7Feed(tester, intents: intents);
+          final store = harness.sessionStore;
+          final agent = store.liveBlockedAgents.firstWhere(
+            (BlockedAgentItem b) => b.pane.paneId == 'pane-1',
+          );
+
+          store.setEntityView(FeedEntityView.shells);
+          store.setAgentStatusFilter(AgentStatusFilter.blocked);
+          await tester.pumpAndSettle();
+          intents.value = FeedOpenAgentIntent(agent);
+          await tester.pumpAndSettle();
+          expect(intents.value, isNull);
+          expect(store.activeEntityView, FeedEntityView.agents);
+          expect(store.agentStatusFilter, AgentStatusFilter.all);
+          final portrait =
+              resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn;
+          if (portrait) {
+            expect(store.fullscreenPaneKey, PaneKey(_m1.id, 'pane-1'));
+          } else {
+            expect(store.focusedDetailPaneKey, PaneKey(_m1.id, 'pane-1'));
+          }
+
+          store.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          store.setEntityView(FeedEntityView.shells);
+          intents.value = FeedViewStaleHostIntent(_m1.id);
+          await tester.pumpAndSettle();
+          expect(store.scopedWorkspaceKey, isNull);
+          expect(store.activeEntityView, FeedEntityView.agents);
+          expect(store.activeHostScope, _m1.id);
+          expect(store.expandedPaneKeys, isEmpty);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 sheet header follows rotation, sheets pull with edge limits ($tag)',
+        (tester) async {
+          final harness = await pumpP7Feed(tester);
+          harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-1'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).last);
+          await tester.pumpAndSettle();
+          bool landscapeSize(Size z) => z.width >= 600 && z.height < 500;
+          double overlayBar() =>
+              tester.getSize(find.byType(HerdrTopBar).last).height;
+          expect(overlayBar(), landscapeSize(size) ? 32.0 : 40.0);
+          final rotated = Size(size.height, size.width);
+          await _setViewport(tester, rotated);
+          await tester.pumpAndSettle();
+          expect(overlayBar(), landscapeSize(rotated) ? 32.0 : 40.0);
+          expect(
+            tester.getTopLeft(find.byType(HerdrTopSheet)).dy,
+            overlayBar(),
+          );
+          // Platform scroll physics under the always-scrollable parent.
+          final scrollable = tester.state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          expect(
+            scrollable.position.physics.parent.runtimeType,
+            isNot(ScrollPhysics),
+          );
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 empty live feed keeps RESYNC and HOSTS on a squeezed viewport ($tag)',
+        (tester) async {
+          await _setViewport(tester, Size(size.width, 100));
+          final harness = _FeedTestHarness(machines: [_m1]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _emptySnapshot());
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          // Reachable by scrolling, never dropped.
+          await tester.scrollUntilVisible(
+            find.text('RESYNC'),
+            80,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(find.text('RESYNC'), findsOneWidget);
+          expect(find.text('HOSTS'), findsOneWidget);
+        },
+      );
+
+      Future<_FeedTestHarness> pumpAcceptance(
+        WidgetTester tester, {
+        List<MachineProfile>? machines,
+        Map<String, SessionSnapshot>? snapshots,
+        bool pump = true,
+      }) async {
+        await _setViewport(tester, size);
+        final list = machines ?? [_m1, _m2];
+        final harness = _FeedTestHarness(machines: list);
+        addTearDown(harness.dispose);
+        await harness.initialize();
+        final snaps =
+            snapshots ??
+            {_m1.id: _sampleM1Snapshot(), _m2.id: _sampleM2Snapshot()};
+        for (final e in snaps.entries) {
+          await harness.syncMachineLive(e.key, e.value);
+        }
+        if (pump) {
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+        return harness;
+      }
+
+      testWidgets('NAV-P7 counts from the fixture and pinned footers ($tag)', (
+        tester,
+      ) async {
+        final harness = await pumpAcceptance(tester);
+        // Fixture: m1 has 4 Agents + 1 Shell, m2 has 1 Agent.
+        expect(harness.sessionStore.liveAgentsCount, 5);
+        final bar = find.byType(HerdrTopBar);
+        expect(
+          find.descendant(of: bar, matching: find.text('AGENTS (5)')),
+          findsOneWidget,
+        );
+        expect(find.text('SHELLS (1)'), findsOneWidget);
+
+        Future<void> expectFooterPinned() async {
+          final footer = find.byType(HerdrFooterBar).last;
+          expect(tester.getRect(footer).bottom, size.height);
+          expect(
+            tester.getRect(footer).width,
+            size.width >= 600
+                ? lessThanOrEqualTo(440.0)
+                : closeTo(size.width, 0.5),
+          );
+        }
+
+        // NAV-AGENTS: footer `SHELLS (1)` exactly once, in the footer.
+        await tester.tap(find.byType(HerdrPopoverButton).at(1));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(HerdrFooterBar),
+            matching: find.text('SHELLS (1)'),
+          ),
+          findsOneWidget,
+        );
+        await expectFooterPinned();
+        await tester.tap(_sheetClose());
+        await tester.pumpAndSettle();
+
+        // NAV-HOST-SWITCHER and NAV-TRIAGE footers.
+        await tester.tap(find.byType(HerdrPopoverButton).first);
+        await tester.pumpAndSettle();
+        await expectFooterPinned();
+        await tester.tap(_sheetClose());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(HerdrPopoverButton).last);
+        await tester.pumpAndSettle();
+        await expectFooterPinned();
+        // Two blocked Agents in the fixture (pane-1, pane-m2-1).
+        expect(find.text('ATTENTION TRIAGE │ 2 BLOCKED'), findsOneWidget);
+        await tester.tap(_sheetClose());
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('NAV-P7 NO LIVE AGENTS and NOTHING NEEDS ATTENTION ($tag)', (
+        tester,
+      ) async {
+        final shellsOnly = SessionSnapshot(
+          protocol: 22,
+          version: '0.9.0',
+          workspaces: [
+            _ws(
+              id: 'ws-s1',
+              number: 1,
+              label: 'sh',
+              status: AgentStatus.idle,
+              paneCount: 1,
+            ),
+          ],
+          tabs: [_tab(id: 'ts1', wsId: 'ws-s1', number: 1, label: 'zsh')],
+          panes: [_pane(id: 'ps1', wsId: 'ws-s1', tabId: 'ts1', label: 'zsh')],
+          layouts: const [],
+          agents: const [],
+          focusedWorkspaceId: 'ws-s1',
+          focusedTabId: 'ts1',
+          focusedPaneId: 'ps1',
+        );
+        await pumpAcceptance(
+          tester,
+          machines: [_m1],
+          snapshots: {_m1.id: shellsOnly},
+        );
+        await tester.tap(find.byType(HerdrPopoverButton).at(1));
+        await tester.pumpAndSettle();
+        expect(find.text('NO LIVE AGENTS'), findsOneWidget);
+        await tester.tap(_sheetClose());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(HerdrPopoverButton).last);
+        await tester.pumpAndSettle();
+        expect(find.text('NOTHING NEEDS ATTENTION'), findsOneWidget);
+        // The title is danger only while blocked n > 0.
+        final title = tester.widget<HerdrSectionHeader>(
+          find.byType(HerdrSectionHeader).first,
+        );
+        expect(title.tone, HerdrTone.neutral);
+        expect(find.text('ATTENTION TRIAGE │ 0 BLOCKED'), findsOneWidget);
+      });
+
+      testWidgets(
+        'NAV-P7 triage title is danger while blocked, one row per stale host ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          await tester.tap(find.byType(HerdrPopoverButton).last);
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<HerdrSectionHeader>(
+                  find.byType(HerdrSectionHeader).first,
+                )
+                .tone,
+            HerdrTone.danger,
+          );
+          await tester.tap(_sheetClose());
+          await tester.pumpAndSettle();
+          // m2 drops: one OFFLINE / STALE row for the host with a snapshot.
+          harness.emitTransportPhase(_m2.id, ConnectionPhase.disconnected);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).last);
+          await tester.pumpAndSettle();
+          expect(find.text('OFFLINE / STALE (1)'), findsOneWidget);
+          expect(find.text('linux-dev'), findsWidgets);
+        },
+      );
+
+      testWidgets('NAV-P7 FEED-SYNCING keeps the Agent count ($tag)', (
+        tester,
+      ) async {
+        final harness = await pumpAcceptance(
+          tester,
+          machines: [_m1],
+          snapshots: {_m1.id: _sampleM1Snapshot()},
+        );
+        expect(
+          find.descendant(
+            of: find.byType(HerdrTopBar),
+            matching: find.text('AGENTS (4)'),
+          ),
+          findsOneWidget,
+        );
+        harness.holdSnapshotMachines.add(_m1.id);
+        harness.emitConnectedSyncing(_m1.id);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          harness.sessionStore.stateFor(_m1.id)!.syncPhase,
+          SessionSyncPhase.syncing,
+        );
+        // The retained cache stays counted, the header does not blank out.
+        expect(find.textContaining('AGENTS ('), findsWidgets);
+        expect(find.text('AGENTS (0)'), findsNothing);
+      });
+
+      testWidgets(
+        'NAV-P7 NAV-AGENTS row opens the Agent, resets the filter ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          final store = harness.sessionStore;
+          await tester.tap(find.byType(HerdrPopoverButton).at(1));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.text('claude-ui'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          final key = PaneKey(_m1.id, 'pane-4');
+          if (resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn) {
+            expect(store.fullscreenPaneKey, key);
+          } else {
+            expect(store.focusedDetailPaneKey, key);
+          }
+          expect(store.activeEntityView, FeedEntityView.agents);
+          expect(store.agentStatusFilter, AgentStatusFilter.all);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 pull-to-refresh: mixed scope resyncs live + syncError only ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(
+            tester,
+            machines: [_m1, _m2, _m3],
+            snapshots: {_m1.id: _sampleM1Snapshot()},
+          );
+          // m2: connected, first sync fails -> syncError; m3 stays disconnected.
+          harness.nextSnapshots.remove(_m2.id);
+          harness.emitConnectedSyncing(_m2.id);
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.stateFor(_m2.id)!.syncPhase,
+            SessionSyncPhase.syncError,
+          );
+          expect(harness.sessionStore.resyncEligibleMachineIds().toSet(), {
+            _m1.id,
+            _m2.id,
+          });
+          harness.nextSnapshots[_m2.id] = _sampleM2Snapshot();
+          harness.gateway.sentCommands.clear();
+          await tester.fling(
+            find.byType(Scrollable).first,
+            const Offset(0, 400),
+            1000,
+          );
+          await tester.pumpAndSettle();
+          final fetched = harness.gateway.sentCommands
+              .whereType<FetchSessionSnapshot>()
+              .map((c) => c.machineId)
+              .toSet();
+          expect(fetched, {_m1.id, _m2.id});
+          expect(fetched, isNot(contains(_m3.id)));
+
+          // The host switcher list pulls too.
+          harness.gateway.sentCommands.clear();
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          await tester.fling(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+            const Offset(0, 400),
+            1000,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            harness.gateway.sentCommands
+                .whereType<FetchSessionSnapshot>()
+                .map((c) => c.machineId)
+                .toSet(),
+            {_m1.id, _m2.id},
+          );
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 SCOPE WORKSPACE restores the remembered host scope ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          final store = harness.sessionStore;
+          final ws = WorkspaceKey(_m1.id, 'ws-1');
+
+          // From ALL HOSTS.
+          store.scopeWorkspace(ws);
+          await tester.pumpAndSettle();
+          expect(store.scopedWorkspaceKey, ws);
+          store.clearWorkspaceScope();
+          await tester.pumpAndSettle();
+          expect(store.activeHostScope, isNull);
+
+          // From the workspace's own host: kept.
+          store.setHostScope(_m1.id);
+          store.scopeWorkspace(ws);
+          store.clearWorkspaceScope();
+          expect(store.activeHostScope, _m1.id);
+
+          // The remembered host is restored, not the workspace's own host.
+          store.setHostScope(_m2.id);
+          store.scopeWorkspace(ws);
+          expect(store.activeHostScope, _m1.id);
+          store.clearWorkspaceScope();
+          expect(store.activeHostScope, _m2.id);
+
+          // A reset clears the remembered scope: a later clear keeps the current one.
+          store.setHostScope(null);
+          store.scopeWorkspace(ws);
+          store.setHostScope(_m2.id);
+          expect(store.scopedWorkspaceKey, isNull);
+          store.clearWorkspaceScope();
+          expect(store.activeHostScope, _m2.id);
+          await tester.pumpAndSettle();
+
+          // The pinned footer is hidden once the workspace is the scope.
+          store.setHostScope(null);
+          await tester.pumpAndSettle();
+          await _scopeWsViaUi(tester, '1:api');
+          expect(store.scopedWorkspaceKey, ws);
+          await tester.tap(
+            find.bySemanticsLabel(RegExp(r'^Workspace details for')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('SCOPE WORKSPACE'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 header per screen: no back at the root, joined open tab ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          expect(find.byType(HerdrBackButton), findsNothing);
+          await tester.tap(find.byType(HerdrPopoverButton).at(1));
+          await tester.pumpAndSettle();
+          // The overlay header draws the open tab joined.
+          final open = tester
+              .widgetList<HerdrPopoverButton>(find.byType(HerdrPopoverButton))
+              .where((b) => b.open);
+          expect(open, isNotEmpty);
+          await tester.tap(_sheetClose());
+          await tester.pumpAndSettle();
+
+          if (resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn) {
+            harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-1'));
+            await tester.pumpAndSettle();
+            expect(find.byType(HerdrBackButton), findsOneWidget);
+            final title = tester.getRect(find.byType(HerdrTerminalTitle));
+            expect(title.center.dx, closeTo(size.width / 2, 1.0));
+            await tester.tap(find.byType(HerdrPopoverButton).last);
+            await tester.pumpAndSettle();
+            expect(
+              tester
+                  .widgetList<HerdrPopoverButton>(
+                    find.byType(HerdrPopoverButton),
+                  )
+                  .where((b) => b.open),
+              isNotEmpty,
+            );
+          }
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 NAV-AGENTS row replaces the TAB-DUAL-TERM right pane ($tag)',
+        (tester) async {
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.tablet) {
+            return;
+          }
+          final harness = await pumpAcceptance(tester);
+          await tester.tap(find.text('SPLIT 2'));
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.dualRightPaneKey, isNotNull);
+          harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.blocked);
+          await tester.tap(find.byType(HerdrPopoverButton).at(1));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.text('codex-deploy'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            harness.sessionStore.dualRightPaneKey,
+            PaneKey(_m2.id, 'pane-m2-1'),
+          );
+          expect(harness.sessionStore.agentStatusFilter, AgentStatusFilter.all);
+          expect(harness.sessionStore.activeEntityView, FeedEntityView.agents);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 a failing resync never escapes as an unhandled error ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          // The transport isolate is gone: resetSessionSyncBuffer throws.
+          final previous = harness.gateway.onCommand;
+          harness.gateway.onCommand = (cmd, gw) {
+            if (cmd is ResetSessionSyncBuffer) throw StateError('isolate gone');
+            previous?.call(cmd, gw);
+          };
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(tester.takeException(), isNull);
+          await harness.sessionStore.resyncScope();
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 host-switcher row re-reads blocked storage at tap time ($tag)',
+        (tester) async {
+          await _setViewport(tester, size);
+          final harness = _FeedTestHarness(machines: [_m1, _m2]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+          var hostsOpened = 0;
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () => hostsOpened++,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          // Storage blocks after the sheet rendered, before the row is tapped.
+          await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
+          await harness.machineController.refreshKnownHostsOnly();
+          await tester.pump();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.text('linux-dev'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(hostsOpened, 1);
+          expect(harness.sessionStore.activeHostScope, isNull);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 choosing ALL HOSTS leaves host scope, own host keeps workspace scope ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          final store = harness.sessionStore;
+          store.setHostScope(_m1.id);
+          store.scopeWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          store.setAgentStatusFilter(AgentStatusFilter.blocked);
+          await tester.pumpAndSettle();
+          // Re-choosing the workspace's own host keeps the workspace scope.
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.text('mbp-m3'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+          // ALL HOSTS resets the scope and the filter.
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.textContaining('All Live Hosts'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(store.activeHostScope, isNull);
+          expect(store.scopedWorkspaceKey, isNull);
+          expect(store.agentStatusFilter, AgentStatusFilter.all);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 SCOPE WORKSPACE x: the current scope stays when the remembered host is gone ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          final store = harness.sessionStore;
+          store.setHostScope(_m2.id);
+          store.scopeWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          expect(store.activeHostScope, _m1.id);
+          await harness.machineController.deleteMachine(_m2.id);
+          await tester.pumpAndSettle();
+          store.clearWorkspaceScope();
+          await tester.pumpAndSettle();
+          expect(store.scopedWorkspaceKey, isNull);
+          expect(store.activeHostScope, _m1.id);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 host row whose challenge vanished before the tap scopes the host ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          harness.emitTransportPhase(
+            _m2.id,
+            ConnectionPhase.awaitingHostKey,
+            hostKeyChallenge: HostKeyChallenge(
+              correlationId: _m2.id,
+              handshakeId: 5,
+              hostPortKey: _m2.hostPortKey,
+              keyType: 'ssh-ed25519',
+              fingerprintSha256: _fp2,
+              isMismatch: false,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          // The challenge completes while the sheet is open.
+          await harness.syncMachineLive(_m2.id, _sampleM2Snapshot());
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.text('linux-dev'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.activeHostScope, _m2.id);
+          expect(find.byType(HerdrModalDialog), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 terminal titles are centred on the bar width ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          final mode = resolveFeedLayoutMode(size);
+          if (mode == FeedLayoutMode.singleColumn) {
+            harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-1'));
+            await tester.pumpAndSettle();
+            // Back cell and `!N` cell have different widths; the title still
+            // sits on the full bar width.
+            final back = tester.getSize(find.byType(HerdrBackButton)).width;
+            final triage = tester
+                .getSize(find.byType(HerdrPopoverButton).last)
+                .width;
+            expect(back, isNot(triage));
+            expect(
+              tester.getCenter(find.byType(HerdrTerminalTitle)).dx,
+              closeTo(size.width / 2, 1.0),
+            );
+          } else if (mode == FeedLayoutMode.landscapeSplit) {
+            await tester.tap(
+              find.bySemanticsLabel('Expand terminal full width'),
+            );
+            await tester.pumpAndSettle();
+            final back = tester.getSize(find.byType(HerdrBackButton)).width;
+            final triage = tester
+                .getSize(find.byType(HerdrPopoverButton).last)
+                .width;
+            expect(back, isNot(triage));
+            expect(
+              tester.getCenter(find.byType(HerdrPaneTitle)).dx,
+              closeTo(size.width / 2, 1.0),
+            );
+          }
+        },
+      );
     }
   }
 }

@@ -295,3 +295,11 @@ List<String> troubleshootingHintsForError(
     ],
   };
 }
+
+/// `SHA256:8nK4pL…mQ9x`: the form's key select keeps one line (`AUT-FORM-KEY`).
+String shortFingerprint(String fingerprint) {
+  const head = 13; // `SHA256:` + 6
+  if (fingerprint.length <= head + 4 + 1) return fingerprint;
+  return '${fingerprint.substring(0, head)}…'
+      '${fingerprint.substring(fingerprint.length - 4)}';
+}

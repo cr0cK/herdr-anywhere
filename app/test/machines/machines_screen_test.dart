@@ -216,7 +216,7 @@ void main() {
           await tester.tap(find.text('MacBook Pro M3'));
           await tester.pumpAndSettle();
           expect(openedConnected, isNull);
-          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
           await tester.tap(find.text('OPEN FEED'));
           await tester.pumpAndSettle();
           expect(openedConnected?.id, m1.id);
@@ -476,7 +476,7 @@ void main() {
           await tester.tap(find.text('Host Connected'));
           await tester.pumpAndSettle();
           expect(openedConnectedTap, isFalse);
-          expect(find.text('Protocol & Server'), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
         },
       );
 
@@ -1079,8 +1079,8 @@ void main() {
 
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
-        expect(find.text('Multiplexed Channels'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
+        expect(find.text('RPC Pool'), findsOneWidget);
 
         await tester.tap(find.text('OPEN FEED'));
         await tester.pumpAndSettle();
@@ -1098,8 +1098,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
-        expect(find.text('Multiplexed Channels'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
+        expect(find.text('RPC Pool'), findsOneWidget);
       },
     );
 
@@ -1151,7 +1151,7 @@ void main() {
 
         await tester.tapAt(rowEdgePoint);
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
 
         await tester.tap(find.text('OPEN FEED'));
         await tester.pumpAndSettle();
@@ -1864,7 +1864,7 @@ void main() {
         unawaited(nav.pushNamed('/machines/${m1.id}/diagnostics'));
         await tester.pumpAndSettle();
         expect(find.text('Routed Host'), findsOneWidget);
-        expect(find.text('Target Summary'), findsOneWidget);
+        expect(find.text('Intent'), findsOneWidget);
       },
     );
 

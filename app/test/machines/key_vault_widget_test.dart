@@ -239,6 +239,9 @@ void main() {
                   .obscureText,
               isTrue,
             );
+            expect(find.text('KEY'), findsOneWidget);
+            expect(find.text('PASSPHRASE'), findsOneWidget);
+            expect(find.text('CSPRNG'), findsOneWidget);
             await _enter(tester, 'Key Name', 'Generated');
             await _enter(tester, 'Passphrase', _passphrase);
             await _tap(tester, 'GENERATE KEY');
@@ -250,7 +253,8 @@ void main() {
               'GENERATE KEY',
               find.text('KEY GENERATED & SAVED'),
             );
-            expect(find.text('Public Key (authorized_keys)'), findsOneWidget);
+            expect(find.text('PUBLIC KEY (AUTHORIZED_KEYS)'), findsOneWidget);
+            expect(find.text('IDENTITY'), findsNothing);
             expect(
               find.textContaining('~/.ssh/authorized_keys'),
               findsOneWidget,
@@ -447,6 +451,11 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('IMPORT KEY'), findsNothing);
+          expect(
+            find.widgetWithText(HerdrInlineCliButton, 'RESET KEY VAULT'),
+            findsOneWidget,
+            reason: 'a banner action is a compact inline button',
+          );
           await _tap(tester, 'RESET KEY VAULT');
           expect(find.text('CONFIRM VAULT RESET?'), findsOneWidget);
           expect(
@@ -489,6 +498,7 @@ void main() {
           (tester) async {
             await start(tester, '/keys/import');
             expect(find.text('PASTE PEM'), findsOneWidget);
+            expect(find.text('KEY MATERIAL'), findsOneWidget);
             expect(_field('Passphrase'), findsNothing);
             await _enter(tester, 'Key Name', 'Pasted');
             await _enter(tester, 'Private Key PEM', 'é' * 32769);
@@ -527,6 +537,7 @@ void main() {
           (tester) async {
             await start(tester, '/keys/import');
             await _tap(tester, 'IMPORT FILE');
+            expect(find.text('FILE SOURCE'), findsOneWidget);
             expect(_field('Private Key PEM'), findsNothing);
             for (final file in rejectedFiles) {
               picker.file = (name: file.filename, bytes: file.bytes);
@@ -574,7 +585,7 @@ void main() {
               find.text('KEY: Imported'),
             );
             expect(find.text('Imported file'), findsOneWidget);
-            expect(find.text('Passphrase Policy'), findsNothing);
+            expect(find.text('PASSPHRASE POLICY'), findsNothing);
             expect(
               find.textContaining('PRIVATE KEY-----', findRichText: true),
               findsNothing,
@@ -669,6 +680,8 @@ void main() {
               );
             }
             expect(find.text('PASSPHRASE SAVED'), findsOneWidget);
+            expect(find.text('IDENTITY'), findsOneWidget);
+            expect(find.text('PASSPHRASE POLICY'), findsOneWidget);
             await _tapCrypto(
               tester,
               'FORGET SAVED PASSPHRASE',

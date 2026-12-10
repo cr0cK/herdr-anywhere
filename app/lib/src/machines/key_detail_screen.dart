@@ -230,13 +230,20 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
     }
   }
 
-  List<Widget> _publicKey(SshKeyEntry key) => [
-    const Text('Public Key (authorized_keys)'),
-    HerdrMonoBox(text: key.publicKeyAuthorized),
-    HerdrSecondaryButton(label: 'COPY PUBLIC KEY', onPressed: () => _copy(key)),
-    if (_publicKeyCopied)
-      Semantics(liveRegion: true, child: const Text('Public key copied.')),
-  ];
+  Widget _publicKey(SshKeyEntry key) => HerdrFormSection(
+    title: 'PUBLIC KEY (AUTHORIZED_KEYS)',
+    spacing: HerdrSpacing.space12,
+    children: [
+      HerdrMonoBox(text: key.publicKeyAuthorized),
+      HerdrPrimaryButton(
+        label: 'COPY PUBLIC KEY',
+        expanded: true,
+        onPressed: () => _copy(key),
+      ),
+      if (_publicKeyCopied)
+        Semantics(liveRegion: true, child: const Text('Public key copied.')),
+    ],
+  );
 
   Widget _metadata(SshKeyEntry key, {required bool generated}) {
     return HerdrKeyValueList(
@@ -325,39 +332,60 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             const Text(
               'Add the public key to ~/.ssh/authorized_keys on your server.',
             ),
-            ..._publicKey(key),
+            _publicKey(key),
             _metadata(key, generated: true),
           ] else ...[
             _metadata(key, generated: false),
-            HerdrTextField(
-              key: ValueKey(key.name),
-              label: 'Key Name',
-              initialValue: _draftName ?? key.name,
-              onChanged: (value) => _draftName = value,
-              errorText: _nameError,
-              enabled: !_busy,
-            ),
-            HerdrSecondaryButton(
-              label: 'RENAME',
-              onPressed: _busy ? null : () => _rename(key),
-            ),
-            ..._publicKey(key),
-            if (key.isEncrypted) ...[
-              const Text('Passphrase Policy'),
-              if (key.hasStoredPassphrase)
-                HerdrSecondaryButton(
-                  label: 'FORGET SAVED PASSPHRASE',
-                  onPressed: _busy ? null : () => _forgetPassphrase(key),
+            HerdrFormSection(
+              title: 'IDENTITY',
+              spacing: HerdrSpacing.space12,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: HerdrTextField(
+                        key: ValueKey(key.name),
+                        label: 'Key Name',
+                        initialValue: _draftName ?? key.name,
+                        onChanged: (value) => _draftName = value,
+                        errorText: _nameError,
+                        enabled: !_busy,
+                      ),
+                    ),
+                    const SizedBox(width: HerdrSpacing.space8),
+                    HerdrSecondaryButton(
+                      label: 'RENAME',
+                      onPressed: _busy ? null : () => _rename(key),
+                    ),
+                  ],
                 ),
-              HerdrSecondaryButton(
-                label: key.hasStoredPassphrase
-                    ? 'CHANGE SAVED PASSPHRASE'
-                    : 'SAVE PASSPHRASE',
-                onPressed: _busy ? null : () => _promptPassphrase(key),
+              ],
+            ),
+            _publicKey(key),
+            if (key.isEncrypted)
+              HerdrFormSection(
+                title: 'PASSPHRASE POLICY',
+                spacing: HerdrSpacing.space12,
+                children: [
+                  HerdrSecondaryButton(
+                    label: key.hasStoredPassphrase
+                        ? 'CHANGE SAVED PASSPHRASE'
+                        : 'SAVE PASSPHRASE',
+                    expanded: true,
+                    onPressed: _busy ? null : () => _promptPassphrase(key),
+                  ),
+                  if (key.hasStoredPassphrase)
+                    HerdrSecondaryButton(
+                      label: 'FORGET SAVED PASSPHRASE',
+                      expanded: true,
+                      onPressed: _busy ? null : () => _forgetPassphrase(key),
+                    ),
+                ],
               ),
-            ],
             HerdrDangerOutlineButton(
               label: 'DELETE KEY',
+              expanded: true,
               onPressed: _busy ? null : () => _delete(key),
             ),
           ],

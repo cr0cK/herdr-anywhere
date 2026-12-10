@@ -619,6 +619,7 @@ Future<void> _mount(WidgetTester t, FeedFx fx, Size size, Brightness b) =>
           paneStreamCoordinator: fx.paneStreams,
           pluginRegistry: PluginExtensionRegistry([_FeedPlugin()]),
           initialHostScope: null,
+          onOpenHosts: () {},
         ),
       ),
       size,
@@ -647,6 +648,25 @@ Future<void> _full(WidgetTester t, FeedFx fx, String m, String p) async {
 }
 
 final feedStates = <NavState>[
+  // Harness-only twin of SSH-MACHINES with live session data: the danger `!N`
+  // and the `BLK n` chip (3 feed hosts instead of the mockup's 7).
+  NavState('SSH-MACHINES-BLK', portrait, (t, b, sz) async {
+    final fx = await _feed(t, sz, b, ids: [_m1id, _m2id], pump: false);
+    await pumpShot(
+      t,
+      themed(
+        b,
+        MachinesScreen(
+          controller: fx.machineController,
+          sessionStore: fx.sessionStore,
+          onOpenFeed: () {},
+          onOpenTriage: (context, header) async {},
+        ),
+      ),
+      sz,
+      b,
+    );
+  }),
   NavState('FEED-BY-WS', portrait, (t, b, sz) async {
     await _feed(t, sz, b);
   }),

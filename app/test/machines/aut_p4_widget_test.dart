@@ -658,6 +658,12 @@ void main() {
 
             await _tap(tester, 'Reset Saved Passwords');
             expect(find.text('Reset Saved Passwords?'), findsOneWidget);
+            expect(
+              tester
+                  .widget<HerdrModalDialog>(find.byType(HerdrModalDialog))
+                  .semanticLabel,
+              'Warning: Reset Saved Passwords?',
+            );
             await _tap(tester, 'Cancel');
             expect(await harness.kvStore.read(credentialsStorageKey), '{');
 
@@ -890,6 +896,12 @@ void main() {
               findsOneWidget,
             );
             expect(find.text('Incorrect passphrase'), findsOneWidget);
+            expect(
+              tester
+                  .widget<HerdrModalDialog>(find.byType(HerdrModalDialog))
+                  .destructive,
+              isTrue,
+            );
             final retryField = tester.widget<EditableText>(
               _field('Passphrase'),
             );

@@ -214,44 +214,50 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
           selectedIndex: _fromFile ? 1 : 0,
           onChanged: _busy ? null : _switchMode,
         ),
-        if (_fromFile) ...[
-          HerdrSelectField(
-            label: 'CHOOSE KEY FILE',
-            value: _fileSummary ?? 'Select a private key file',
-            statusLabel: _isEncrypted ? 'ENCRYPTED' : null,
-            statusTone: HerdrTone.warn,
-            onPressed: _busy ? null : _chooseFile,
-          ),
-          name,
-        ] else ...[
-          name,
-          HerdrTextField(
-            label: 'Private Key PEM',
-            hintText: 'Paste a private key (64 KiB maximum)',
-            controller: _paste,
-            minLines: 4,
-            maxLines: 8,
-            sensitive: true,
-            enabled: !_busy,
-            onChanged: _inspectPaste,
-          ),
-        ],
-        if (_isEncrypted) ...[
-          HerdrTextField(
-            key: _fromFile ? _filePassphraseKey : null,
-            label: 'Passphrase',
-            controller: _passphrase,
-            allowVisibilityToggle: true,
-            enabled: !_busy,
-          ),
-          HerdrSwitch(
-            title: 'Remember passphrase in Keychain/Keystore',
-            value: _remember,
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _remember = value),
-          ),
-        ],
+        HerdrFormSection(
+          title: _fromFile ? 'FILE SOURCE' : 'KEY MATERIAL',
+          spacing: HerdrSpacing.space12,
+          children: [
+            if (_fromFile) ...[
+              HerdrSelectField(
+                label: 'CHOOSE KEY FILE',
+                value: _fileSummary ?? 'Select a private key file',
+                statusLabel: _isEncrypted ? 'ENCRYPTED' : null,
+                statusTone: HerdrTone.warn,
+                onPressed: _busy ? null : _chooseFile,
+              ),
+              name,
+            ] else ...[
+              name,
+              HerdrTextField(
+                label: 'Private Key PEM',
+                hintText: 'Paste a private key (64 KiB maximum)',
+                controller: _paste,
+                minLines: 4,
+                maxLines: 8,
+                sensitive: true,
+                enabled: !_busy,
+                onChanged: _inspectPaste,
+              ),
+            ],
+            if (_isEncrypted) ...[
+              HerdrTextField(
+                key: _fromFile ? _filePassphraseKey : null,
+                label: 'Passphrase',
+                controller: _passphrase,
+                allowVisibilityToggle: true,
+                enabled: !_busy,
+              ),
+              HerdrSwitch(
+                title: 'Remember passphrase in Keychain/Keystore',
+                value: _remember,
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _remember = value),
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

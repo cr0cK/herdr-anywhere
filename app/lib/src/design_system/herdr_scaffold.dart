@@ -72,10 +72,18 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
     final tokens = context.herdrTheme;
     final clampedScaler = MediaQuery.textScalerOf(context)
         .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+    // A terminal title is a flex child between the cells in the kit
+    // (`x-herdr-terminal-title`): it clears the back cell and the single `!N`
+    // cell (`w-back-button` + 8), not the `w-bar-title-inset` of a plain title.
     final resolvedInset =
         titleInset ??
         (title is HerdrPaneTitle && compact
             ? HerdrSizes.barTitleInsetLandscape
+            : title is HerdrTerminalTitle
+            ? (compact
+                      ? HerdrSizes.backButtonLandscape
+                      : HerdrSizes.backButton) +
+                  HerdrSpacing.space8
             : HerdrSizes.barTitleInset);
 
     return DecoratedBox(

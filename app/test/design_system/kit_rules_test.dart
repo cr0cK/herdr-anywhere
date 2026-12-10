@@ -258,15 +258,28 @@ List<String> glyphLiteralBreaches(String source, String path) {
   ];
 }
 
-/// *Icons come in two sizes*: `l` (20dp) only in `HerdrBackButton`.
+/// *Icons come in two sizes*: `l` (20dp) only in `HerdrBackButton`. Besides
+/// `HerdrIconSize.l` / `HerdrSizes.iconL` it catches the dot shorthand `.l`
+/// and any `HerdrIcon(size:)` that is not literally `s` (a variable could hide
+/// an `l`).
 List<String> iconSizeBreaches(String source, String path) {
   final s = _scanSource(source, path);
   return [
     for (final r in s.refs)
       if ((r.text == 'HerdrIconSize.l' || r.text == 'HerdrSizes.iconL') &&
           !r.classes.contains('HerdrBackButton') &&
+          !r.classes.contains('HerdrIcon') &&
           !r.classes.contains('HerdrIconSize'))
         '${r.text} at ${r.at}',
+    for (final c in s.calls)
+      if (c.name == 'HerdrIcon' &&
+          !c.classes.contains('HerdrBackButton') &&
+          c.named('size') != null &&
+          !const {
+            'HerdrIconSize.s',
+            '.s',
+          }.contains(c.named('size')!.toSource()))
+        'HerdrIcon(size: ${c.named('size')!.toSource()}) at ${c.at}',
   ];
 }
 
@@ -297,30 +310,39 @@ List<String> labelArrowBreaches(String source, String path) {
   ];
 }
 
-/// Screens whose scroll body is one `Padding(space12|14)` that holds banners
-/// built in helper methods / local variables (so the `Padding` is not a
-/// lexical ancestor of the `HerdrBanner(` call): the kit's x-padding exemption.
-/// An entry only counts while the file still has such a `Padding`.
-const Set<String> _paddedBannerScreens = <String>{
-  'lib/src/machines/machine_diagnostics_screen.dart',
-  'lib/src/machines/machine_form_screen.dart',
-};
+/// Whether a `padding:` expression pads all four sides (`.all`, `symmetric`
+/// with both axes, or `fromLTRB` with no zero side).
+bool _padsAllSides(Expression? e) {
+  if (e == null) return false;
+  final src = e.toSource();
+  if (src.contains('.all(')) return true;
+  if (src.contains('.symmetric(')) {
+    return src.contains('horizontal') && src.contains('vertical');
+  }
+  final m = RegExp(r'fromLTRB\((.*)\)').firstMatch(src);
+  if (m == null) return false;
+  final parts = m.group(1)!.split(',').map((p) => p.trim()).toList();
+  return parts.length == 4 && parts.every((p) => p != '0' && p != '0.0');
+}
 
 /// *Banners are never full-bleed*: outside `design_system/`, a `HerdrBanner`
 /// carries `inset` 12 | 8 (a non-literal `inset:` is bounded to 0 | 8 | 12 by
 /// the widget's assert), unless a `Padding` or a `HerdrModalDialog` is its
 /// ancestor (the kit's `!el.closest('x-padding, x-herdr-modal-dialog')`).
+/// A banner built in a helper has no lexical ancestor: it counts as padded
+/// only when its own class pads all four sides with a `Padding` (per class,
+/// per banner, never per file).
 List<String> bannerBreaches(String source, String path) {
   if (_inDesignSystem(path)) return const [];
   final s = _scanSource(source, path);
-  final paddedScreen =
-      _paddedBannerScreens.any(path.endsWith) &&
-      s.calls.any(
-        (c) =>
-            c.name == 'Padding' &&
-            RegExp(r'space1[24]')
-                .hasMatch(c.named('padding')?.toSource() ?? ''),
-      );
+  bool classPads(_Call c) => s.calls.any(
+    (p) =>
+        p.name == 'Padding' &&
+        p.classes.isNotEmpty &&
+        c.classes.isNotEmpty &&
+        p.classes.last == c.classes.last &&
+        _padsAllSides(p.named('padding')),
+  );
   bool bleeds(_Call c) {
     final inset = c.named('inset')?.toSource();
     if (inset == null) return true;
@@ -331,11 +353,49 @@ List<String> bannerBreaches(String source, String path) {
   return [
     for (final c in s.calls)
       if (c.name == 'HerdrBanner' &&
-          !paddedScreen &&
           !c.ancestors.any(const {'Padding', 'HerdrModalDialog'}.contains) &&
+          !classPads(c) &&
           bleeds(c))
         'HerdrBanner without inset 12|8 at ${c.at}',
   ];
+}
+
+/// *The top bar*: every `HerdrBackButton` outside `design_system/` is the
+/// first element of a `HerdrTopBar`'s `leading:` list (back is the first cell).
+List<String> topBarBreaches(String source, String path) {
+  if (_inDesignSystem(path)) return const [];
+  final s = _scanSource(source, path);
+  final out = <String>[];
+  for (final c in s.calls.where((c) => c.name == 'HerdrBackButton')) {
+    AstNode child = c.node;
+    AstNode? list = c.node.parent;
+    while (list != null && list is! ListLiteral) {
+      child = list;
+      list = list.parent;
+    }
+    final named = list?.parent;
+    final ok =
+        list is ListLiteral &&
+        list.elements.isNotEmpty &&
+        identical(list.elements.first, child) &&
+        named is NamedArgument &&
+        named.name.lexeme == 'leading' &&
+        _enclosingCall(named) == 'HerdrTopBar';
+    if (!ok) {
+      out.add('HerdrBackButton not first of HerdrTopBar.leading at ${c.at}');
+    }
+  }
+  return out;
+}
+
+String? _enclosingCall(AstNode n) {
+  for (AstNode? p = n.parent; p != null; p = p.parent) {
+    if (p is InstanceCreationExpression) {
+      return p.constructorName.type.name.lexeme;
+    }
+    if (p is MethodInvocation && p.target == null) return p.methodName.name;
+  }
+  return null;
 }
 
 /// *A feed sheet runs from its open tab*: `fullHeight: false` is the legacy
@@ -347,8 +407,9 @@ List<String> feedSheetBreaches(String source, String path) {
   return [
     for (final c in s.calls) ...[
       if (c.name == 'HerdrTopSheet' &&
-          c.named('fullHeight')?.toSource() == 'false')
-        'HerdrTopSheet(fullHeight: false) at ${c.at}',
+          c.named('fullHeight') != null &&
+          c.named('fullHeight')!.toSource() != 'true')
+        'HerdrTopSheet(fullHeight: ${c.named('fullHeight')!.toSource()}) at ${c.at}',
       if (hasSheet &&
           const {
             'HerdrPrimaryButton',
@@ -524,6 +585,23 @@ double _contrast(Color a, Color b) {
   final la = _luminance(a);
   final lb = _luminance(b);
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// Capital height (dp) of a TrueType font at [size], from its `OS/2` table.
+double _capHeight(String path, double size) {
+  final d = ByteData.sublistView(File(path).readAsBytesSync());
+  final tables = d.getUint16(4);
+  int? os2, head;
+  for (var i = 0; i < tables; i++) {
+    final o = 12 + i * 16;
+    final tag = String.fromCharCodes([
+      for (var k = 0; k < 4; k++) d.getUint8(o + k),
+    ]);
+    if (tag == 'OS/2') os2 = d.getUint32(o + 8);
+    if (tag == 'head') head = d.getUint32(o + 8);
+  }
+  final unitsPerEm = d.getUint16(head! + 18);
+  return d.getInt16(os2! + 88) / unitsPerEm * size;
 }
 
 void main() {
@@ -723,6 +801,37 @@ void main() {
       expect(icon.size, HerdrIconSize.l);
     });
 
+    test('the twin catches the .l shorthand and non-literal sizes', () {
+      expect(
+        iconSizeBreaches(
+          'class A { w() => HerdrIcon(n, size: .l); }',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        iconSizeBreaches(
+          'class A { w() => HerdrIcon(n, size: s); }',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        iconSizeBreaches(
+          'class A { w() => HerdrIcon(n, size: .s); }',
+          'lib/a.dart',
+        ),
+        isEmpty,
+      );
+      expect(
+        feedSheetBreaches(
+          'class A { w() => HerdrTopSheet(header: h, body: b, fullHeight: x); }',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+    });
+
     test('size l is referenced only by HerdrBackButton in app/lib', () {
       _expectNone([
         for (final s in _lib)
@@ -806,45 +915,40 @@ void main() {
       },
     );
 
-    testWidgets('caret-* base equals the capital height (ink, +-1px, 4x)', (
-      tester,
-    ) async {
-      const dpr = 4.0;
-      final cap = await _ink(
-        tester,
-        const Text(
-          'H',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF000000),
-            height: 1.0,
-          ),
-        ),
-        dpr,
-      );
-      Future<Size> caret(HerdrIconName n) =>
-          _ink(tester, HerdrIcon(n, tone: HerdrIconTone.fg), dpr);
-      final right = await caret(HerdrIconName.caretRight);
-      final down = await caret(HerdrIconName.caretDown);
-      final up = await caret(HerdrIconName.caretUp);
-      expect(
-        (right.height - cap.height).abs(),
-        lessThanOrEqualTo(1.0),
-        reason: 'right ${right.height} vs ${cap.height}',
-      );
-      expect(
-        (down.width - cap.height).abs(),
-        lessThanOrEqualTo(1.0),
-        reason: 'down ${down.width} vs ${cap.height}',
-      );
-      expect(
-        (up.width - cap.height).abs(),
-        lessThanOrEqualTo(1.0),
-        reason: 'up ${up.width} vs ${cap.height}',
-      );
-    });
+    testWidgets(
+      'caret-* base equals the label capital height (+-1 physical px at 4x)',
+      (tester) async {
+        // The labels with a caret are monoS: JetBrains Mono 11 bold; its capital
+        // height comes from the bundled font's own OS/2 sCapHeight.
+        const dpr = 4.0;
+        const onePx = 1 / dpr;
+        final capHeight = _capHeight(
+          'assets/fonts/JetBrainsMonoNL-Bold.ttf',
+          11,
+        );
+        final cap = Size(capHeight, capHeight);
+        Future<Size> caret(HerdrIconName n) =>
+            _ink(tester, HerdrIcon(n, tone: HerdrIconTone.fg), dpr);
+        final right = await caret(HerdrIconName.caretRight);
+        final down = await caret(HerdrIconName.caretDown);
+        final up = await caret(HerdrIconName.caretUp);
+        expect(
+          (right.height - cap.height).abs(),
+          lessThanOrEqualTo(onePx),
+          reason: 'right ${right.height} vs ${cap.height}',
+        );
+        expect(
+          (down.width - cap.height).abs(),
+          lessThanOrEqualTo(onePx),
+          reason: 'down ${down.width} vs ${cap.height}',
+        );
+        expect(
+          (up.width - cap.height).abs(),
+          lessThanOrEqualTo(onePx),
+          reason: 'up ${up.width} vs ${cap.height}',
+        );
+      },
+    );
   });
 
   group('The top bar', () {
@@ -912,6 +1016,37 @@ void main() {
         },
       );
     }
+
+    test(
+      'every real HerdrBackButton is first in a HerdrTopBar leading list',
+      () {
+        _expectNone([
+          for (final sc in _lib)
+            ...topBarBreaches(File(sc.path).readAsStringSync(), sc.path),
+        ], 'back button not first');
+        expect(
+          topBarBreaches(
+            'class A { w() => HerdrTopBar(leading: [HerdrPopoverButton(label: "a"), HerdrBackButton(onPressed: f)]); }',
+            'lib/a.dart',
+          ),
+          isNotEmpty,
+        );
+        expect(
+          topBarBreaches(
+            'class A { w() => HerdrTopBar(trailing: [HerdrBackButton(onPressed: f)]); }',
+            'lib/a.dart',
+          ),
+          isNotEmpty,
+        );
+        expect(
+          topBarBreaches(
+            'class A { w() => HerdrTopBar(leading: [HerdrBackButton(onPressed: f), HerdrPopoverButton(label: "a")]); }',
+            'lib/a.dart',
+          ),
+          isEmpty,
+        );
+      },
+    );
 
     test(
       'HerdrBackButton / HerdrPopoverButton take no label-icon pair in app/lib',
@@ -984,6 +1119,18 @@ void main() {
         );
       },
     );
+
+    test('a helper banner is exempt only when its own class pads all sides', () {
+      const padded =
+          "class A { w() => Padding(padding: EdgeInsets.fromLTRB(12, 12, 12, 20), child: x); b() => HerdrBanner(tone: t, title: 'x'); }";
+      const hOnly =
+          "class A { w() => Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: x); b() => HerdrBanner(tone: t, title: 'x'); }";
+      const other =
+          "class A { w() => Padding(padding: EdgeInsets.all(12), child: x); } class B { b() => HerdrBanner(tone: t, title: 'x'); }";
+      expect(bannerBreaches(padded, 'lib/a.dart'), isEmpty);
+      expect(bannerBreaches(hOnly, 'lib/a.dart'), isNotEmpty);
+      expect(bannerBreaches(other, 'lib/a.dart'), isNotEmpty);
+    });
 
     test('HerdrBanner accepts only inset 0 | 8 | 12', () {
       expect(
@@ -1312,5 +1459,155 @@ void main() {
         expect(low, isEmpty, reason: '${entry.key}:\n${low.join('\n')}');
       });
     }
+  });
+
+  group('Review fixes: selection never moves content, workspace header, back chevron', () {
+    for (final size in _phones) {
+      testWidgets('selected rows keep every offset (agent + CLI) at $size', (
+        tester,
+      ) async {
+        Widget rows(bool sel) => Column(
+          children: [
+            HerdrAgentRow(
+              tone: HerdrTone.ok,
+              name: 'api',
+              subtitle: 'sub',
+              selected: sel,
+              onTap: () {},
+            ),
+            HerdrCliRow(
+              tone: HerdrTone.ok,
+              title: 'shell',
+              subtitle: 'sub',
+              selected: sel,
+              onTap: () {},
+            ),
+          ],
+        );
+        Map<String, Offset> measure() => {
+          for (final t in ['api', 'sub', 'shell'])
+            for (var i = 0; i < find.text(t).evaluate().length; i++)
+              '$t$i': tester.getTopLeft(find.text(t).at(i)),
+          for (final t in ['api', 'shell'])
+            'w$t': Offset(tester.getSize(find.text(t)).width, 0),
+          'chevron': tester.getTopLeft(find.byType(HerdrRowChevron).first),
+        };
+        await _pump(tester, rows(false), size: size);
+        final before = measure();
+        await _pump(tester, rows(true), size: size);
+        expect(measure(), before);
+      });
+    }
+
+    testWidgets('terminal title: a 21-char name fits between the cells', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        Scaffold(
+          appBar: HerdrTopBar(
+            leading: [HerdrBackButton(onPressed: () {})],
+            title: const HerdrTerminalTitle(
+              name: 'GCP migration impacts',
+              subtitle: 'mbp-m3 · #1 api',
+              tone: HerdrTone.warn,
+              glyph: HerdrAgentGlyph.codex,
+            ),
+            trailing: [
+              HerdrPopoverButton(
+                label: '!2',
+                showRightBorder: false,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+        size: _phones.first,
+      );
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text('GCP migration impacts'))
+            .didExceedMaxLines,
+        isFalse,
+      );
+    });
+
+    testWidgets('workspace header: a short title is never ellipsized', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const HerdrWorkspaceHeader(
+          title: '#1 api',
+          contextText: 'mbp-m3 · herdr-api-nav',
+        ),
+        size: _phones.first,
+      );
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text('#1 api'))
+            .didExceedMaxLines,
+        isFalse,
+        reason: 'measured with the inherited text style (letter spacing)',
+      );
+    });
+
+    for (final size in _phones) {
+      testWidgets(
+        'workspace header: context takes the remaining width, chevron on the right edge at $size',
+        (tester) async {
+          await _pump(
+            tester,
+            const HerdrWorkspaceHeader(
+              title: 'MacBook',
+              contextText: 'mbp-m3.tail91a.ts.net · 3 agents',
+            ),
+            size: size,
+          );
+          final header = tester.getRect(find.byType(HerdrWorkspaceHeader));
+          final chevron = tester.getRect(find.byType(HerdrRowChevron));
+          expect(header.right - chevron.right, 10, reason: 'pinned right');
+          final ctx = tester.getRect(
+            find.text('mbp-m3.tail91a.ts.net · 3 agents'),
+          );
+          expect(
+            chevron.left - ctx.right,
+            8,
+            reason: 'context fills up to the chevron',
+          );
+          final title = tester.getRect(find.text('MacBook'));
+          expect(
+            ctx.left - title.right,
+            lessThan(60),
+            reason: 'no mid-row gap',
+          );
+          expect(
+            tester
+                .renderObject<RenderParagraph>(
+                  find.text('mbp-m3.tail91a.ts.net · 3 agents'),
+                )
+                .didExceedMaxLines,
+            isFalse,
+          );
+        },
+      );
+    }
+
+    testWidgets(
+      'back chevron ink is as tall as the kit chevron (13 of 20dp, +-1)',
+      (tester) async {
+        final ink = await _ink(
+          tester,
+          const HerdrIcon(
+            HerdrIconName.chevronLeft,
+            size: HerdrIconSize.l,
+            tone: HerdrIconTone.fg,
+          ),
+          4,
+        );
+        expect(ink.height, closeTo(13, 1), reason: 'kit path 3.5..16.5 of 20');
+        expect(ink.width, closeTo(6.5, 1));
+      },
+    );
   });
 }

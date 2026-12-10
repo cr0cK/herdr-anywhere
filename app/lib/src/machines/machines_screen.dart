@@ -48,6 +48,7 @@ class MachinesScreen extends StatefulWidget {
     this.onOpenTriage,
     this.onOpenFeedForHost,
     this.onResetToMachines,
+    @visibleForTesting this.clearSecretsOverride,
   });
 
   final MachineShellController controller;
@@ -60,12 +61,17 @@ class MachinesScreen extends StatefulWidget {
   final void Function(String machineId)? onOpenFeedForHost;
   final VoidCallback? onResetToMachines;
 
+  /// Replaces `controller.clearSessionSecrets` (tests inject a failing or
+  /// pending clear: the real one cannot be made to fail).
+  final Future<void> Function()? clearSecretsOverride;
+
   @override
   State<MachinesScreen> createState() => _MachinesScreenState();
 }
 
 class _MachinesScreenState extends State<MachinesScreen> {
   String? _recoveryErrorMessage;
+  bool _clearingSecrets = false;
   Timer? _countdownTimer;
 
   @override
@@ -146,6 +152,25 @@ class _MachinesScreenState extends State<MachinesScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _clearSecrets() async {
+    setState(() {
+      _clearingSecrets = true;
+      _recoveryErrorMessage = null;
+    });
+    try {
+      await (widget.clearSecretsOverride ??
+          widget.controller.clearSessionSecrets)();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _recoveryErrorMessage = 'Could not clear session secrets.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _clearingSecrets = false);
+    }
   }
 
   Future<void> _confirmResetCredentialsStore() async {
@@ -327,7 +352,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         HerdrSecondaryButton(
           label: 'CLEAR SECRETS ($secretCount)',
           expanded: true,
-          onPressed: widget.controller.clearSessionSecrets,
+          onPressed: _clearingSecrets ? null : _clearSecrets,
         ),
       if (showReconnectAll)
         HerdrSecondaryButton(

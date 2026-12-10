@@ -49,7 +49,7 @@ enum HerdrIconTone { inherit, fg, muted, accent, danger, warn, ok }
 
 /// The one icon of the app: `Icon(Icons.x, size:)` at 16dp (`s`, default) or
 /// 20dp (`l`, only inside `HerdrBackButton`). Label carets (`caret-*`) draw the
-/// Material glyph at ~19.2dp clipped and centered in the 16dp box, so the
+/// Material glyph at ~20.5dp clipped and centered in the 16dp box, so the
 /// triangle's base (8dp) equals the label's cap height.
 class HerdrIcon extends StatelessWidget {
   const HerdrIcon(
@@ -60,8 +60,13 @@ class HerdrIcon extends StatelessWidget {
     this.semanticLabel,
   });
 
-  /// Internal glyph size of a `caret-*` icon (`16 * 1.2`).
-  static const double caretGlyphSize = 19.2;
+  /// Internal glyph size of a `caret-*` icon (`16 * 1.28`).
+  static const double caretGlyphSize = 20.5;
+
+  /// A `size l` glyph is drawn at `1.3x` its 20dp box (centered, unclipped):
+  /// the Material `chevron_left` carries side bearing, and this makes its ink
+  /// as tall as the kit's drawn back chevron (13 of 20dp).
+  static const double largeGlyphScale = 1.3;
 
   final HerdrIconName name;
   final HerdrIconSize size;
@@ -81,7 +86,9 @@ class HerdrIcon extends StatelessWidget {
       HerdrIconTone.ok => tokens.ok,
     };
     final box = size.dimension;
-    final glyph = name.isCaret ? HerdrIcon.caretGlyphSize : box;
+    final glyph = name.isCaret
+        ? HerdrIcon.caretGlyphSize
+        : (size == HerdrIconSize.l ? box * HerdrIcon.largeGlyphScale : box);
     final icon = Icon(
       name.data,
       size: glyph,
@@ -93,7 +100,7 @@ class HerdrIcon extends StatelessWidget {
       child: SizedBox(
         width: box,
         height: box,
-        child: name.isCaret
+        child: name.isCaret || size == HerdrIconSize.l
             ? ClipRect(
                 child: OverflowBox(
                   minWidth: glyph,

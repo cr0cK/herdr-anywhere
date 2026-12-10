@@ -230,8 +230,13 @@ Widget _refreshable({
 }) {
   return Builder(
     builder: (context) => ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context)
-          .copyWith(physics: const AlwaysScrollableScrollPhysics()),
+      // The platform default (edge limits, spring-back) under an always
+      // scrollable parent, so a short list still pulls to refresh.
+      behavior: ScrollConfiguration.of(context).copyWith(
+        physics: AlwaysScrollableScrollPhysics(
+          parent: ScrollConfiguration.of(context).getScrollPhysics(context),
+        ),
+      ),
       child: RefreshIndicator(
         onRefresh: () => sessionStore.resyncScope(hostScope: hostScope),
         child: child,
