@@ -1568,6 +1568,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
 
     animation.addStatusListener(onStatus);
+
+    // `removeRoute` (a resize or a lock closing the sheet) disposes the route
+    // without the exit animation: drop its dead contexts once it is gone.
+    unawaited(
+      route.completed.whenComplete(
+        () => WidgetsBinding.instance.endOfFrame.then((_) {
+          _overlayHeaderContexts.removeWhere(
+            (c, r) => identical(r, route) && !c.mounted,
+          );
+        }),
+      ),
+    );
   }
 
   void _refreshOverlayHeaders() {

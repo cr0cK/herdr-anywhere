@@ -707,6 +707,16 @@ final machineStates = <NavState>[
   }),
   NavState('AUT-KEY-IMPORT-PASTE', portrait, (t, b, sz) async {
     await _app(t, await _harnessWith(t), '/keys/import', sz, b);
+    await t.enterText(_label('Key Name'), 'staging-ed25519');
+    await t.enterText(_label('Private Key PEM'), _encKey!.privateKeyPem);
+    await t.pumpAndSettle();
+    expect(
+      find.text('Passphrase'),
+      findsOneWidget,
+      reason: 'detected encrypted',
+    );
+    await t.enterText(_label('Passphrase'), _encPass);
+    await t.pumpAndSettle();
   }),
   NavState('AUT-KEY-IMPORT-FILE', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);
@@ -728,7 +738,8 @@ final machineStates = <NavState>[
     expect(find.text('ENCRYPTED'), findsOneWidget, reason: 'file selected');
     await t.enterText(_label('Key Name'), 'id_ed25519');
     await t.enterText(_label('Passphrase'), _encPass);
-    await t.pumpAndSettle();
+    // NAV.html:983 shows the remember switch OFF.
+    await _tap(t, find.byType(HerdrSwitch));
   }),
   NavState('AUT-KEY-IMPORT-ERROR', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);

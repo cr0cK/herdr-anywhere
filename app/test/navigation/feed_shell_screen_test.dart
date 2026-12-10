@@ -7521,6 +7521,12 @@ void main() {
           await tester.pumpAndSettle();
           expect(harness.sessionStore.fullscreenPaneKey, isNotNull);
           expect(find.byType(HerdrTopSheet), findsNothing);
+          expect(
+            (tester.state(
+              find.byType(FeedShellScreen),
+            ) as dynamic).overlayHeaderContextCount,
+            0,
+          );
           expect(tester.takeException(), isNull);
         },
       );
@@ -7795,6 +7801,12 @@ void main() {
           await tester.pumpAndSettle();
           expect(harness.sessionStore.fullscreenPaneKey, isNotNull);
           expect(find.byType(HerdrTopSheet), findsNothing);
+          expect(
+            (tester.state(
+              find.byType(FeedShellScreen),
+            ) as dynamic).overlayHeaderContextCount,
+            0,
+          );
           expect(tester.takeException(), isNull);
         },
       );
@@ -7818,6 +7830,15 @@ void main() {
           triage.onPressed!();
           triage.onPressed!();
           await tester.pumpAndSettle();
+          // The first tap switched Host Switcher -> Triage; the second did nothing.
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
+          expect(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is HerdrPopoverButton && w.open && w.label.startsWith('!'),
+            ),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
           expect(find.byType(FeedShellScreen), findsOneWidget);
         },
@@ -7913,6 +7934,12 @@ void main() {
           await harness.machineController.refreshKnownHostsOnly();
           await tester.pumpAndSettle();
           expect(find.byType(HerdrTopSheet), findsNothing);
+          expect(
+            (tester.state(
+              find.byType(FeedShellScreen),
+            ) as dynamic).overlayHeaderContextCount,
+            0,
+          );
         },
       );
     }

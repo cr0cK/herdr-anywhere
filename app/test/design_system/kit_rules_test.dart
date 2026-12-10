@@ -403,10 +403,9 @@ List<String> bannerBreaches(
     List<SimpleIdentifier> usesOf(AstNode piece) => [
       for (final i in idents)
         if (i.name == nameOf(piece) &&
-            (piece is MethodDeclaration
-                ? i.thisOrAncestorOfType<MethodDeclaration>() != null
-                : piece.thisOrAncestorOfType<MethodDeclaration>() ==
-                      i.thisOrAncestorOfType<MethodDeclaration>()))
+            (piece is MethodDeclaration ||
+                piece.thisOrAncestorOfType<MethodDeclaration>() ==
+                    i.thisOrAncestorOfType<MethodDeclaration>()))
           i,
     ];
     bool isPaddingNode(AstNode n) =>
@@ -1301,6 +1300,16 @@ class B { Widget w() => Padding(padding: p, child: A().banner()); }''';
         bannerBreaches(declaring, 'lib/a.dart', otherSources: [paddedUser]),
         isEmpty,
       );
+    });
+
+    test('an unpadded use from a top-level function is a breach', () {
+      const src = r'''
+class A {
+  Widget w() => Padding(padding: p, child: banner());
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+}
+Widget unpadded() => A().banner();''';
+      expect(bannerBreaches(src, 'lib/a.dart'), isNotEmpty);
     });
 
     test('a helper name in a string or comment is no padding', () {
