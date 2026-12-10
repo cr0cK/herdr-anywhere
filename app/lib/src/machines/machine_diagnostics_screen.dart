@@ -443,99 +443,113 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         ],
         title: HerdrBarTitle(machine.name),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  HerdrSpacing.space12,
-                  HerdrSpacing.space12,
-                  HerdrSpacing.space12,
-                  HerdrSpacing.space20,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_actionErrorMessage != null) ...[
-                          HerdrBanner(
-                            tone: HerdrTone.danger,
-                            title: 'Action failed',
-                            message: _actionErrorMessage,
-                            actions: [
-                              HerdrSecondaryButton(
-                                label: 'Dismiss',
-                                compact: true,
-                                onPressed: () =>
-                                    setState(() => _actionErrorMessage = null),
+      body: LayoutBuilder(
+        builder: (context, box) {
+          // The failure banner is pinned above the footer while the scroll body
+          // keeps a usable height; in a short window it joins the scroll body so
+          // the footer (and its retry) stays reachable.
+          final pinOpenFeedBanner = box.maxHeight >= 320;
+          final Widget? openFeedBanner = _openFeedErrorMessage == null
+              ? null
+              : HerdrBanner(
+                  tone: HerdrTone.danger,
+                  title: 'Open feed failed',
+                  message: _openFeedErrorMessage,
+                  inset: 12,
+                  actions: [
+                    HerdrSecondaryButton(
+                      label: 'Dismiss',
+                      compact: true,
+                      onPressed: () =>
+                          setState(() => _openFeedErrorMessage = null),
+                    ),
+                  ],
+                );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      HerdrSpacing.space12,
+                      HerdrSpacing.space12,
+                      HerdrSpacing.space12,
+                      HerdrSpacing.space20,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (openFeedBanner != null && !pinOpenFeedBanner)
+                              openFeedBanner,
+                            if (_actionErrorMessage != null) ...[
+                              HerdrBanner(
+                                tone: HerdrTone.danger,
+                                title: 'Action failed',
+                                message: _actionErrorMessage,
+                                actions: [
+                                  HerdrSecondaryButton(
+                                    label: 'Dismiss',
+                                    compact: true,
+                                    onPressed: () => setState(
+                                      () => _actionErrorMessage = null,
+                                    ),
+                                  ),
+                                ],
                               ),
+                              const SizedBox(height: HerdrSpacing.space12),
                             ],
-                          ),
-                          const SizedBox(height: HerdrSpacing.space12),
-                        ],
-                        if (state.phase == ConnectionPhase.connected)
-                          ..._buildConnectedContent(
-                            context,
-                            machine: machine,
-                            state: state,
-                            pin: pin,
-                            isQuarantined: isQuarantined,
-                            hasPinOrQuarantined: hasPinOrQuarantined,
-                            knownHostsBlocked: knownHostsBlocked,
-                          )
-                        else if (state.phase == ConnectionPhase.error ||
-                            state.phase == ConnectionPhase.reconnecting)
-                          ..._buildErrorOrReconnectingContent(
-                            context,
-                            machine: machine,
-                            state: state,
-                            pin: pin,
-                            isQuarantined: isQuarantined,
-                            hasPinOrQuarantined: hasPinOrQuarantined,
-                            knownHostsBlocked: knownHostsBlocked,
-                          )
-                        else
-                          ..._buildDisconnectedOrPendingContent(
-                            context,
-                            machine: machine,
-                            state: state,
-                            pin: pin,
-                            isQuarantined: isQuarantined,
-                            hasPinOrQuarantined: hasPinOrQuarantined,
-                            knownHostsBlocked: knownHostsBlocked,
-                          ),
-                      ],
+                            if (state.phase == ConnectionPhase.connected)
+                              ..._buildConnectedContent(
+                                context,
+                                machine: machine,
+                                state: state,
+                                pin: pin,
+                                isQuarantined: isQuarantined,
+                                hasPinOrQuarantined: hasPinOrQuarantined,
+                                knownHostsBlocked: knownHostsBlocked,
+                              )
+                            else if (state.phase == ConnectionPhase.error ||
+                                state.phase == ConnectionPhase.reconnecting)
+                              ..._buildErrorOrReconnectingContent(
+                                context,
+                                machine: machine,
+                                state: state,
+                                pin: pin,
+                                isQuarantined: isQuarantined,
+                                hasPinOrQuarantined: hasPinOrQuarantined,
+                                knownHostsBlocked: knownHostsBlocked,
+                              )
+                            else
+                              ..._buildDisconnectedOrPendingContent(
+                                context,
+                                machine: machine,
+                                state: state,
+                                pin: pin,
+                                isQuarantined: isQuarantined,
+                                hasPinOrQuarantined: hasPinOrQuarantined,
+                                knownHostsBlocked: knownHostsBlocked,
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          // Pinned above the footer: visible whatever the scroll, bounded text.
-          if (_openFeedErrorMessage != null)
-            HerdrBanner(
-              tone: HerdrTone.danger,
-              title: 'Open feed failed',
-              message: _openFeedErrorMessage,
-              inset: 12,
-              actions: [
-                HerdrSecondaryButton(
-                  label: 'Dismiss',
-                  compact: true,
-                  onPressed: () => setState(() => _openFeedErrorMessage = null),
-                ),
-              ],
-            ),
-          HerdrFooterBar(
-            maxContentWidth: 532,
-            compact: isLandscape,
-            actions: footerActions,
-          ),
-        ],
+              if (_openFeedErrorMessage != null && pinOpenFeedBanner)
+                openFeedBanner!,
+              HerdrFooterBar(
+                maxContentWidth: 532,
+                compact: isLandscape,
+                actions: footerActions,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

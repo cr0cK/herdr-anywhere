@@ -89,6 +89,55 @@ void main() {
           '${brightness.name} ${size.width.toInt()}x${size.height.toInt()}';
 
       testWidgets(
+        'OPEN FEED failure keeps the retry reachable at 844x150 ($tag)',
+        (tester) async {
+          if (size != const Size(390, 780)) return;
+          tester.view.physicalSize = const Size(844, 150);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+          final harness = await _harness();
+          _connect(harness, ConnectionPhase.connected);
+          var calls = 0;
+          await _pumpDetails(
+            tester,
+            harness,
+            brightness,
+            hook: (_) {
+              calls++;
+              throw StateError('boom ${'very long ' * 60}');
+            },
+          );
+          tester
+              .widget<HerdrPrimaryButton>(
+                find.widgetWithText(HerdrPrimaryButton, 'OPEN FEED'),
+              )
+              .onPressed!();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final screen = Offset.zero & const Size(844, 150);
+          // The retry stays in the viewport, the banner is reachable by scrolling.
+          expect(
+            screen.contains(tester.getCenter(find.text('OPEN FEED'))),
+            isTrue,
+          );
+          await tester.scrollUntilVisible(
+            find.text('Open feed failed'),
+            -50,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(
+            screen.contains(
+              tester.getRect(find.text('Open feed failed')).center,
+            ),
+            isTrue,
+          );
+          await tester.tap(find.text('OPEN FEED'));
+          await tester.pumpAndSettle();
+          expect(calls, 2);
+        },
+      );
+
+      testWidgets(
         'OPEN FEED is disabled while pending and shows a failure ($tag)',
         (tester) async {
           await tester.binding.setSurfaceSize(size);
