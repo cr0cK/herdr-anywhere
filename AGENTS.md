@@ -2,6 +2,13 @@
 
 Follow `CONTRIBUTING.md` (clean-room policy, permissive dependency allowlist, Conventional Commits) and `docs/specs/README.md` (SDP process, verification commands, reviewers).
 
+## No Personal Data
+
+Never write personal data (PII) into the repository: no real person's name, username, email, home path, hostname, IP address, or tailnet name, the maintainer's included. This covers app code (placeholders, hints, defaults), tests and fixtures, goldens, mockups, and docs.
+
+- Use neutral examples instead: `user`, `/home/user`, `/Users/user`, `mac-studio.example.ts.net`, `192.0.2.10` (RFC 5737), `user@example.com`.
+- When a mockup shows sample data, keep it as sample data: never turn it into an app placeholder or default.
+
 ## Local Build, Cache & Temp Hygiene
 
 Keep local disk and `/tmp` (`tmpfs`) usage bounded within the scope of your work:
