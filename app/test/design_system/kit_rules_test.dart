@@ -327,6 +327,85 @@ List<String> rawIconBreaches(String source, String path) {
   ];
 }
 
+/// *Keep primary actions on the right*: in an action row (`actions:` /
+/// `footerActions:` list, or a `*FooterActions` function's returned list) the
+/// accent `HerdrPrimaryButton`, when present, is the last button (a primary
+/// followed by any button, a second primary included, is a breach).
+List<String> primaryNotLastBreaches(String source, String path) {
+  final r = parseString(content: source, path: path, throwIfDiagnostics: false);
+  final lists = <ListLiteral>[];
+  r.unit.accept(_ActionLists(lists));
+  final out = <String>[];
+  for (final list in lists) {
+    final names = <String>[];
+    list.accept(_ButtonNames(names));
+    final i = names.indexOf('HerdrPrimaryButton');
+    if (i >= 0 && names.skip(i + 1).any(_isButton)) {
+      out.add(
+        'primary button not last at '
+        '$path:${r.lineInfo.getLocation(list.offset).lineNumber}',
+      );
+    }
+  }
+  return out;
+}
+
+bool _isButton(String n) => n.startsWith('Herdr') && n.endsWith('Button');
+
+class _ActionLists extends RecursiveAstVisitor<void> {
+  _ActionLists(this.out);
+  final List<ListLiteral> out;
+
+  @override
+  void visitNamedArgument(NamedArgument node) {
+    final label = node.name.lexeme;
+    final value = node.argumentExpression;
+    if ((label == 'actions' || label == 'footerActions') &&
+        value is ListLiteral) {
+      out.add(value);
+    }
+    super.visitNamedArgument(node);
+  }
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    final fn = _enclosingFunction(node);
+    if (fn is MethodDeclaration &&
+        fn.name.lexeme.endsWith('FooterActions') &&
+        node.expression is ListLiteral) {
+      out.add(node.expression as ListLiteral);
+    }
+    super.visitReturnStatement(node);
+  }
+}
+
+class _ButtonNames extends RecursiveAstVisitor<void> {
+  _ButtonNames(this.out);
+  final List<String> out;
+
+  // `if (a) X else Y` is one slot: only one of the two shows.
+  @override
+  void visitIfElement(IfElement node) {
+    if (node.elseElement == null) {
+      super.visitIfElement(node);
+    } else {
+      node.thenElement.accept(this);
+    }
+  }
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    out.add(node.constructorName.type.name.lexeme);
+    super.visitInstanceCreationExpression(node);
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (node.target == null) out.add(node.methodName.name);
+    super.visitMethodInvocation(node);
+  }
+}
+
 /// Exactly the kit's `GLYPH`.
 final RegExp _glyph = RegExp('[‹›▸▾▴◂⤢×→←↵⇄↑↓⋮]');
 
@@ -1733,6 +1812,62 @@ class A {
       }
       await tester.tap(find.byType(HerdrTopBarIconCell));
       expect(taps, 1);
+    });
+  });
+
+  group('Keep primary actions on the right', () {
+    test(
+      'no action row in app/lib places its primary button before another',
+      () {
+        _expectNone([
+          for (final s in _lib)
+            ...primaryNotLastBreaches(File(s.path).readAsStringSync(), s.path),
+        ], 'primary action not last');
+      },
+    );
+
+    test('the twin fails on the breach and passes the fix', () {
+      expect(
+        primaryNotLastBreaches(
+          'w() => HerdrFooterBar(actions: [HerdrPrimaryButton(), HerdrSecondaryButton()]);',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        primaryNotLastBreaches(
+          'w() => HerdrFooterBar(actions: [HerdrPrimaryButton(), HerdrPrimaryButton()]);',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        primaryNotLastBreaches(
+          'w() => HerdrModalDialog(actions: [HerdrDangerOutlineButton(), HerdrPrimaryButton()]);',
+          'lib/a.dart',
+        ),
+        isEmpty,
+      );
+    });
+
+    testWidgets('a footer bar and a dialog refuse a primary that is not last', (
+      tester,
+    ) async {
+      final breach = [
+        HerdrPrimaryButton(label: 'GO', onPressed: () {}),
+        HerdrSecondaryButton(label: 'BACK', onPressed: () {}),
+      ];
+      expect(herdrPrimaryActionIsLast(breach), isFalse);
+      expect(herdrPrimaryActionIsLast(breach.reversed.toList()), isTrue);
+      await _pump(tester, HerdrFooterBar(actions: breach.reversed.toList()));
+      expect(tester.takeException(), isNull);
+      await _pump(tester, HerdrFooterBar(actions: breach));
+      expect(tester.takeException(), isA<AssertionError>());
+      await _pump(
+        tester,
+        HerdrModalDialog(title: 'T', actions: breach, child: const Text('x')),
+      );
+      expect(tester.takeException(), isA<AssertionError>());
     });
   });
 

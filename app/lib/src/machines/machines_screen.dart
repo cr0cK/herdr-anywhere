@@ -543,15 +543,15 @@ class _MachinesScreenState extends State<MachinesScreen> {
               message:
                   'Connections to $key are blocked until the corrupt pin entry is cleared. Other valid hosts remain usable.',
               actions: [
-                HerdrPrimaryButton(
-                  label: 'Clear Corrupt Pin',
-                  compact: true,
-                  onPressed: () => _confirmClearCorruptPin(key),
-                ),
                 HerdrSecondaryButton(
                   label: 'Dismiss',
                   compact: true,
                   onPressed: () => widget.controller.dismissQuarantinedPin(key),
+                ),
+                HerdrPrimaryButton(
+                  label: 'Clear Corrupt Pin',
+                  compact: true,
+                  onPressed: () => _confirmClearCorruptPin(key),
                 ),
               ],
             ),

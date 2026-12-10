@@ -447,7 +447,7 @@ void main() {
 
           // Open in Browser failure shows inline Copy URL guidance.
           await tester.tap(
-            find.widgetWithText(FilledButton, 'Open in Browser'),
+            find.widgetWithText(OutlinedButton, 'Open in Browser'),
           );
           await tester.pumpAndSettle();
           expect(launchedUris.single.toString(), authUrl);
@@ -456,7 +456,7 @@ void main() {
           // Open in Browser success clears error.
           launchShouldSucceed = true;
           await tester.tap(
-            find.widgetWithText(FilledButton, 'Open in Browser'),
+            find.widgetWithText(OutlinedButton, 'Open in Browser'),
           );
           await tester.pumpAndSettle();
           expect(find.text('Unable to open browser'), findsNothing);

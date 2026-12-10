@@ -1026,13 +1026,13 @@ class _TofuMismatchModalView extends StatelessWidget {
       dismissible: false,
       destructive: true,
       actions: [
-        HerdrPrimaryButton(
-          label: 'Cancel (Keep Existing Pin)',
-          onPressed: (cancelBusy ?? busy) ? null : onCancel,
-        ),
         HerdrDangerOutlineButton(
           label: 'Replace & Trust New Key',
           onPressed: busy ? null : onReplace,
+        ),
+        HerdrPrimaryButton(
+          label: 'Cancel (Keep Existing Pin)',
+          onPressed: (cancelBusy ?? busy) ? null : onCancel,
         ),
       ],
       child: Column(
@@ -1101,16 +1101,16 @@ class _AuthCheckModalView extends StatelessWidget {
       title: 'Tailnet Re-authentication Required',
       dismissible: false,
       actions: [
-        HerdrPrimaryButton(
+        HerdrSecondaryButton(
           label: 'Open in Browser',
           onPressed: onOpenInBrowser,
         ),
         HerdrSecondaryButton(label: 'Copy URL', onPressed: onCopyUrl),
+        HerdrSecondaryButton(label: 'Cancel', onPressed: onCancel),
         HerdrPrimaryButton(
           label: "I've Authenticated",
           onPressed: onAuthenticated,
         ),
-        HerdrSecondaryButton(label: 'Cancel', onPressed: onCancel),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

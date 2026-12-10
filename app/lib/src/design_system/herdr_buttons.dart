@@ -931,6 +931,16 @@ class _EntitySwitchSegment extends StatelessWidget {
   }
 }
 
+/// Whether an action row keeps its primary on the trailing side (the kit rule
+/// in `docs/specs/mockups/kit.js`, "primary action ... is its trailing
+/// button"): the accent
+/// [HerdrPrimaryButton], when present, is the last button, so no sibling
+/// follows it (a second primary included). A row without one has no primary.
+bool herdrPrimaryActionIsLast(List<Widget> actions) {
+  final i = actions.indexWhere((a) => a is HerdrPrimaryButton);
+  return i < 0 || i == actions.length - 1;
+}
+
 /// Shared `0px` CLI footer action grid (`12×14dp` Portrait/Tablet, `10×14dp`
 /// Landscape) rendering up to 4 buttons in a 2-column grid where an odd
 /// trailing button spans full width (`NAV.md` §4.0).
@@ -953,6 +963,10 @@ class HerdrFooterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (actions.isEmpty) return const SizedBox.shrink();
+    assert(
+      herdrPrimaryActionIsLast(actions),
+      'HerdrFooterBar: the primary action must be the last button',
+    );
     final tokens = context.herdrTheme;
     final isCompact = compact ?? isHerdrLandscape(context);
 

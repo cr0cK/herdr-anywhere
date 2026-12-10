@@ -441,8 +441,8 @@
         <x-herdr-mono-box text="SHA256:7zY9xW1vU3tS5rQ7pO9nM1lK3jI5hG7fE9dC1bA3zXy" danger="true"></x-herdr-mono-box>
       </x-column>
       <x-herdr-dialog-actions slot="actions">
-        <x-herdr-primary-button label="CANCEL (SAFE)" data-goto="SSH-DIAG-ERR"></x-herdr-primary-button>
         <x-herdr-danger-outline-button label="REPLACE KEY"></x-herdr-danger-outline-button>
+        <x-herdr-primary-button label="CANCEL (SAFE)" data-goto="SSH-DIAG-ERR"></x-herdr-primary-button>
       </x-herdr-dialog-actions>
     </x-herdr-modal-dialog>
   </x-device>
@@ -462,7 +462,7 @@
         <x-herdr-mono-box text="https://login.tailscale.com/a/c9d4e2f1a8b7"></x-herdr-mono-box>
       </x-column>
       <x-herdr-dialog-actions slot="actions">
-        <x-herdr-primary-button label="OPEN BROWSER"></x-herdr-primary-button>
+        <x-herdr-secondary-button label="OPEN BROWSER"></x-herdr-secondary-button>
         <x-herdr-secondary-button label="COPY URL"></x-herdr-secondary-button>
         <x-herdr-secondary-button label="CANCEL"></x-herdr-secondary-button>
         <x-herdr-primary-button label="I'VE AUTHENTICATED" data-goto="SSH-AUTH-VERIFYING"></x-herdr-primary-button>
@@ -598,10 +598,10 @@
         </x-herdr-card>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-primary-button label="OPEN FEED" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
+        <x-herdr-danger-outline-button label="DISCONNECT" data-goto="SSH-DIAG-DISC"></x-herdr-danger-outline-button>
         <x-herdr-secondary-button label="PING NOW"></x-herdr-secondary-button>
         <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
-        <x-herdr-danger-outline-button label="DISCONNECT" data-goto="SSH-DIAG-DISC"></x-herdr-danger-outline-button>
+        <x-herdr-primary-button label="OPEN FEED" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -625,8 +625,8 @@
         </x-herdr-key-value-list>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-primary-button label="CONNECT" data-goto="SSH-AUTH-CHECK"></x-herdr-primary-button>
         <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="CONNECT" data-goto="SSH-AUTH-CHECK"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -650,9 +650,9 @@
         </x-herdr-key-value-list>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-primary-button label="UNLOCK" data-goto="AUT-CRED-PASSWORD"></x-herdr-primary-button>
         <x-herdr-secondary-button label="CANCEL" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
         <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="UNLOCK" data-goto="AUT-CRED-PASSWORD"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -685,8 +685,8 @@
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom">
         <x-herdr-danger-button label="REVIEW KEY CHANGE" data-goto="SSH-TOFU-MISMATCH"></x-herdr-danger-button>
-        <x-herdr-primary-button label="RETRY"></x-herdr-primary-button>
         <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="RETRY"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -729,10 +729,10 @@
         </x-herdr-card>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-primary-button label="OPEN FEED"></x-herdr-primary-button>
+        <x-herdr-danger-outline-button label="DISCONNECT"></x-herdr-danger-outline-button>
         <x-herdr-secondary-button label="PING NOW"></x-herdr-secondary-button>
         <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
-        <x-herdr-danger-outline-button label="DISCONNECT"></x-herdr-danger-outline-button>
+        <x-herdr-primary-button label="OPEN FEED"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -766,9 +766,9 @@
         </x-herdr-card>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-primary-button label="UNLOCK" data-goto="AUT-CRED-PASSPHRASE"></x-herdr-primary-button>
         <x-herdr-secondary-button label="OPEN KEY VAULT" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
         <x-herdr-secondary-button label="EDIT PROFILE"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="UNLOCK" data-goto="AUT-CRED-PASSPHRASE"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -1379,8 +1379,8 @@
         </x-column>
       </x-herdr-card></x-padding>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-primary-button label="RESYNC"></x-herdr-primary-button>
         <x-herdr-secondary-button label="HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="RESYNC"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>

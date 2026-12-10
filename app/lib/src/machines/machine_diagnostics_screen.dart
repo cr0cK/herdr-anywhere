@@ -606,6 +606,17 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     switch (state.phase) {
       case ConnectionPhase.connected:
         return [
+          HerdrDangerOutlineButton(
+            label: 'DISCONNECT',
+            expanded: true,
+            onPressed: () => widget.controller.disconnectMachine(machine.id),
+          ),
+          HerdrSecondaryButton(
+            label: _isPinging ? 'PINGING…' : 'PING NOW',
+            expanded: true,
+            onPressed: _isPinging ? null : () => _pingNow(machine),
+          ),
+          editBtn,
           if (canOpenFeed)
             HerdrPrimaryButton(
               label: 'OPEN FEED',
@@ -614,20 +625,10 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                   ? null
                   : () => unawaited(_openFeed(machine, openFeedHook!)),
             ),
-          HerdrSecondaryButton(
-            label: _isPinging ? 'PINGING…' : 'PING NOW',
-            expanded: true,
-            onPressed: _isPinging ? null : () => _pingNow(machine),
-          ),
-          editBtn,
-          HerdrDangerOutlineButton(
-            label: 'DISCONNECT',
-            expanded: true,
-            onPressed: () => widget.controller.disconnectMachine(machine.id),
-          ),
         ];
       case ConnectionPhase.disconnected:
         return [
+          editBtn,
           HerdrPrimaryButton(
             label: 'CONNECT',
             expanded: true,
@@ -635,12 +636,13 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                 ? null
                 : () => _connectFromDetails(machine),
           ),
-          editBtn,
         ];
       case ConnectionPhase.connecting:
         return [cancelBtn, editBtn];
       case ConnectionPhase.reconnecting:
         return [
+          cancelBtn,
+          editBtn,
           HerdrPrimaryButton(
             label: 'RETRY NOW',
             expanded: true,
@@ -648,12 +650,12 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                 ? null
                 : () => _retryFromDetails(machine),
           ),
-          cancelBtn,
-          editBtn,
         ];
       case ConnectionPhase.awaitingHostKey:
         final isMismatch = state.hostKeyChallenge?.isMismatch == true;
         return [
+          cancelBtn,
+          editBtn,
           if (isMismatch)
             HerdrDangerButton(
               label: 'REVIEW KEY CHANGE',
@@ -676,22 +678,22 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                       openedFromMismatchError: false,
                     ),
             ),
-          cancelBtn,
-          editBtn,
         ];
       case ConnectionPhase.awaitingAuthCheck:
         return [
+          cancelBtn,
+          editBtn,
           HerdrPrimaryButton(
             label: 'OPEN TAILSCALE CHECK',
             expanded: true,
             onPressed: () =>
                 _openSecurityModal(machine, openedFromMismatchError: false),
           ),
-          cancelBtn,
-          editBtn,
         ];
       case ConnectionPhase.awaitingCredential:
         return [
+          cancelBtn,
+          editBtn,
           HerdrPrimaryButton(
             label: 'UNLOCK',
             expanded: true,
@@ -702,8 +704,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                     openedFromMismatchError: false,
                   ),
           ),
-          cancelBtn,
-          editBtn,
         ];
       case ConnectionPhase.error:
         final isMismatch =
@@ -720,6 +720,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                       openedFromMismatchError: true,
                     ),
             ),
+            editBtn,
             HerdrPrimaryButton(
               label: 'RETRY',
               expanded: true,
@@ -727,7 +728,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                   ? null
                   : () => _retryFromDetails(machine),
             ),
-            editBtn,
           ];
         }
         final isWrongStoredPassphrase = needsStoredPassphraseBypass(state);
@@ -735,6 +735,13 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             state.error?.kind == HerdrTransportErrorKind.missingKey ||
             state.error?.kind == HerdrTransportErrorKind.keyDecryptFailed;
         return [
+          if (machine.authMode == AuthMode.privateKey && isKeyError)
+            HerdrSecondaryButton(
+              label: 'OPEN KEY VAULT',
+              expanded: true,
+              onPressed: () => Navigator.of(context).pushNamed('/keys'),
+            ),
+          editBtn,
           if (isWrongStoredPassphrase)
             HerdrPrimaryButton(
               label: 'UNLOCK',
@@ -754,13 +761,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                   ? null
                   : () => _retryFromDetails(machine),
             ),
-          if (machine.authMode == AuthMode.privateKey && isKeyError)
-            HerdrSecondaryButton(
-              label: 'OPEN KEY VAULT',
-              expanded: true,
-              onPressed: () => Navigator.of(context).pushNamed('/keys'),
-            ),
-          editBtn,
         ];
     }
   }
