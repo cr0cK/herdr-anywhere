@@ -2915,6 +2915,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final emptyLiveFooter = HerdrFooterBar(
       compact: isLandscape,
       actions: [
+        HerdrSecondaryButton(
+          label: 'HOSTS',
+          expanded: true,
+          onPressed: widget.onOpenHosts,
+        ),
         if (resyncTargets.isEmpty)
           const HerdrDisabledButton(label: 'RESYNC', expanded: true)
         else
@@ -2923,11 +2928,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             expanded: true,
             onPressed: () => _resyncScope(activeHostScope),
           ),
-        HerdrSecondaryButton(
-          label: 'HOSTS',
-          expanded: true,
-          onPressed: widget.onOpenHosts,
-        ),
       ],
     );
 

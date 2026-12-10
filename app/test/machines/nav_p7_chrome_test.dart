@@ -776,8 +776,8 @@ void main() {
       expect(find.text('‹ HOSTS'), findsNothing);
       expect(find.text('FEED ›'), findsNothing);
       expect(find.text('KEY VAULT'), findsNothing);
-      // Disconnected: CONNECT + EDIT PROFILE, no OPEN FEED.
-      expect(_footerLabels(tester), ['CONNECT', 'EDIT PROFILE']);
+      // Disconnected: EDIT PROFILE + CONNECT (primary last), no OPEN FEED.
+      expect(_footerLabels(tester), ['EDIT PROFILE', 'CONNECT']);
     });
 
     _matrix('machine == null falls back to HOST DETAILS', (
@@ -800,7 +800,7 @@ void main() {
     });
 
     _matrix(
-      'connected: 4-button footer with OPEN FEED first, inline KEY VAULT for key hosts',
+      'connected: 4-button footer with OPEN FEED last, inline KEY VAULT for key hosts',
       (tester, size, brightness) async {
         final host = _machine(_m1, 'prod', authMode: AuthMode.privateKey);
         final harness = await _harness(tester, machines: [host]);
@@ -825,10 +825,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(_footerLabels(tester), [
-          'OPEN FEED',
+          'DISCONNECT',
           'PING NOW',
           'EDIT PROFILE',
-          'DISCONNECT',
+          'OPEN FEED',
         ]);
         final inline = find.widgetWithText(HerdrInlineCliButton, 'KEY VAULT');
         expect(inline, findsOneWidget);
@@ -930,7 +930,7 @@ void main() {
         brightness,
       );
       await tester.pumpAndSettle();
-      expect(_footerLabels(tester), ['UNLOCK', 'CANCEL', 'EDIT PROFILE']);
+      expect(_footerLabels(tester), ['CANCEL', 'EDIT PROFILE', 'UNLOCK']);
     });
 
     _matrix('connected without a feed hook: no OPEN FEED', (
@@ -956,7 +956,7 @@ void main() {
         brightness,
       );
       await tester.pumpAndSettle();
-      expect(_footerLabels(tester), ['PING NOW', 'EDIT PROFILE', 'DISCONNECT']);
+      expect(_footerLabels(tester), ['DISCONNECT', 'PING NOW', 'EDIT PROFILE']);
       expect(find.text('KEY VAULT'), findsNothing, reason: 'not a key host');
     });
   });

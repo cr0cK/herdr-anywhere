@@ -386,7 +386,19 @@ void main() {
             expect(find.text('Saved in Keychain/Keystore'), findsOneWidget);
             expect(_field('SSH Password'), findsNothing);
             expect(find.text(_password), findsNothing);
+            final passwordActions = find.descendant(
+              of: find.widgetWithText(Wrap, 'CLEAR'),
+              matching: find.byType(Text),
+            );
+            expect(
+              tester.widgetList<Text>(passwordActions).map((text) => text.data),
+              ['CLEAR', 'CHANGE PASSWORD'],
+            );
             await _tap(tester, 'CHANGE PASSWORD');
+            expect(
+              tester.widgetList<Text>(passwordActions).map((text) => text.data),
+              ['CLEAR', 'CANCEL CHANGE'],
+            );
             await _tap(tester, 'SAVE');
             expect(
               find.text('Enter a new password or cancel password change.'),

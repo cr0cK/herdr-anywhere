@@ -1136,27 +1136,27 @@ void main() {
                               semanticLabel: 'New SSH Host Key',
                               dismissible: false,
                               actions: [
-                                HerdrPrimaryButton(
-                                  key: const Key('act-1'),
-                                  label: 'Open',
-                                  compact: true,
-                                  onPressed: () {},
-                                ),
                                 HerdrSecondaryButton(
                                   key: const Key('act-2'),
                                   label: 'Copy',
                                   compact: true,
                                   onPressed: () {},
                                 ),
-                                HerdrPrimaryButton(
-                                  key: const Key('act-3'),
-                                  label: 'Verify',
+                                HerdrSecondaryButton(
+                                  key: const Key('act-4'),
+                                  label: 'Cancel',
                                   compact: true,
                                   onPressed: () {},
                                 ),
                                 HerdrSecondaryButton(
-                                  key: const Key('act-4'),
-                                  label: 'Cancel',
+                                  key: const Key('act-1'),
+                                  label: 'Open',
+                                  compact: true,
+                                  onPressed: () {},
+                                ),
+                                HerdrPrimaryButton(
+                                  key: const Key('act-3'),
+                                  label: 'Verify',
                                   compact: true,
                                   onPressed: () {},
                                 ),
@@ -1896,13 +1896,13 @@ void main() {
                               semanticLabel: 'Security warning, key changed',
                               title: 'Remote Host Key Changed!',
                               actions: [
-                                HerdrPrimaryButton(
-                                  label: 'Cancel (Keep Existing Pin)',
-                                  onPressed: () => Navigator.of(ctx).pop(),
-                                ),
                                 HerdrDangerOutlineButton(
                                   label: 'Replace & Trust New Key',
                                   onPressed: () {},
+                                ),
+                                HerdrPrimaryButton(
+                                  label: 'Cancel (Keep Existing Pin)',
+                                  onPressed: () => Navigator.of(ctx).pop(),
                                 ),
                               ],
                               child: const Text('Fingerprint details'),

@@ -1605,6 +1605,10 @@
     { rule: 'Key chips (quick replies and the KEYS drawer) are one component: bordered, caps label at font-size-m, no brackets, arrows as icons.',
       check: (el) => el.localName === 'x-herdr-key-chip' && /[\[\]]/.test(el.getAttribute('label') || '') },
     { rule: 'Screen-wide actions sit in the screen\'s footer, never in a bar of their own mid-screen.' },
+    { rule: 'In any screen of any spec, the primary action of a row of buttons (a pinned footer, a modal\'s actions, a sheet footer, buttons side by side) is its trailing button: the secondary actions keep their order before it, a danger action that is not the primary comes first, and a destructive confirm that is the primary trails after its Cancel.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
+      check: (el) => el.localName === 'x-herdr-primary-button' && !!el.closest('x-herdr-footer-bar, x-herdr-dialog-actions')
+        && !!el.nextElementSibling && /^x-herdr-(primary|secondary|danger|danger-outline|disabled)-button$/.test(el.nextElementSibling.localName) },
   ];
 })();
 // end NAV-P7 rules

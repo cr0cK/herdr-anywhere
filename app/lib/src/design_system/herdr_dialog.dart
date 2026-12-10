@@ -41,6 +41,10 @@ class HerdrModalDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      herdrPrimaryActionIsLast(actions),
+      'HerdrModalDialog: the primary action must be the last button',
+    );
     final tokens = context.herdrTheme;
     final isDanger = destructive;
     final topRuleColor = isDanger ? tokens.danger : tokens.accent;
