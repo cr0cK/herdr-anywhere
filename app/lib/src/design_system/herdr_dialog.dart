@@ -609,37 +609,14 @@ class HerdrTopSheet extends StatelessWidget {
       };
     }
 
-    // A window too short for header + body + pinned footer (a desktop window
-    // of ~120dp) scrolls the footer with the body, so its actions stay
-    // reachable instead of being clipped under the fold.
-    final scrollFooter = footer != null && maxHeight < _pinnedFooterMinHeight;
-    final Widget scrollBody = scrollFooter
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [body, footer!],
-          )
-        : body;
-    final Widget? pinnedFooter = scrollFooter ? null : footer;
-
-    final Widget column = fullHeight
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Expanded(child: SingleChildScrollView(child: scrollBody)),
-              ?pinnedFooter,
-            ],
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Flexible(child: SingleChildScrollView(child: scrollBody)),
-              ?pinnedFooter,
-              Container(height: 2, color: bottomRuleColor),
-            ],
-          );
+    final Widget column = _TopSheetColumn(
+      header: header,
+      body: body,
+      footer: footer,
+      fullHeight: fullHeight,
+      maxHeight: maxHeight,
+      bottomRuleColor: bottomRuleColor,
+    );
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -659,9 +636,6 @@ class HerdrTopSheet extends StatelessWidget {
     );
   }
 }
-
-/// Sheet height under which the footer scrolls with the body.
-const double _pinnedFooterMinHeight = 240;
 
 class _HerdrTopSheetScope extends InheritedWidget {
   const _HerdrTopSheetScope({
@@ -721,5 +695,86 @@ class _DialogActionsGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: rows,
     );
+  }
+}
+
+/// Header, scrolling body and footer of a [HerdrTopSheet]. The footer is
+/// pinned at the bottom while header + footer + a minimal body fit
+/// [maxHeight]; in a window too short for that (a ~120dp desktop window) it
+/// scrolls with the body so its actions stay reachable instead of clipped.
+/// The body keeps its place in the tree on both sides of the switch.
+class _TopSheetColumn extends StatefulWidget {
+  const _TopSheetColumn({
+    required this.header,
+    required this.body,
+    required this.footer,
+    required this.fullHeight,
+    required this.maxHeight,
+    required this.bottomRuleColor,
+  });
+
+  final Widget header;
+  final Widget body;
+  final Widget? footer;
+  final bool fullHeight;
+  final double maxHeight;
+  final Color bottomRuleColor;
+
+  @override
+  State<_TopSheetColumn> createState() => _TopSheetColumnState();
+}
+
+class _TopSheetColumnState extends State<_TopSheetColumn> {
+  static const double _minBody = 48;
+
+  final GlobalKey _headerKey = GlobalKey();
+  final GlobalKey _footerKey = GlobalKey();
+  // Before the first measurement a short window already starts scrolled, so
+  // the first frame does not overflow; the measure then decides for real.
+  late bool _scrollFooter = widget.footer != null && widget.maxHeight < 240;
+
+  void _measure() {
+    if (!mounted || widget.footer == null) return;
+    final header = _headerKey.currentContext?.size?.height;
+    final footer = _footerKey.currentContext?.size?.height;
+    if (header == null || footer == null) return;
+    final rule = widget.fullHeight ? 0 : 2;
+    final cramped = header + footer + _minBody + rule > widget.maxHeight;
+    if (cramped != _scrollFooter) setState(() => _scrollFooter = cramped);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final footer = widget.footer == null
+        ? null
+        : KeyedSubtree(key: _footerKey, child: widget.footer!);
+    final scroll = SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [widget.body, if (_scrollFooter) ?footer],
+      ),
+    );
+    final header = KeyedSubtree(key: _headerKey, child: widget.header);
+    final pinned = _scrollFooter ? null : footer;
+    return widget.fullHeight
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Expanded(child: scroll),
+              ?pinned,
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Flexible(child: scroll),
+              ?pinned,
+              Container(height: 2, color: widget.bottomRuleColor),
+            ],
+          );
   }
 }

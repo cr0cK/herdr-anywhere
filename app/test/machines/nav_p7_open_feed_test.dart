@@ -106,9 +106,12 @@ void main() {
               return pending.future;
             },
           );
-          await tester.tap(find.text('OPEN FEED'));
-          await tester.pump();
-          await tester.tap(find.text('OPEN FEED'), warnIfMissed: false);
+          // Two activations in the same frame (before any rebuild).
+          final button = tester.widget<HerdrPrimaryButton>(
+            find.widgetWithText(HerdrPrimaryButton, 'OPEN FEED'),
+          );
+          button.onPressed!();
+          button.onPressed!();
           await tester.pump();
           expect(calls, 1);
           pending.completeError(StateError('boom'));

@@ -38,6 +38,7 @@ class MachineDiagnosticsScreen extends StatefulWidget {
 class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   bool _isPinging = false;
   bool _isOpeningFeed = false;
+  String? _openFeedErrorMessage;
   int _pingSeq = 0;
   Duration? _lastPingRttOverride;
   String? _pingErrorMessage;
@@ -514,6 +515,28 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               ),
             ),
           ),
+          if (_openFeedErrorMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                HerdrSpacing.space16,
+                HerdrSpacing.space8,
+                HerdrSpacing.space16,
+                0,
+              ),
+              child: HerdrBanner(
+                tone: HerdrTone.danger,
+                title: 'Open feed failed',
+                message: _openFeedErrorMessage,
+                actions: [
+                  HerdrSecondaryButton(
+                    label: 'Dismiss',
+                    compact: true,
+                    onPressed: () =>
+                        setState(() => _openFeedErrorMessage = null),
+                  ),
+                ],
+              ),
+            ),
           HerdrFooterBar(
             maxContentWidth: 532,
             compact: isLandscape,
@@ -529,16 +552,17 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     MachineProfile machine,
     FutureOr<void> Function(MachineProfile machine) hook,
   ) async {
-    setState(() {
-      _isOpeningFeed = true;
-      _actionErrorMessage = null;
-    });
+    // Synchronous guard: a second activation before the rebuild is ignored,
+    // so only this call ever clears the flag.
+    if (_isOpeningFeed) return;
+    _isOpeningFeed = true;
+    setState(() => _openFeedErrorMessage = null);
     try {
       await Future<void>.sync(() => hook(machine));
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _actionErrorMessage =
+        _openFeedErrorMessage =
             'Failed to open feed: ${redactAuthCheckUrls('$e')}';
       });
     } finally {

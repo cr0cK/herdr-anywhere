@@ -168,7 +168,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
     _previewController = _createPreviewController();
     widget.sessionStore.addListener(_onStoreChanged);
-    widget.sessionStore.addPaneMoveListener(_onPaneMoved);
+    widget.sessionStore.addPaneIdChangeListener(_onPaneMoved);
     widget.machineController.addListener(_onMachineChanged);
     widget.paneStreamCoordinator?.addListener(_onStreamCoordinatorChanged);
     widget.paneStreamCoordinator?.setRequireViewportMeasurement(true);
@@ -294,9 +294,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
     if (oldWidget.sessionStore != widget.sessionStore) {
       oldWidget.sessionStore.removeListener(_onStoreChanged);
-      oldWidget.sessionStore.removePaneMoveListener(_onPaneMoved);
+      oldWidget.sessionStore.removePaneIdChangeListener(_onPaneMoved);
       widget.sessionStore.addListener(_onStoreChanged);
-      widget.sessionStore.addPaneMoveListener(_onPaneMoved);
+      widget.sessionStore.addPaneIdChangeListener(_onPaneMoved);
     }
     if (oldWidget.machineController != widget.machineController) {
       oldWidget.machineController.removeListener(_onMachineChanged);
@@ -337,7 +337,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     _observedRoute = null;
     widget.intents?.removeListener(_onIntent);
     widget.sessionStore.removeListener(_onStoreChanged);
-    widget.sessionStore.removePaneMoveListener(_onPaneMoved);
+    widget.sessionStore.removePaneIdChangeListener(_onPaneMoved);
     widget.machineController.removeListener(_onMachineChanged);
     widget.paneStreamCoordinator?.removeListener(_onStreamCoordinatorChanged);
     widget.paneStreamCoordinator?.setRouteActive(
@@ -451,10 +451,21 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   /// Runs a `/feed` sheet and dispatches its result once the feed route is
   /// current again (`NAV.md` §4.1: a sheet pops first, then acts).
+  bool _feedSheetOpen = false;
+
   Future<void> _openFeedSheet(Future<FeedSheetResult?> Function() show) async {
+    // One sheet at a time: a second activation before the first is on screen
+    // (the Fullscreen counter's queued callback) would stack another.
+    if (_feedSheetOpen) return;
+    _feedSheetOpen = true;
     final initialStore = widget.sessionStore;
     final initialMachineController = widget.machineController;
-    final result = await show();
+    final FeedSheetResult? result;
+    try {
+      result = await show();
+    } finally {
+      _feedSheetOpen = false;
+    }
     if (!mounted ||
         !identical(widget.sessionStore, initialStore) ||
         !identical(widget.machineController, initialMachineController)) {

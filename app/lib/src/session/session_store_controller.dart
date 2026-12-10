@@ -112,6 +112,8 @@ final class SessionStoreController {
   final List<void Function()> _listeners = <void Function()>[];
   final List<void Function(PaneKey from, PaneKey to)> _paneMoveListeners =
       <void Function(PaneKey from, PaneKey to)>[];
+  final List<void Function(PaneKey from, PaneKey to)> _paneIdChangeListeners =
+      <void Function(PaneKey from, PaneKey to)>[];
   bool _disposed = false;
 
   final Map<String, MachineSessionState> _machineStates = {};
@@ -1607,6 +1609,33 @@ final class SessionStoreController {
     _paneMoveListeners.remove(listener);
   }
 
+  /// Like [addPaneMoveListener] but told of EVERY pane ID change, also for a
+  /// pane no navigation slot holds (the Fullscreen switcher keeps filtered-out
+  /// panes it passed through).
+  void addPaneIdChangeListener(
+    void Function(PaneKey from, PaneKey to) listener,
+  ) {
+    if (_disposed) return;
+    _paneIdChangeListeners.add(listener);
+  }
+
+  void removePaneIdChangeListener(
+    void Function(PaneKey from, PaneKey to) listener,
+  ) {
+    _paneIdChangeListeners.remove(listener);
+  }
+
+  void _notifyPaneIdChange(PaneKey from, PaneKey to) {
+    if (from == to) return;
+    for (final listener in List<void Function(PaneKey from, PaneKey to)>.from(
+      _paneIdChangeListeners,
+    )) {
+      try {
+        listener(from, to);
+      } catch (_) {}
+    }
+  }
+
   bool isOpenNavigationSlot(PaneKey key) => _isOpenNavigationSlot(key);
 
   bool _isOpenNavigationSlot(PaneKey key) {
@@ -2161,6 +2190,7 @@ final class SessionStoreController {
       final toKey = PaneKey(machineId, move.toPaneId);
       final fromLive = _isLiveOpenNavigationSlot(fromKey);
       final toLive = _isLiveOpenNavigationSlot(toKey);
+      _notifyPaneIdChange(fromKey, toKey);
       if (fromKey != toKey && fromLive) {
         _retargetPaneKey(fromKey, toKey);
       }
@@ -2207,6 +2237,7 @@ final class SessionStoreController {
       final fromKey = PaneKey(machineId, signals.movedFromPaneId!);
       final toKey = PaneKey(machineId, signals.movedToPaneId!);
       final wasInspected = _isLiveOpenNavigationSlot(fromKey);
+      _notifyPaneIdChange(fromKey, toKey);
       if (fromKey != toKey && wasInspected) {
         _retargetPaneKey(fromKey, toKey);
       }
@@ -2429,5 +2460,6 @@ final class SessionStoreController {
     }
     _listeners.clear();
     _paneMoveListeners.clear();
+    _paneIdChangeListeners.clear();
   }
 }

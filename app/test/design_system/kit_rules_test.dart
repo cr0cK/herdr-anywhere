@@ -44,24 +44,33 @@ class _PieceCollector extends RecursiveAstVisitor<void> {
   }
 }
 
-/// Names a function declares itself: locals and parameters (any depth).
-class _DeclaredNames extends GeneralizingAstVisitor<void> {
-  final names = <String>{};
-
-  @override
-  void visitVariableDeclaration(VariableDeclaration node) {
-    names.add(node.name.lexeme);
-    super.visitVariableDeclaration(node);
-  }
-
-  @override
-  void visitNode(AstNode node) {
-    if (node is FormalParameter) {
-      final n = node.name;
-      if (n != null) names.add(n.lexeme);
+/// Whether the name [use] spells is declared by a scope the use sits in: a
+/// parameter of an enclosing function or closure, or a local of an enclosing
+/// block. A declaration in a sibling block, or a closure's own parameter
+/// seen from outside the closure, hides nothing.
+bool _shadowedAt(SimpleIdentifier use) {
+  final name = use.name;
+  for (AstNode? n = use.parent; n != null; n = n.parent) {
+    final FormalParameterList? params = switch (n) {
+      FunctionExpression() => n.parameters,
+      MethodDeclaration() => n.parameters,
+      FunctionDeclaration() => n.functionExpression.parameters,
+      _ => null,
+    };
+    if (params != null &&
+        params.parameters.any((p) => p.name?.lexeme == name)) {
+      return true;
     }
-    super.visitNode(node);
+    if (n is Block) {
+      for (final st in n.statements) {
+        if (st is VariableDeclarationStatement &&
+            st.variables.variables.any((v) => v.name.lexeme == name)) {
+          return true;
+        }
+      }
+    }
   }
+  return false;
 }
 
 AstNode? _enclosingFunction(AstNode n) {
@@ -427,6 +436,10 @@ List<String> bannerBreaches(
     fn!.accept(_AssignNodes(assigns));
     return assigns.any((a) {
       final l = a.leftHandSide;
+      // `inset -= 8` is arithmetic on the local, never a literal 8 | 12.
+      if (l is SimpleIdentifier && l.name == src && a.operator.lexeme != '=') {
+        return true;
+      }
       return l is SimpleIdentifier &&
           l.name == src &&
           !RegExp('^($ok|[^?]+\\? $ok : $ok)\$')
@@ -487,9 +500,7 @@ List<String> bannerBreaches(
       if (member) return true;
       final fn = _enclosingFunction(i);
       if (fn == null) return true;
-      final declared = _DeclaredNames();
-      fn.accept(declared);
-      return !declared.names.contains(i.name) || identical(fn, piece);
+      return !_shadowedAt(i) || identical(fn, piece);
     }
 
     List<SimpleIdentifier> usesOf(AstNode piece) => [
@@ -1414,6 +1425,46 @@ Widget other() {
   return Text('$banner');
 }''';
       expect(bannerBreaches(src, 'lib/a.dart'), isEmpty);
+    });
+
+    test(
+      'a closure parameter or a nested-block local hides nothing outside',
+      () {
+        const closureParam = r'''
+class A {
+  Widget w() => Padding(padding: p, child: banner());
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+  Widget bad(List<int> xs) {
+    xs.map((banner) => banner);
+    return banner();
+  }
+}''';
+        const nestedLocal = r'''
+class A {
+  Widget w() => Padding(padding: p, child: banner());
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+  Widget bad(bool c) {
+    if (c) {
+      final banner = 1;
+    }
+    return banner();
+  }
+}''';
+        expect(bannerBreaches(closureParam, 'lib/a.dart'), isNotEmpty);
+        expect(bannerBreaches(nestedLocal, 'lib/a.dart'), isNotEmpty);
+      },
+    );
+
+    test('a compound assignment to the inset local is a breach', () {
+      const src = r'''
+class A {
+  Widget w(bool c) {
+    var g = c ? 8.0 : 12.0;
+    g -= 8.0;
+    return HerdrBanner(tone: t, title: 'x', inset: g);
+  }
+}''';
+      expect(bannerBreaches(src, 'lib/a.dart'), isNotEmpty);
     });
 
     test('a top-level function is a padded wrapper', () {
