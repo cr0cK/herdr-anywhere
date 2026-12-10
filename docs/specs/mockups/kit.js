@@ -1537,7 +1537,8 @@
 // Design rules decided while drawing the NAV mockup (sdp 0.13.0 `rules`). A `check` gets each element of a
 // state as the state writes it (attributes, own text, ancestors); where a rule also binds a component's own
 // html/css or a token, the check looks the element's component up in the kit, so the breach is listed on
-// the state that uses it. No `enforced`: the first plan with a UI writes the twins.
+// the state that uses it. `enforced` is the path of the rule's code twin (NAV-P7); a rule without it is a review rule
+// (no check) or TRM's (key chips).
 (function () {
   const K = window.KIT;
   const GLYPH = /[‹›▸▾▴◂⤢×→←↵⇄↑↓⋮]/;
@@ -1563,33 +1564,43 @@
 
   K.rules = [
     { rule: 'Type: text uses three sizes only, font-size-s 11 (meta), font-size-m 13 (body, buttons, row titles) and font-size-l 15 (card and modal titles); weight, family and spacing carry the rest.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.localName === 'x-device' && tokenBreach()) || (comp(el) && fontBreach(comp(el))) },
     { rule: 'An icon is the HerdrIcon component, never a text character (‹ › ▸ ◂ ▾ ▴ ⤢ × → ← ↑ ↓ ↵ ⇄ ⋮), which only terminal output may show.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => {
         if (comp(el) && GLYPH.test(bare(comp(el)))) return true;
         if (el.closest('x-terminal-view')) return false;
         return [...el.attributes].some((a) => GLYPH.test(a.value) && a.name !== 'data-goto' && !(a.name === 'text' && el.localName === 'x-feed-pane-preview-body')) || GLYPH.test(textOf(el));
       } },
     { rule: 'Icons come in two sizes: size-icon-l 20 for the top bar\'s back chevron only, size-icon-s 16 for every other icon.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.localName === 'x-herdr-icon' && el.getAttribute('size') === 'l') || (comp(el) && iconBreach(el, comp(el))) },
     { rule: 'An arrow inside a text label is a filled caret (caret-right / caret-down / caret-up) as tall as the label\'s capitals; a stroked chevron only stands alone.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.hasAttribute('icon') && !!el.getAttribute('label') && !/^(none|caret-(right|down|up))$/.test(el.getAttribute('icon')))
         || (/^x-(herdr-action-cue|herdr-inline-cli-button)$/.test(el.localName) && (comp(el).attrs?.icon || []).some((v) => !/^(none|caret-(right|down|up)|close|open-in-full)$/.test(v))) },
     { rule: 'The top bar: back, only when the screen has a parent, is the first cell and a chevron without label; the title is centered on the bar; popover triggers carry no caret, and an open one is a tab joined to its sheet; a modal\'s backdrop shows its opener\'s header.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.localName === 'x-herdr-back-button' && (el.hasAttribute('label') || !!el.textContent.trim() || !!el.previousElementSibling))
         || (el.localName === 'x-herdr-popover-button' && (el.hasAttribute('icon') || /caret|[▸▾▴]/.test(el.getAttribute('label') || ''))) },
     { rule: 'One header model across portrait, landscape and tablet: only density changes.' },
     { rule: 'A selected state changes colour and background only, never padding, border width, weight or size.' },
     { rule: 'Banners are never full-bleed: they sit in the screen\'s gutter (12dp, 8dp in the feed) on every side.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => el.localName === 'x-herdr-banner' && (!el.hasAttribute('inset') || el.getAttribute('inset') === 'none') && !el.closest('x-padding, x-herdr-modal-dialog') },
     { rule: 'A feed sheet runs from its open tab to the screen bottom, its actions sit in a pinned footer, and it closes with its header × only.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.localName === 'x-herdr-top-sheet' && el.getAttribute('full-height') !== 'true')
         || (/^x-herdr-(primary|secondary|danger)-button$/.test(el.localName) && /^close$/i.test(el.getAttribute('label') || '') && (!!el.closest('x-herdr-top-sheet') || (!!el.closest('x-herdr-footer-bar') && !!el.closest('x-herdr-scaffold')?.querySelector('x-herdr-top-sheet')))) },
     { rule: 'A modal carries no status badge: its top rule and title carry the status.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => el.localName === 'x-herdr-modal-dialog' && (el.hasAttribute('badge-label') || (el.hasAttribute('badge-tone') && el.getAttribute('badge-tone') !== 'none')) },
     { rule: 'A read-only field shows only the read-only variant, never a trailing tag such as FIXED; a value the user can never change is not a field.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => ((el.getAttribute('read-only') === 'true' || el.localName === 'x-herdr-read-only-badge') && el.hasAttribute('trailing-tag')) || /^(fixed|read[- ]?only)$/i.test((el.getAttribute('trailing-tag') || el.getAttribute('badge-text') || '').trim()) },
     { rule: 'Every icon-only button is the borderless icon cell, one style everywhere.',
+      enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => el.localName === 'x-herdr-icon-button' || (el.localName === 'x-herdr-inline-cli-button' && el.hasAttribute('icon') && el.getAttribute('icon') !== 'none' && !el.getAttribute('label')) },
     { rule: 'Key chips (quick replies and the KEYS drawer) are one component: bordered, caps label at font-size-m, no brackets, arrows as icons.',
       check: (el) => el.localName === 'x-herdr-key-chip' && /[\[\]]/.test(el.getAttribute('label') || '') },

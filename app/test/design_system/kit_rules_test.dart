@@ -1,0 +1,1316 @@
+// Code twins of the checked kit rules (`docs/specs/mockups/kit.js`, `K.rules`).
+// One test per rule; each rule's static half runs a pure function over source
+// text, so a `*breach*` test feeds it the sample the kit check would flag and
+// proves the twin fails on it. Widget halves pump the real component.
+//
+// Not covered here by design: *Key chips* (TRM's), *One header model*,
+// *A selected state*, *Screen-wide actions* (review rules, no check).
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data' show ByteData;
+
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
+import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:material_ui/material_ui.dart';
+
+// ---------------------------------------------------------------- AST scan
+
+class _Call {
+  _Call(
+    this.name,
+    this.args,
+    this.node,
+    this.path,
+    this.line,
+    this.classes,
+    this.ancestors,
+  );
+  final String name;
+  final List<Argument> args;
+  final AstNode node;
+  final String path;
+  final int line;
+  final List<String> classes;
+  final List<String> ancestors;
+
+  Expression? named(String label) {
+    for (final a in args) {
+      if (a is NamedArgument && a.name.lexeme == label) {
+        return a.argumentExpression;
+      }
+    }
+    return null;
+  }
+
+  String get at => '$path:$line';
+}
+
+class _Lit {
+  _Lit(this.value, this.path, this.line, this.semanticLabel);
+  final String value;
+  final String path;
+  final int line;
+  final bool semanticLabel;
+  String get at => '$path:$line';
+}
+
+class _Ref {
+  _Ref(this.text, this.path, this.line, this.classes);
+  final String text;
+  final String path;
+  final int line;
+  final List<String> classes;
+  String get at => '$path:$line';
+}
+
+class _Scan extends RecursiveAstVisitor<void> {
+  _Scan(this.path, this.lineOf);
+  final String path;
+  final int Function(int offset) lineOf;
+  final calls = <_Call>[];
+  final literals = <_Lit>[];
+  final refs = <_Ref>[];
+  final _classes = <String>[];
+  final _callStack = <String>[];
+
+  void _scope(String name, void Function() visit) {
+    _classes.add(name);
+    visit();
+    _classes.removeLast();
+  }
+
+  @override
+  void visitClassDeclaration(ClassDeclaration node) => _scope(
+    node.namePart.typeName.lexeme,
+    () => super.visitClassDeclaration(node),
+  );
+
+  @override
+  void visitEnumDeclaration(EnumDeclaration node) => _scope(
+    node.namePart.typeName.lexeme,
+    () => super.visitEnumDeclaration(node),
+  );
+
+  void _call(
+    AstNode node,
+    String name,
+    List<Argument> args,
+    void Function() visit,
+  ) {
+    calls.add(
+      _Call(
+        name,
+        args,
+        node,
+        path,
+        lineOf(node.offset),
+        List.of(_classes),
+        List.of(_callStack),
+      ),
+    );
+    _callStack.add(name);
+    visit();
+    _callStack.removeLast();
+  }
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    final type = node.constructorName.type.name.lexeme;
+    if (node.constructorName.name == null) {
+      _call(
+        node,
+        type,
+        node.argumentList.arguments.toList(),
+        () => super.visitInstanceCreationExpression(node),
+      );
+    } else {
+      super.visitInstanceCreationExpression(node);
+    }
+  }
+
+  // Unresolved parsing reads `Banner(...)` (no `new`/`const`) as a method call.
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final name = node.methodName.name;
+    if (node.target == null &&
+        name.isNotEmpty &&
+        name[0].toUpperCase() == name[0] &&
+        name[0].toLowerCase() != name[0]) {
+      _call(
+        node,
+        name,
+        node.argumentList.arguments.toList(),
+        () => super.visitMethodInvocation(node),
+      );
+    } else {
+      super.visitMethodInvocation(node);
+    }
+  }
+
+  bool _inSemanticLabel(AstNode node) {
+    for (AstNode? n = node.parent; n != null; n = n.parent) {
+      if (n is NamedArgument && n.name.lexeme == 'semanticLabel') return true;
+    }
+    return false;
+  }
+
+  @override
+  void visitSimpleStringLiteral(SimpleStringLiteral node) {
+    literals.add(
+      _Lit(node.value, path, lineOf(node.offset), _inSemanticLabel(node)),
+    );
+    super.visitSimpleStringLiteral(node);
+  }
+
+  @override
+  void visitInterpolationString(InterpolationString node) {
+    literals.add(
+      _Lit(node.value, path, lineOf(node.offset), _inSemanticLabel(node)),
+    );
+    super.visitInterpolationString(node);
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    refs.add(
+      _Ref(
+        '${node.prefix.name}.${node.identifier.name}',
+        path,
+        lineOf(node.offset),
+        List.of(_classes),
+      ),
+    );
+    super.visitPrefixedIdentifier(node);
+  }
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    refs.add(_Ref(node.name, path, lineOf(node.offset), List.of(_classes)));
+    super.visitSimpleIdentifier(node);
+  }
+}
+
+_Scan _scanSource(String source, String path) {
+  final r = parseString(content: source, path: path, throwIfDiagnostics: false);
+  final scan = _Scan(path, (o) => r.lineInfo.getLocation(o).lineNumber);
+  r.unit.accept(scan);
+  return scan;
+}
+
+/// Every Dart file of `app/lib`, scanned (path relative, `/`-separated).
+final List<_Scan> _lib = () {
+  final files =
+      Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
+  return [for (final f in files) _scanSource(f.readAsStringSync(), f.path)];
+}();
+
+bool _inDesignSystem(String path) => path.contains('lib/src/design_system/');
+
+List<_Call> _libCalls(String name) => [
+  for (final s in _lib) ...s.calls.where((c) => c.name == name),
+];
+
+void _expectNone(Iterable<String> breaches, String why) {
+  expect(breaches.toList(), isEmpty, reason: '$why:\n${breaches.join('\n')}');
+}
+
+// -------------------------------------------------------------- rule twins
+
+/// *An icon is the HerdrIcon component*: `Icon(` outside `HerdrIcon`.
+List<String> rawIconBreaches(String source, String path) {
+  final s = _scanSource(source, path);
+  return [
+    for (final c in s.calls)
+      if (c.name == 'Icon' && !c.classes.contains('HerdrIcon'))
+        'raw Icon( at ${c.at}',
+    for (final r in s.refs)
+      if (r.text == 'IconButton' || r.text == 'HerdrIconButton')
+        '${r.text} at ${r.at}',
+  ];
+}
+
+/// Exactly the kit's `GLYPH`.
+final RegExp _glyph = RegExp('[‹›▸▾▴◂⤢×→←↵⇄↑↓⋮]');
+
+/// Files whose literals may carry glyphs: terminal output and `pane.read`
+/// text arrive at runtime, not as source literals, so none today.
+const Set<String> _glyphAllowedPaths = <String>{};
+
+/// *An icon is the HerdrIcon component*: an icon glyph in any StringLiteral
+/// (not only `Text`), except a `semanticLabel`.
+List<String> glyphLiteralBreaches(String source, String path) {
+  if (_glyphAllowedPaths.any(path.endsWith)) return const [];
+  return [
+    for (final l in _scanSource(source, path).literals)
+      if (!l.semanticLabel && _glyph.hasMatch(l.value))
+        'glyph literal "${l.value}" at ${l.at}',
+  ];
+}
+
+/// *Icons come in two sizes*: `l` (20dp) only in `HerdrBackButton`.
+List<String> iconSizeBreaches(String source, String path) {
+  final s = _scanSource(source, path);
+  return [
+    for (final r in s.refs)
+      if ((r.text == 'HerdrIconSize.l' || r.text == 'HerdrSizes.iconL') &&
+          !r.classes.contains('HerdrBackButton') &&
+          !r.classes.contains('HerdrIconSize'))
+        '${r.text} at ${r.at}',
+  ];
+}
+
+const _caretNames = {
+  'HerdrIconName.caretRight',
+  'HerdrIconName.caretDown',
+  'HerdrIconName.caretUp',
+};
+const _cueNames = {
+  ..._caretNames,
+  'HerdrIconName.close',
+  'HerdrIconName.openInFull',
+};
+
+/// *An arrow inside a text label*: a call with `icon:` and `label:` takes a
+/// `caret-*` (cue / inline CLI button also `close`, `open-in-full`).
+List<String> labelArrowBreaches(String source, String path) {
+  final s = _scanSource(source, path);
+  return [
+    for (final c in s.calls)
+      if (c.named('icon') != null && c.named('label') != null)
+        if (!(['HerdrActionCue', 'HerdrInlineCliButton'].contains(c.name)
+                    ? _cueNames
+                    : _caretNames)
+                .contains(c.named('icon')!.toSource()) &&
+            c.named('icon')!.toSource() != 'null')
+          '${c.name}(icon: ${c.named('icon')!.toSource()}) at ${c.at}',
+  ];
+}
+
+/// Screens whose scroll body is one `Padding(space12|14)` that holds banners
+/// built in helper methods / local variables (so the `Padding` is not a
+/// lexical ancestor of the `HerdrBanner(` call): the kit's x-padding exemption.
+/// An entry only counts while the file still has such a `Padding`.
+const Set<String> _paddedBannerScreens = <String>{
+  'lib/src/machines/machine_diagnostics_screen.dart',
+  'lib/src/machines/machine_form_screen.dart',
+};
+
+/// *Banners are never full-bleed*: outside `design_system/`, a `HerdrBanner`
+/// carries `inset` 12 | 8 (a non-literal `inset:` is bounded to 0 | 8 | 12 by
+/// the widget's assert), unless a `Padding` or a `HerdrModalDialog` is its
+/// ancestor (the kit's `!el.closest('x-padding, x-herdr-modal-dialog')`).
+List<String> bannerBreaches(String source, String path) {
+  if (_inDesignSystem(path)) return const [];
+  final s = _scanSource(source, path);
+  final paddedScreen =
+      _paddedBannerScreens.any(path.endsWith) &&
+      s.calls.any(
+        (c) =>
+            c.name == 'Padding' &&
+            RegExp(r'space1[24]')
+                .hasMatch(c.named('padding')?.toSource() ?? ''),
+      );
+  bool bleeds(_Call c) {
+    final inset = c.named('inset')?.toSource();
+    if (inset == null) return true;
+    final n = double.tryParse(inset);
+    return n != null && n != 8 && n != 12;
+  }
+
+  return [
+    for (final c in s.calls)
+      if (c.name == 'HerdrBanner' &&
+          !paddedScreen &&
+          !c.ancestors.any(const {'Padding', 'HerdrModalDialog'}.contains) &&
+          bleeds(c))
+        'HerdrBanner without inset 12|8 at ${c.at}',
+  ];
+}
+
+/// *A feed sheet runs from its open tab*: `fullHeight: false` is the legacy
+/// content-height sheet; and no CLOSE button in a file that opens a sheet.
+List<String> feedSheetBreaches(String source, String path) {
+  if (_inDesignSystem(path)) return const [];
+  final s = _scanSource(source, path);
+  final hasSheet = s.calls.any((c) => c.name == 'HerdrTopSheet');
+  return [
+    for (final c in s.calls) ...[
+      if (c.name == 'HerdrTopSheet' &&
+          c.named('fullHeight')?.toSource() == 'false')
+        'HerdrTopSheet(fullHeight: false) at ${c.at}',
+      if (hasSheet &&
+          const {
+            'HerdrPrimaryButton',
+            'HerdrSecondaryButton',
+            'HerdrDangerButton',
+          }.contains(c.name) &&
+          RegExp(r'^close$', caseSensitive: false).hasMatch(
+            (c.named('label') is SimpleStringLiteral
+                ? (c.named('label')! as SimpleStringLiteral).value
+                : ''),
+          ))
+        'CLOSE button next to a sheet at ${c.at}',
+    ],
+  ];
+}
+
+/// *A modal carries no status badge*: no `badge*` argument at a
+/// `HerdrModalDialog`.
+List<String> modalBadgeBreaches(String source, String path) {
+  final s = _scanSource(source, path);
+  return [
+    for (final c in s.calls)
+      if (c.name == 'HerdrModalDialog')
+        for (final a in c.args)
+          if (a is NamedArgument &&
+              a.name.lexeme.toLowerCase().contains('badge'))
+            '${a.name.lexeme} at ${c.at}',
+  ];
+}
+
+/// *A read-only field shows only the read-only variant*: no `FIXED` /
+/// `READ-ONLY` tag text in `trailingTag:` / `badgeText:`.
+List<String> readOnlyTagBreaches(String source, String path) {
+  final s = _scanSource(source, path);
+  return [
+    for (final c in s.calls)
+      for (final label in const ['trailingTag', 'badgeText'])
+        if (c.named(label) is SimpleStringLiteral &&
+            RegExp(
+              r'^\s*(fixed|read[- ]?only)\s*$',
+              caseSensitive: false,
+            ).hasMatch((c.named(label)! as SimpleStringLiteral).value))
+          '$label: ${c.named(label)!.toSource()} at ${c.at}',
+  ];
+}
+
+/// *Every icon-only button is the borderless icon cell*: an inline CLI button
+/// with an icon and an empty label.
+List<String> iconOnlyButtonBreaches(String source, String path) {
+  final s = _scanSource(source, path);
+  return [
+    for (final c in s.calls)
+      if (c.name == 'HerdrInlineCliButton' &&
+          c.named('icon') != null &&
+          c.named('icon')!.toSource() != 'null' &&
+          (c.named('label') is SimpleStringLiteral &&
+              (c.named('label')! as SimpleStringLiteral).value.trim().isEmpty))
+        'icon-only HerdrInlineCliButton at ${c.at}',
+  ];
+}
+
+// ------------------------------------------------------------ widget helpers
+
+const _phones = <Size>[Size(390, 780), Size(844, 390)];
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  Size size = const Size(390, 780),
+  bool dark = true,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: dark ? HerdrTheme.dark() : HerdrTheme.light(),
+      home: Scaffold(body: child),
+    ),
+  );
+}
+
+Future<void> _loadFonts() async {
+  Future<void> load(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      final bytes = await File('assets/fonts/$f').readAsBytes();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await loader.load();
+  }
+
+  await load('Inter', ['Inter-Bold.ttf', 'Inter-Regular.ttf']);
+  await load('JetBrains Mono', [
+    'JetBrainsMonoNL-Regular.ttf',
+    'JetBrainsMonoNL-SemiBold.ttf',
+    'JetBrainsMonoNL-Bold.ttf',
+  ]);
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root != null) {
+    final otf = File(
+      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    );
+    if (otf.existsSync()) {
+      final loader = FontLoader('MaterialIcons')
+        ..addFont(Future.value(ByteData.sublistView(otf.readAsBytesSync())));
+      await loader.load();
+    }
+  }
+}
+
+/// Ink bounds (dp) of [child] drawn black on white at [dpr].
+Future<Size> _ink(WidgetTester tester, Widget child, double dpr) async {
+  final key = GlobalKey();
+  tester.view.physicalSize = const Size(200, 200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: HerdrTheme.light(),
+      home: Scaffold(
+        backgroundColor: const Color(0xFFFFFFFF),
+        body: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: IconTheme(
+                  data: const IconThemeData(color: Color(0xFF000000)),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  final size = await tester.runAsync(() async {
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: dpr);
+    final data = (await image.toByteData())!;
+    var minX = image.width, minY = image.height, maxX = -1, maxY = -1;
+    for (var y = 0; y < image.height; y++) {
+      for (var x = 0; x < image.width; x++) {
+        final i = (y * image.width + x) * 4;
+        final lum =
+            (data.getUint8(i) + data.getUint8(i + 1) + data.getUint8(i + 2)) /
+            3;
+        if (lum < 128) {
+          minX = math.min(minX, x);
+          maxX = math.max(maxX, x);
+          minY = math.min(minY, y);
+          maxY = math.max(maxY, y);
+        }
+      }
+    }
+    return Size((maxX - minX + 1) / dpr, (maxY - minY + 1) / dpr);
+  });
+  return size!;
+}
+
+double _channel(double c) =>
+    c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+double _luminance(Color c) =>
+    0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b);
+
+double _contrast(Color a, Color b) {
+  final la = _luminance(a);
+  final lb = _luminance(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  group('Type: three sizes only', () {
+    test('HerdrThemeTokens defines exactly textS/M/L + monoS/M/L as TextStyle fields', () {
+      final unit = parseString(
+        content: File('lib/src/design_system/herdr_theme.dart')
+            .readAsStringSync(),
+      ).unit;
+      final cls = unit.declarations.whereType<ClassDeclaration>().firstWhere(
+        (c) => c.namePart.typeName.lexeme == 'HerdrThemeTokens',
+      );
+      final fields = <String>{
+        for (final m in cls.body.members.whereType<FieldDeclaration>())
+          if (!m.isStatic && m.fields.type?.toSource() == 'TextStyle')
+            for (final v in m.fields.variables) v.name.lexeme,
+      };
+      expect(fields, {'textS', 'textM', 'textL', 'monoS', 'monoM', 'monoL'});
+    });
+
+    test('every token style is 11 / 13 / 15, light and dark', () {
+      for (final t in [HerdrThemeTokens.dark(), HerdrThemeTokens.light()]) {
+        expect([t.textS, t.monoS].map((s) => s.fontSize), [11, 11]);
+        expect([t.textM, t.monoM].map((s) => s.fontSize), [13, 13]);
+        expect([t.textL, t.monoL].map((s) => s.fontSize), [15, 15]);
+        for (final s in [
+          t.monoBody,
+          t.monoBox,
+          t.textBarTitle,
+          t.textTerminal,
+          t.textTerminalMeta,
+        ]) {
+          expect({11.0, 13.0, 15.0}, contains(s.fontSize));
+        }
+      }
+    });
+
+    testWidgets('every text drawn by the primitives is 11, 13 or 15', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              HerdrPrimaryButton(label: 'OK', onPressed: () {}),
+              HerdrSecondaryButton(label: 'CANCEL', onPressed: () {}),
+              HerdrInlineCliButton(label: 'MORE', onPressed: () {}),
+              const HerdrChip(label: 'host', value: 'a'),
+              const HerdrStatusPill(tone: HerdrTone.ok, label: 'OK'),
+              const HerdrBanner(tone: HerdrTone.warn, title: 'T', message: 'm'),
+              const HerdrTextField(label: 'Name'),
+              const HerdrReadOnlyBadge(fieldLabel: 'Pwd', label: 'saved'),
+              HerdrTopBar(
+                leading: [HerdrBackButton(onPressed: () {})],
+                title: const HerdrBarTitle('TITLE'),
+                trailing: [HerdrPopoverButton(label: 'ALL', onPressed: () {})],
+              ),
+            ],
+          ),
+        ),
+      );
+      final sizes = <double>{};
+      for (final e in find.byType(RichText).evaluate()) {
+        final p = e.renderObject! as RenderParagraph;
+        p.text.visitChildren((span) {
+          if (span is TextSpan &&
+              span.text != null &&
+              span.style?.fontFamily != 'MaterialIcons') {
+            sizes.add(span.style?.fontSize ?? 14);
+          }
+          return true;
+        });
+      }
+      expect(sizes, isNotEmpty);
+      expect(
+        {11.0, 13.0, 15.0}.containsAll(sizes),
+        isTrue,
+        reason: 'font sizes $sizes',
+      );
+    });
+  });
+
+  group('An icon is the HerdrIcon component', () {
+    test('no Icon( or IconButton outside HerdrIcon in app/lib', () {
+      _expectNone([
+        for (final s in _lib)
+          ...rawIconBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'raw icon widgets');
+    });
+
+    test('no icon glyph character in any StringLiteral of app/lib', () {
+      _expectNone([
+        for (final s in _lib)
+          ...glyphLiteralBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'icon glyph literals');
+    });
+
+    test('the twin fails on the breach (raw Icon, glyph in a non-Text literal, allowed semanticLabel)', () {
+      expect(
+        rawIconBreaches('class A { w() => Icon(Icons.close); }', 'lib/a.dart'),
+        isNotEmpty,
+      );
+      expect(
+        rawIconBreaches(
+          'class HerdrIcon { w() => Icon(Icons.close); }',
+          'lib/a.dart',
+        ),
+        isEmpty,
+      );
+      expect(
+        rawIconBreaches('class A { w() => HerdrIconButton(); }', 'lib/a.dart'),
+        isNotEmpty,
+      );
+      for (final g in '‹›▸▾▴◂⤢×→←↵⇄↑↓⋮'.split('')) {
+        expect(
+          glyphLiteralBreaches("const s = 'x $g';", 'lib/a.dart'),
+          isNotEmpty,
+          reason: g,
+        );
+        expect(
+          glyphLiteralBreaches("final l = ['a', 'b' 'pre $g'];", 'lib/a.dart'),
+          isNotEmpty,
+          reason: g,
+        );
+        expect(
+          glyphLiteralBreaches(
+            "final t = Tooltip(message: 'a\${b}$g');",
+            'lib/a.dart',
+          ),
+          isNotEmpty,
+          reason: g,
+        );
+        expect(
+          glyphLiteralBreaches(
+            "final w = Foo(semanticLabel: 'a $g');",
+            'lib/a.dart',
+          ),
+          isEmpty,
+          reason: g,
+        );
+      }
+      expect(
+        glyphLiteralBreaches("const s = 'a - b ✓';", 'lib/a.dart'),
+        isEmpty,
+      );
+      expect(
+        glyphLiteralBreaches('// ▸ comment\nconst s = 1;', 'lib/a.dart'),
+        isEmpty,
+      );
+    });
+  });
+
+  group('Icons come in two sizes', () {
+    test('HerdrIconSize is exactly s (16) and l (20)', () {
+      expect(HerdrIconSize.values.map((v) => v.name), ['s', 'l']);
+      expect(HerdrIconSize.s.dimension, 16);
+      expect(HerdrIconSize.l.dimension, 20);
+    });
+
+    testWidgets('a HerdrIcon is 16dp by default, 20dp only at size l', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Column(
+          children: [
+            HerdrIcon(HerdrIconName.close, key: ValueKey('s')),
+            HerdrIcon(
+              HerdrIconName.chevronLeft,
+              size: HerdrIconSize.l,
+              key: ValueKey('l'),
+            ),
+          ],
+        ),
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('s'))),
+        const Size(16, 16),
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('l'))),
+        const Size(20, 20),
+      );
+    });
+
+    testWidgets('the back button is the l icon', (tester) async {
+      await _pump(tester, HerdrBackButton(onPressed: () {}));
+      final icon = tester.widget<HerdrIcon>(
+        find.descendant(
+          of: find.byType(HerdrBackButton),
+          matching: find.byType(HerdrIcon),
+        ),
+      );
+      expect(icon.size, HerdrIconSize.l);
+    });
+
+    test('size l is referenced only by HerdrBackButton in app/lib', () {
+      _expectNone([
+        for (final s in _lib)
+          ...iconSizeBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'size-icon-l outside the back button');
+      expect(
+        iconSizeBreaches(
+          'class A { w() => HerdrIcon(n, size: HerdrIconSize.l); }',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        iconSizeBreaches(
+          'class A { w() => HerdrIcon(n, size: HerdrSizes.iconL); }',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        iconSizeBreaches(
+          'class HerdrBackButton { w() => HerdrIcon(n, size: HerdrIconSize.l); }',
+          'lib/a.dart',
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('An arrow inside a text label', () {
+    test('a label with an icon takes a caret-* (cue / inline CLI: also close, open-in-full)', () {
+      _expectNone([
+        for (final s in _lib)
+          ...labelArrowBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'stroked icon inside a label');
+      expect(
+        labelArrowBreaches(
+          "class A { w() => HerdrPrimaryButton(label: 'GO', icon: HerdrIconName.chevronRight); }",
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        labelArrowBreaches(
+          "class A { w() => HerdrInlineCliButton(label: 'GO', icon: HerdrIconName.arrowRight); }",
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        labelArrowBreaches(
+          "class A { w() => HerdrInlineCliButton(label: 'GO', icon: HerdrIconName.close); }",
+          'lib/a.dart',
+        ),
+        isEmpty,
+      );
+      expect(
+        labelArrowBreaches(
+          "class A { w() => HerdrPrimaryButton(label: 'GO', icon: HerdrIconName.close); }",
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+    });
+
+    test(
+      'the cue and inline CLI button refuse a stroked chevron at construction',
+      () {
+        expect(
+          () => HerdrInlineCliButton(
+            label: 'GO',
+            onPressed: () {},
+            icon: HerdrIconName.chevronRight,
+          ),
+          throwsAssertionError,
+        );
+        expect(
+          () => HerdrActionCue(label: 'GO', icon: HerdrIconName.chevronRight),
+          throwsAssertionError,
+        );
+      },
+    );
+
+    testWidgets('caret-* base equals the capital height (ink, +-1px, 4x)', (
+      tester,
+    ) async {
+      const dpr = 4.0;
+      final cap = await _ink(
+        tester,
+        const Text(
+          'H',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF000000),
+            height: 1.0,
+          ),
+        ),
+        dpr,
+      );
+      Future<Size> caret(HerdrIconName n) =>
+          _ink(tester, HerdrIcon(n, tone: HerdrIconTone.fg), dpr);
+      final right = await caret(HerdrIconName.caretRight);
+      final down = await caret(HerdrIconName.caretDown);
+      final up = await caret(HerdrIconName.caretUp);
+      expect(
+        (right.height - cap.height).abs(),
+        lessThanOrEqualTo(1.0),
+        reason: 'right ${right.height} vs ${cap.height}',
+      );
+      expect(
+        (down.width - cap.height).abs(),
+        lessThanOrEqualTo(1.0),
+        reason: 'down ${down.width} vs ${cap.height}',
+      );
+      expect(
+        (up.width - cap.height).abs(),
+        lessThanOrEqualTo(1.0),
+        reason: 'up ${up.width} vs ${cap.height}',
+      );
+    });
+  });
+
+  group('The top bar', () {
+    for (final size in _phones) {
+      testWidgets(
+        'back is the first cell and has no label; popover has no caret at $size',
+        (tester) async {
+          await _pump(
+            tester,
+            HerdrTopBar(
+              leading: [
+                HerdrBackButton(onPressed: () {}),
+                HerdrPopoverButton(label: 'ALL HOSTS', onPressed: () {}),
+              ],
+              title: const HerdrBarTitle('TITLE'),
+              trailing: [
+                HerdrPopoverButton(
+                  label: '!2',
+                  onPressed: () {},
+                  tone: HerdrTone.danger,
+                ),
+              ],
+            ),
+            size: size,
+          );
+          final back = find.byType(HerdrBackButton);
+          expect(
+            find.descendant(of: back, matching: find.byType(Text)),
+            findsNothing,
+          );
+          final backLeft = tester.getTopLeft(back).dx;
+          for (final other in [
+            find.byType(HerdrPopoverButton),
+            find.byType(HerdrBarTitle),
+          ]) {
+            for (var i = 0; i < other.evaluate().length; i++) {
+              expect(backLeft, lessThan(tester.getTopLeft(other.at(i)).dx));
+            }
+          }
+          for (
+            var i = 0;
+            i < find.byType(HerdrPopoverButton).evaluate().length;
+            i++
+          ) {
+            final pop = find.byType(HerdrPopoverButton).at(i);
+            expect(
+              find.descendant(of: pop, matching: find.byType(HerdrIcon)),
+              findsNothing,
+            );
+            expect(
+              find.descendant(of: pop, matching: find.byType(Icon)),
+              findsNothing,
+            );
+            final label = tester.widget<Text>(
+              find.descendant(of: pop, matching: find.byType(Text)),
+            );
+            expect(
+              RegExp(
+                '[▸▾▴]|caret',
+                caseSensitive: false,
+              ).hasMatch(label.data ?? ''),
+              isFalse,
+            );
+          }
+        },
+      );
+    }
+
+    test(
+      'HerdrBackButton / HerdrPopoverButton take no label-icon pair in app/lib',
+      () {
+        final bad = <String>[];
+        for (final name in ['HerdrBackButton', 'HerdrPopoverButton']) {
+          for (final c in _libCalls(name)) {
+            if (c.named('icon') != null) bad.add('${c.name}(icon:) at ${c.at}');
+            if (name == 'HerdrBackButton' && c.named('label') != null) {
+              bad.add('${c.name}(label:) at ${c.at}');
+            }
+          }
+        }
+        _expectNone(bad, 'top-bar cell with icon/label');
+      },
+    );
+  });
+
+  group('Banners are never full-bleed', () {
+    test('every HerdrBanner outside design_system has inset 12|8, a Padding or a modal ancestor', () {
+      _expectNone([
+        for (final s in _lib)
+          ...bannerBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'full-bleed banners');
+    });
+
+    test(
+      'the twin fails on a bare banner and exempts Padding / modal ancestors',
+      () {
+        const bare = "class A { w() => HerdrBanner(tone: t, title: 'x'); }";
+        expect(bannerBreaches(bare, 'lib/a.dart'), isNotEmpty);
+        expect(
+          bannerBreaches(
+            "class A { w() => HerdrBanner(tone: t, title: 'x', inset: 0); }",
+            'lib/a.dart',
+          ),
+          isNotEmpty,
+        );
+        expect(
+          bannerBreaches(
+            "class A { w() => HerdrBanner(tone: t, title: 'x', inset: 12); }",
+            'lib/a.dart',
+          ),
+          isEmpty,
+        );
+        expect(
+          bannerBreaches(
+            "class A { w() => HerdrBanner(tone: t, title: 'x', inset: 8); }",
+            'lib/a.dart',
+          ),
+          isEmpty,
+        );
+        expect(
+          bannerBreaches(
+            "class A { w() => Padding(padding: p, child: HerdrBanner(tone: t, title: 'x')); }",
+            'lib/a.dart',
+          ),
+          isEmpty,
+        );
+        expect(
+          bannerBreaches(
+            "class A { w() => HerdrModalDialog(title: 'x', child: HerdrBanner(tone: t, title: 'x')); }",
+            'lib/a.dart',
+          ),
+          isEmpty,
+        );
+        expect(
+          bannerBreaches(bare, 'lib/src/design_system/herdr_feedback.dart'),
+          isEmpty,
+        );
+      },
+    );
+
+    test('HerdrBanner accepts only inset 0 | 8 | 12', () {
+      expect(
+        () => HerdrBanner(tone: HerdrTone.ok, title: 'x', inset: 5),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group('A feed sheet runs from its open tab', () {
+    for (final size in _phones) {
+      testWidgets('a default HerdrTopSheet fills the screen height at $size', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          Builder(
+            builder: (context) => const HerdrTopSheet(
+              header: Text('H'),
+              body: Text('B'),
+              footer: Text('F'),
+            ),
+          ),
+          size: size,
+        );
+        final sheet = tester.widget<HerdrTopSheet>(find.byType(HerdrTopSheet));
+        expect(sheet.fullHeight, isTrue);
+        final box = tester.getRect(find.byType(HerdrTopSheet));
+        expect(
+          box.height,
+          greaterThanOrEqualTo(size.height - HerdrSizes.tier1 - 1),
+        );
+        expect(
+          tester.getRect(find.text('F')).bottom,
+          greaterThan(size.height - 80),
+          reason: 'footer pinned to the bottom',
+        );
+      });
+    }
+
+    test(
+      'no content-height sheet and no CLOSE button beside a sheet in app/lib',
+      () {
+        _expectNone([
+          for (final s in _lib)
+            ...feedSheetBreaches(File(s.path).readAsStringSync(), s.path),
+        ], 'sheet breaches');
+        expect(
+          feedSheetBreaches(
+            'class A { w() => HerdrTopSheet(header: h, body: b, fullHeight: false); }',
+            'lib/a.dart',
+          ),
+          isNotEmpty,
+        );
+        expect(
+          feedSheetBreaches(
+            "class A { w() => HerdrTopSheet(header: h, footer: HerdrSecondaryButton(label: 'CLOSE', onPressed: f), body: b); }",
+            'lib/a.dart',
+          ),
+          isNotEmpty,
+        );
+        expect(
+          feedSheetBreaches(
+            "class A { w() => HerdrSecondaryButton(label: 'CLOSE', onPressed: f); }",
+            'lib/a.dart',
+          ),
+          isEmpty,
+        );
+      },
+    );
+  });
+
+  group('A modal carries no status badge', () {
+    test('HerdrModalDialog has no badge parameter, and no call passes one', () {
+      final unit = parseString(
+        content: File('lib/src/design_system/herdr_dialog.dart')
+            .readAsStringSync(),
+      ).unit;
+      final cls = unit.declarations.whereType<ClassDeclaration>().firstWhere(
+        (c) => c.namePart.typeName.lexeme == 'HerdrModalDialog',
+      );
+      final params = [
+        for (final m in cls.body.members.whereType<ConstructorDeclaration>())
+          for (final p in m.parameters.parameters) p.name?.lexeme ?? '',
+        for (final m in cls.body.members.whereType<FieldDeclaration>())
+          for (final v in m.fields.variables) v.name.lexeme,
+      ];
+      expect(params.where((p) => p.toLowerCase().contains('badge')), isEmpty);
+      _expectNone([
+        for (final s in _lib)
+          ...modalBadgeBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'badge on a modal');
+      expect(
+        modalBadgeBreaches(
+          "class A { w() => HerdrModalDialog(title: 'x', child: c, badgeLabel: 'WARN'); }",
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+    });
+
+    testWidgets('a modal draws no status pill', (tester) async {
+      await _pump(
+        tester,
+        const HerdrModalDialog(title: 'T', destructive: true, child: Text('c')),
+      );
+      expect(find.byType(HerdrStatusPill), findsNothing);
+      expect(find.byType(HerdrChip), findsNothing);
+    });
+  });
+
+  group('A read-only field shows only the read-only variant', () {
+    test('a read-only field refuses a trailing tag', () {
+      expect(
+        () => HerdrTextField(label: 'L', readOnly: true, trailingTag: 'FIXED'),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('a read-only field has no FIXED / READ-ONLY text', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const HerdrTextField(label: 'Host', readOnly: true, initialValue: 'a'),
+      );
+      expect(
+        find.textContaining(
+          RegExp('fixed|read[- ]?only', caseSensitive: false),
+        ),
+        findsNothing,
+      );
+    });
+
+    test('no FIXED / READ-ONLY tag literal in app/lib', () {
+      _expectNone([
+        for (final s in _lib)
+          ...readOnlyTagBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'read-only tags');
+      expect(
+        readOnlyTagBreaches(
+          "class A { w() => HerdrTextField(label: 'L', readOnly: true, trailingTag: 'FIXED'); }",
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        readOnlyTagBreaches(
+          "class A { w() => HerdrReadOnlyBadge(label: 'L', badgeText: 'read-only'); }",
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        readOnlyTagBreaches(
+          "class A { w() => HerdrTextField(label: 'L', trailingTag: 'OPTIONAL'); }",
+          'lib/a.dart',
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('Every icon-only button is the borderless icon cell', () {
+    test('no bordered icon button in app/lib; HerdrIconButton is gone', () {
+      _expectNone([
+        for (final s in _lib)
+          ...rawIconBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'icon button widgets');
+      _expectNone([
+        for (final s in _lib)
+          ...iconOnlyButtonBreaches(File(s.path).readAsStringSync(), s.path),
+      ], 'icon-only buttons');
+      expect(
+        iconOnlyButtonBreaches(
+          "class A { w() => HerdrInlineCliButton(label: '', icon: HerdrIconName.close, onPressed: f); }",
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+    });
+
+    testWidgets('HerdrTopBarIconCell is borderless, square and tappable', (
+      tester,
+    ) async {
+      var taps = 0;
+      await _pump(
+        tester,
+        HerdrTopBarIconCell(
+          icon: HerdrIconName.moreVert,
+          onPressed: () => taps++,
+          semanticLabel: 'More',
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(HerdrTopBarIconCell)),
+        const Size(40, 40),
+      );
+      final decorated = find.descendant(
+        of: find.byType(HerdrTopBarIconCell),
+        matching: find.byType(DecoratedBox),
+      );
+      for (final d in decorated.evaluate().map(
+        (e) => e.widget as DecoratedBox,
+      )) {
+        final deco = d.decoration;
+        expect(deco is BoxDecoration && deco.border != null, isFalse);
+      }
+      await tester.tap(find.byType(HerdrTopBarIconCell));
+      expect(taps, 1);
+    });
+  });
+
+  group('Footer buttons keep one line at half width', () {
+    // The /machines footer pairs `CLEAR SECRETS (n)` with `RECONNECT` at 390dp:
+    // each button gets (390 - 2 * 14 - 8) / 2 = 177dp.
+    for (final size in _phones) {
+      testWidgets('CLEAR SECRETS (1) is one 40dp line at $size', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: HerdrFooterBar(
+              actions: [
+                HerdrSecondaryButton(
+                  label: 'CLEAR SECRETS (1)',
+                  expanded: true,
+                  onPressed: () {},
+                ),
+                HerdrSecondaryButton(
+                  label: 'RECONNECT',
+                  expanded: true,
+                  onPressed: () {},
+                ),
+                HerdrSecondaryButton(
+                  label: 'SSH KEYS',
+                  expanded: true,
+                  onPressed: () {},
+                ),
+                HerdrPrimaryButton(
+                  label: '+ ADD HOST',
+                  expanded: true,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+          size: size,
+        );
+        final landscape = size.width > size.height;
+        final expectedHeight = landscape ? 32.0 : 40.0;
+        for (final b
+            in find
+                .byType(OutlinedButton)
+                .evaluate()
+                .followedBy(find.byType(FilledButton).evaluate())) {
+          final rect = tester.getRect(find.byWidget(b.widget));
+          expect(rect.height, expectedHeight, reason: '${b.widget} wrapped');
+        }
+        final text = tester.renderObject<RenderParagraph>(
+          find.text('CLEAR SECRETS (1)'),
+        );
+        expect(
+          text.size.height,
+          lessThan(2 * (landscape ? 11.0 : 13.0) * 1.15),
+          reason: 'label wrapped to ${text.size.height}',
+        );
+      });
+    }
+  });
+
+  group('Contrast of every foreground / background token pair', () {
+    // Text and icon colours of the header, sheets, rows, chips, banners, cues
+    // and terminal chrome over every surface they can sit on (WCAG: text 4.5:1,
+    // icons 3:1; the muted tone is also used as text, so it is held to 4.5).
+    for (final entry in {
+      'dark': HerdrThemeTokens.dark(),
+      'light': HerdrThemeTokens.light(),
+    }.entries) {
+      final t = entry.value;
+      test('${entry.key}: text >= 4.5, icons >= 3', () {
+        final surfaces = <String, Color>{
+          'bg': t.bg,
+          'surface': t.surface,
+          'surfaceElevated': t.surfaceElevated,
+          'selectedRow': t.selectedRowSurface,
+        };
+        final texts = <String, Color>{
+          'fg': t.fg,
+          'muted': t.muted,
+          'accent': t.accent,
+          'ok': t.ok,
+          'warn': t.warn,
+          'danger': t.danger,
+        };
+        final low = <String>[];
+        for (final s in surfaces.entries) {
+          for (final f in texts.entries) {
+            final r = _contrast(f.value, s.value);
+            if (r < 4.5) {
+              low.add('${f.key} on ${s.key}: ${r.toStringAsFixed(2)}');
+            }
+          }
+        }
+        for (final tone in HerdrTone.values) {
+          final p = t.tonePalette(tone);
+          for (final base in [t.surface, t.bg, t.surfaceElevated]) {
+            final bg = Color.alphaBlend(p.background, base);
+            final r = _contrast(p.foreground, bg);
+            if (r < 4.5) {
+              low.add(
+                '$tone label on tone bg over $base: ${r.toStringAsFixed(2)}',
+              );
+            }
+          }
+        }
+        for (final pair in {
+          'accentFg on accent': (t.accentFg, t.accent),
+          'dangerFg on danger': (t.dangerFg, t.danger),
+        }.entries) {
+          final r = _contrast(pair.value.$1, pair.value.$2);
+          if (r < 4.5) low.add('${pair.key}: ${r.toStringAsFixed(2)}');
+        }
+        expect(low, isEmpty, reason: '${entry.key}:\n${low.join('\n')}');
+      });
+    }
+  });
+}
