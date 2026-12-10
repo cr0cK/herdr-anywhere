@@ -168,6 +168,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
     _previewController = _createPreviewController();
     widget.sessionStore.addListener(_onStoreChanged);
+    widget.sessionStore.addPaneMoveListener(_onPaneMoved);
     widget.machineController.addListener(_onMachineChanged);
     widget.paneStreamCoordinator?.addListener(_onStreamCoordinatorChanged);
     widget.paneStreamCoordinator?.setRequireViewportMeasurement(true);
@@ -175,6 +176,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     _scheduleFocusedModalCheck();
     widget.intents?.addListener(_onIntent);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onIntent());
+  }
+
+  /// A moved pane gets a new ID: the switcher follows it, same slot.
+  void _onPaneMoved(PaneKey from, PaneKey to) {
+    _switcherMaster = [for (final k in _switcherMaster) k == from ? to : k];
+    if (_switcherRetained.contains(from)) {
+      _switcherRetained = {
+        for (final k in _switcherRetained) k == from ? to : k,
+      };
+    }
   }
 
   void _onIntent() {
@@ -283,7 +294,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
     if (oldWidget.sessionStore != widget.sessionStore) {
       oldWidget.sessionStore.removeListener(_onStoreChanged);
+      oldWidget.sessionStore.removePaneMoveListener(_onPaneMoved);
       widget.sessionStore.addListener(_onStoreChanged);
+      widget.sessionStore.addPaneMoveListener(_onPaneMoved);
     }
     if (oldWidget.machineController != widget.machineController) {
       oldWidget.machineController.removeListener(_onMachineChanged);
@@ -324,6 +337,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     _observedRoute = null;
     widget.intents?.removeListener(_onIntent);
     widget.sessionStore.removeListener(_onStoreChanged);
+    widget.sessionStore.removePaneMoveListener(_onPaneMoved);
     widget.machineController.removeListener(_onMachineChanged);
     widget.paneStreamCoordinator?.removeListener(_onStreamCoordinatorChanged);
     widget.paneStreamCoordinator?.setRouteActive(

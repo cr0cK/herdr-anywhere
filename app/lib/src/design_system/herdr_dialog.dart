@@ -609,13 +609,25 @@ class HerdrTopSheet extends StatelessWidget {
       };
     }
 
+    // A window too short for header + body + pinned footer (a desktop window
+    // of ~120dp) scrolls the footer with the body, so its actions stay
+    // reachable instead of being clipped under the fold.
+    final scrollFooter = footer != null && maxHeight < _pinnedFooterMinHeight;
+    final Widget scrollBody = scrollFooter
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [body, footer!],
+          )
+        : body;
+    final Widget? pinnedFooter = scrollFooter ? null : footer;
+
     final Widget column = fullHeight
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
-              Expanded(child: SingleChildScrollView(child: body)),
-              ?footer,
+              Expanded(child: SingleChildScrollView(child: scrollBody)),
+              ?pinnedFooter,
             ],
           )
         : Column(
@@ -623,8 +635,8 @@ class HerdrTopSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
-              Flexible(child: SingleChildScrollView(child: body)),
-              ?footer,
+              Flexible(child: SingleChildScrollView(child: scrollBody)),
+              ?pinnedFooter,
               Container(height: 2, color: bottomRuleColor),
             ],
           );
@@ -647,6 +659,9 @@ class HerdrTopSheet extends StatelessWidget {
     );
   }
 }
+
+/// Sheet height under which the footer scrolls with the body.
+const double _pinnedFooterMinHeight = 240;
 
 class _HerdrTopSheetScope extends InheritedWidget {
   const _HerdrTopSheetScope({

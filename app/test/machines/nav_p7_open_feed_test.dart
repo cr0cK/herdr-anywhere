@@ -1,6 +1,7 @@
 /// NAV-P7 Acceptance: the `OPEN FEED` gate of Host Details (`NAV.md` §4.1).
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +54,7 @@ Future<void> _pumpDetails(
   WidgetTester tester,
   MachineUiHarness harness,
   Brightness brightness, {
-  void Function(MachineProfile)? hook,
+  FutureOr<void> Function(MachineProfile)? hook,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -86,6 +87,39 @@ void main() {
     for (final size in _sizes) {
       final tag =
           '${brightness.name} ${size.width.toInt()}x${size.height.toInt()}';
+
+      testWidgets(
+        'OPEN FEED is disabled while pending and shows a failure ($tag)',
+        (tester) async {
+          await tester.binding.setSurfaceSize(size);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final harness = await _harness();
+          _connect(harness, ConnectionPhase.connected);
+          var calls = 0;
+          final pending = Completer<void>();
+          await _pumpDetails(
+            tester,
+            harness,
+            brightness,
+            hook: (_) {
+              calls++;
+              return pending.future;
+            },
+          );
+          await tester.tap(find.text('OPEN FEED'));
+          await tester.pump();
+          await tester.tap(find.text('OPEN FEED'), warnIfMissed: false);
+          await tester.pump();
+          expect(calls, 1);
+          pending.completeError(StateError('boom'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Failed to open feed'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.text('OPEN FEED'));
+          await tester.pump();
+          expect(calls, 2);
+        },
+      );
 
       testWidgets('OPEN FEED present and enabled when canOpenFeed ($tag)', (
         tester,

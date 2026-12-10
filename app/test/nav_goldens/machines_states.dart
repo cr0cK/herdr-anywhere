@@ -716,6 +716,15 @@ final machineStates = <NavState>[
       reason: 'detected encrypted',
     );
     await t.enterText(_label('Passphrase'), _encPass);
+    // NAV.html shows no focus and the PEM from its start.
+    final pem = find.descendant(
+      of: _label('Private Key PEM'),
+      matching: find.byType(Scrollable),
+    );
+    if (pem.evaluate().isNotEmpty) {
+      t.state<ScrollableState>(pem.first).position.jumpTo(0);
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpAndSettle();
   }),
   NavState('AUT-KEY-IMPORT-FILE', portrait, (t, b, sz) async {
@@ -740,6 +749,8 @@ final machineStates = <NavState>[
     await t.enterText(_label('Passphrase'), _encPass);
     // NAV.html:983 shows the remember switch OFF.
     await _tap(t, find.byType(HerdrSwitch));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await t.pumpAndSettle();
   }),
   NavState('AUT-KEY-IMPORT-ERROR', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);

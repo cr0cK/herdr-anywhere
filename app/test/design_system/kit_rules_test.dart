@@ -32,10 +32,43 @@ class _PieceCollector extends RecursiveAstVisitor<void> {
   }
 
   @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    out.add(node);
+    super.visitFunctionDeclaration(node);
+  }
+
+  @override
   void visitVariableDeclaration(VariableDeclaration node) {
     out.add(node);
     super.visitVariableDeclaration(node);
   }
+}
+
+/// Names a function declares itself: locals and parameters (any depth).
+class _DeclaredNames extends GeneralizingAstVisitor<void> {
+  final names = <String>{};
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    names.add(node.name.lexeme);
+    super.visitVariableDeclaration(node);
+  }
+
+  @override
+  void visitNode(AstNode node) {
+    if (node is FormalParameter) {
+      final n = node.name;
+      if (n != null) names.add(n.lexeme);
+    }
+    super.visitNode(node);
+  }
+}
+
+AstNode? _enclosingFunction(AstNode n) {
+  for (AstNode? p = n.parent; p != null; p = p.parent) {
+    if (p is MethodDeclaration || p is FunctionDeclaration) return p;
+  }
+  return null;
 }
 
 bool _within(AstNode n, AstNode ancestor) {
@@ -43,6 +76,17 @@ bool _within(AstNode n, AstNode ancestor) {
     if (identical(p, ancestor)) return true;
   }
   return false;
+}
+
+class _AssignNodes extends RecursiveAstVisitor<void> {
+  _AssignNodes(this.out);
+  final List<AssignmentExpression> out;
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression node) {
+    out.add(node);
+    super.visitAssignmentExpression(node);
+  }
 }
 
 class _IdentNodes extends RecursiveAstVisitor<void> {
@@ -365,31 +409,51 @@ List<String> bannerBreaches(
     final n = double.tryParse(src);
     if (n != null) return n != 8 && n != 12;
     if (!RegExp(r'^\w+$').hasMatch(src)) return true;
-    final method = c.node.thisOrAncestorOfType<MethodDeclaration>();
+    final fn = _enclosingFunction(c.node);
     final pieces = <AstNode>[];
-    method?.visitChildren(_PieceCollector(pieces));
+    fn?.visitChildren(_PieceCollector(pieces));
     final decl = pieces
         .whereType<VariableDeclaration>()
         .where((v) => v.name.lexeme == src)
         .firstOrNull;
-    return decl == null ||
-        !RegExp(r'^\w+ = [^?]+\? (8|12)(\.0)? : (8|12)(\.0)?$')
-            .hasMatch(decl.toSource().replaceAll(RegExp(r'\s+'), ' '));
+    const ok = r'(8|12)(\.0)?';
+    if (decl == null ||
+        !RegExp('^\\w+ = [^?]+\\? $ok : $ok\$')
+            .hasMatch(decl.toSource().replaceAll(RegExp(r'\s+'), ' '))) {
+      return true;
+    }
+    // A later assignment to the local must stay on 8 | 12 too.
+    final assigns = <AssignmentExpression>[];
+    fn!.accept(_AssignNodes(assigns));
+    return assigns.any((a) {
+      final l = a.leftHandSide;
+      return l is SimpleIdentifier &&
+          l.name == src &&
+          !RegExp('^($ok|[^?]+\\? $ok : $ok)\$')
+              .hasMatch(a.rightHandSide.toSource());
+    });
   }
 
   bool helperPadded(_Call c) {
     final cls = c.node.thisOrAncestorOfType<ClassDeclaration>();
-    if (cls == null) return false;
+    final root = c.node.root as CompilationUnit;
     // Declarations a banner can hide in: methods (class scope) and locals
     // (scoped to their enclosing method), found on the AST, never by text.
     final pieces = <AstNode>[];
-    cls.visitChildren(_PieceCollector(pieces));
+    cls?.visitChildren(_PieceCollector(pieces));
+    // Top-level functions wrap banners too (and so do their locals).
+    for (final d in root.declarations.whereType<FunctionDeclaration>()) {
+      pieces.add(d);
+      d.visitChildren(_PieceCollector(pieces));
+    }
     String nameOf(AstNode n) => n is MethodDeclaration
+        ? n.name.lexeme
+        : n is FunctionDeclaration
         ? n.name.lexeme
         : (n as VariableDeclaration).name.lexeme;
     final idents = <SimpleIdentifier>[];
     // Every reference in the file, whatever class it sits in (`A().banner()`).
-    cls.root.accept(_IdentNodes(idents));
+    root.accept(_IdentNodes(idents));
     // A public helper is also used from other files (`app/lib`): those uses
     // count too, each padded on its own.
     for (final other in otherSources) {
@@ -400,13 +464,37 @@ List<String> bannerBreaches(
     }
     // Every use of a piece (the kit's `closest()` runs per element, so each
     // use of a helper must itself be padded, not just one of them).
+    bool isLocal(AstNode piece) =>
+        piece is VariableDeclaration &&
+        piece.parent?.parent is VariableDeclarationStatement;
+    // A reference resolved by scope: a local only inside its block; a member
+    // or function by name, unless a same-name local or parameter of the
+    // enclosing function shadows it; never a label, a constructor
+    // initializer's field name, or a declaration.
+    bool refersTo(SimpleIdentifier i, AstNode piece) {
+      final p = i.parent;
+      if (p is Label || p is ConstructorFieldInitializer) return false;
+      final member =
+          (p is PrefixedIdentifier && identical(p.identifier, i)) ||
+          (p is PropertyAccess && identical(p.propertyName, i)) ||
+          (p is MethodInvocation &&
+              identical(p.methodName, i) &&
+              p.target != null);
+      if (isLocal(piece)) {
+        final scope = piece.thisOrAncestorOfType<Block>();
+        return !member && scope != null && _within(i, scope);
+      }
+      if (member) return true;
+      final fn = _enclosingFunction(i);
+      if (fn == null) return true;
+      final declared = _DeclaredNames();
+      fn.accept(declared);
+      return !declared.names.contains(i.name) || identical(fn, piece);
+    }
+
     List<SimpleIdentifier> usesOf(AstNode piece) => [
       for (final i in idents)
-        if (i.name == nameOf(piece) &&
-            (piece is MethodDeclaration ||
-                piece.thisOrAncestorOfType<MethodDeclaration>() ==
-                    i.thisOrAncestorOfType<MethodDeclaration>()))
-          i,
+        if (i.name == nameOf(piece) && refersTo(i, piece)) i,
     ];
     bool isPaddingNode(AstNode n) =>
         (n is InstanceCreationExpression &&
@@ -423,6 +511,7 @@ List<String> bannerBreaches(
       for (AstNode? n = use.parent; n != null; n = n.parent) {
         if (isPaddingNode(n)) return true;
         if ((n is MethodDeclaration && n.name.lexeme != 'build' ||
+                n is FunctionDeclaration ||
                 n is VariableDeclaration) &&
             padded.contains(n)) {
           return true;
@@ -450,6 +539,7 @@ List<String> bannerBreaches(
     for (AstNode? n = c.node.parent; n != null; n = n.parent) {
       if (isPaddingNode(n)) return true;
       if ((n is MethodDeclaration && n.name.lexeme != 'build' ||
+              n is FunctionDeclaration ||
               n is VariableDeclaration) &&
           padded.contains(n)) {
         return true;
@@ -1309,6 +1399,39 @@ class A {
   Widget banner() => HerdrBanner(tone: t, title: 'x');
 }
 Widget unpadded() => A().banner();''';
+      expect(bannerBreaches(src, 'lib/a.dart'), isNotEmpty);
+    });
+
+    test('a constructor initializer or unrelated local is no use', () {
+      const src = r'''
+class A {
+  A() : banner = 1;
+  Widget w() => Padding(padding: p, child: banner());
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+}
+Widget other() {
+  final banner = 3;
+  return Text('$banner');
+}''';
+      expect(bannerBreaches(src, 'lib/a.dart'), isEmpty);
+    });
+
+    test('a top-level function is a padded wrapper', () {
+      const src = r'''
+Widget wrap() => Padding(padding: p, child: banner());
+Widget banner() => HerdrBanner(tone: t, title: 'x');''';
+      expect(bannerBreaches(src, 'lib/a.dart'), isEmpty);
+    });
+
+    test('an inset local reassigned to 0 is a breach', () {
+      const src = r'''
+class A {
+  Widget w(bool c) {
+    var g = c ? 8.0 : 12.0;
+    g = 0.0;
+    return HerdrBanner(tone: t, title: 'x', inset: g);
+  }
+}''';
       expect(bannerBreaches(src, 'lib/a.dart'), isNotEmpty);
     });
 

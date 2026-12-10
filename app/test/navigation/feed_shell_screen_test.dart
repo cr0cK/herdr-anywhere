@@ -7942,6 +7942,112 @@ void main() {
           );
         },
       );
+
+      testWidgets(
+        'NAV-P7 switcher follows a pane that pane_moved gave a new ID ($tag)',
+        (tester) async {
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.singleColumn) {
+            return;
+          }
+          final harness = await pumpAcceptance(
+            tester,
+            machines: [_m1],
+            snapshots: {_m1.id: _sampleM1Snapshot()},
+          );
+          final store = harness.sessionStore;
+          void emit(EventKind kind, EventData data) => harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: store
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(event: kind, data: data),
+            ),
+          );
+          void status(String pane, AgentStatus s) => emit(
+            EventKind.paneAgentStatusChanged,
+            PaneAgentStatusChangedEventData(
+              paneId: pane,
+              workspaceId: 'ws-1',
+              agentStatus: s,
+            ),
+          );
+          for (final p in ['pane-1', 'pane-2', 'pane-3']) {
+            status(p, AgentStatus.working);
+          }
+          await tester.pumpAndSettle();
+          store.scopeWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          store.setAgentStatusFilter(AgentStatusFilter.working);
+          store.openFullscreenPane(
+            PaneKey(_m1.id, 'pane-2'),
+            preserveStatusFilter: true,
+          );
+          await tester.pumpAndSettle();
+          status('pane-2', AgentStatus.done);
+          await tester.pumpAndSettle();
+          expect(find.text('AGENT 2/3'), findsOneWidget);
+          emit(
+            EventKind.paneMoved,
+            PaneMovedEvent(
+              previousPaneId: 'pane-2',
+              previousWorkspaceId: 'ws-1',
+              previousTabId: 'tab-1',
+              pane: _pane(
+                id: 'pane-2-moved',
+                wsId: 'ws-1',
+                tabId: 'tab-moved',
+                label: 'codex-review',
+                status: AgentStatus.done,
+              ),
+              createdTab: _tab(
+                id: 'tab-moved',
+                wsId: 'ws-1',
+                number: 3,
+                label: '',
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(store.fullscreenPaneKey, PaneKey(_m1.id, 'pane-2-moved'));
+          expect(find.text('AGENT 2/3'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 host switcher footer stays reachable in a 120dp window ($tag)',
+        (tester) async {
+          if (size != const Size(390, 780)) return;
+          final harness = await pumpAcceptance(tester, pump: false);
+          var hostsOpened = 0;
+          await _setViewport(tester, const Size(844, 120));
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+                onOpenHosts: () => hostsOpened++,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('MANAGE HOSTS'),
+            40,
+            scrollable: find
+                .descendant(
+                  of: find.byType(HerdrTopSheet),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          await tester.tap(find.text('MANAGE HOSTS'));
+          await tester.pumpAndSettle();
+          expect(hostsOpened, 1);
+        },
+      );
     }
   }
 }

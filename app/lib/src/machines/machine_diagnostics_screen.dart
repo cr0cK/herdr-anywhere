@@ -37,6 +37,7 @@ class MachineDiagnosticsScreen extends StatefulWidget {
 
 class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   bool _isPinging = false;
+  bool _isOpeningFeed = false;
   int _pingSeq = 0;
   Duration? _lastPingRttOverride;
   String? _pingErrorMessage;
@@ -523,6 +524,28 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     );
   }
 
+  /// `OPEN FEED`: disabled while the hook runs; a failure is shown, not thrown.
+  Future<void> _openFeed(
+    MachineProfile machine,
+    FutureOr<void> Function(MachineProfile machine) hook,
+  ) async {
+    setState(() {
+      _isOpeningFeed = true;
+      _actionErrorMessage = null;
+    });
+    try {
+      await Future<void>.sync(() => hook(machine));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _actionErrorMessage =
+            'Failed to open feed: ${redactAuthCheckUrls('$e')}';
+      });
+    } finally {
+      if (mounted) setState(() => _isOpeningFeed = false);
+    }
+  }
+
   List<Widget> _buildFooterActions(
     BuildContext context, {
     required MachineProfile machine,
@@ -550,8 +573,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             HerdrPrimaryButton(
               label: 'OPEN FEED',
               expanded: true,
-              onPressed: () =>
-                  unawaited(Future<void>.sync(() => openFeedHook!(machine))),
+              onPressed: _isOpeningFeed
+                  ? null
+                  : () => unawaited(_openFeed(machine, openFeedHook!)),
             ),
           HerdrSecondaryButton(
             label: _isPinging ? 'PINGING…' : 'PING NOW',

@@ -34,9 +34,9 @@ MachineProfile _machine(String id, String name, String host) => MachineProfile(
 );
 
 final _hosts = {
-  _m1id: _machine(_m1id, 'mbp-m3', 'mbp-m3.tail91a.ts.net'),
-  _m2id: _machine(_m2id, 'linux-dev', 'linux-dev.tail91a.ts.net'),
-  _m3id: _machine(_m3id, 'build-rig', 'build-rig.tail91a.ts.net'),
+  _m1id: _machine(_m1id, 'MacBook Pro M3', 'mbp-m3.tail91a.ts.net'),
+  _m2id: _machine(_m2id, 'Linux Devbox', 'linux-dev.tail91a.ts.net'),
+  _m3id: _machine(_m3id, 'Build Rig', 'build-rig.tail91a.ts.net'),
 };
 
 WorkspaceInfo _ws(
