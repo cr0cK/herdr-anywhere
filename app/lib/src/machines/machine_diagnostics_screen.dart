@@ -46,6 +46,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   bool _modalOpen = false;
   bool _allowAutoSecurityModal = false;
   int? _lastPromptedHandshakeId;
+  ModalRoute<dynamic>? _observedRoute;
+  NavigatorState? _navigator;
   Timer? _countdownTimer;
   StreamSubscription<MachineTransportState>? _transportStateSub;
 
@@ -68,21 +70,46 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
-    if (_allowAutoSecurityModal && (route == null || route.isCurrent)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final machine = widget.controller.machineById(widget.machineId);
-        if (machine == null) return;
+    final navigator = Navigator.of(context);
+    if (_navigator != navigator) {
+      _navigator?.userGestureInProgressNotifier.removeListener(_schedulePrompt);
+      _navigator = navigator;
+      navigator.userGestureInProgressNotifier.addListener(_schedulePrompt);
+    }
+    if (route != null && route != _observedRoute) {
+      _observedRoute = route;
+      unawaited(
+        route.popped.then((_) {
+          if (_allowAutoSecurityModal &&
+              widget.controller.focusedMachineId == widget.machineId) {
+            widget.controller.clearFocus();
+          }
+        }),
+      );
+    }
+    _schedulePrompt();
+  }
+
+  void _schedulePrompt() {
+    if (!_allowAutoSecurityModal || _navigator?.userGestureInProgress == true) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final machine = widget.controller.machineById(widget.machineId);
+      if (machine != null) {
         _maybeOpenFocusedModal(
           machine,
           widget.controller.stateFor(widget.machineId),
         );
-      });
-    }
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    _navigator?.userGestureInProgressNotifier.removeListener(_schedulePrompt);
     _countdownTimer?.cancel();
     _countdownTimer = null;
     unawaited(_transportStateSub?.cancel());
@@ -146,7 +173,11 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     MachineProfile machine,
     MachineTransportState state,
   ) {
-    if (_modalOpen || !_allowAutoSecurityModal) return;
+    if (_modalOpen ||
+        !_allowAutoSecurityModal ||
+        _navigator?.userGestureInProgress == true) {
+      return;
+    }
     if (widget.controller.focusedMachineId != machine.id) return;
 
     final route = ModalRoute.of(context);

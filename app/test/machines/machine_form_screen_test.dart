@@ -332,17 +332,13 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
           await tester.pumpAndSettle();
           expect(
-            find.widgetWithText(HerdrPopoverButton, 'Mac Studio'),
+            find.widgetWithText(HerdrTopBar, 'Mac Studio'),
             findsOneWidget,
           );
           expect(await harness.knownHostRepo.listPins(), isEmpty);
 
-          // Switch back to Hosts via NAV-HOST-SWITCHER -> MANAGE HOSTS.
-          await tester.tap(
-            find.widgetWithText(HerdrPopoverButton, 'Mac Studio'),
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('MANAGE HOSTS'));
+          // Back from the scoped feed returns to Hosts.
+          await tester.tap(find.byType(HerdrBackButton));
           await tester.pumpAndSettle();
           expect(find.text('Mac Studio'), findsOneWidget);
 
@@ -383,15 +379,10 @@ void main() {
           expect(savedPins.length, 1);
           expect(savedPins.first.hostPortKey, 'mac-studio.tail91a.ts.net:22');
           expect(savedPins.first.fingerprintSha256, _fp1);
-          expect(
-            find.widgetWithText(HerdrPopoverButton, 'Studio 2'),
-            findsOneWidget,
-          );
+          expect(find.widgetWithText(HerdrTopBar, 'Studio 2'), findsOneWidget);
 
-          // Return to Hosts via host switcher for FORM-TEST-ERROR flow.
-          await tester.tap(find.widgetWithText(HerdrPopoverButton, 'Studio 2'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('MANAGE HOSTS'));
+          // Return to Hosts for the failed-probe flow.
+          await tester.tap(find.byType(HerdrBackButton));
           await tester.pumpAndSettle();
 
           // Test FORM-TEST-ERROR flow.
@@ -541,66 +532,74 @@ void main() {
   }
 
   group('MachineFormScreen probe lock & cancel', () {
-    testWidgets(
-      'disables Save/Test Connection while probe is in flight and aborts probe on Back navigation',
-      (WidgetTester tester) async {
-        final harness = MachineUiHarness();
-        addTearDown(harness.dispose);
+    for (final system in [false, true]) {
+      testWidgets(
+        'disables Save/Test Connection and aborts probe on Back system=$system',
+        (WidgetTester tester) async {
+          final harness = MachineUiHarness();
+          addTearDown(harness.dispose);
 
-        await tester.pumpWidget(harness.buildApp());
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('+ ADD HOST'));
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(harness.buildApp());
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('+ ADD HOST'));
+          await tester.pumpAndSettle();
 
-        await tester.enterText(
-          _fieldInputByLabel('Display Name'),
-          'Probe Host',
-        );
-        await tester.enterText(
-          _fieldInputByLabel('Tailscale Host'),
-          'probe.tail91a.ts.net',
-        );
-        await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
+          await tester.enterText(
+            _fieldInputByLabel('Display Name'),
+            'Probe Host',
+          );
+          await tester.enterText(
+            _fieldInputByLabel('Tailscale Host'),
+            'probe.tail91a.ts.net',
+          );
+          await tester.enterText(_fieldInputByLabel('SSH Username'), 'alexis');
 
-        await tester.ensureVisible(
-          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
-        );
-        await tester.tap(
-          find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
-        );
-        await tester.pump();
+          await tester.ensureVisible(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+          );
+          await tester.pump();
 
-        // In-flight: Save and Test Connection disabled; Cancel Test visible.
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
-              )
-              .onPressed,
-          isNull,
-        );
-        expect(
-          tester
-              .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
-              )
-              .onPressed,
-          isNull,
-        );
-        expect(
-          find.widgetWithText(OutlinedButton, 'CANCEL TEST'),
-          findsOneWidget,
-        );
+          // In-flight: Save and Test Connection disabled; Cancel Test visible.
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+                )
+                .onPressed,
+            isNull,
+          );
+          expect(
+            tester
+                .widget<OutlinedButton>(
+                  find.widgetWithText(OutlinedButton, 'TEST CONNECTION'),
+                )
+                .onPressed,
+            isNull,
+          );
+          expect(
+            find.widgetWithText(OutlinedButton, 'CANCEL TEST'),
+            findsOneWidget,
+          );
 
-        // Navigate Back while probe is in flight -> CancelTestConnection sent.
-        await tester.tap(find.bySemanticsLabel('Back'));
-        await tester.pumpAndSettle();
-        expect(
-          harness.gateway.sentCommands.whereType<CancelTestConnection>().length,
-          1,
-        );
-      },
-    );
+          // Navigate Back while probe is in flight -> CancelTestConnection sent.
+          if (system) {
+            await tester.binding.handlePopRoute();
+          } else {
+            await tester.tap(find.bySemanticsLabel('Back'));
+          }
+          await tester.pumpAndSettle();
+          expect(
+            harness.gateway.sentCommands
+                .whereType<CancelTestConnection>()
+                .length,
+            1,
+          );
+        },
+      );
+    }
 
     testWidgets(
       'backing out after FORM-TEST-OK discards staged pin, and A->B->A host edit mid-probe aborts probe',

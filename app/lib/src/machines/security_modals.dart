@@ -279,6 +279,32 @@ class _MachineSecurityModalDialogState
   void _onStateUpdated() {
     if (!mounted || _popped) return;
     final state = widget.controller.stateFor(widget.machine.id);
+    if (widget.controller.isConnectionBlocked(widget.machine)) {
+      final credential = state.credentialChallenge;
+      final hostKey = state.hostKeyChallenge;
+      final authHandshakeId =
+          state.authCheck?.handshakeId ?? _lastAuthHandshakeId;
+      // Cancellation can synchronously notify the controller's listeners.
+      _popSafely();
+      if (credential != null) {
+        widget.controller.cancelCredential(
+          correlationId: credential.correlationId,
+          handshakeId: credential.handshakeId,
+          requestId: credential.requestId,
+        );
+      } else if (hostKey != null) {
+        unawaited(
+          widget.controller.respondToHostKeyChallenge(
+            correlationId: widget.machine.id,
+            handshakeId: hostKey.handshakeId,
+            trust: false,
+          ),
+        );
+      } else if (authHandshakeId != null) {
+        _cancelAuthCheck(authHandshakeId);
+      }
+      return;
+    }
 
     if (state.phase == ConnectionPhase.awaitingCredential &&
         state.credentialChallenge != null) {

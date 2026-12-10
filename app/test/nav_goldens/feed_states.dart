@@ -22,6 +22,7 @@ import 'shot.dart';
 const _m1id = '11111111-1111-4111-8111-111111111111';
 const _m2id = '22222222-2222-4222-8222-222222222222';
 const _m3id = '33333333-3333-4333-8333-333333333333';
+const _nasId = '44444444-4444-4444-8444-444444444444';
 
 MachineProfile _machine(String id, String name, String host) => MachineProfile(
   id: id,
@@ -37,6 +38,11 @@ final _hosts = {
   _m1id: _machine(_m1id, 'mbp-m3', 'mbp-m3.tail91a.ts.net'),
   _m2id: _machine(_m2id, 'linux-dev', 'linux-dev.tail91a.ts.net'),
   _m3id: _machine(_m3id, 'build-rig', 'build-rig.tail91a.ts.net'),
+  _nasId: _machine(
+    _nasId,
+    'nas',
+    'nas.tail91a.ts.net',
+  ).copyWith(authMode: AuthMode.password, rememberPassword: true),
 };
 
 WorkspaceInfo _ws(
@@ -381,6 +387,7 @@ final class FeedFx {
       knownHostRepository: knownHostRepo,
       transportPool: pool,
       coordinatorLock: storeLock,
+      credentialRepository: SecureCredentialRepository(store: kvStore),
     );
     machineController = MachineShellController(
       machineRepository: machineRepo,
@@ -546,6 +553,7 @@ final class FeedFx {
                         manifestPath: '/tmp/plugin.toml',
                         pluginRoot: '/tmp',
                         enabled: true,
+                        description: 'PR & CI status',
                       ),
                     ]
                   : const [],
@@ -677,7 +685,6 @@ Future<void> _mount(WidgetTester t, FeedFx fx, Size size, Brightness b) =>
           sessionStore: fx.sessionStore,
           machineController: fx.machineController,
           paneStreamCoordinator: fx.paneStreams,
-          pluginRegistry: PluginExtensionRegistry([_FeedPlugin()]),
           initialHostScope: null,
           onOpenHosts: () {},
         ),
@@ -685,6 +692,56 @@ Future<void> _mount(WidgetTester t, FeedFx fx, Size size, Brightness b) =>
       size,
       b,
     );
+
+Future<void> _hostsShot(WidgetTester t, Brightness b, Size size) async {
+  final linux = _linux();
+  final fx = await _feed(
+    t,
+    size,
+    b,
+    ids: [_m1id, _m2id, _m3id],
+    snaps: {
+      _m2id: _snap([linux.workspaces.first], [linux.panes.first], linux.agents),
+    },
+    pump: false,
+  );
+  fx.gateway.emitState(
+    MachineTransportState(
+      machineId: _m3id,
+      phase: ConnectionPhase.awaitingAuthCheck,
+      intent: ConnectionIntent.manualActive,
+      authCheck: AuthCheckState(
+        handshakeId: 3,
+        authUrl: 'https://login.tailscale.com/a/abc',
+        startedAt: DateTime.utc(2026, 11, 24),
+      ),
+    ),
+  );
+  await _mountHosts(t, b, size, fx, plugins: [_FeedPlugin()]);
+}
+
+Future<void> _mountHosts(
+  WidgetTester t,
+  Brightness b,
+  Size size,
+  FeedFx fx, {
+  List<PluginExtension> plugins = const [],
+}) => pumpShot(
+  t,
+  themed(
+    b,
+    HostsScreen(
+      sessionStore: fx.sessionStore,
+      machineController: fx.machineController,
+      pluginRegistry: PluginExtensionRegistry(plugins),
+      onOpenFeed: (_) {},
+      onManageHosts: () {},
+      onTriage: (_, _) async {},
+    ),
+  ),
+  size,
+  b,
+);
 
 Future<void> _tapText(WidgetTester t, String text) async {
   await t.tap(find.text(text).first);
@@ -832,6 +889,7 @@ final feedStates = <NavState>[
   }),
   NavState('FEED-STALE', portrait, (t, b, sz) async {
     final fx = await _feed(t, sz, b, ids: [_m3id]);
+    fx.sessionStore.setHostScope(_m3id);
     fx.gateway.emitState(
       MachineTransportState(
         machineId: _m3id,
@@ -847,30 +905,25 @@ final feedStates = <NavState>[
   NavState('NAV-HOME-EMPTY', portrait, (t, b, sz) async {
     await _feed(t, sz, b, snaps: {_m1id: _empty(), _m2id: _empty()});
   }),
-  NavState('NAV-HOST-SWITCHER', portrait, (t, b, sz) async {
-    final fx = await _feed(t, sz, b, ids: [_m1id, _m2id, _m3id]);
+  const NavState('NAV-HOSTS', portrait, _hostsShot),
+  const NavState('NAV-HOSTS-LAND', landscape, _hostsShot),
+  NavState('NAV-HOSTS-STALE', portrait, (t, b, sz) async {
+    final fx = FeedFx([_m1id, _m3id, _nasId]);
+    addTearDown(fx.dispose);
+    fx.kvStore.setRawValue(credentialsStorageKey, '{');
+    await fx.connect(_m1id, _mbp());
+    await fx.connect(_m3id, _buildRigStale());
     fx.gateway.emitState(
       MachineTransportState(
         machineId: _m3id,
-        phase: ConnectionPhase.awaitingAuthCheck,
+        phase: ConnectionPhase.reconnecting,
+        connectionGeneration: 1,
+        attempt: 3,
+        nextRetryAt: DateTime.utc(2026, 11, 24, 14, 22, 4),
         intent: ConnectionIntent.manualActive,
-        authCheck: AuthCheckState(
-          handshakeId: 3,
-          authUrl: 'https://login.tailscale.com/a/abc',
-          startedAt: DateTime.utc(2026, 11, 24),
-        ),
       ),
     );
-    await t.pumpAndSettle();
-    await _popover(t, 'ALL HOSTS');
-  }),
-  NavState('NAV-AGENTS', portrait, (t, b, sz) async {
-    await _feed(t, sz, b);
-    await _popover(t, 'AGENTS (4)');
-  }),
-  NavState('NAV-AGENTS-EMPTY', portrait, (t, b, sz) async {
-    await _feed(t, sz, b, snaps: {_m1id: _empty(), _m2id: _empty()});
-    await _popover(t, 'AGENTS (0)');
+    await _mountHosts(t, b, sz, fx);
   }),
   NavState('NAV-TRIAGE', portrait, (t, b, sz) async {
     final fx = await _feed(t, sz, b, ids: [_m1id, _m2id, _m3id]);

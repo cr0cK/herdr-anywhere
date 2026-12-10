@@ -182,7 +182,11 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
-        SshKeyEntry seedKey(String name, ParsedSshKey parsed) {
+        SshKeyEntry seedKey(
+          String name,
+          ParsedSshKey parsed, {
+          SshKeyOrigin origin = SshKeyOrigin.importedPaste,
+        }) {
           final entry = SshKeyEntry(
             id: MachineProfile.generateUuidV4(),
             name: name,
@@ -191,7 +195,7 @@ void main() {
             publicKeyAuthorized: parsed.publicKeyAuthorized,
             isEncrypted: parsed.isEncrypted,
             hasStoredPassphrase: false,
-            origin: SshKeyOrigin.importedPaste,
+            origin: origin,
             createdAt: harness.nowFn(),
           );
           final existing = harness.kvStore.rawValue(keysStorageKey);
@@ -211,6 +215,45 @@ void main() {
           harness.kvStore.setRawValue(keysStorageKey, jsonEncode(envelope));
           return entry;
         }
+
+        vaultTest(
+          'NAV-P8 generated DONE restores keys after a host storage reset',
+          (tester) async {
+            final key = seedKey(
+              'New key',
+              plain,
+              origin: SshKeyOrigin.generatedEd25519,
+            );
+            await harness.machineRepo.save(
+              MachineProfile(
+                id: MachineProfile.generateUuidV4(),
+                name: 'Build host',
+                host: 'build.example.com',
+                username: 'dev',
+                autoConnect: false,
+                createdAt: DateTime.utc(2026),
+              ),
+            );
+            await start(tester, '/keys');
+            final list = find.byType(KeysListScreen);
+            final controller = tester.widget<KeysListScreen>(list).controller;
+            final nav = Navigator.of(tester.element(list));
+            nav.pushNamed('/keys/${key.id}', arguments: true);
+            await tester.pumpAndSettle();
+            expect(find.text('KEY GENERATED & SAVED'), findsOneWidget);
+            harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
+                PlatformException(code: 'locked');
+            await controller.reloadStores(connectAuto: false);
+            await tester.pumpAndSettle();
+            expect(find.text('KEY GENERATED & SAVED'), findsOneWidget);
+            await _tap(tester, 'DONE');
+            expect(find.text('SSH KEYS (1)'), findsOneWidget);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.text('MANAGE HOSTS (1)'), findsOneWidget);
+            expect(find.byType(HerdrBackButton), findsNothing);
+          },
+        );
 
         vaultTest(
           'empty navigation, generation, public copy and clear session secrets',
@@ -809,6 +852,9 @@ void main() {
             final modal = find.byType(HerdrModalDialog);
             await _tap(tester, 'DELETE KEY');
             expect(find.text('DELETE SSH KEY?'), findsOneWidget);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.text('DELETE SSH KEY?'), findsOneWidget);
             expect(tester.widget<HerdrModalDialog>(modal).dismissible, isFalse);
             expect(tester.widget<HerdrModalDialog>(modal).destructive, isTrue);
             expect(find.text('IRREVERSIBLE'), findsNothing, reason: 'no badge');
@@ -907,6 +953,9 @@ void main() {
               'Blocked: key in use, cannot delete',
               reason: 'the status moved into Semantics',
             );
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.text('KEY IN USE — CANNOT DELETE'), findsOneWidget);
             await _tap(tester, 'OK', within: modal);
             harness.kvStore.setRawValue(
               machinesStorageKey,

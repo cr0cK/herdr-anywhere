@@ -1,5 +1,4 @@
-/// `/feed` header and its full-height overlay sheets: `NAV-HOST-SWITCHER`,
-/// `NAV-AGENTS`, `WS-DETAIL` and `NAV-TRIAGE` (`NAV.md` §4.0–§4.2, §5).
+/// The feed header and full-height workspace detail and triage sheets.
 library;
 
 import 'dart:async';
@@ -8,13 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/machines/machines.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
-import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/session/session.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'feed_presentation.dart';
-import 'plugin_extension.dart';
 
 /// Rebuilds a sheet child (or the header drawn above it) whenever
 /// [sessionStore] or [machineController] notifies, preventing stale snapshots
@@ -76,12 +73,9 @@ class FeedReactiveScopeState extends State<FeedReactiveScope> {
 // -----------------------------------------------------------------------------
 
 /// A cell of the `/feed` header.
-enum FeedHeaderCell { back, hosts, agents, triage }
+enum FeedHeaderCell { back, triage }
 
-/// The one `/feed` header, same cells in Portrait, Landscape and Tablet: an
-/// optional back chevron, the `ALL HOSTS` / `<host>` and `AGENTS (n)` popover
-/// tabs, and the trailing `!N` tab (`NAV.md` §4.1). [open] joins that tab to its
-/// sheet; every cell reports through [onCell].
+/// The feed title and back destination remain the same across list layouts.
 class FeedTopBar extends StatelessWidget implements PreferredSizeWidget {
   const FeedTopBar({
     super.key,
@@ -89,7 +83,6 @@ class FeedTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.machineController,
     required this.onCell,
     this.open,
-    this.showBack = false,
     this.compact = false,
   });
 
@@ -97,65 +90,65 @@ class FeedTopBar extends StatelessWidget implements PreferredSizeWidget {
   final MachineShellController machineController;
   final ValueChanged<FeedHeaderCell> onCell;
   final FeedHeaderCell? open;
-  final bool showBack;
   final bool compact;
 
   @override
-  Size get preferredSize => Size.fromHeight(compact ? 32 : 40);
-
-  /// `ALL HOSTS` or the scoped host's short name.
-  static String hostLabel(
-    SessionStoreController sessionStore,
-    MachineShellController machineController,
-  ) {
-    final scope = sessionStore.activeHostScope;
-    if (scope == null) return 'ALL HOSTS';
-    return machineController.machineById(scope)?.name ?? scope;
-  }
+  Size get preferredSize =>
+      Size.fromHeight(compact ? HerdrSizes.tier1Landscape : HerdrSizes.tier1);
 
   @override
   Widget build(BuildContext context) {
-    final blocked = sessionStore.liveBlockedCount;
-    final agents = sessionStore.liveAgentsCount;
-    final host = hostLabel(sessionStore, machineController);
+    final scope = sessionStore.activeHostScope;
+    final host = scope == null
+        ? 'ALL HOSTS'
+        : machineController.machineById(scope)?.name ?? scope;
+    final title = compact ? HerdrPaneTitle(label: host) : HerdrBarTitle(host);
     return HerdrTopBar(
       compact: compact,
+      titleInset: compact ? HerdrSizes.barTitleInsetLandscape : null,
+      title: scope == null
+          ? title
+          : ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: HerdrSizes.popoverMax,
+              ),
+              child: title,
+            ),
       leading: [
-        if (showBack)
-          HerdrBackButton(
-            compact: compact,
-            onPressed: () => onCell(FeedHeaderCell.back),
-          ),
-        HerdrPopoverButton(
-          label: host,
+        HerdrBackButton(
           compact: compact,
-          open: open == FeedHeaderCell.hosts,
-          semanticLabel: 'Hosts, $host',
-          onPressed: () => onCell(FeedHeaderCell.hosts),
-        ),
-        HerdrPopoverButton(
-          label: 'AGENTS ($agents)',
-          compact: compact,
-          open: open == FeedHeaderCell.agents,
-          semanticLabel: 'Live agents, $agents',
-          onPressed: () => onCell(FeedHeaderCell.agents),
+          onPressed: () => onCell(FeedHeaderCell.back),
         ),
       ],
       trailing: [
-        // Hidden when a mid-session store block makes the feed unavailable.
         if (machineController.isFeedAvailable)
-          HerdrPopoverButton(
-            label: '!$blocked',
+          feedTriageCell(
+            sessionStore,
             compact: compact,
-            open: open == FeedHeaderCell.triage,
-            tone: blocked > 0 ? HerdrTone.danger : null,
-            showRightBorder: false,
-            semanticLabel: 'Blocked triage, $blocked blocked',
-            onPressed: () => onCell(FeedHeaderCell.triage),
+            open: open,
+            onCell: onCell,
           ),
       ],
     );
   }
+}
+
+Widget feedTriageCell(
+  SessionStoreController store, {
+  required bool compact,
+  required FeedHeaderCell? open,
+  required ValueChanged<FeedHeaderCell> onCell,
+}) {
+  final blocked = store.liveBlockedCount;
+  return HerdrPopoverButton(
+    label: '!$blocked',
+    compact: compact,
+    open: open == FeedHeaderCell.triage,
+    tone: blocked > 0 ? HerdrTone.danger : null,
+    showRightBorder: false,
+    semanticLabel: 'Blocked triage, $blocked blocked',
+    onPressed: () => onCell(FeedHeaderCell.triage),
+  );
 }
 
 /// Draws the header of the screen that opened a sheet, [open] tab joined, every
@@ -187,6 +180,7 @@ class FeedResyncShortcut extends StatelessWidget {
     required this.sessionStore,
     required this.child,
     this.autofocus = true,
+    this.allHosts = false,
     super.key,
   });
 
@@ -195,12 +189,15 @@ class FeedResyncShortcut extends StatelessWidget {
 
   /// The sheet body takes the focus; its header only forwards key events.
   final bool autofocus;
+  final bool allHosts;
 
   @override
   Widget build(BuildContext context) {
     void resync() => unawaited(
       sessionStore
-          .resyncScope(hostScope: sessionStore.activeHostScope)
+          .resyncScope(
+            hostScope: allHosts ? null : sessionStore.activeHostScope,
+          )
           .catchError((Object _) {}),
     );
     return CallbackShortcuts(
@@ -267,18 +264,9 @@ Future<FeedSheetResult?> _showFeedSheet({
                   Navigator.of(dialogCtx)
                       .pop(cell == open ? null : FeedSheetHeaderTap(cell));
                 });
-                // A resize can swap the opener's header for one without this
-                // tab (`AGENTS`, `HOSTS` exist on the feed's own bar only; a list-only
-                // sheet has none): the sheet closes rather than float under a header that lacks it.
-                // The `!N` tab is gone too when the feed became unavailable
-                // (storage locked): the sheet closes so `OPEN HOSTS` stays
-                // reachable.
-                final triageGone =
-                    open == FeedHeaderCell.triage &&
+                if (open == FeedHeaderCell.triage &&
                     controller != null &&
-                    !controller.isFeedAvailable;
-                if (triageGone ||
-                    (open != FeedHeaderCell.triage && bar is! FeedTopBar)) {
+                    !controller.isFeedAvailable) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (!dialogCtx.mounted) return;
                     final route = ModalRoute.of(dialogCtx);
@@ -298,7 +286,7 @@ Future<FeedSheetResult?> _showFeedSheet({
 
 /// Pull-to-refresh over a sheet list: Resync of the eligible hosts of
 /// [hostScope] (`NAV.md` §2.1).
-Widget _refreshable({
+Widget feedRefreshable({
   required SessionStoreController sessionStore,
   required String? hostScope,
   required Widget child,
@@ -557,560 +545,6 @@ Future<FeedSheetResult?> showWorkspaceDetailSheet({
                       ),
                     ],
                   ),
-          );
-        },
-      );
-    },
-  );
-}
-
-// -----------------------------------------------------------------------------
-// NAV-HOST-SWITCHER
-// -----------------------------------------------------------------------------
-
-/// Action returned when `NAV-HOST-SWITCHER` pops so the host route becomes
-/// current before dispatching security modals, connections, or navigation.
-sealed class HostSwitcherResult extends FeedSheetResult {
-  const HostSwitcherResult();
-}
-
-final class HostSwitcherSelectScope extends HostSwitcherResult {
-  const HostSwitcherSelectScope(this.machineId);
-  final String? machineId;
-}
-
-final class HostSwitcherOpenSecurity extends HostSwitcherResult {
-  const HostSwitcherOpenSecurity({
-    required this.machine,
-    required this.openedFromMismatchError,
-  });
-  final MachineProfile machine;
-  final bool openedFromMismatchError;
-}
-
-final class HostSwitcherConnectMachine extends HostSwitcherResult {
-  const HostSwitcherConnectMachine(this.machine);
-  final MachineProfile machine;
-}
-
-final class HostSwitcherRetryMachine extends HostSwitcherResult {
-  const HostSwitcherRetryMachine(this.machineId);
-  final String machineId;
-}
-
-final class HostSwitcherDisconnectMachine extends HostSwitcherResult {
-  const HostSwitcherDisconnectMachine(this.machineId);
-  final String machineId;
-}
-
-final class HostSwitcherOpenDiagnostics extends HostSwitcherResult {
-  const HostSwitcherOpenDiagnostics(this.machine);
-  final MachineProfile machine;
-}
-
-/// Footer **`MANAGE HOSTS`** (`/machines`).
-/// A host row drawn `BLOCKED`: re-evaluated at tap time (blocked storage, then
-/// the current challenge, then the host scope), not a plain `MANAGE HOSTS`.
-final class HostSwitcherBlockedRow extends HostSwitcherResult {
-  const HostSwitcherBlockedRow(this.machineId);
-  final String machineId;
-}
-
-final class HostSwitcherOpenHosts extends HostSwitcherResult {
-  const HostSwitcherOpenHosts();
-}
-
-/// Footer **`SSH KEYS`** (`/keys`).
-final class HostSwitcherOpenKeys extends HostSwitcherResult {
-  const HostSwitcherOpenKeys();
-}
-
-/// Footer primary **`+ ADD HOST`** (`/machines/new`).
-final class HostSwitcherAddHost extends HostSwitcherResult {
-  const HostSwitcherAddHost();
-}
-
-final class HostSwitcherOpenPlugin extends HostSwitcherResult {
-  const HostSwitcherOpenPlugin({
-    required this.machineId,
-    required this.extension,
-    required this.plugin,
-  });
-  final String machineId;
-  final PluginExtension extension;
-  final InstalledPluginInfo plugin;
-}
-
-/// Shows `NAV-HOST-SWITCHER` (`/feed#hosts`) hanging from the open `ALL HOSTS`
-/// / `<host>` tab, footer `MANAGE HOSTS` / `SSH KEYS` / `+ ADD HOST`, and
-/// pull-to-refresh Resync of the hosts in scope (`NAV.md` §4.1–§4.2, §5).
-Future<FeedSheetResult?> showHostSwitcherSheet({
-  required BuildContext context,
-  required SessionStoreController sessionStore,
-  required MachineShellController machineController,
-  required PluginExtensionRegistry pluginRegistry,
-  FeedHeaderBuilder? headerBuilder,
-}) {
-  return _showFeedSheet(
-    context: context,
-    sessionStore: sessionStore,
-    machineController: machineController,
-    alignment: HerdrTopSheetAlignment.start,
-    maxWidth: 420,
-    open: FeedHeaderCell.hosts,
-    headerBuilder: headerBuilder,
-    builder: (sheetCtx) {
-      return FeedReactiveScope(
-        sessionStore: sessionStore,
-        machineController: machineController,
-        builder: (ctx) {
-          final isLandscape = isHerdrLandscape(ctx);
-          final groups = sessionStore.buildHostGroups(respectScopes: false);
-
-          var liveCount = 0;
-          var totalBlocked = 0;
-          var totalWorking = 0;
-          var totalWorkspaces = 0;
-          for (final g in groups) {
-            final t = machineController.stateFor(g.machine.id);
-            if (isHostLive(t, g.sessionState)) {
-              liveCount++;
-              totalWorkspaces += g.workspaces.length;
-              for (final ws in g.workspaces) {
-                for (final entry in ws.agents) {
-                  if (entry.pane.agentStatus == AgentStatus.blocked) {
-                    totalBlocked++;
-                  } else if (entry.pane.agentStatus == AgentStatus.working) {
-                    totalWorking++;
-                  }
-                }
-              }
-            }
-          }
-
-          final pluginMatches =
-              <
-                ({
-                  MachineProfile machine,
-                  PluginExtension extension,
-                  InstalledPluginInfo plugin,
-                })
-              >[];
-          for (final g in groups) {
-            final resolved = pluginRegistry.resolveEnabled(
-              g.sessionState.installedPlugins,
-            );
-            for (final match in resolved) {
-              pluginMatches.add((
-                machine: g.machine,
-                extension: match.extension,
-                plugin: match.plugin,
-              ));
-            }
-          }
-
-          return _refreshable(
-            sessionStore: sessionStore,
-            hostScope: sessionStore.activeHostScope,
-            child: HerdrTopSheet(
-              alignment: HerdrTopSheetAlignment.start,
-              maxWidth: 420,
-              header: HerdrSectionHeader(
-                title: 'HOSTS │ $liveCount LIVE',
-                variant: HerdrSectionHeaderVariant.sheetTitle,
-                compact: isLandscape,
-                onClose: () => Navigator.of(sheetCtx).pop(),
-                closeSemanticLabel: 'Close host switcher',
-              ),
-              body: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (groups.length > 1)
-                    HerdrCliRow(
-                      tone: sessionStore.activeHostScope == null
-                          ? HerdrTone.accent
-                          : HerdrTone.neutral,
-                      compact: isLandscape,
-                      selected: sessionStore.activeHostScope == null,
-                      leadingChips: const [
-                        HerdrChip(tone: HerdrTone.accent, label: 'ALL'),
-                      ],
-                      title: 'All Live Hosts ($liveCount)',
-                      meta:
-                          '$totalBlocked blocked · $totalWorking working · $totalWorkspaces workspaces',
-                      // Same footprint selected or not (`ACTIVE` reserves its width).
-                      trailing: Stack(
-                        alignment: Alignment.centerRight,
-                        children: [
-                          const Visibility(
-                            visible: false,
-                            maintainSize: true,
-                            maintainAnimation: true,
-                            maintainState: true,
-                            child: HerdrChip(
-                              tone: HerdrTone.ok,
-                              label: 'ACTIVE',
-                            ),
-                          ),
-                          sessionStore.activeHostScope == null
-                              ? const HerdrChip(
-                                  tone: HerdrTone.ok,
-                                  label: 'ACTIVE',
-                                )
-                              : const HerdrRowChevron(),
-                        ],
-                      ),
-                      onTap: () =>
-                          Navigator.of(sheetCtx)
-                              .pop(const HostSwitcherSelectScope(null)),
-                    ),
-                  for (final g in groups)
-                    _buildHostRow(
-                      sheetCtx,
-                      group: g,
-                      transportState: machineController.stateFor(g.machine.id),
-                      isSelected: sessionStore.activeHostScope == g.machine.id,
-                      connectionsBlocked: machineController.isConnectionBlocked(
-                        g.machine,
-                      ),
-                      compact: isLandscape,
-                    ),
-                  if (pluginMatches.isNotEmpty) ...[
-                    HerdrSectionHeader(
-                      title: 'V2 PLUGINS',
-                      compact: isLandscape,
-                    ),
-                    for (final match in pluginMatches)
-                      HerdrCliRow(
-                        tone: HerdrTone.ok,
-                        compact: isLandscape,
-                        title: match.extension.displayName,
-                        trailingTitleChips: [
-                          HerdrChip(
-                            tone: HerdrTone.neutral,
-                            label: 'HOST',
-                            value: match.machine.name,
-                          ),
-                          if (match.extension.badgeLabel != null)
-                            HerdrChip(
-                              tone: HerdrTone.accent,
-                              label: match.extension.badgeLabel!,
-                            ),
-                        ],
-                        meta: 'Registered V2 PluginExtension · enabled',
-                        trailing: const HerdrRowChevron(),
-                        onTap: () => Navigator.of(sheetCtx).pop(
-                          HostSwitcherOpenPlugin(
-                            machineId: match.machine.id,
-                            extension: match.extension,
-                            plugin: match.plugin,
-                          ),
-                        ),
-                      ),
-                  ],
-                ],
-              ),
-              footer: HerdrFooterBar(
-                compact: isLandscape,
-                actions: [
-                  HerdrSecondaryButton(
-                    label: 'MANAGE HOSTS',
-                    expanded: true,
-                    onPressed: () =>
-                        Navigator.of(sheetCtx)
-                            .pop(const HostSwitcherOpenHosts()),
-                  ),
-                  HerdrSecondaryButton(
-                    label: 'SSH KEYS',
-                    expanded: true,
-                    onPressed: () =>
-                        Navigator.of(sheetCtx)
-                            .pop(const HostSwitcherOpenKeys()),
-                  ),
-                  HerdrPrimaryButton(
-                    label: '+ ADD HOST',
-                    expanded: true,
-                    onPressed: () =>
-                        Navigator.of(sheetCtx).pop(const HostSwitcherAddHost()),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-Widget _buildHostRow(
-  BuildContext sheetCtx, {
-  required HostAgentGroup group,
-  required MachineTransportState transportState,
-  required bool isSelected,
-  required bool connectionsBlocked,
-  required bool compact,
-}) {
-  final machine = group.machine;
-  final sessionState = group.sessionState;
-
-  Widget chevron(HerdrTone tone) =>
-      HerdrRowChevron(accent: tone == HerdrTone.danger);
-
-  // Blocked-store precedence before phase/freshness (`NAV.md` §4.2).
-  if (connectionsBlocked) {
-    return HerdrCliRow(
-      tone: HerdrTone.danger,
-      compact: compact,
-      selected: isSelected,
-      leadingChips: const [HerdrChip(tone: HerdrTone.danger, label: 'BLOCKED')],
-      title: machine.name,
-      meta: 'Blocked by secure storage — tap to open Hosts',
-      trailing: chevron(HerdrTone.danger),
-      onTap: () =>
-          Navigator.of(sheetCtx).pop(HostSwitcherBlockedRow(machine.id)),
-    );
-  }
-
-  final hasSecurity = hasHostSecurityChallenge(transportState);
-  final isMismatch = isHostMismatchChallenge(transportState);
-
-  if (hasSecurity) {
-    final isAuthCheck =
-        transportState.phase == ConnectionPhase.awaitingAuthCheck;
-    final isCredential =
-        transportState.phase == ConnectionPhase.awaitingCredential;
-    final chipLabel = isCredential
-        ? 'CRED'
-        : (isAuthCheck ? 'AUTH' : (isMismatch ? 'KEY' : 'TOFU'));
-    final tone = isMismatch ? HerdrTone.danger : HerdrTone.warn;
-    final meta = isAuthCheck
-        ? 'Tailscale check approval pending'
-        : isMismatch
-        ? 'Host key mismatch requires review'
-        : isCredential
-        ? 'SSH credentials required'
-        : 'Verify SSH host key (TOFU)';
-    return HerdrCliRow(
-      tone: tone,
-      compact: compact,
-      selected: isSelected,
-      leadingChips: [HerdrChip(tone: tone, label: chipLabel)],
-      title: machine.name,
-      meta: meta,
-      trailing: chevron(tone),
-      onTap: () => Navigator.of(sheetCtx).pop(
-        HostSwitcherOpenSecurity(
-          machine: machine,
-          openedFromMismatchError:
-              transportState.phase == ConnectionPhase.error,
-        ),
-      ),
-    );
-  }
-
-  if (isHostLive(transportState, sessionState)) {
-    var blocked = 0;
-    var working = 0;
-    for (final ws in group.workspaces) {
-      for (final entry in ws.agents) {
-        if (entry.pane.agentStatus == AgentStatus.blocked) {
-          blocked++;
-        } else if (entry.pane.agentStatus == AgentStatus.working) {
-          working++;
-        }
-      }
-    }
-    return HerdrCliRow(
-      tone: HerdrTone.ok,
-      compact: compact,
-      selected: isSelected,
-      leadingChips: const [HerdrChip(tone: HerdrTone.ok, label: 'LIVE')],
-      title: machine.name,
-      meta:
-          '$blocked blocked · $working working · ${group.workspaces.length} ws',
-      trailing: chevron(HerdrTone.ok),
-      onTap: () =>
-          Navigator.of(sheetCtx).pop(HostSwitcherSelectScope(machine.id)),
-    );
-  }
-
-  final HerdrTone tone;
-  final String chipLabel;
-  final String meta;
-
-  if (transportState.phase == ConnectionPhase.connected &&
-      sessionState.syncPhase == SessionSyncPhase.syncing) {
-    tone = HerdrTone.warn;
-    chipLabel = 'SYNC';
-    meta = 'Syncing live session snapshot…';
-  } else if (transportState.phase == ConnectionPhase.connected &&
-      sessionState.syncPhase == SessionSyncPhase.syncError) {
-    tone = HerdrTone.danger;
-    chipLabel = 'SYNC ERR';
-    meta = 'Channel 2 open · awaiting Resync';
-  } else if (sessionState.freshness == SessionFreshness.stale) {
-    final pill = statusPillForState(transportState);
-    tone = HerdrTone.warn;
-    chipLabel = 'STALE';
-    meta = 'Cached (${group.workspaces.length} ws) · ${pill.label}';
-  } else if (transportState.phase == ConnectionPhase.connecting) {
-    tone = HerdrTone.warn;
-    chipLabel = 'CONN';
-    meta = formatSubStage(transportState.subStage);
-  } else if (transportState.phase == ConnectionPhase.reconnecting) {
-    tone = HerdrTone.warn;
-    chipLabel = 'RETRY';
-    meta = redactAuthCheckUrls(
-      transportState.error?.message ?? 'Reconnecting…',
-    );
-  } else if (transportState.phase == ConnectionPhase.error) {
-    tone = HerdrTone.danger;
-    chipLabel = 'ERR';
-    meta = redactAuthCheckUrls(
-      transportState.error?.message ?? 'Connection error',
-    );
-  } else {
-    tone = HerdrTone.neutral;
-    chipLabel = 'OFF';
-    meta = 'Disconnected';
-  }
-
-  return HerdrCliRow(
-    tone: tone,
-    compact: compact,
-    selected: isSelected,
-    leadingChips: [HerdrChip(tone: tone, label: chipLabel)],
-    title: machine.name,
-    meta: meta,
-    trailing: chevron(tone),
-    onTap: () =>
-        Navigator.of(sheetCtx).pop(HostSwitcherSelectScope(machine.id)),
-  );
-}
-
-// -----------------------------------------------------------------------------
-// NAV-AGENTS
-// -----------------------------------------------------------------------------
-
-/// Action returned when `NAV-AGENTS` pops.
-sealed class AgentsSheetResult extends FeedSheetResult {
-  const AgentsSheetResult();
-}
-
-/// A row: open that Agent like a `NAV-TRIAGE` row.
-final class AgentsSheetOpenAgent extends AgentsSheetResult {
-  const AgentsSheetOpenAgent(this.item);
-  final BlockedAgentItem item;
-}
-
-/// Footer **`SHELLS (m)`** (`FEED-SHELLS`).
-final class AgentsSheetViewShells extends AgentsSheetResult {
-  const AgentsSheetViewShells();
-}
-
-/// Shows `NAV-AGENTS` (`/feed#agents`) hanging from the open `AGENTS (n)` tab:
-/// the live Agents of `(activeHostScope, scopedWorkspaceKey)`, `BLOCKED (b)`
-/// first then `ACTIVE & IDLE (a)`, footer `SHELLS (m)` (`NAV.md` §4.2).
-Future<FeedSheetResult?> showAgentsSheet({
-  required BuildContext context,
-  required SessionStoreController sessionStore,
-  required MachineShellController machineController,
-  FeedHeaderBuilder? headerBuilder,
-}) {
-  return _showFeedSheet(
-    context: context,
-    sessionStore: sessionStore,
-    machineController: machineController,
-    alignment: HerdrTopSheetAlignment.start,
-    maxWidth: 420,
-    open: FeedHeaderCell.agents,
-    headerBuilder: headerBuilder,
-    builder: (sheetCtx) {
-      return FeedReactiveScope(
-        sessionStore: sessionStore,
-        machineController: machineController,
-        builder: (ctx) {
-          final isLandscape = isHerdrLandscape(ctx);
-          final live = sessionStore.liveAgents(
-            hostScope: sessionStore.activeHostScope,
-            workspaceScope: sessionStore.scopedWorkspaceKey,
-          );
-          final blocked = [
-            for (final item in live)
-              if (item.pane.agentStatus == AgentStatus.blocked) item,
-          ];
-          final active = [
-            for (final item in live)
-              if (item.pane.agentStatus != AgentStatus.blocked) item,
-          ];
-          final shells = sessionStore
-              .entityCounts(
-                hostScope: sessionStore.activeHostScope,
-                workspaceScope: sessionStore.scopedWorkspaceKey,
-              )
-              .shells;
-
-          return HerdrTopSheet(
-            alignment: HerdrTopSheetAlignment.start,
-            maxWidth: 420,
-            header: HerdrSectionHeader(
-              title: 'AGENTS │ ${live.length} LIVE',
-              variant: HerdrSectionHeaderVariant.sheetTitle,
-              compact: isLandscape,
-              onClose: () => Navigator.of(sheetCtx).pop(),
-              closeSemanticLabel: 'Close agents',
-            ),
-            body: live.isEmpty
-                ? const _EmptyBox('NO LIVE AGENTS')
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (blocked.isNotEmpty) ...[
-                        HerdrSectionHeader(
-                          title: 'BLOCKED (${blocked.length})',
-                          compact: isLandscape,
-                        ),
-                        for (final item in blocked)
-                          _buildAgentSheetRow(
-                            sheetCtx,
-                            item: item,
-                            compact: isLandscape,
-                            onTap: () =>
-                                Navigator.of(sheetCtx)
-                                    .pop(AgentsSheetOpenAgent(item)),
-                          ),
-                      ],
-                      if (active.isNotEmpty) ...[
-                        HerdrSectionHeader(
-                          title: 'ACTIVE & IDLE (${active.length})',
-                          compact: isLandscape,
-                        ),
-                        for (final item in active)
-                          _buildAgentSheetRow(
-                            sheetCtx,
-                            item: item,
-                            compact: isLandscape,
-                            onTap: () =>
-                                Navigator.of(sheetCtx)
-                                    .pop(AgentsSheetOpenAgent(item)),
-                          ),
-                      ],
-                    ],
-                  ),
-            footer: HerdrFooterBar(
-              compact: isLandscape,
-              actions: [
-                HerdrSecondaryButton(
-                  label: 'SHELLS ($shells)',
-                  expanded: true,
-                  onPressed: () =>
-                      Navigator.of(sheetCtx).pop(const AgentsSheetViewShells()),
-                ),
-              ],
-            ),
           );
         },
       );
