@@ -93,6 +93,7 @@ class HerdrPrimaryButton extends StatelessWidget {
     this.icon,
     this.compact = false,
     this.expanded = false,
+    this.autofocus = false,
   });
 
   final String label;
@@ -100,6 +101,7 @@ class HerdrPrimaryButton extends StatelessWidget {
   final HerdrIconName? icon;
   final bool compact;
   final bool expanded;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +111,7 @@ class HerdrPrimaryButton extends StatelessWidget {
       expanded,
       FilledButton(
         onPressed: onPressed,
+        autofocus: autofocus,
         style: _sharedButtonStyle(
           tokens: tokens,
           backgroundColor: tokens.accent,

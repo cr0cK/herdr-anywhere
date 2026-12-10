@@ -911,15 +911,15 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             spacing: HerdrSpacing.space8,
             runSpacing: HerdrSpacing.space8,
             children: [
-              HerdrSecondaryButton(
-                label: _changingPassword ? 'CANCEL CHANGE' : 'CHANGE PASSWORD',
-                onPressed: _isSaving ? null : () => _editStoredPassword(),
-              ),
               HerdrDangerOutlineButton(
                 label: 'CLEAR',
                 onPressed: _isSaving
                     ? null
                     : () => _editStoredPassword(clear: true),
+              ),
+              HerdrSecondaryButton(
+                label: _changingPassword ? 'CANCEL CHANGE' : 'CHANGE PASSWORD',
+                onPressed: _isSaving ? null : () => _editStoredPassword(),
               ),
             ],
           ),

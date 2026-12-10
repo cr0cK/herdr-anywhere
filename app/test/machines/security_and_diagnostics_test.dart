@@ -156,7 +156,7 @@ void main() {
       );
 
       testWidgets(
-        'TOFU-MISMATCH lists shared profiles, supports Cancel -> DIAG-ERROR -> REVIEW KEY CHANGE -> Replace & Invalidate',
+        'TOFU-MISMATCH focuses Cancel, lists shared profiles, and supports Replace & Invalidate',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -259,6 +259,20 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
+          final cancel = find.widgetWithText(
+            FilledButton,
+            'Cancel (Keep Existing Pin)',
+          );
+          expect(
+            find.descendant(
+              of: cancel,
+              matching: find.byElementPredicate(
+                (element) =>
+                    element == FocusManager.instance.primaryFocus?.context,
+              ),
+            ),
+            findsOneWidget,
+          );
           expect(
             tester
                 .widget<HerdrModalDialog>(find.byType(HerdrModalDialog))
@@ -278,9 +292,7 @@ void main() {
           expect(find.text('Remote Host Key Changed!'), findsOneWidget);
 
           // Cancel keeps existing pin and transitions to error(hostKeyMismatch) on Host Details.
-          await tester.tap(
-            find.widgetWithText(FilledButton, 'Cancel (Keep Existing Pin)'),
-          );
+          await tester.tap(cancel);
           await tester.pumpAndSettle();
           expect(
             (await harness.knownHostRepo.getPin(m1.hostPortKey))
@@ -2127,6 +2139,17 @@ void main() {
       expect(find.text('KEY VAULT'), findsNothing);
       expect(find.text('OPEN FEED'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'VERIFY'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byType(HerdrFooterBar),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((text) => text.data),
+        ['CANCEL', 'EDIT PROFILE', 'VERIFY'],
+      );
 
       // A pre-existing connecting handshake transitioning to awaitingHostKey while
       // Details is open without a Details action MUST NOT auto-pop either.

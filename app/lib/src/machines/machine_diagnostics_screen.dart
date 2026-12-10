@@ -654,8 +654,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       case ConnectionPhase.awaitingHostKey:
         final isMismatch = state.hostKeyChallenge?.isMismatch == true;
         return [
-          cancelBtn,
-          editBtn,
           if (isMismatch)
             HerdrDangerButton(
               label: 'REVIEW KEY CHANGE',
@@ -666,8 +664,10 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
                       machine,
                       openedFromMismatchError: false,
                     ),
-            )
-          else
+            ),
+          cancelBtn,
+          editBtn,
+          if (!isMismatch)
             HerdrPrimaryButton(
               label: 'VERIFY',
               expanded: true,

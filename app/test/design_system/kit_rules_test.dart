@@ -337,10 +337,9 @@ List<String> primaryNotLastBreaches(String source, String path) {
   r.unit.accept(_ActionLists(lists));
   final out = <String>[];
   for (final list in lists) {
-    final names = <String>[];
-    list.accept(_ButtonNames(names));
-    final i = names.indexOf('HerdrPrimaryButton');
-    if (i >= 0 && names.skip(i + 1).any(_isButton)) {
+    final order = _PrimaryButtonOrder();
+    list.accept(order);
+    if (order.hasBreach) {
       out.add(
         'primary button not last at '
         '$path:${r.lineInfo.getLocation(list.offset).lineNumber}',
@@ -379,29 +378,37 @@ class _ActionLists extends RecursiveAstVisitor<void> {
   }
 }
 
-class _ButtonNames extends RecursiveAstVisitor<void> {
-  _ButtonNames(this.out);
-  final List<String> out;
+class _PrimaryButtonOrder extends RecursiveAstVisitor<void> {
+  bool _seenPrimary = false;
+  bool hasBreach = false;
 
-  // `if (a) X else Y` is one slot: only one of the two shows.
+  // Both branches start from the same prefix. A later element can follow
+  // either branch, so it can follow a primary from either one.
   @override
   void visitIfElement(IfElement node) {
-    if (node.elseElement == null) {
-      super.visitIfElement(node);
-    } else {
-      node.thenElement.accept(this);
-    }
+    final beforeBranches = _seenPrimary;
+    node.thenElement.accept(this);
+    final afterThen = _seenPrimary;
+    _seenPrimary = beforeBranches;
+    node.elseElement?.accept(this);
+    _seenPrimary = _seenPrimary || afterThen;
+  }
+
+  void _visitButtonName(String name) {
+    if (!_isButton(name)) return;
+    hasBreach = hasBreach || _seenPrimary;
+    _seenPrimary = _seenPrimary || name == 'HerdrPrimaryButton';
   }
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    out.add(node.constructorName.type.name.lexeme);
+    _visitButtonName(node.constructorName.type.name.lexeme);
     super.visitInstanceCreationExpression(node);
   }
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (node.target == null) out.add(node.methodName.name);
+    if (node.target == null) _visitButtonName(node.methodName.name);
     super.visitMethodInvocation(node);
   }
 }
@@ -1840,6 +1847,22 @@ class A {
           'lib/a.dart',
         ),
         isNotEmpty,
+      );
+      expect(
+        primaryNotLastBreaches(
+          'w() => HerdrFooterBar(actions: [if (a) HerdrSecondaryButton() '
+              'else HerdrPrimaryButton(), HerdrSecondaryButton()]);',
+          'lib/a.dart',
+        ),
+        isNotEmpty,
+      );
+      expect(
+        primaryNotLastBreaches(
+          'w() => HerdrFooterBar(actions: [if (a) HerdrPrimaryButton() '
+              'else HerdrSecondaryButton()]);',
+          'lib/a.dart',
+        ),
+        isEmpty,
       );
       expect(
         primaryNotLastBreaches(

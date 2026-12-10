@@ -1033,6 +1033,7 @@ class _TofuMismatchModalView extends StatelessWidget {
         HerdrPrimaryButton(
           label: 'Cancel (Keep Existing Pin)',
           onPressed: (cancelBusy ?? busy) ? null : onCancel,
+          autofocus: true,
         ),
       ],
       child: Column(

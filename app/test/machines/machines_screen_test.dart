@@ -432,6 +432,19 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(HerdrModalDialog), findsNothing);
             expect(find.byType(HerdrBackButton), findsOneWidget);
+            if (mismatchHostName == 'Host TofuMismatch') {
+              expect(
+                tester
+                    .widgetList<Text>(
+                      find.descendant(
+                        of: find.byType(HerdrFooterBar),
+                        matching: find.byType(Text),
+                      ),
+                    )
+                    .map((text) => text.data),
+                ['REVIEW KEY CHANGE', 'CANCEL', 'EDIT PROFILE'],
+              );
+            }
 
             await tester.tap(
               find.widgetWithText(FilledButton, 'REVIEW KEY CHANGE'),
