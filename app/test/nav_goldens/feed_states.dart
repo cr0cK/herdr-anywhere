@@ -647,27 +647,46 @@ Future<void> _full(WidgetTester t, FeedFx fx, String m, String p) async {
   await t.pumpAndSettle();
 }
 
-final feedStates = <NavState>[
-  // HARNESS-ONLY (not one of the 62 NAV.html states, no mockup to compare):
-  // twin of SSH-MACHINES with live session data, for the danger `!N` and the
-  // `BLK n` chip (3 feed hosts instead of the mockup's 7).
-  NavState('SSH-MACHINES-BLK', portrait, (t, b, sz) async {
-    final fx = await _feed(t, sz, b, ids: [_m1id, _m2id], pump: false);
-    await pumpShot(
-      t,
-      themed(
-        b,
-        MachinesScreen(
-          controller: fx.machineController,
-          sessionStore: fx.sessionStore,
-          onOpenFeed: () {},
-          onOpenTriage: (context, header) async {},
+/// Session snapshots of the feed fixtures, for the `/machines` goldens: one
+/// blocked Agent on mbp-m3, one on Linux Devbox, none on the third host.
+Map<int, SessionSnapshot> goldenSnapshots() => {
+  1: _mbp(),
+  2: _linux(),
+  3: _buildRigStale(),
+};
+
+/// Answers the session sync of every `FetchSessionSnapshot` on [gw] from
+/// [byMachine] (machine id to snapshot).
+void serveSessionSnapshots(
+  FakeTransportGateway gw,
+  Map<String, SessionSnapshot> byMachine,
+) {
+  gw.onCommand = (cmd, gw) {
+    if (cmd is FetchSessionSnapshot && byMachine[cmd.machineId] != null) {
+      gw.emit(
+        SessionSnapshotResponse(
+          callId: cmd.callId,
+          machineId: cmd.machineId,
+          snapshot: byMachine[cmd.machineId],
         ),
-      ),
-      sz,
-      b,
-    );
-  }),
+      );
+    } else if (cmd is CompleteSessionSync) {
+      gw.emit(
+        SessionSyncCompleted(
+          callId: cmd.callId,
+          result: CompleteSessionSyncResult(
+            machineId: cmd.machineId,
+            connectionGeneration: cmd.connectionGeneration,
+            overflow: false,
+            flushedCount: 0,
+          ),
+        ),
+      );
+    }
+  };
+}
+
+final feedStates = <NavState>[
   NavState('FEED-BY-WS', portrait, (t, b, sz) async {
     await _feed(t, sz, b);
   }),

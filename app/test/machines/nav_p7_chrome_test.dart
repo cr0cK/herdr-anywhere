@@ -869,6 +869,9 @@ void main() {
           machineId: _m1,
           phase: ConnectionPhase.connected,
           intent: ConnectionIntent.manualActive,
+          lastPingRtt: Duration(milliseconds: 21),
+          activeRpcCount: 6,
+          queuedRpcCount: 2,
         ),
       );
       await _pump(
@@ -884,8 +887,14 @@ void main() {
       expect(find.text('CONNECTED'), findsOneWidget);
       expect(find.text('Channels'), findsOneWidget);
       expect(find.textContaining('CH2 24 kinds'), findsOneWidget);
-      expect(find.text('Capabilities'), findsNothing);
-      expect(find.text('Keepalive'), findsNothing);
+      // SSH.md 7.4 diagnostics contract: capabilities, queue and keepalive stay.
+      expect(find.text('Capabilities'), findsOneWidget);
+      expect(find.text('Keepalive'), findsOneWidget);
+      expect(find.textContaining('RPC 6/6 (2 queued)'), findsOneWidget);
+      // Ping RTT reads like the other plain values.
+      double size(String t) =>
+          tester.widget<Text>(find.text(t)).style!.fontSize!;
+      expect(size('21 ms'), size('herdr (proto 22)'));
       // No invented version when the server reported none.
       expect(find.text('herdr (proto 22)'), findsOneWidget);
       expect(find.textContaining('0.9.0'), findsNothing);

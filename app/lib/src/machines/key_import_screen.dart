@@ -36,7 +36,12 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
   bool _remember = true;
   bool _busy = false;
   String? _sourceError;
+  SshKeyParseErrorKind? _sourceKind;
   String? _error;
+
+  /// Kind of the parse failure behind [_error]; null for storage, picker and
+  /// emptiness errors, which only the banner reports.
+  SshKeyParseErrorKind? _errorKind;
   String? _nameError;
   String? _filePem;
   String? _fileSummary;
@@ -59,7 +64,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
       _fromFile = fromFile;
       _isEncrypted = false;
       _sourceError = null;
+      _sourceKind = null;
       _error = null;
+      _errorKind = null;
       _filePem = null;
       _fileSummary = null;
     });
@@ -68,17 +75,21 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
   void _inspectPaste(String pem) {
     setState(() {
       _error = null;
+      _errorKind = null;
       _isEncrypted = false;
       _sourceError = null;
+      _sourceKind = null;
       if (pem.length > SshKeyCryptoService.maxPemBytes ||
           pem.trim().isNotEmpty) {
         try {
           _isEncrypted = _crypto.isEncryptedPem(pem);
         } on SshKeyParseException catch (error) {
           _sourceError = error.message;
+          _sourceKind = error.kind;
           if (_sourceError == _tooLarge) {
             _paste.clear();
             _error = _sourceError;
+            _errorKind = error.kind;
           }
         }
       }
@@ -112,7 +123,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
         _filePassphraseKey = UniqueKey();
         _isEncrypted = encrypted;
         _sourceError = null;
+        _sourceKind = null;
         _error = null;
+        _errorKind = null;
       });
     } catch (error) {
       if (!mounted) return;
@@ -125,7 +138,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
           error,
           'Could not read the selected key file.',
         );
+        _sourceKind = null;
         _error = _sourceError;
+        _errorKind = null;
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -152,6 +167,7 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
     setState(() {
       _nameError = nameError;
       _error = sourceError;
+      _errorKind = _sourceError != null ? _sourceKind : null;
       _busy = name != null && sourceError == null;
     });
     if (!_busy) return;
@@ -179,6 +195,7 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
+        _errorKind = error is SshKeyParseException ? error.kind : null;
         _error = keyErrorMessage(
           error,
           'Could not verify and save the SSH key.',
@@ -187,14 +204,27 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
     }
   }
 
-  /// Short field error under the PEM box (`NAV.html` `AUT-KEY-IMPORT-ERROR`);
-  /// the banner above keeps the full message.
-  String? _pemFieldError(String message) {
-    if (message == 'Paste a private key.') return null;
-    return message.contains('legacy SEC1')
-        ? 'ENCRYPTED LEGACY SEC1 EC'
-        : 'UNSUPPORTED OR CORRUPT KEY';
+  bool get _legacySec1 =>
+      _errorKind == SshKeyParseErrorKind.unsupportedOrCorrupt &&
+      (_error?.contains('legacy SEC1') ?? false);
+
+  /// Short field error under the PEM box (`NAV.html` `AUT-KEY-IMPORT-ERROR`),
+  /// for real PEM parse failures only; the banner keeps the full message.
+  String? get _pemFieldError {
+    if (_error == _tooLarge) return 'EXCEEDS 64 KiB';
+    return switch (_errorKind) {
+      SshKeyParseErrorKind.unsupportedOrCorrupt ||
+      SshKeyParseErrorKind.excessiveKdfRounds =>
+        _legacySec1 ? 'ENCRYPTED LEGACY SEC1 EC' : 'UNSUPPORTED OR CORRUPT KEY',
+      _ => null,
+    };
   }
+
+  String? get _passphraseFieldError => switch (_errorKind) {
+    SshKeyParseErrorKind.wrongPassphrase => 'Incorrect passphrase',
+    SshKeyParseErrorKind.passphraseRequired => 'Passphrase required',
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +239,12 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
       title: 'IMPORT KEY',
       banners: [
         if (_error case final error?)
-          KeyVaultError(error, title: 'IMPORT ERROR'),
+          KeyVaultError(
+            error,
+            title: _legacySec1
+                ? 'UNSUPPORTED FORMAT · ENCRYPTED LEGACY SEC1 EC'
+                : 'IMPORT ERROR',
+          ),
       ],
       footerActions: [
         HerdrPrimaryButton(
@@ -243,8 +278,8 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
                 label: 'Private Key PEM',
                 required: true,
                 trailingTag: 'MAX 64 KiB',
-                errorText: _error == null ? null : _pemFieldError(_error!),
-                hintText: 'Paste a private key (64 KiB maximum)',
+                errorText: _pemFieldError,
+                hintText: 'Supports OpenSSH PEM (unencrypted or aes256-ctr + bcrypt encrypted), PKCS#1 RSA, and SEC1 EC.',
                 controller: _paste,
                 minLines: 4,
                 maxLines: 8,
@@ -257,6 +292,7 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
               HerdrTextField(
                 key: _fromFile ? _filePassphraseKey : null,
                 label: 'Passphrase',
+                errorText: _passphraseFieldError,
                 controller: _passphrase,
                 allowVisibilityToggle: true,
                 enabled: !_busy,

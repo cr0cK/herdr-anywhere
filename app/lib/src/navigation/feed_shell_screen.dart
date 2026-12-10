@@ -531,6 +531,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             null) {
           return;
         }
+        // The workspace may have closed since the sheet rendered.
+        final graph = widget.sessionStore
+            .stateFor(workspaceKey.machineId)
+            ?.snapshot;
+        if (graph == null ||
+            !graph.workspaces.any(
+              (w) => w.workspaceId == workspaceKey.workspaceId,
+            )) {
+          return;
+        }
         _exitTabletDualMode();
         _openedFromFullscreen = false;
         widget.sessionStore.scopeWorkspace(workspaceKey);
@@ -606,13 +616,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         final currentMachine = widget.machineController.machineById(machine.id);
         if (currentMachine == null) return;
         widget.onOpenDiagnostics?.call(currentMachine);
-      case HostSwitcherOpenHosts(:final machineId):
-        if (machineId == null) {
-          widget.onOpenHosts?.call();
-        } else {
-          // A host row: re-evaluate now (blocked storage, challenge, scope).
-          await _handleHostSwitcherResult(HostSwitcherSelectScope(machineId));
-        }
+      case HostSwitcherOpenHosts():
+        widget.onOpenHosts?.call();
+      case HostSwitcherBlockedRow(:final machineId):
+        // Re-evaluate now (blocked storage, challenge, scope).
+        await _handleHostSwitcherResult(HostSwitcherSelectScope(machineId));
       case HostSwitcherOpenKeys():
         widget.onOpenKeys?.call();
       case HostSwitcherAddHost():
@@ -1562,8 +1570,60 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       );
     }
     _headerBackAction = back;
-    _headerBuilder = builder;
+    // A sheet's overlay redraws the header from the live layout, so a resize
+    // (Portrait Fullscreen -> Tablet) changes its cells, not only its height.
+    _headerBuilder = _liveHeader;
     return builder(context, null, _onHeaderCell);
+  }
+
+  /// The header for the layout the window has now (see [_headerBuilder]).
+  PreferredSizeWidget _liveHeader(
+    BuildContext ctx,
+    FeedHeaderCell? open,
+    ValueChanged<FeedHeaderCell> onCell,
+  ) {
+    final store = widget.sessionStore;
+    final mode = resolveFeedLayoutMode(MediaQuery.sizeOf(ctx));
+    ResolvedFeedAgent? agentFor(PaneKey? key) => key == null
+        ? null
+        : _allAgentsNow.where((a) => a.key == key).firstOrNull;
+    final fsKey = store.fullscreenPaneKey;
+    final hostScope = store.activeHostScope;
+    if (mode == FeedLayoutMode.singleColumn &&
+        fsKey != null &&
+        (hostScope == null || fsKey.machineId == hostScope)) {
+      final tomb = store.closedPaneTombstones[fsKey];
+      final agent = agentFor(fsKey);
+      if (agent != null || tomb != null) {
+        return _fullscreenHeader(ctx, agent: agent, tombstone: tomb)(
+          ctx,
+          open,
+          onCell,
+        );
+      }
+    }
+    final focusKey = store.focusedDetailPaneKey;
+    if (mode == FeedLayoutMode.landscapeSplit &&
+        _landscapeFullTerm &&
+        focusKey != null) {
+      final tomb = store.closedPaneTombstones[focusKey];
+      final agent = agentFor(focusKey);
+      if (agent != null || tomb != null) {
+        return _landscapeFullHeader(ctx, agent: agent, tombstone: tomb)(
+          ctx,
+          open,
+          onCell,
+        );
+      }
+    }
+    return FeedTopBar(
+      sessionStore: store,
+      machineController: widget.machineController,
+      compact: isHerdrLandscape(ctx),
+      open: open,
+      showBack: mode == FeedLayoutMode.tablet && _tabletDualMode,
+      onCell: onCell,
+    );
   }
 
   /// `!N` popover tab of a Fullscreen / `LAND-TERM-FULL` header.
@@ -2362,7 +2422,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       _switcherRetained = {..._switcherRetained, open.key};
     }
     final previous = _switcherOrder;
-    for (final key in _switcherRetained) {
+    // Ascending original slot, so earlier slots are placed first and later ones
+    // keep theirs ([A, B, C] with B then A retained stays [A, B, C]).
+    final retained = _switcherRetained.toList()
+      ..sort((x, y) => previous.indexOf(x).compareTo(previous.indexOf(y)));
+    for (final key in retained) {
       if (list.any((a) => a.key == key)) continue;
       final agent = key == open.key
           ? open

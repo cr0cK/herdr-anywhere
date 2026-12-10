@@ -509,6 +509,7 @@ void main() {
             await _enter(tester, 'Key Name', 'Pasted');
             await _enter(tester, 'Private Key PEM', 'é' * 32769);
             expect(find.textContaining('exceeds 64 KiB'), findsOneWidget);
+            expect(find.text('EXCEEDS 64 KiB'), findsOneWidget);
             await _enter(tester, 'Private Key PEM', encrypted.privateKeyPem);
             expect(
               tester.widget<EditableText>(_field('Passphrase')).obscureText,
@@ -520,6 +521,9 @@ void main() {
               'VERIFY & SAVE KEY',
               find.textContaining('passphrase is incorrect'),
             );
+            // A wrong passphrase blames the passphrase, never the PEM.
+            expect(find.text('Incorrect passphrase'), findsOneWidget);
+            expect(find.text('UNSUPPORTED OR CORRUPT KEY'), findsNothing);
             expect(harness.kvStore.rawValue(keysStorageKey), isNull);
             await _enter(tester, 'Passphrase', _passphrase);
             await _tapCrypto(
@@ -538,6 +542,25 @@ void main() {
             expect(key.hasStoredPassphrase, isTrue);
             expect(_field('Private Key PEM'), findsNothing);
             expect(tester.takeException(), isNull);
+          },
+        );
+
+        vaultTest(
+          'a storage failure on save is a banner only, not a PEM error',
+          (tester) async {
+            await start(tester, '/keys/import');
+            await _enter(tester, 'Key Name', 'Stored');
+            await _enter(tester, 'Private Key PEM', plain.privateKeyPem);
+            harness.kvStore.simulatedKeyReadErrors[keysStorageKey] =
+                PlatformException(code: 'keystore locked');
+            await _tapCrypto(
+              tester,
+              'VERIFY & SAVE KEY',
+              find.textContaining('locked'),
+            );
+            expect(find.text('UNSUPPORTED OR CORRUPT KEY'), findsNothing);
+            expect(find.text('Incorrect passphrase'), findsNothing);
+            expect(find.text('IMPORT ERROR'), findsOneWidget);
           },
         );
 
@@ -570,6 +593,10 @@ void main() {
             );
             await _tap(tester, 'VERIFY & SAVE KEY');
             expect(find.text('ENCRYPTED LEGACY SEC1 EC'), findsOneWidget);
+            expect(
+              find.text('UNSUPPORTED FORMAT · ENCRYPTED LEGACY SEC1 EC'),
+              findsOneWidget,
+            );
             expect(
               find.textContaining('Encrypted legacy SEC1'),
               findsOneWidget,
@@ -656,6 +683,14 @@ void main() {
             expect(
               find.textContaining(RegExp(r'^\d{4}-\d\d-\d\d \d\d:\d\d UTC$')),
               findsOneWidget,
+            );
+            expect(
+              tester
+                  .widget<HerdrTextField>(
+                    find.widgetWithText(HerdrTextField, 'Key Name'),
+                  )
+                  .required,
+              isTrue,
             );
             // RENAME is no taller than the Key Name field beside it.
             expect(

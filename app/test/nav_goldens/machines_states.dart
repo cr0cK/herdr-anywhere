@@ -18,6 +18,7 @@ import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../machines/test_harness.dart';
+import 'feed_states.dart' show goldenSnapshots, serveSessionSnapshots;
 import 'shot.dart';
 
 const _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
@@ -222,6 +223,7 @@ MachineTransportState _st(
 }) => MachineTransportState(
   machineId: _uuid(n),
   phase: p,
+  connectionGeneration: 1,
   intent: ConnectionIntent.manualActive,
   lastPingRtt: rtt,
   serverVersion: v,
@@ -413,6 +415,10 @@ final machineStates = <NavState>[
     h.coordinator.sessionCredentialCache
       ..setMachinePassword(_uuid(4), 'pw')
       ..setKeyPassphrase('k', 'pp');
+    final snaps = goldenSnapshots();
+    serveSessionSnapshots(h.gateway, {
+      for (final n in snaps.keys) _uuid(n): snaps[n]!,
+    });
     await _app(t, h, '/machines', sz, b);
     for (final s in [
       _connected(1, 18),
@@ -424,6 +430,20 @@ final machineStates = <NavState>[
       _mismatch(7),
     ]) {
       h.gateway.emitState(s);
+    }
+    // The session sync of the three connected hosts: `!2` and `BLK 1`.
+    for (final n in snaps.keys) {
+      h.gateway.emit(
+        SessionSyncBoundary(
+          machineId: _uuid(n),
+          connectionGeneration: 1,
+          readyForSnapshot: true,
+          overflow: false,
+        ),
+      );
+    }
+    for (var i = 0; i < 16; i++) {
+      await Future<void>.microtask(() {});
     }
     await t.pumpAndSettle();
   }),

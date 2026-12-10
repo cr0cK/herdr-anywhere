@@ -7390,6 +7390,112 @@ void main() {
         );
         expect(row.meta, isNull);
       });
+
+      testWidgets(
+        'NAV-P7 a triage sheet over Fullscreen redraws its header on resize ($tag)',
+        (tester) async {
+          if (size != const Size(390, 780)) return;
+          final harness = await pumpAcceptance(tester);
+          harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-1'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(HerdrPopoverButton).last);
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTerminalTitle), findsNWidgets(2));
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          // Tablet: the overlay shows the feed's own cells, not the terminal title.
+          expect(find.byType(HerdrTerminalTitle), findsNothing);
+          expect(find.byType(FeedTopBar), findsWidgets);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 switcher keeps original slots when several panes are retained ($tag)',
+        (tester) async {
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.singleColumn) {
+            return;
+          }
+          final harness = await pumpAcceptance(
+            tester,
+            machines: [_m1],
+            snapshots: {_m1.id: _sampleM1Snapshot()},
+          );
+          final store = harness.sessionStore;
+          void status(String pane, AgentStatus s) => harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: store
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: pane,
+                  workspaceId: 'ws-1',
+                  agentStatus: s,
+                ),
+              ),
+            ),
+          );
+          for (final p in ['pane-1', 'pane-2', 'pane-3']) {
+            status(p, AgentStatus.working);
+          }
+          await tester.pumpAndSettle();
+          store.scopeWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          store.setAgentStatusFilter(AgentStatusFilter.working);
+          store.openFullscreenPane(
+            PaneKey(_m1.id, 'pane-2'),
+            preserveStatusFilter: true,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('AGENT 2/3'), findsOneWidget);
+          status('pane-2', AgentStatus.done); // B falls out, keeps slot 2
+          await tester.pumpAndSettle();
+          expect(find.text('AGENT 2/3'), findsOneWidget);
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_previous')),
+          );
+          await tester.pumpAndSettle();
+          expect(store.fullscreenPaneKey, PaneKey(_m1.id, 'pane-1'));
+          status('pane-1', AgentStatus.done); // A falls out too
+          await tester.pumpAndSettle();
+          expect(find.text('AGENT 1/3'), findsOneWidget);
+          await tester.tap(
+            find.byKey(const ValueKey<String>('feed_agent_switcher_next')),
+          );
+          await tester.pumpAndSettle();
+          // [A, B, C]: next of A is B (a retention-order rebuild gives C).
+          expect(store.fullscreenPaneKey, PaneKey(_m1.id, 'pane-2'));
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 SCOPE WORKSPACE on a workspace that closed does not scope ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          await tester.tap(find.text('#1 api').first);
+          await tester.pumpAndSettle();
+          expect(find.text('SCOPE WORKSPACE'), findsOneWidget);
+          // ws-1 closes between the sheet render and the tap.
+          final withoutWs1 = SessionSnapshot(
+            protocol: 22,
+            version: '0.9.0',
+            workspaces: [_sampleM1Snapshot().workspaces[1]],
+            tabs: [_sampleM1Snapshot().tabs[1]],
+            panes: _sampleM1Snapshot().panes
+                .where((p) => p.workspaceId == 'ws-2')
+                .toList(),
+            layouts: const [],
+            agents: _sampleM1Snapshot().agents
+                .where((a) => a.workspaceId == 'ws-2')
+                .toList(),
+          );
+          await harness.syncMachineLive(_m1.id, withoutWs1);
+          await tester.tap(find.text('SCOPE WORKSPACE'));
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.scopedWorkspaceKey, isNull);
+        },
+      );
     }
   }
 }

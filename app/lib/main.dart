@@ -315,6 +315,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       ),
     );
     if (_disposed || !mounted) return;
+    // Storage may have locked while the sheet was open: the feed is then
+    // unavailable (the same gate as the screen's Back and `!N`), so stay.
+    final feedAvailable =
+        controller.machines.isNotEmpty &&
+        !controller.machineLoad.isBlocked &&
+        !controller.areAllConnectionsBlockedByKnownHosts &&
+        !controller.areAllConfiguredHostsBlockedByAuthStores;
+    if (!feedAvailable) return;
     switch (result) {
       case BlockedTriageJump(:final item):
         _feedIntents.value = FeedOpenAgentIntent(item);

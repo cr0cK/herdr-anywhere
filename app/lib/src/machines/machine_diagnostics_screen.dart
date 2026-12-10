@@ -771,10 +771,13 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         state.bridgeTool != null && state.resolvedSocketPath != null
         ? '${state.bridgeTool!.wireValue} -> ${state.resolvedSocketPath}'
         : (state.resolvedSocketPath ?? 'default socket bridge');
-    // `Channels` (kit.js `SSH-DIAG-OK`): one mono row. There is no per-host
-    // pane-stream count on `MachineTransportState`, so `Pane n/2` is not shown.
+    // `Channels` (kit.js `SSH-DIAG-OK`): one mono row. `Pane n/2` is not shown:
+    // the pane-stream count lives in `PaneStreamCoordinator`, not on
+    // `MachineTransportState`, which this screen reads.
     final channelsSummary =
-        '1 SSH │ RPC ${state.activeRpcCount}/6 │ CH2 24 kinds';
+        '1 SSH │ RPC ${state.activeRpcCount}/6'
+        '${state.queuedRpcCount > 0 ? ' (${state.queuedRpcCount} queued)' : ''}'
+        ' │ CH2 24 kinds';
     final isKey = machine.authMode == AuthMode.privateKey;
 
     return [
@@ -802,6 +805,11 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           else
             HerdrKeyValueRow(label: 'Auth', value: _authModeLabel(machine)),
           HerdrKeyValueRow(
+            label: 'Capabilities',
+            value: formatServerCapabilities(state.capabilities),
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
             label: 'Server',
             value: state.serverVersion == null
                 ? 'herdr (proto 22)'
@@ -811,34 +819,40 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           HerdrKeyValueRow(
             label: 'Ping RTT',
             value: rttLabel,
-            valueWidget: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  rttLabel,
-                  style: tokens.textS.copyWith(
-                    color: tokens.fg,
-                    fontWeight: FontWeight.w500,
+            valueWidget: _pingErrorMessage == null
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        rttLabel,
+                        style: tokens.textM.copyWith(
+                          color: tokens.fg,
+                          height: 1.3,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: HerdrSpacing.space4),
+                      Text(
+                        _pingErrorMessage!,
+                        style: tokens.textM.copyWith(
+                          color: tokens.danger,
+                          height: 1.3,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                if (_pingErrorMessage != null) ...[
-                  const SizedBox(height: HerdrSpacing.space4),
-                  Text(
-                    _pingErrorMessage!,
-                    style: tokens.textS.copyWith(
-                      color: tokens.danger,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ],
-            ),
           ),
           HerdrKeyValueRow(
             label: 'Channels',
             value: channelsSummary,
             monospaceValue: true,
+          ),
+          const HerdrKeyValueRow(
+            label: 'Keepalive',
+            value: '15 s interval (3 misses max)',
           ),
           HerdrKeyValueRow(
             label: 'Bridge',

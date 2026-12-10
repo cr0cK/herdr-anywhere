@@ -23,18 +23,28 @@ import 'package:material_ui/material_ui.dart';
 
 class _PieceCollector extends RecursiveAstVisitor<void> {
   _PieceCollector(this.out);
-  final Map<String, String> out;
+  final List<AstNode> out;
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    if (node.name.lexeme != 'build') out[node.name.lexeme] = node.toSource();
+    if (node.name.lexeme != 'build') out.add(node);
     super.visitMethodDeclaration(node);
   }
 
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
-    out[node.name.lexeme] = node.toSource();
+    out.add(node);
     super.visitVariableDeclaration(node);
+  }
+}
+
+class _IdentCollector extends RecursiveAstVisitor<void> {
+  _IdentCollector(this.out);
+  final Set<String> out;
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    out.add(node.name);
   }
 }
 
@@ -345,51 +355,63 @@ List<String> bannerBreaches(String source, String path) {
     if (n != null) return n != 8 && n != 12;
     if (!RegExp(r'^\w+$').hasMatch(src)) return true;
     final method = c.node.thisOrAncestorOfType<MethodDeclaration>();
-    final pieces = <String, String>{};
+    final pieces = <AstNode>[];
     method?.visitChildren(_PieceCollector(pieces));
-    final decl = pieces[src];
+    final decl = pieces
+        .whereType<VariableDeclaration>()
+        .where((v) => v.name.lexeme == src)
+        .firstOrNull;
     return decl == null ||
         !RegExp(r'^\w+ = [^?]+\? (8|12)(\.0)? : (8|12)(\.0)?$')
-            .hasMatch(decl.replaceAll(RegExp(r'\s+'), ' '));
+            .hasMatch(decl.toSource().replaceAll(RegExp(r'\s+'), ' '));
   }
 
   bool helperPadded(_Call c) {
     final cls = c.node.thisOrAncestorOfType<ClassDeclaration>();
     if (cls == null) return false;
-    // Named pieces of the class a banner can hide in: helper methods and local
-    // variables of `build` (e.g. `formFields`), each with its source.
-    final pieces = <String, String>{};
+    // Declarations a banner can hide in: methods (class scope) and locals
+    // (scoped to their enclosing method), found on the AST, never by text.
+    final pieces = <AstNode>[];
     cls.visitChildren(_PieceCollector(pieces));
-    // Names reachable from inside a `Padding` of the class, transitively.
-    final padded = <String>{};
-    bool mentions(String src, String name) =>
-        RegExp('\\b$name\\b').hasMatch(src);
+    String nameOf(AstNode n) => n is MethodDeclaration
+        ? n.name.lexeme
+        : (n as VariableDeclaration).name.lexeme;
+    bool mentions(AstNode within, AstNode piece) {
+      final names = <String>{};
+      within.accept(_IdentCollector(names));
+      if (!names.contains(nameOf(piece))) return false;
+      if (piece is MethodDeclaration) return true;
+      // A local is visible only inside the method that declares it.
+      return piece.thisOrAncestorOfType<MethodDeclaration>() ==
+          within.thisOrAncestorOfType<MethodDeclaration>();
+    }
+
+    final padded = <AstNode>{};
+    final paddings = [
+      for (final p in s.calls)
+        if (p.name == 'Padding' &&
+            p.classes.isNotEmpty &&
+            p.classes.last == c.classes.last)
+          p.node,
+    ];
     var grew = true;
     while (grew) {
       grew = false;
-      for (final e in pieces.entries) {
-        if (padded.contains(e.key)) continue;
-        final reached = s.calls.any(
-          (p) =>
-              p.name == 'Padding' &&
-              p.classes.isNotEmpty &&
-              p.classes.last == c.classes.last &&
-              mentions(p.node.toSource(), e.key),
-        );
-        final viaPadded = padded.any((n) => mentions(pieces[n]!, e.key));
-        if (reached || viaPadded) {
-          padded.add(e.key);
+      for (final piece in pieces) {
+        if (padded.contains(piece)) continue;
+        if (paddings.any((p) => mentions(p, piece)) ||
+            padded.any((q) => mentions(q, piece))) {
+          padded.add(piece);
           grew = true;
         }
       }
     }
     for (AstNode? n = c.node.parent; n != null; n = n.parent) {
-      final name = n is MethodDeclaration
-          ? n.name.lexeme
-          : n is VariableDeclaration
-          ? n.name.lexeme
-          : null;
-      if (name != null && name != 'build' && padded.contains(name)) return true;
+      if ((n is MethodDeclaration && n.name.lexeme != 'build' ||
+              n is VariableDeclaration) &&
+          padded.contains(n)) {
+        return true;
+      }
     }
     return false;
   }
@@ -1170,6 +1192,29 @@ void main() {
       expect(bannerBreaches(wrapped, 'lib/a.dart'), isEmpty);
     });
 
+    test('a Padding wrapping a local in one method does not pad a same-named local elsewhere', () {
+      const crossMethod = r"""
+class A {
+  Widget a() { final banner = x; return Padding(padding: p, child: banner); }
+  Widget b() { final banner = HerdrBanner(tone: t, title: 'x'); return Column(children: [banner]); }
+}""";
+      expect(bannerBreaches(crossMethod, 'lib/a.dart'), isNotEmpty);
+      const sameMethod = r"""
+class A {
+  Widget a() { final banner = HerdrBanner(tone: t, title: 'x'); return Padding(padding: p, child: banner); }
+}""";
+      expect(bannerBreaches(sameMethod, 'lib/a.dart'), isEmpty);
+    });
+
+    test('a helper name in a string or comment is no padding', () {
+      const inText = r"""
+class A {
+  Widget w() => Padding(padding: p, child: Text('call b() here')); // b()
+  Widget b() => HerdrBanner(tone: t, title: 'x');
+}""";
+      expect(bannerBreaches(inText, 'lib/a.dart'), isNotEmpty);
+    });
+
     test('an unrelated Padding in the class, or a non-literal inset, is no exemption', () {
       const unrelated =
           "class A { w() => Padding(padding: EdgeInsets.all(12), child: x); b() => HerdrBanner(tone: t, title: 'x'); }";
@@ -1608,6 +1653,43 @@ void main() {
         expect(title.left, greaterThanOrEqualTo(back.right));
         // Symmetric reserve: still centred on the full width.
         expect(title.center.dx, closeTo(_phones.first.width / 2, 0.5));
+      },
+    );
+
+    testWidgets(
+      'terminal title: cells too wide to centre never overlap or throw',
+      (tester) async {
+        for (final width in [40.0, 390.0]) {
+          await _pump(
+            tester,
+            Scaffold(
+              appBar: HerdrTopBar(
+                leading: [HerdrBackButton(onPressed: () {})],
+                title: const HerdrTerminalTitle(
+                  name: 'GCP migration impacts and a very long tail',
+                  subtitle: 'mbp-m3 · #1 api',
+                  tone: HerdrTone.warn,
+                  glyph: HerdrAgentGlyph.codex,
+                ),
+                trailing: const [SizedBox(width: 120, child: Text('!123'))],
+              ),
+            ),
+            size: Size(width, 780),
+          );
+          // A bar narrower than 48dp used to throw an ArgumentError (clamp).
+          expect(
+            tester.takeException(),
+            isNot(isA<ArgumentError>()),
+            reason: 'width $width',
+          );
+          if (width >= 200) {
+            final title = tester.getRect(find.byType(HerdrTerminalTitle));
+            expect(
+              title.right,
+              lessThanOrEqualTo(tester.getRect(find.text('!123').first).left),
+            );
+          }
+        }
       },
     );
 

@@ -72,9 +72,9 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
     final tokens = context.herdrTheme;
     final clampedScaler = MediaQuery.textScalerOf(context)
         .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
-    // A terminal title is a flex child between the cells in the kit
-    // (`x-herdr-terminal-title`): it clears the back cell and the single `!N`
-    // cell (`w-back-button` + 8), not the `w-bar-title-inset` of a plain title.
+    // A terminal title clears the cells actually laid out (back and `!N`):
+    // `_CentredTitleLayout` measures them, `w-back-button` + 8 is its floor,
+    // not the `w-bar-title-inset` of a plain title.
     final resolvedInset =
         titleInset ??
         (title is HerdrPaneTitle && compact
@@ -218,16 +218,23 @@ class _CentredTitleLayout extends MultiChildLayoutDelegate {
     }
     final widest = lead.width > trail.width ? lead.width : trail.width;
     final needed = widest + HerdrSpacing.space8;
-    final reserve = (needed > minReserve ? needed : minReserve).clamp(
-      0.0,
-      size.width / 2 - 24,
-    );
+    final reserve = needed > minReserve ? needed : minReserve;
+    var left = reserve;
+    var width = size.width - 2 * reserve;
+    if (width < _minCentredTitle) {
+      // The cells are too wide (scaled text, a future `⋮` cell) to centre the
+      // title on the full width: it takes the gap between them and ellipsizes.
+      left = lead.width + HerdrSpacing.space8;
+      width = size.width - lead.width - trail.width - 2 * HerdrSpacing.space8;
+    }
     layoutChild(
       _TitleSlot.title,
-      BoxConstraints.tight(Size(size.width - 2 * reserve, size.height)),
+      BoxConstraints.tight(Size(width < 0 ? 0 : width, size.height)),
     );
-    positionChild(_TitleSlot.title, Offset(reserve, 0));
+    positionChild(_TitleSlot.title, Offset(left, 0));
   }
+
+  static const double _minCentredTitle = 48;
 
   @override
   bool shouldRelayout(_CentredTitleLayout old) =>

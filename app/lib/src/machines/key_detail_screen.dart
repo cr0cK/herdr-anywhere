@@ -354,6 +354,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                       child: HerdrTextField(
                         key: ValueKey(key.name),
                         label: 'Key Name',
+                        required: true,
                         initialValue: _draftName ?? key.name,
                         onChanged: (value) => _draftName = value,
                         errorText: _nameError,

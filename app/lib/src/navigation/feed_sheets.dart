@@ -534,11 +534,15 @@ final class HostSwitcherOpenDiagnostics extends HostSwitcherResult {
 }
 
 /// Footer **`MANAGE HOSTS`** (`/machines`).
-final class HostSwitcherOpenHosts extends HostSwitcherResult {
-  const HostSwitcherOpenHosts({this.machineId});
+/// A host row drawn `BLOCKED`: re-evaluated at tap time (blocked storage, then
+/// the current challenge, then the host scope), not a plain `MANAGE HOSTS`.
+final class HostSwitcherBlockedRow extends HostSwitcherResult {
+  const HostSwitcherBlockedRow(this.machineId);
+  final String machineId;
+}
 
-  /// The host row that asked (re-evaluated at tap time), `null` for the footer.
-  final String? machineId;
+final class HostSwitcherOpenHosts extends HostSwitcherResult {
+  const HostSwitcherOpenHosts();
 }
 
 /// Footer **`SSH KEYS`** (`/keys`).
@@ -790,8 +794,7 @@ Widget _buildHostRow(
       meta: 'Blocked by secure storage — tap to open Hosts',
       trailing: chevron(HerdrTone.danger),
       onTap: () =>
-          Navigator.of(sheetCtx)
-              .pop(HostSwitcherOpenHosts(machineId: machine.id)),
+          Navigator.of(sheetCtx).pop(HostSwitcherBlockedRow(machine.id)),
     );
   }
 
