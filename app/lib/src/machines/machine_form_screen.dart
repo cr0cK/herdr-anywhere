@@ -12,6 +12,7 @@ import 'package:herdr_anywhere/src/transport/transport.dart'
     hide ProbeModalBridge;
 import 'package:material_ui/material_ui.dart';
 
+import '../navigation/herdr_page_route.dart';
 import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
 import 'security_modals.dart';
@@ -409,7 +410,21 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     required TestConnectionHandle handle,
     required ProbeModalBridge bridge,
   }) {
-    if (_probeModalOpen || !mounted) return;
+    if (_probeModalOpen || !mounted || _activeProbe != handle) return;
+    final navigator = Navigator.of(context);
+    if (deferNavigation(navigator, null, () {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openUnifiedProbeModal(
+          candidate: candidate,
+          handle: handle,
+          bridge: bridge,
+        );
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    })) {
+      return;
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     _probeModalOpen = true;
     unawaited(
       showProbeSecurityModal(
@@ -633,14 +648,15 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         setState(() => _isSaving = false);
         return;
       }
-      if (saveResult.authStoreBlocked && widget.onResetToMachines != null) {
+      if (saveResult.authStoreBlocked &&
+          widget.controller.areAllConfiguredHostsBlockedByAuthStores &&
+          widget.onResetToMachines != null) {
         widget.onResetToMachines!();
         return;
       }
       if (!widget.isEditing &&
           saveResult.saved.autoConnect &&
           !saveResult.knownHostsBlocked &&
-          !saveResult.authStoreBlocked &&
           !widget.controller.areAllConnectionsBlockedByKnownHosts &&
           !widget.controller.areAllConfiguredHostsBlockedByAuthStores &&
           !widget.controller.machineLoad.isBlocked &&
@@ -1280,12 +1296,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           leading: [
             HerdrBackButton(
               compact: isLandscape,
-              onPressed: () {
-                if (_isTesting) {
-                  _releaseProbe()?.cancel();
-                }
-                Navigator.of(context).maybePop();
-              },
+              onPressed: () => Navigator.of(context).maybePop(),
             ),
           ],
           title: HerdrBarTitle(

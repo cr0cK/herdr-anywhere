@@ -139,7 +139,6 @@ final class SessionStoreController {
 
   // Strictly local navigation state (`NAV.md` §2.5).
   String? _activeHostScope;
-  bool _hostScopeExplicitlySelected = false;
   FeedEntityView _activeEntityView = FeedEntityView.agents;
   WorkspaceKey? _scopedWorkspaceKey;
 
@@ -207,20 +206,8 @@ final class SessionStoreController {
   }
 
   void _normalizeHostScope() {
-    final machines = machineSource.machines;
-    if (machines.isEmpty) {
-      _activeHostScope = null;
-      _hostScopeExplicitlySelected = false;
-      return;
-    }
     if (_activeHostScope != null &&
         machineSource.machineById(_activeHostScope!) == null) {
-      _activeHostScope = null;
-      _hostScopeExplicitlySelected = false;
-    }
-    if (machines.length == 1) {
-      _activeHostScope = machines.single.id;
-    } else if (!_hostScopeExplicitlySelected) {
       _activeHostScope = null;
     }
   }
@@ -229,7 +216,7 @@ final class SessionStoreController {
   /// the host is connected and its `syncPhase` is `live` or `syncing` (a
   /// resyncing host keeps its retained snapshot and still counts), while a
   /// stale, offline or `syncError` host does not. One predicate drives
-  /// `AGENTS (n)`, `NAV-AGENTS` and `!N` alike.
+  /// `!N` and the live rows of triage.
   bool hasLiveAgents(String machineId) {
     final state = _machineStates[machineId];
     if (state == null || state.snapshot == null) return false;
@@ -427,17 +414,13 @@ final class SessionStoreController {
     if (machineId != null && machineSource.machineById(machineId) == null) {
       return;
     }
-    _hostScopeExplicitlySelected = machineId != null;
-    _activeHostScope =
-        machineId ??
-        (machineSource.machines.length == 1
-            ? machineSource.machines.single.id
-            : null);
-    if (_scopedWorkspaceKey != null &&
-        (machineId == null ||
-            (_activeHostScope != null &&
-                _scopedWorkspaceKey!.machineId != _activeHostScope))) {
+    _activeHostScope = machineId;
+    if (machineId == null ||
+        (_scopedWorkspaceKey != null &&
+            _scopedWorkspaceKey!.machineId != machineId)) {
       _scopedWorkspaceKey = null;
+      _rememberedHostScope = null;
+      _hasRememberedHostScope = false;
       _agentStatusFilter = AgentStatusFilter.all;
     }
     _notify();
@@ -452,7 +435,6 @@ final class SessionStoreController {
       _rememberedHostScope = _activeHostScope;
       _hasRememberedHostScope = true;
     }
-    _hostScopeExplicitlySelected = true;
     _activeHostScope = key.machineId;
     _scopedWorkspaceKey = key;
     _agentStatusFilter = AgentStatusFilter.all;
@@ -468,16 +450,11 @@ final class SessionStoreController {
     final remembered = _rememberedHostScope;
     _scopedWorkspaceKey = null;
     _agentStatusFilter = AgentStatusFilter.all;
-    if (hadRemembered) {
-      if (remembered == null) {
-        _hostScopeExplicitlySelected = false;
-        _activeHostScope = machineSource.machines.length == 1
-            ? machineSource.machines.single.id
-            : null;
-      } else if (machineSource.machineById(remembered) != null) {
-        _hostScopeExplicitlySelected = true;
-        _activeHostScope = remembered;
-      }
+    _rememberedHostScope = null;
+    _hasRememberedHostScope = false;
+    if (hadRemembered &&
+        (remembered == null || machineSource.machineById(remembered) != null)) {
+      _activeHostScope = remembered;
     }
     _notify();
   }
@@ -581,7 +558,6 @@ final class SessionStoreController {
       if (clearConflictingScopes) {
         if (_activeHostScope != null && _activeHostScope != key.machineId) {
           _activeHostScope = null;
-          _hostScopeExplicitlySelected = false;
         }
         if (_scopedWorkspaceKey != null &&
             _scopedWorkspaceKey !=

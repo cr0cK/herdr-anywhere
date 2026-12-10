@@ -1479,7 +1479,7 @@ void main() {
       expect(store.stateFor(m1.id)?.snapshot, isNull);
       expect(store.stateFor(m1.id)?.freshness, SessionFreshness.none);
 
-      // Delete m1 -> purges m1 state & tombstones and auto-scopes single remaining host m2
+      // Delete m1 -> purges m1 state & tombstones and keeps the feed in all-hosts scope
       source.setMachines([m2]);
       await _pumpMicrotasks();
       expect(store.stateFor(m1.id), isNull);
@@ -1487,7 +1487,7 @@ void main() {
         store.closedPaneTombstones.keys.where((k) => k.machineId == m1.id),
         isEmpty,
       );
-      expect(store.activeHostScope, m2.id);
+      expect(store.activeHostScope, isNull);
 
       await store.dispose();
       await pool.dispose();

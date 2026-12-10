@@ -14,11 +14,15 @@ class KeyDetailScreen extends StatefulWidget {
     required this.controller,
     required this.keyId,
     this.justGenerated = false,
+    this.onDone,
+    this.onManageHosts,
   });
 
   final MachineShellController controller;
   final String keyId;
   final bool justGenerated;
+  final VoidCallback? onDone;
+  final VoidCallback? onManageHosts;
 
   @override
   State<KeyDetailScreen> createState() => _KeyDetailScreenState();
@@ -146,7 +150,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       );
       if (!mounted || confirmed != true) return;
       await widget.controller.deleteKey(key.id);
-      if (mounted) leaveKeyPage(context, '/keys');
+      if (mounted) _finish();
     } on KeyInUseException catch (error) {
       if (mounted) {
         final referencedMessage =
@@ -221,6 +225,11 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       ),
     );
     if (manage == true && mounted) {
+      final open = widget.onManageHosts;
+      if (open != null) {
+        open();
+        return;
+      }
       final navigator = Navigator.of(context);
       var foundHosts = false;
       navigator.popUntil((route) {
@@ -228,6 +237,15 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
         return foundHosts || route.isFirst;
       });
       if (!foundHosts) navigator.pushReplacementNamed('/machines');
+    }
+  }
+
+  void _finish() {
+    final done = widget.onDone;
+    if (done != null) {
+      done();
+    } else {
+      leaveKeyPage(context, '/keys');
     }
   }
 
@@ -323,7 +341,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
             HerdrSecondaryButton(
               label: 'DONE',
               expanded: true,
-              onPressed: () => leaveKeyPage(context, '/keys'),
+              onPressed: _finish,
             ),
             HerdrPrimaryButton(
               label: 'USE IN NEW HOST',

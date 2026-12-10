@@ -73,7 +73,7 @@ void main() {
 
     group('MachinesScreen ($themeLabel theme)', () {
       testWidgets(
-        'renders SSH-EMPTY with the HOSTS (0) title only, pinned SSH KEYS + + ADD HOST footer, 40dp CTA, and navigates to NEW HOST',
+        'renders SSH-EMPTY with the MANAGE HOSTS (0) title only, pinned SSH KEYS + + ADD HOST footer, 40dp CTA, and navigates to NEW HOST',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -83,7 +83,7 @@ void main() {
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
 
-          expect(find.text('HOSTS (0)'), findsOneWidget);
+          expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
           expect(find.text('KEYS'), findsNothing);
           expect(find.text('SSH KEYS'), findsOneWidget);
           expect(find.byType(HerdrBackButton), findsNothing);
@@ -187,7 +187,7 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('HOSTS (3)'), findsOneWidget);
+          expect(find.text('MANAGE HOSTS (3)'), findsOneWidget);
           expect(find.text('MacBook Pro M3'), findsOneWidget);
           expect(find.text('LIVE'), findsOneWidget);
           expect(find.text('14ms'), findsOneWidget);
@@ -1097,15 +1097,10 @@ void main() {
 
         await tester.tap(find.text('OPEN FEED'));
         await tester.pumpAndSettle();
-        expect(
-          find.widgetWithText(HerdrPopoverButton, 'Primary Mac'),
-          findsOneWidget,
-        );
+        expect(find.widgetWithText(HerdrTopBar, 'Primary Mac'), findsOneWidget);
 
-        // Switch back to Hosts and tap Primary Mac row -> returns to Host Details.
-        await tester.tap(
-          find.widgetWithText(HerdrPopoverButton, 'Primary Mac'),
-        );
+        // Visit Host Details again through host management.
+        await tester.tap(find.byType(HerdrBackButton));
         await tester.pumpAndSettle();
         await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
@@ -1169,7 +1164,7 @@ void main() {
         await tester.tap(find.text('OPEN FEED'));
         await tester.pumpAndSettle();
         expect(
-          find.widgetWithText(HerdrPopoverButton, 'Narrow Phone Host'),
+          find.widgetWithText(HerdrTopBar, 'Narrow Phone Host'),
           findsOneWidget,
         );
       },
@@ -1859,8 +1854,8 @@ void main() {
         await tester.pumpAndSettle();
 
         final nav = tester.state<NavigatorState>(find.byType(Navigator));
-        // Only a single initial /machines route is on the navigator stack.
-        expect(nav.canPop(), isFalse);
+        // The explicit /machines route has /hosts beneath it.
+        expect(nav.canPop(), isTrue);
 
         unawaited(nav.pushNamed('/machines/new'));
         await tester.pumpAndSettle();
@@ -2171,6 +2166,13 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
         await tester.pump();
         await writeEntered.future;
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(
+          find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+          findsOneWidget,
+        );
 
         // Unlock known_hosts and queue refreshKnownHostsOnly while coordinator.saveMachine still holds storeLock.
         kv.readErrorForKnownHosts = null;

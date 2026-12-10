@@ -13,7 +13,6 @@ class FeedAgentSwitcher extends StatelessWidget {
   const FeedAgentSwitcher({
     super.key,
     required this.label,
-    required this.onCounter,
     this.previousName,
     this.nextName,
     this.onPrevious,
@@ -23,8 +22,6 @@ class FeedAgentSwitcher extends StatelessWidget {
   /// `AGENT 1/4` / `SHELL 2/4`.
   final String label;
 
-  /// Opens the list the counter stands for (`NAV-AGENTS` / `FEED-SHELLS`).
-  final VoidCallback onCounter;
   final String? previousName;
   final String? nextName;
   final VoidCallback? onPrevious;
@@ -57,36 +54,23 @@ class FeedAgentSwitcher extends StatelessWidget {
               onPressed: onPrevious,
             ),
           ),
-          Semantics(
-            button: true,
-            label: '$label, open the list',
-            onTap: onCounter,
-            child: ExcludeSemantics(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: const ValueKey<String>('feed_agent_switcher_counter'),
-                  onTap: onCounter,
-                  child: Container(
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: HerdrSpacing.space12,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(color: tokens.border),
-                        right: BorderSide(color: tokens.border),
-                      ),
-                    ),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: counterStyle,
-                    ),
-                  ),
-                ),
+          Container(
+            key: const ValueKey<String>('feed_agent_switcher_counter'),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(
+              horizontal: HerdrSpacing.space12,
+            ),
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: tokens.border),
+                right: BorderSide(color: tokens.border),
               ),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: counterStyle,
             ),
           ),
           Expanded(

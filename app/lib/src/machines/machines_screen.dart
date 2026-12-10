@@ -262,7 +262,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   bool get _canOpenFeed =>
       widget.onOpenFeed != null && widget.controller.isFeedAvailable;
 
-  /// `back (canOpenFeed) · HOSTS (n) · !N (canOpenFeed)` (`NAV.md` §4.0); with
+  /// `back (canOpenFeed) · MANAGE HOSTS (n) · !N (canOpenFeed)` (`NAV.md` §4.0); with
   /// [onCell] (the header drawn over `NAV-TRIAGE`) every cell reports there
   /// instead of acting, and [triageOpen] joins the `!N` tab to the sheet.
   PreferredSizeWidget _buildTopBar(
@@ -279,13 +279,15 @@ class _MachinesScreenState extends State<MachinesScreen> {
         if (canOpenFeed)
           HerdrBackButton(
             compact: isLandscape,
-            semanticLabel: 'Return to live agent feed',
+            semanticLabel: 'Back to Hosts',
             onPressed: onCell == null
                 ? widget.onOpenFeed
                 : () => onCell(MachinesHeaderCell.back),
           ),
       ],
-      title: HerdrBarTitle('HOSTS (${widget.controller.machines.length})'),
+      title: HerdrBarTitle(
+        'MANAGE HOSTS (${widget.controller.machines.length})',
+      ),
       trailing: [
         if (canOpenFeed)
           HerdrPopoverButton(
@@ -322,8 +324,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
     final machineLoad = widget.controller.machineLoad;
     final knownHostLoad = widget.controller.knownHostLoad;
     final machines = widget.controller.machines;
-    final connectionsBlocked =
-        widget.controller.areAllConnectionsBlockedByKnownHosts;
 
     final showReconnectAll = machines.isNotEmpty || machineLoad.isBlocked;
     final showEmpty = !machineLoad.isBlocked && machines.isEmpty;
@@ -335,13 +335,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
       machineLoad: machineLoad,
       knownHostLoad: knownHostLoad,
     );
-
-    final canOpenFeed =
-        widget.onOpenFeed != null &&
-        machines.isNotEmpty &&
-        !machineLoad.isBlocked &&
-        !connectionsBlocked &&
-        !widget.controller.areAllConfiguredHostsBlockedByAuthStores;
 
     final secretCount = widget.controller.sessionSecretCount;
     final footerActions = <Widget>[
@@ -372,7 +365,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
     ];
 
     return HerdrScaffold(
-      appBar: _buildTopBar(context, canOpenFeed: canOpenFeed),
+      appBar: _buildTopBar(context, canOpenFeed: _canOpenFeed),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -380,6 +373,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
             child: widget.controller.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : SingleChildScrollView(
+                    key: const PageStorageKey<String>('manage_hosts_scroll'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

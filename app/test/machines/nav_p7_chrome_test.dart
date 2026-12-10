@@ -156,35 +156,34 @@ MachinesScreen _machinesScreen(
 
 void main() {
   group('/machines header', () {
-    _matrix('SSH-EMPTY: title HOSTS (0) alone, no back, no !N, no count bar', (
-      tester,
-      size,
-      brightness,
-    ) async {
-      final harness = await _harness(tester);
-      await _pump(
-        tester,
-        _machinesScreen(harness, onOpenFeed: () {}),
-        brightness,
-      );
+    _matrix(
+      'SSH-EMPTY: title MANAGE HOSTS (0) alone, no back, no !N, no count bar',
+      (tester, size, brightness) async {
+        final harness = await _harness(tester);
+        await _pump(
+          tester,
+          _machinesScreen(harness, onOpenFeed: () {}),
+          brightness,
+        );
 
-      expect(find.text('HOSTS (0)'), findsOneWidget);
-      expect(find.byType(HerdrBackButton), findsNothing);
-      expect(find.byType(HerdrPopoverButton), findsNothing);
-      expect(find.byType(HerdrBarTitle), findsOneWidget);
-      _expectTitleCentered(tester, size, 'HOSTS (0)');
-      // The retired top-bar buttons and telemetry bar are gone.
-      expect(find.text('KEYS'), findsNothing);
-      expect(find.text('+ ADD'), findsNothing);
-      expect(find.text('RECONNECT'), findsNothing);
-      expect(
-        find.text('TAILSCALE SSH · PASSWORD · KEY │ PROTOCOL 22'),
-        findsNothing,
-      );
-      expect(find.text('MULTI-AUTH'), findsNothing);
-      expect(find.text('NO HOSTS'), findsOneWidget);
-      expect(find.text('Connect a Herdr host'), findsOneWidget);
-    });
+        expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
+        expect(find.byType(HerdrBackButton), findsNothing);
+        expect(find.byType(HerdrPopoverButton), findsNothing);
+        expect(find.byType(HerdrBarTitle), findsOneWidget);
+        _expectTitleCentered(tester, size, 'MANAGE HOSTS (0)');
+        // The retired top-bar buttons and telemetry bar are gone.
+        expect(find.text('KEYS'), findsNothing);
+        expect(find.text('+ ADD'), findsNothing);
+        expect(find.text('RECONNECT'), findsNothing);
+        expect(
+          find.text('TAILSCALE SSH · PASSWORD · KEY │ PROTOCOL 22'),
+          findsNothing,
+        );
+        expect(find.text('MULTI-AUTH'), findsNothing);
+        expect(find.text('NO HOSTS'), findsOneWidget);
+        expect(find.text('Connect a Herdr host'), findsOneWidget);
+      },
+    );
 
     _matrix('SSH-EMPTY footer: SSH KEYS + + ADD HOST, pinned, ADD only there', (
       tester,
@@ -204,42 +203,41 @@ void main() {
       expect(find.text('CLEAR SECRETS (1)'), findsNothing);
     });
 
-    _matrix('with hosts and a feed: back first, HOSTS (n) centered, !0', (
-      tester,
-      size,
-      brightness,
-    ) async {
-      final harness = await _harness(
-        tester,
-        machines: [
-          _machine(_m1, 'mbp'),
-          _machine(_m2, 'homelab-with-a-long-name'),
-        ],
-      );
-      var feedOpened = 0;
-      await _pump(
-        tester,
-        _machinesScreen(harness, onOpenFeed: () => feedOpened++),
-        brightness,
-      );
+    _matrix(
+      'with hosts and a feed: back first, MANAGE HOSTS (n) centered, !0',
+      (tester, size, brightness) async {
+        final harness = await _harness(
+          tester,
+          machines: [
+            _machine(_m1, 'mbp'),
+            _machine(_m2, 'homelab-with-a-long-name'),
+          ],
+        );
+        var feedOpened = 0;
+        await _pump(
+          tester,
+          _machinesScreen(harness, onOpenFeed: () => feedOpened++),
+          brightness,
+        );
 
-      expect(find.text('HOSTS (2)'), findsOneWidget);
-      final back = find.byType(HerdrBackButton);
-      expect(back, findsOneWidget);
-      expect(tester.getTopLeft(back).dx, 0, reason: 'back is the first cell');
-      expect(
-        find.descendant(of: back, matching: find.byType(Text)),
-        findsNothing,
-        reason: 'the back cell carries no label',
-      );
-      expect(find.text('!0'), findsOneWidget);
-      expect(find.text('‹ FEED'), findsNothing);
-      _expectTitleCentered(tester, size, 'HOSTS (2)');
+        expect(find.text('MANAGE HOSTS (2)'), findsOneWidget);
+        final back = find.byType(HerdrBackButton);
+        expect(back, findsOneWidget);
+        expect(tester.getTopLeft(back).dx, 0, reason: 'back is the first cell');
+        expect(
+          find.descendant(of: back, matching: find.byType(Text)),
+          findsNothing,
+          reason: 'the back cell carries no label',
+        );
+        expect(find.text('!0'), findsOneWidget);
+        expect(find.text('‹ FEED'), findsNothing);
+        _expectTitleCentered(tester, size, 'MANAGE HOSTS (2)');
 
-      await tester.tap(back);
-      await tester.pumpAndSettle();
-      expect(feedOpened, 1);
-    });
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(feedOpened, 1);
+      },
+    );
 
     _matrix('without a feed to open: no back and no !N', (
       tester,
@@ -249,10 +247,10 @@ void main() {
       final harness = await _harness(tester, machines: [_machine(_m1, 'mbp')]);
       await _pump(tester, _machinesScreen(harness), brightness);
 
-      expect(find.text('HOSTS (1)'), findsOneWidget);
+      expect(find.text('MANAGE HOSTS (1)'), findsOneWidget);
       expect(find.byType(HerdrBackButton), findsNothing);
       expect(find.byType(HerdrPopoverButton), findsNothing);
-      _expectTitleCentered(tester, size, 'HOSTS (1)');
+      _expectTitleCentered(tester, size, 'MANAGE HOSTS (1)');
     });
 
     _matrix('storage corrupt hides back and !N even with a feed callback', (
@@ -313,7 +311,7 @@ void main() {
         brightness,
       );
       expect(find.byType(HerdrBackButton), findsOneWidget);
-      expect(find.text('HOSTS (1)'), findsOneWidget);
+      expect(find.text('MANAGE HOSTS (1)'), findsOneWidget);
       expect(
         tester.widget<HerdrPopoverButton>(find.byType(HerdrPopoverButton)).open,
         isTrue,

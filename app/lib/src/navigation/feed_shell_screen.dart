@@ -1,5 +1,5 @@
 /// Adaptive `/feed` navigation shell (`FEED-BY-WS`, `FEED-SCOPED-HOST`,
-/// `FEED-SCOPED-WS`, `WS-DETAIL`, `NAV-HOST-SWITCHER`, `NAV-TRIAGE`,
+/// `FEED-SCOPED-WS`, `WS-DETAIL`, `NAV-TRIAGE`,
 /// `FEED-SYNCING`, `FEED-STALE`, `FEED-SYNC-ERR`, `NAV-HOME-EMPTY`,
 /// `LAND-FEED-SPLIT`, `LAND-TERM-FULL`, `TAB-MASTER-DETAIL`, `TAB-DUAL-TERM`)
 /// per `NAV.md` §4.1–§4.3 and `NAV-P3`.
@@ -19,8 +19,8 @@ import 'feed_agent_switcher.dart';
 import 'feed_pane_stage.dart';
 import 'feed_presentation.dart';
 import 'feed_sheets.dart';
+import 'herdr_page_route.dart';
 import 'pane_preview_controller.dart';
-import 'plugin_extension.dart';
 
 /// An action another screen asks the feed to perform, with the feed's own
 /// rules (`NAV-TRIAGE` opened from `/machines`, `NAV.md` §4.2).
@@ -57,15 +57,12 @@ class FeedShellScreen extends StatefulWidget {
     this.initialHostScope,
     this.intents,
     this.onOpenHosts,
-    this.onOpenKeys,
-    this.onAddHost,
     this.onOpenDiagnostics,
     this.onOpenAgent,
     this.paneSlotBuilder,
     this.paneHeaderActionsBuilder,
     this.paneBodyBuilder,
     this.terminalHeaderActionsBuilder,
-    this.pluginRegistry = const PluginExtensionRegistry.empty(),
   });
 
   final SessionStoreController sessionStore;
@@ -77,18 +74,12 @@ class FeedShellScreen extends StatefulWidget {
   final ValueNotifier<FeedShellIntent?>? intents;
   final VoidCallback? onOpenHosts;
 
-  /// Footer **`SSH KEYS`** of `NAV-HOST-SWITCHER` (`/keys`).
-  final VoidCallback? onOpenKeys;
-
-  /// Footer **`+ ADD HOST`** of `NAV-HOST-SWITCHER` (`/machines/new`).
-  final VoidCallback? onAddHost;
   final void Function(MachineProfile machine)? onOpenDiagnostics;
   final void Function(PaneKey key)? onOpenAgent;
   final FeedPaneSlotBuilder? paneSlotBuilder;
   final FeedPaneHeaderActionsBuilder? paneHeaderActionsBuilder;
   final PaneTerminalBuilder? paneBodyBuilder;
   final PaneTerminalHeaderActionsBuilder? terminalHeaderActionsBuilder;
-  final PluginExtensionRegistry pluginRegistry;
 
   @override
   State<FeedShellScreen> createState() => _FeedShellScreenState();
@@ -101,6 +92,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   bool _openedFromFullscreen = false;
   FeedLayoutMode? _lastLayoutMode;
   bool _rotationSyncScheduled = false;
+  bool _layoutDeferred = false;
+  bool _terminalDisconnected = false;
+  Set<PaneKey> _connectedTerminalPanes = const {};
   bool _initialPaneSyncScheduled = false;
   bool _modalCheckScheduled = false;
   bool _dualExitScheduled = false;
@@ -125,13 +119,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   List<ResolvedFeedAgent> _allAgentsNow = const <ResolvedFeedAgent>[];
   bool _preferFullscreenOverDetailOnWide = false;
 
-  /// Back action of the current header (Fullscreen, `LAND-TERM-FULL`,
-  /// `TAB-DUAL-TERM`), set on each build; `null` when it has no back cell.
-  VoidCallback? _headerBackAction;
-
-  /// Draws the current header for a sheet opened over it (`NAV.md` §4.0: a
-  /// modal's backdrop shows its opener's header), set on each build.
-  FeedHeaderBuilder? _headerBuilder;
+  FeedTerminalRoute? _terminalRoute;
+  ValueNotifier<WidgetBuilder>? _terminalBody;
+  WidgetBuilder? _nextTerminalBody;
+  FeedLayoutMode? _nextTerminalMode;
+  bool _syncTerminalScheduled = false;
+  bool _terminalDeferred = false;
+  bool _replaceTerminal = false;
+  NavigatorState? _navigator;
 
   bool _modalOpen = false;
   String? _lastPromptedMachineId;
@@ -252,32 +247,68 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       _previewController.updateSingleColumnGuard(isSingle);
     }
 
-    final routeActive = TickerMode.valuesOf(context).enabled;
-    _previewController.setRouteActive(routeActive);
-    widget.paneStreamCoordinator?.setRouteActive(
-      routeActive,
-      owner: _routeActivationToken,
-    );
-
+    final navigator = Navigator.of(context);
+    if (_navigator != navigator) {
+      _navigator?.userGestureInProgressNotifier.removeListener(
+        _onGestureChanged,
+      );
+      _navigator = navigator;
+      navigator.userGestureInProgressNotifier.addListener(_onGestureChanged);
+    }
     final route = ModalRoute.of(context);
     if (!identical(route, _observedRoute)) {
       _observedRoute?.secondaryAnimation?.removeStatusListener(
         _onSecondaryAnimationStatus,
       );
       _observedRoute = route;
-      _observedRoute?.secondaryAnimation?.addStatusListener(
-        _onSecondaryAnimationStatus,
-      );
+      route?.secondaryAnimation?.addStatusListener(_onSecondaryAnimationStatus);
+      final machineController = widget.machineController;
+      if (route != null) {
+        unawaited(
+          route.popped.then((_) {
+            final focused = machineController.focusedMachineId;
+            if (_pendingGesturePromptHost != null &&
+                focused == _pendingGesturePromptHost) {
+              machineController.clearFocus();
+            }
+          }),
+        );
+      }
     }
-    if (route?.isCurrent == true) {
+    _syncRouteActivity();
+    _scheduleFocusedModalCheck();
+  }
+
+  bool get _isCurrent =>
+      _terminalRoute?.isCurrent == true || (_observedRoute?.isCurrent ?? true);
+
+  String? _pendingGesturePromptHost;
+
+  void _onGestureChanged() {
+    if (_navigator?.userGestureInProgress == false) {
       _scheduleFocusedModalCheck();
     }
   }
 
+  void _syncRouteActivity() {
+    final route = _terminalRoute?.isActive == true
+        ? _terminalRoute
+        : _observedRoute;
+    final active =
+        route?.isCurrent == true ||
+        (route is HerdrPageRoute<dynamic>
+            ? route.nextRoute is PopupRoute<dynamic>
+            : TickerMode.valuesOf(context).enabled);
+    _previewController.setRouteActive(active);
+    widget.paneStreamCoordinator?.setRouteActive(
+      active,
+      owner: _routeActivationToken,
+    );
+  }
+
   void _onSecondaryAnimationStatus(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed && mounted) {
-      _scheduleFocusedModalCheck();
-    }
+    if (!mounted) return;
+    _scheduleFocusedModalCheck();
   }
 
   void _scheduleFocusedModalCheck() {
@@ -285,8 +316,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     _modalCheckScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _modalCheckScheduled = false;
-      if (mounted) _maybeOpenFocusedModal();
+      if (mounted) {
+        _syncRouteActivity();
+        _maybeOpenFocusedModal();
+      }
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -321,8 +356,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       _previewController = _createPreviewController();
       _syncInitialLifecycle();
       if (mounted) {
-        final routeActive = TickerMode.valuesOf(context).enabled;
-        _previewController.setRouteActive(routeActive);
+        _syncRouteActivity();
       }
       _lastReportedVisiblePanes = const <PaneKey>{};
     } else if ((oldWidget.paneBodyBuilder != null ||
@@ -335,6 +369,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   @override
   void dispose() {
     _overlayHeaderContexts.clear();
+    _navigator?.userGestureInProgressNotifier.removeListener(_onGestureChanged);
     WidgetsBinding.instance.removeObserver(this);
     _observedRoute?.secondaryAnimation?.removeStatusListener(
       _onSecondaryAnimationStatus,
@@ -360,8 +395,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   void _onMachineChanged() {
     if (!mounted) return;
+    final controller = widget.machineController;
+    _terminalDisconnected |= _connectedTerminalPanes.any(
+      (key) =>
+          controller.stateFor(key.machineId).phase !=
+              ConnectionPhase.connected &&
+          !widget.sessionStore.closedPaneTombstones.containsKey(key),
+    );
+    final focus = controller.focusedMachineId;
+    if (_navigator?.userGestureInProgress == true &&
+        _isCurrent &&
+        focus != null &&
+        interactiveSecurityHandshakeId(controller.stateFor(focus)) != null) {
+      _pendingGesturePromptHost = focus;
+    }
     setState(() {});
-    _maybeOpenFocusedModal();
+    _scheduleFocusedModalCheck();
   }
 
   void _onStreamCoordinatorChanged() {
@@ -407,8 +456,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final focusedId = widget.machineController.focusedMachineId;
     if (focusedId == null) return;
 
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return;
+    if (!_isCurrent || _navigator?.userGestureInProgress == true) return;
+    _pendingGesturePromptHost = null;
 
     final machine = widget.machineController.machineById(focusedId);
     if (machine == null) return;
@@ -433,7 +482,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     MachineProfile machine, {
     required bool openedFromMismatchError,
   }) async {
-    if (_modalOpen || !mounted || ModalRoute.of(context)?.isCurrent == false) {
+    if (_modalOpen ||
+        !mounted ||
+        !_isCurrent ||
+        _navigator?.userGestureInProgress == true) {
       return;
     }
     _modalOpen = true;
@@ -464,7 +516,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (_feedSheetOpen) return;
     // Not over a dialog or another route that opened first (an SSH challenge
     // queued behind a counter tap): `NAV.md` §4.1 overlay ordering.
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!_isCurrent || _navigator?.userGestureInProgress == true) return;
     _feedSheetOpen = true;
     final initialStore = widget.sessionStore;
     final initialMachineController = widget.machineController;
@@ -473,6 +525,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       result = await show();
     } finally {
       _feedSheetOpen = false;
+      _scheduleTerminalSync();
     }
     if (!mounted ||
         !identical(widget.sessionStore, initialStore) ||
@@ -482,31 +535,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     await _handleSheetResult(result);
   }
 
-  Future<void> _openHostSwitcher() => _openFeedSheet(
-    () => showHostSwitcherSheet(
-      context: context,
-      sessionStore: widget.sessionStore,
-      machineController: widget.machineController,
-      pluginRegistry: widget.pluginRegistry,
-      headerBuilder: _headerBuilder,
-    ),
-  );
-
-  Future<void> _openAgentsSheet() => _openFeedSheet(
-    () => showAgentsSheet(
-      context: context,
-      sessionStore: widget.sessionStore,
-      machineController: widget.machineController,
-      headerBuilder: _headerBuilder,
-    ),
-  );
-
   Future<void> _openBlockedTriage() => _openFeedSheet(
     () => showBlockedTriageSheet(
       context: context,
       sessionStore: widget.sessionStore,
       machineController: widget.machineController,
-      headerBuilder: _headerBuilder,
+      headerBuilder: _liveHeader,
     ),
   );
 
@@ -517,7 +551,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           sessionStore: widget.sessionStore,
           machineController: widget.machineController,
           workspaceKey: workspaceKey,
-          headerBuilder: _headerBuilder,
+          headerBuilder: _liveHeader,
         ),
       );
 
@@ -528,22 +562,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       case FeedSheetHeaderTap(:final cell):
         switch (cell) {
           case FeedHeaderCell.back:
-            _headerBackAction?.call();
-          case FeedHeaderCell.hosts:
-            await _openHostSwitcher();
-          case FeedHeaderCell.agents:
-            await _openAgentsSheet();
+            _back();
           case FeedHeaderCell.triage:
             await _openBlockedTriage();
         }
-      case HostSwitcherResult():
-        await _handleHostSwitcherResult(result);
-      case AgentsSheetOpenAgent(:final item):
-        _openLiveAgent(item, requireBlocked: false);
-      case AgentsSheetViewShells():
-        _exitTabletDualMode();
-        _openedFromFullscreen = false;
-        widget.sessionStore.setEntityView(FeedEntityView.shells);
       case BlockedTriageJump(:final item):
         _openLiveAgent(item, requireBlocked: true);
       case BlockedTriageViewStale(:final machineId):
@@ -582,94 +604,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
   }
 
-  Future<void> _handleHostSwitcherResult(HostSwitcherResult result) async {
-    switch (result) {
-      case HostSwitcherSelectScope(:final machineId):
-        if (machineId != null) {
-          final currentMachine = widget.machineController.machineById(
-            machineId,
-          );
-          if (currentMachine == null) return;
-          // Re-evaluated now, not at row render: blocked storage, then the
-          // current security challenge, then the host scope (`NAV.md` §4.2).
-          if (widget.machineController.isConnectionBlocked(currentMachine)) {
-            widget.onOpenHosts?.call();
-            return;
-          }
-          final currentTransport = widget.machineController.stateFor(machineId);
-          if (hasHostSecurityChallenge(currentTransport)) {
-            await _openSecurityModal(
-              currentMachine,
-              openedFromMismatchError:
-                  currentTransport.phase == ConnectionPhase.error,
-            );
-            return;
-          }
-          if (widget.sessionStore.activeHostScope != machineId) {
-            _exitTabletDualMode();
-          }
-          widget.sessionStore.setHostScope(machineId);
-        } else {
-          widget.sessionStore.setHostScope(null);
-        }
-      case HostSwitcherOpenSecurity(:final machine):
-        final currentMachine = widget.machineController.machineById(machine.id);
-        if (currentMachine == null) return;
-        if (widget.machineController.isConnectionBlocked(currentMachine)) {
-          widget.onOpenHosts?.call();
-          return;
-        }
-        final currentTransport = widget.machineController.stateFor(
-          currentMachine.id,
-        );
-        if (!hasHostSecurityChallenge(currentTransport)) {
-          // The challenge completed before the tap was handled: a plain row.
-          await _handleHostSwitcherResult(
-            HostSwitcherSelectScope(currentMachine.id),
-          );
-          return;
-        }
-        await _openSecurityModal(
-          currentMachine,
-          openedFromMismatchError:
-              currentTransport.phase == ConnectionPhase.error,
-        );
-      case HostSwitcherConnectMachine(:final machine):
-        final currentMachine = widget.machineController.machineById(machine.id);
-        if (currentMachine == null ||
-            widget.machineController.isConnectionBlocked(currentMachine)) {
-          return;
-        }
-        widget.machineController.connectInteractive(currentMachine);
-        _maybeOpenFocusedModal();
-      case HostSwitcherRetryMachine(:final machineId):
-        _retryHost(machineId);
-      case HostSwitcherDisconnectMachine(:final machineId):
-        if (widget.machineController.machineById(machineId) == null) return;
-        widget.machineController.disconnectMachine(machineId);
-      case HostSwitcherOpenDiagnostics(:final machine):
-        final currentMachine = widget.machineController.machineById(machine.id);
-        if (currentMachine == null) return;
-        widget.onOpenDiagnostics?.call(currentMachine);
-      case HostSwitcherOpenHosts():
-        widget.onOpenHosts?.call();
-      case HostSwitcherBlockedRow(:final machineId):
-        // Re-evaluate now (blocked storage, challenge, scope).
-        await _handleHostSwitcherResult(HostSwitcherSelectScope(machineId));
-      case HostSwitcherOpenKeys():
-        widget.onOpenKeys?.call();
-      case HostSwitcherAddHost():
-        widget.onAddHost?.call();
-      case HostSwitcherOpenPlugin(
-        :final machineId,
-        :final extension,
-        :final plugin,
-      ):
-        if (widget.machineController.machineById(machineId) == null) return;
-        extension.onOpen(context, machineId: machineId, plugin: plugin);
-    }
-  }
-
   void _retryHost(String machineId) {
     final controller = widget.machineController;
     final machine = controller.machineById(machineId);
@@ -683,9 +617,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     _maybeOpenFocusedModal();
   }
 
-  /// Opens a live Agent chosen in `NAV-AGENTS` or `NAV-TRIAGE`: Portrait ->
-  /// Fullscreen, Landscape / Tablet -> stage focus (in `TAB-DUAL-TERM` it
-  /// replaces the right pane), with conflicting scopes cleared and
+  /// Opens a live Agent chosen in `NAV-TRIAGE`: Portrait ->
+  /// Fullscreen, Landscape / Tablet -> stage focus in the current mode
+  /// (in `TAB-DUAL-TERM` it replaces the right pane), with conflicting scopes cleared and
   /// `activeEntityView = agents` (`NAV.md` §2.5, §4.2).
   void _openLiveAgent(BlockedAgentItem item, {required bool requireBlocked}) {
     final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
@@ -710,10 +644,14 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (widget.sessionStore.agentStatusFilter != AgentStatusFilter.all) {
       widget.sessionStore.setAgentStatusFilter(AgentStatusFilter.all);
     }
-    if (widget.sessionStore.activeHostScope != null &&
-        widget.sessionStore.activeHostScope != item.machine.id) {
-      widget.sessionStore.setHostScope(null);
-    }
+    widget.sessionStore.setHostScope(item.machine.id);
+    final keepLandscapeFull =
+        currentMode == FeedLayoutMode.landscapeSplit &&
+        _landscapeFullTerm &&
+        _terminalRoute != null;
+    _replaceTerminal =
+        _terminalRoute != null &&
+        (currentMode == FeedLayoutMode.singleColumn || keepLandscapeFull);
     if (currentMode == FeedLayoutMode.singleColumn) {
       _exitTabletDualMode();
       if (widget.onOpenAgent != null) {
@@ -734,7 +672,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       }
     } else {
       _exitTabletDualMode();
-      _openedFromFullscreen = false;
+      if (!keepLandscapeFull) {
+        _landscapeFullTerm = false;
+        _openedFromFullscreen = false;
+      }
       widget.sessionStore.setEntityView(FeedEntityView.agents);
       widget.sessionStore.setFocusedDetailPane(item.key);
     }
@@ -891,7 +832,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
     if (focusedKey != null &&
-        (activeHostScope == null || focusedKey.machineId == activeHostScope)) {
+        (_tabletDualMode ||
+            activeHostScope == null ||
+            focusedKey.machineId == activeHostScope)) {
       if (widget.sessionStore.closedPaneTombstones.containsKey(focusedKey)) {
         return null;
       }
@@ -1032,6 +975,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   void _handleLayoutModeTransition(FeedLayoutMode mode) {
     final previousMode = _lastLayoutMode;
+    if (_layoutDeferred) return;
+    if (previousMode != null &&
+        previousMode != mode &&
+        _terminalRoute != null) {
+      _layoutDeferred = deferNavigation(_navigator!, _terminalRoute, () {
+        _layoutDeferred = false;
+        if (mounted) setState(() {});
+      });
+      if (_layoutDeferred) return;
+    }
     _lastLayoutMode = mode;
     if (previousMode == null) {
       if (mode != FeedLayoutMode.singleColumn &&
@@ -1127,8 +1080,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final mode = resolveFeedLayoutMode(size);
-    _handleLayoutModeTransition(mode);
+    final requestedMode = resolveFeedLayoutMode(size);
+    _handleLayoutModeTransition(requestedMode);
+    final mode = _lastLayoutMode ?? requestedMode;
 
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final activeEntityView = widget.sessionStore.activeEntityView;
@@ -1199,7 +1153,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final focusedKeyForTombstone = widget.sessionStore.focusedDetailPaneKey;
     final focusedTombstone =
         (focusedKeyForTombstone != null &&
-            (activeHostScope == null ||
+            (_tabletDualMode ||
+                activeHostScope == null ||
                 focusedKeyForTombstone.machineId == activeHostScope))
         ? widget.sessionStore.closedPaneTombstones[focusedKeyForTombstone]
         : null;
@@ -1211,11 +1166,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           )
         : null;
     final rightKeyForTombstone = widget.sessionStore.dualRightPaneKey;
-    final rightTombstone =
-        (_tabletDualMode &&
-            rightKeyForTombstone != null &&
-            (activeHostScope == null ||
-                rightKeyForTombstone.machineId == activeHostScope))
+    final rightTombstone = (_tabletDualMode && rightKeyForTombstone != null)
         ? widget.sessionStore.closedPaneTombstones[rightKeyForTombstone]
         : null;
 
@@ -1300,51 +1251,155 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       rightAgent: rightAgent,
     );
 
-    final screen = PopScope(
-      canPop: !hasActiveFullscreen,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && hasActiveFullscreen) {
-          _openedFromFullscreen = false;
-          widget.sessionStore.setFullscreenPane(null);
-        }
-      },
-      child: HerdrScaffold(
-        appBar: _buildTopBar(
-          context,
-          mode: mode,
-          inputs: _headerInputs(
-            allCrossEntity: allCrossEntity,
-            activeHostScope: activeHostScope,
-            focusedAgent: focusedAgent,
-            focusedTombstone: focusedTombstone,
-            dualReady:
-                _tabletDualMode &&
-                (focusedAgent != null || focusedTombstone != null) &&
-                (rightAgent != null || rightTombstone != null),
+    final inputs = _headerInputs(
+      allCrossEntity: allCrossEntity,
+      activeHostScope: activeHostScope,
+      focusedAgent: focusedAgent,
+      focusedTombstone: focusedTombstone,
+      dualReady: effectiveTabletDual,
+    );
+    Widget screen(BuildContext viewport, {required bool terminal}) =>
+        FeedResyncShortcut(
+          sessionStore: widget.sessionStore,
+          child: HerdrScaffold(
+            appBar: _selectHeader(viewport, mode, inputs, terminal: terminal)(
+              viewport,
+              null,
+              _onHeaderCell,
+            ),
+            body: _buildBody(
+              viewport,
+              mode: mode,
+              hostScopeUnfiltered: hostScopeUnfiltered,
+              hostScopeEntityGroups: hostScopeEntityGroups,
+              scopedEntityGroups: scopedEntityGroups,
+              scopedUnfilteredGroups: scopedUnfilteredGroups,
+              activeCandidates: activeCandidates,
+              otherCandidates: otherCandidates,
+              effectiveLandscapeFull: terminal && effectiveLandscapeFull,
+              effectiveTabletDual: terminal && effectiveTabletDual,
+              focusedAgent: focusedAgent,
+              focusedTombstone: focusedTombstone,
+              rightAgent: rightAgent,
+              rightTombstone: rightTombstone,
+              fullscreenAgent: terminal ? fullscreenAgent : null,
+              fullscreenTombstone: terminal ? fullscreenTombstone : null,
+            ),
           ),
-        ),
-        body: _buildBody(
-          context,
-          mode: mode,
-          hostScopeUnfiltered: hostScopeUnfiltered,
-          hostScopeEntityGroups: hostScopeEntityGroups,
-          scopedEntityGroups: scopedEntityGroups,
-          scopedUnfilteredGroups: scopedUnfilteredGroups,
-          activeCandidates: activeCandidates,
-          otherCandidates: otherCandidates,
-          effectiveLandscapeFull: effectiveLandscapeFull,
-          effectiveTabletDual: effectiveTabletDual,
-          focusedAgent: focusedAgent,
-          focusedTombstone: focusedTombstone,
-          rightAgent: rightAgent,
-          rightTombstone: rightTombstone,
-          fullscreenAgent: fullscreenAgent,
-          fullscreenTombstone: fullscreenTombstone,
-        ),
+        );
+
+    if (!_rotationSyncScheduled && !_layoutDeferred) {
+      final paneKeys = [
+        if (hasActiveFullscreen) fullscreenKey,
+        if (effectiveLandscapeFull || effectiveTabletDual) focusedAgent?.key,
+        if (effectiveTabletDual) rightAgent?.key,
+      ];
+      _connectedTerminalPanes = {
+        for (final key in paneKeys.nonNulls)
+          if (widget.machineController.stateFor(key.machineId).phase ==
+              ConnectionPhase.connected)
+            key,
+      };
+      final needsTerminal =
+          hasActiveFullscreen || effectiveLandscapeFull || effectiveTabletDual;
+      _nextTerminalMode = needsTerminal ? mode : null;
+      _nextTerminalBody = needsTerminal
+          ? (ctx) => screen(ctx, terminal: true)
+          : null;
+      if (_terminalRoute != null || needsTerminal) _scheduleTerminalSync();
+    }
+    return screen(context, terminal: false);
+  }
+
+  void _back() => unawaited(_navigator?.maybePop());
+
+  void _scheduleTerminalSync() {
+    if (_syncTerminalScheduled || _terminalDeferred || !mounted) return;
+    _syncTerminalScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncTerminalScheduled = false;
+      if (mounted) _syncTerminalRoute();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _syncTerminalRoute() {
+    final nav = _navigator!;
+    final old = _terminalRoute;
+    _terminalDeferred = deferNavigation(nav, old, () {
+      _terminalDeferred = false;
+      _scheduleTerminalSync();
+    });
+    if (_terminalDeferred || _rotationSyncScheduled || _layoutDeferred) return;
+    if (_terminalDisconnected) {
+      _leaveTerminal();
+      if (old?.isActive == true) nav.removeRoute(old!);
+      return;
+    }
+    final mode = _nextTerminalMode;
+    final body = _nextTerminalBody;
+    if (mode == null || body == null) {
+      _terminalRoute = null;
+      _terminalBody = null;
+      _replaceTerminal = false;
+      if (old?.isActive == true) {
+        nav.removeRoute(old!);
+        _refreshOverlayHeaders();
+      }
+      _scheduleFocusedModalCheck();
+      return;
+    }
+    if (old == null && (_feedSheetOpen || !_isCurrent)) return;
+    if (old != null &&
+        old.settings.name == '/feed/terminal/${mode.name}' &&
+        !_replaceTerminal) {
+      _terminalBody!.value = body;
+      return;
+    }
+    _replaceTerminal = false;
+    final viewport = ValueNotifier<WidgetBuilder>(body);
+    late final FeedTerminalRoute route;
+    route = FeedTerminalRoute(
+      mode: mode.name,
+      onExit: () {
+        if (identical(_terminalRoute, route)) _leaveTerminal();
+      },
+      onDiscard: _leaveTerminal,
+      onNextRouteChanged: _scheduleFocusedModalCheck,
+      builder: (context) => ValueListenableBuilder<WidgetBuilder>(
+        valueListenable: viewport,
+        builder: (context, buildViewport, _) => buildViewport(context),
       ),
     );
+    _terminalRoute = route;
+    _terminalBody = viewport;
+    if (old == null) {
+      unawaited(nav.push(route));
+    } else {
+      nav.replace(oldRoute: old, newRoute: route);
+    }
+    unawaited(route.completed.whenComplete(viewport.dispose));
+    _refreshOverlayHeaders();
+    _scheduleFocusedModalCheck();
+  }
 
-    return FeedResyncShortcut(sessionStore: widget.sessionStore, child: screen);
+  void _leaveTerminal() {
+    _terminalRoute = null;
+    _terminalBody = null;
+    _terminalDisconnected = false;
+    _connectedTerminalPanes = const {};
+    _nextTerminalMode = null;
+    _nextTerminalBody = null;
+    _replaceTerminal = false;
+    _openedFromFullscreen = false;
+    _landscapeFullTerm = false;
+    if (_tabletDualMode) {
+      _restoreLeftScopeBeforeExitingDual(_lastHeaderInputs?.focusedAgent);
+      _exitTabletDualMode();
+    }
+    widget.sessionStore.setFullscreenPane(null);
+    if (mounted) setState(() {});
+    _scheduleFocusedModalCheck();
   }
 
   void _syncActiveCoordinatorAndPreview({
@@ -1531,11 +1586,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   void _onHeaderCell(FeedHeaderCell cell) {
     switch (cell) {
       case FeedHeaderCell.back:
-        _headerBackAction?.call();
-      case FeedHeaderCell.hosts:
-        unawaited(_openHostSwitcher());
-      case FeedHeaderCell.agents:
-        unawaited(_openAgentsSheet());
+        _back();
       case FeedHeaderCell.triage:
         unawaited(_openBlockedTriage());
     }
@@ -1624,86 +1675,49 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     });
   }
 
-  /// The ONE header selection of the screen (`NAV.md` §4.0 *Header per
-  /// screen*), for [mode] and [inputs]: Fullscreen, `LAND-TERM-FULL` or the
-  /// feed's own bar, with the back action each carries.
-  ({VoidCallback? back, FeedHeaderBuilder builder}) _selectHeader(
+  FeedHeaderBuilder _selectHeader(
     BuildContext context,
     FeedLayoutMode mode,
-    _HeaderInputs inputs,
-  ) {
-    if (mode == FeedLayoutMode.singleColumn &&
+    _HeaderInputs inputs, {
+    required bool terminal,
+  }) {
+    if (terminal &&
+        mode == FeedLayoutMode.singleColumn &&
         (inputs.fullscreenAgent != null ||
             inputs.fullscreenTombstone != null)) {
-      return (
-        back: () {
-          _openedFromFullscreen = false;
-          widget.sessionStore.setFullscreenPane(null);
-        },
-        builder: _fullscreenHeader(
-          context,
-          agent: inputs.fullscreenAgent,
-          tombstone: inputs.fullscreenTombstone,
-        ),
+      return _fullscreenHeader(
+        context,
+        agent: inputs.fullscreenAgent,
+        tombstone: inputs.fullscreenTombstone,
       );
     }
-    final focused =
-        inputs.focusedAgent != null || inputs.focusedTombstone != null;
-    if (mode == FeedLayoutMode.landscapeSplit &&
-        _landscapeFullTerm &&
-        focused) {
-      return (
-        back: () => setState(() {
-          _landscapeFullTerm = false;
-          _openedFromFullscreen = false;
-        }),
-        builder: _landscapeFullHeader(
-          context,
-          agent: inputs.focusedAgent,
-          tombstone: inputs.focusedTombstone,
-        ),
+    if (terminal &&
+        mode == FeedLayoutMode.landscapeSplit &&
+        _landscapeFullTerm) {
+      return _landscapeFullHeader(
+        context,
+        agent: inputs.focusedAgent,
+        tombstone: inputs.focusedTombstone,
       );
     }
-    final VoidCallback? back = mode == FeedLayoutMode.tablet && inputs.dualReady
-        ? () {
-            _restoreLeftScopeBeforeExitingDual(inputs.focusedAgent);
-            _exitTabletDualMode();
-          }
-        : null;
-    return (
-      back: back,
-      builder: (ctx, open, onCell) => FeedTopBar(
-        sessionStore: widget.sessionStore,
-        machineController: widget.machineController,
-        compact: isHerdrLandscape(ctx),
-        open: open,
-        showBack: back != null,
-        onCell: onCell,
-      ),
+    return (ctx, open, onCell) => FeedTopBar(
+      sessionStore: widget.sessionStore,
+      machineController: widget.machineController,
+      compact: isHerdrLandscape(ctx),
+      open: open,
+      onCell: onCell,
     );
   }
 
-  PreferredSizeWidget _buildTopBar(
-    BuildContext context, {
-    required FeedLayoutMode mode,
-    required _HeaderInputs inputs,
-  }) {
-    final selected = _selectHeader(context, mode, inputs);
-    _headerBackAction = selected.back;
-    // A sheet's overlay redraws the header from the live layout, so a resize
-    // (Portrait Fullscreen -> Tablet) changes its cells, not only its height.
-    _headerBuilder = _liveHeader;
-    return selected.builder(context, null, _onHeaderCell);
-  }
-
-  /// The header for the layout the window has now (see [_headerBuilder]).
+  /// A sheet redraws the header of its current underlying route after a resize.
   PreferredSizeWidget _liveHeader(
     BuildContext ctx,
     FeedHeaderCell? open,
     ValueChanged<FeedHeaderCell> onCell,
   ) {
-    final inputs = _lastHeaderInputs;
+    _watchOverlayHeader(ctx);
     final mode = resolveFeedLayoutMode(MediaQuery.sizeOf(ctx));
+    final inputs = _lastHeaderInputs;
     if (inputs == null) {
       return FeedTopBar(
         sessionStore: widget.sessionStore,
@@ -1713,29 +1727,24 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         onCell: onCell,
       );
     }
-    _watchOverlayHeader(ctx);
-    final selected = _selectHeader(ctx, mode, inputs);
-    _headerBackAction = selected.back;
-    return selected.builder(ctx, open, onCell);
+    return _selectHeader(
+      ctx,
+      mode,
+      inputs,
+      terminal: _terminalRoute?.settings.name == '/feed/terminal/${mode.name}',
+    )(ctx, open, onCell);
   }
 
-  /// `!N` popover tab of a Fullscreen / `LAND-TERM-FULL` header.
   Widget _triageCell({
     required bool compact,
     required FeedHeaderCell? open,
     required ValueChanged<FeedHeaderCell> onCell,
-  }) {
-    final blocked = widget.sessionStore.liveBlockedCount;
-    return HerdrPopoverButton(
-      label: '!$blocked',
-      compact: compact,
-      open: open == FeedHeaderCell.triage,
-      tone: blocked > 0 ? HerdrTone.danger : null,
-      showRightBorder: false,
-      semanticLabel: 'Blocked triage, $blocked blocked',
-      onPressed: () => onCell(FeedHeaderCell.triage),
-    );
-  }
+  }) => feedTriageCell(
+    widget.sessionStore,
+    compact: compact,
+    open: open,
+    onCell: onCell,
+  );
 
   /// Fullscreen terminal header (`TERM-*`, `NAV.md` §4.2): back chevron,
   /// `HerdrTerminalTitle`, the terminal's header actions (none until `TRM`
@@ -1967,50 +1976,24 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         widget.machineController.areAllConfiguredHostsBlockedByAuthStores;
     final connectionsBlocked =
         knownHostsBlocked || machinesBlocked || authStoresBlocked;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
-
     final Widget content;
     if (mode == FeedLayoutMode.singleColumn) {
-      final hasFullscreen =
-          fullscreenAgent != null || fullscreenTombstone != null;
-      final viewWidget = hasFullscreen
-          ? KeyedSubtree(
-              key: const ValueKey<String>('portrait_vue2'),
-              child: _buildPortraitFullscreenView(
-                context,
-                activeCandidates: activeCandidates,
-                fullscreenAgent: fullscreenAgent,
-                fullscreenTombstone: fullscreenTombstone,
-              ),
+      content = fullscreenAgent != null || fullscreenTombstone != null
+          ? _buildPortraitFullscreenView(
+              context,
+              activeCandidates: activeCandidates,
+              fullscreenAgent: fullscreenAgent,
+              fullscreenTombstone: fullscreenTombstone,
             )
-          : KeyedSubtree(
-              key: const ValueKey<String>('portrait_vue1'),
-              child: _buildFeedColumn(
-                context,
-                mode: mode,
-                hostScopeUnfiltered: hostScopeUnfiltered,
-                hostScopeEntityGroups: hostScopeEntityGroups,
-                scopedEntityGroups: scopedEntityGroups,
-                selectedKey: null,
-                stagedLeftTombstoneKey: null,
-              ),
+          : _buildFeedColumn(
+              context,
+              mode: mode,
+              hostScopeUnfiltered: hostScopeUnfiltered,
+              hostScopeEntityGroups: hostScopeEntityGroups,
+              scopedEntityGroups: scopedEntityGroups,
+              selectedKey: null,
+              stagedLeftTombstoneKey: null,
             );
-      content = AnimatedSwitcher(
-        duration: disableAnimations
-            ? Duration.zero
-            : const Duration(milliseconds: 200),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeOutCubic,
-        layoutBuilder: _frozenLayoutBuilder,
-        transitionBuilder: (child, animation) => SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.04),
-            end: Offset.zero,
-          ).animate(animation),
-          child: FadeTransition(opacity: animation, child: child),
-        ),
-        child: viewWidget,
-      );
     } else if (effectiveLandscapeFull) {
       content = _buildSingleStage(
         context,
@@ -2024,10 +2007,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         showWorkspaceChip: false,
         showHeader: false,
         layoutControl: null,
-        onFold: () => setState(() {
-          _landscapeFullTerm = false;
-          _openedFromFullscreen = false;
-        }),
+        onFold: _back,
       );
     } else if (effectiveTabletDual) {
       final swapCandidates = _flattenCrossEntity(
@@ -2592,28 +2572,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       );
     }
 
-    // The counter leaves Fullscreen for the list it counts: `NAV-AGENTS` over
-    // the feed (Agents) or `FEED-SHELLS` (Shells).
-    void openList() {
-      _openedFromFullscreen = false;
-      if (agent.isAgent) {
-        widget.sessionStore.setFullscreenPane(null);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_openAgentsSheet());
-        });
-      } else {
-        if (widget.sessionStore.activeEntityView != FeedEntityView.shells) {
-          widget.sessionStore.setEntityView(FeedEntityView.shells);
-        }
-        widget.sessionStore.setFullscreenPane(null);
-      }
-    }
-
-    void exitFullscreen() {
-      _openedFromFullscreen = false;
-      widget.sessionStore.setFullscreenPane(null);
-    }
-
     final streamState =
         widget.paneStreamCoordinator?.slotStateFor(agent.key) ??
         const PaneStreamSlotState();
@@ -2628,7 +2586,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         isFullScreen: true,
         isDualPane: false,
         isMultiOpen: false,
-        onFold: exitFullscreen,
+        onFold: _back,
       ),
     );
 
@@ -2663,7 +2621,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           nextName: nextAgent?.displayName,
           onPrevious: prevAgent != null ? goPrev : null,
           onNext: nextAgent != null ? goNext : null,
-          onCounter: openList,
         ),
       ],
     );
@@ -2916,7 +2873,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       compact: isLandscape,
       actions: [
         HerdrSecondaryButton(
-          label: 'HOSTS',
+          label: 'MANAGE HOSTS',
           expanded: true,
           onPressed: widget.onOpenHosts,
         ),
@@ -3717,7 +3674,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     ),
                     const SizedBox(height: HerdrSpacing.space10),
                     HerdrPrimaryButton(
-                      label: 'HOSTS',
+                      label: 'MANAGE HOSTS',
                       compact: true,
                       onPressed: widget.onOpenHosts,
                     ),

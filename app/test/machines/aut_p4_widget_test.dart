@@ -677,9 +677,12 @@ void main() {
               'Warning: Reset Saved Passwords?',
             );
             await _tap(tester, 'Cancel');
+            await tester.pumpAndSettle();
             expect(await harness.kvStore.read(credentialsStorageKey), '{');
 
-            final sessionHost = _profile();
+            final sessionHost = _profile().copyWith(
+              name: 'Session password host',
+            );
             final controller = tester
                 .widget<MachinesScreen>(find.byType(MachinesScreen))
                 .controller;
@@ -696,8 +699,14 @@ void main() {
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
             expect(find.text('SSH PASSWORD REQUIRED'), findsNothing);
-            await tester.ensureVisible(find.text(sessionHost.name).last);
-            await tester.tap(find.text(sessionHost.name).last);
+            await tester.pumpAndSettle();
+            final row = find.descendant(
+              of: find.byType(MachinesScreen),
+              matching: find.widgetWithText(HerdrCliRow, sessionHost.name),
+            );
+            await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+            await tester.pumpAndSettle();
+            await tester.tap(row);
             await tester.pumpAndSettle();
             expect(find.text('SSH PASSWORD REQUIRED'), findsNothing);
             await _tap(tester, 'UNLOCK');
@@ -825,6 +834,7 @@ void main() {
             );
             harness.kvStore.simulatedKeyReadErrors.clear();
             await _tap(tester, 'Retry Read');
+            await tester.pumpAndSettle();
             final warning = find.textContaining('CREDENTIAL STORE WARNING');
             expect(warning, findsOneWidget);
             await _tap(tester, 'Dismiss');
