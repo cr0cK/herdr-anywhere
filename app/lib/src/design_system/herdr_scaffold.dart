@@ -162,7 +162,14 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
                         ),
                       LayoutId(
                         id: _TitleSlot.title,
-                        child: IgnorePointer(child: Center(child: title)),
+                        // Under `_minVisibleTitle` the title's fixed dot and
+                        // glyph would overflow its slot: it is not shown.
+                        child: LayoutBuilder(
+                          builder: (context, box) =>
+                              box.maxWidth < _CentredTitleLayout.minVisibleTitle
+                              ? const SizedBox.shrink()
+                              : IgnorePointer(child: Center(child: title)),
+                        ),
                       ),
                     ],
                   );
@@ -198,7 +205,11 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
 enum _TitleSlot { leading, trailing, title }
 
 /// Lays the cells at the bar's edges and the title centred on the full width
-/// between `max(widest cell, minReserve)` on both sides.
+/// between `max(widest cell, minReserve)` on both sides. When the cells leave
+/// less than [minVisibleTitle] for that, the title takes the gap between them
+/// (not centred, ellipsized) and disappears when the gap is narrower still;
+/// unlike the plain-title layout there is no horizontal scroll, so cells wider
+/// than the bar itself are the caller's overflow.
 class _CentredTitleLayout extends MultiChildLayoutDelegate {
   _CentredTitleLayout({required this.minReserve, required this.hasTrailing});
 
@@ -234,7 +245,10 @@ class _CentredTitleLayout extends MultiChildLayoutDelegate {
     positionChild(_TitleSlot.title, Offset(left, 0));
   }
 
-  static const double _minCentredTitle = 48;
+  /// Narrowest slot that shows the title (fixed dot, glyph and padding fit).
+  static const double minVisibleTitle = 64;
+
+  static const double _minCentredTitle = minVisibleTitle;
 
   @override
   bool shouldRelayout(_CentredTitleLayout old) =>
@@ -376,27 +390,38 @@ class HerdrPaneTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final style = tokens.textBarTitle.copyWith(height: 1.5);
-    // The title is inert and cannot scroll: a label capped at 200dp ellipsizes,
-    // and a row still wider than the bar's room (a 600dp window) scales down
-    // instead of overflowing.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
+    // The title is inert and cannot scroll: the dot, status and glyph keep
+    // their size (`x-herdr-pane-title`); the label ellipsizes (capped at
+    // 200dp) before the chips, which are dropped when even a short label no
+    // longer fits next to them. Never an overflow, at any width.
+    final lead = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dotTone != null) ...[
+          Container(
+            width: 6,
+            height: 6,
+            color: tokens.tonePalette(dotTone!).foreground,
+          ),
+          const SizedBox(width: 5),
+        ],
+        if (leading != null) ...[leading!, const SizedBox(width: 5)],
+      ],
+    );
+    return ClipRect(
+      child: CustomMultiChildLayout(
+        delegate: _PaneTitleLayout(hasLabel: label.isNotEmpty),
         children: [
-          if (dotTone != null) ...[
-            Container(
-              width: 6,
-              height: 6,
-              color: tokens.tonePalette(dotTone!).foreground,
+          LayoutId(
+            id: _PaneSlot.lead,
+            child: UnconstrainedBox(
+              constrainedAxis: Axis.vertical,
+              child: lead,
             ),
-            const SizedBox(width: 5),
-          ],
-          if (leading != null) ...[leading!, const SizedBox(width: 5)],
+          ),
           if (label.isNotEmpty)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 200),
+            LayoutId(
+              id: _PaneSlot.label,
               child: Text(
                 label,
                 maxLines: 1,
@@ -406,11 +431,85 @@ class HerdrPaneTitle extends StatelessWidget {
                 style: style,
               ),
             ),
-          for (final chip in chips) ...[const SizedBox(width: 5), chip],
+          LayoutId(
+            id: _PaneSlot.chips,
+            child: UnconstrainedBox(
+              constrainedAxis: Axis.vertical,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final chip in chips) ...[const SizedBox(width: 5), chip],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+enum _PaneSlot { lead, label, chips }
+
+class _PaneTitleLayout extends MultiChildLayoutDelegate {
+  _PaneTitleLayout({required this.hasLabel});
+
+  final bool hasLabel;
+
+  static const double _maxLabel = 200;
+  static const double _minLabelWithChips = 24;
+
+  @override
+  Size getSize(BoxConstraints constraints) => Size(
+    constraints.maxWidth.isFinite ? constraints.maxWidth : 0,
+    constraints.hasBoundedHeight ? constraints.maxHeight : 24,
+  );
+
+  @override
+  void performLayout(Size size) {
+    final natural = BoxConstraints(
+      maxWidth: double.infinity,
+      minHeight: 0,
+      maxHeight: size.height,
+    );
+    final lead = layoutChild(_PaneSlot.lead, natural);
+    var chips = layoutChild(_PaneSlot.chips, natural);
+    var showChips = true;
+    var labelW = 0.0;
+    if (hasLabel) {
+      var room = size.width - lead.width - chips.width;
+      if (room < _minLabelWithChips && chips.width > 0) {
+        showChips = false;
+        room = size.width - lead.width;
+      }
+      labelW = room.clamp(0.0, _maxLabel);
+    }
+    final label = hasLabel
+        ? layoutChild(
+            _PaneSlot.label,
+            BoxConstraints(maxWidth: labelW, maxHeight: size.height),
+          )
+        : Size.zero;
+    if (!showChips) chips = Size.zero;
+    final total = lead.width + label.width + chips.width;
+    var x = (size.width - total) / 2;
+    if (x < 0) x = 0;
+    double y(Size c) => (size.height - c.height) / 2;
+    positionChild(_PaneSlot.lead, Offset(x, y(lead)));
+    x += lead.width;
+    if (hasLabel) {
+      positionChild(_PaneSlot.label, Offset(x, y(label)));
+      x += label.width;
+    }
+    // A dropped chip row is parked off-screen (clipped, inert).
+    positionChild(
+      _PaneSlot.chips,
+      showChips ? Offset(x, y(chips)) : const Offset(-100000, 0),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_PaneTitleLayout old) => old.hasLabel != hasLabel;
 }
 
 /// Compact telemetry / scope info strip (`32dp` Portrait/Tablet, `26dp` Landscape).

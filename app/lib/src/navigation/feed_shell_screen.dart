@@ -7,7 +7,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/machines/machines.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
@@ -122,6 +121,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   List<PaneKey> _switcherOrder = const <PaneKey>[];
   // Panes opened while outside the switcher's set; they stay in it until Fullscreen closes.
   Set<PaneKey> _switcherRetained = <PaneKey>{};
+
+  /// The slot each retained pane had when it first fell out of the set; it
+  /// survives the list shrinking to nothing before regrowing.
+  final Map<PaneKey, int> _switcherSlots = <PaneKey, int>{};
   List<ResolvedFeedAgent> _allAgentsNow = const <ResolvedFeedAgent>[];
   bool _preferFullscreenOverDetailOnWide = false;
 
@@ -178,9 +181,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 
   void _onIntent() {
+    if (!mounted) return;
     final intents = widget.intents;
     final intent = intents?.value;
-    if (intent == null || !mounted) return;
+    if (intent == null) return;
     intents!.value = null;
     if (intent.isExpired) return;
     switch (intent) {
@@ -654,24 +658,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   /// `activeEntityView = agents` (`NAV.md` §2.5, §4.2).
   void _openLiveAgent(BlockedAgentItem item, {required bool requireBlocked}) {
     final currentMode = resolveFeedLayoutMode(MediaQuery.sizeOf(context));
-    final currentMachine = widget.machineController.machineById(
-      item.machine.id,
-    );
-    final currentPane = widget.sessionStore
-        .stateFor(item.machine.id)
-        ?.snapshot
-        ?.paneById(item.pane.paneId);
-    if (currentMachine == null ||
-        !widget.sessionStore.hasLiveAgents(item.machine.id) ||
-        currentPane == null ||
-        widget.sessionStore
-                .stateFor(item.machine.id)
-                ?.snapshot
-                ?.agentForPane(item.pane.paneId) ==
-            null ||
-        (requireBlocked && currentPane.agentStatus != AgentStatus.blocked)) {
+    if (!canOpenLiveAgent(
+      widget.sessionStore,
+      widget.machineController,
+      item,
+      requireBlocked: requireBlocked,
+    )) {
       return;
     }
+    final currentPane = widget.sessionStore
+        .stateFor(item.machine.id)!
+        .snapshot!
+        .paneById(item.pane.paneId)!;
     final targetWsKey = WorkspaceKey(item.machine.id, currentPane.workspaceId);
     if (widget.sessionStore.scopedWorkspaceKey != null &&
         widget.sessionStore.scopedWorkspaceKey != targetWsKey) {
@@ -1234,6 +1232,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (!_openedFromFullscreen) {
       _switcherOrder = const <PaneKey>[];
       _switcherRetained = <PaneKey>{};
+      _switcherSlots.clear();
     }
 
     ResolvedFeedAgent? fullscreenAgent;
@@ -1283,12 +1282,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         appBar: _buildTopBar(
           context,
           mode: mode,
-          effectiveLandscapeFull: effectiveLandscapeFull,
-          effectiveTabletDual: effectiveTabletDual,
-          focusedAgent: focusedAgent,
-          focusedTombstone: focusedTombstone,
-          fullscreenAgent: fullscreenAgent,
-          fullscreenTombstone: fullscreenTombstone,
+          inputs: _headerInputs(
+            allCrossEntity: allCrossEntity,
+            activeHostScope: activeHostScope,
+            focusedAgent: focusedAgent,
+            focusedTombstone: focusedTombstone,
+            dualReady:
+                _tabletDualMode &&
+                (focusedAgent != null || focusedTombstone != null) &&
+                (rightAgent != null || rightTombstone != null),
+          ),
         ),
         body: _buildBody(
           context,
@@ -1311,15 +1314,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       ),
     );
 
-    // Ctrl/Cmd+R: manual Resync of the hosts in scope (`NAV.md` §2.1).
-    void resync() => _resyncScope(widget.sessionStore.activeHostScope);
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyR, control: true): resync,
-        const SingleActivator(LogicalKeyboardKey.keyR, meta: true): resync,
-      },
-      child: Focus(autofocus: true, child: screen),
-    );
+    return FeedResyncShortcut(sessionStore: widget.sessionStore, child: screen);
   }
 
   void _syncActiveCoordinatorAndPreview({
@@ -1518,62 +1513,125 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   /// Builds the one header of the current layout (`NAV.md` §4.0 *Header per
   /// screen*) and remembers how to redraw it for a sheet opened over it.
-  PreferredSizeWidget _buildTopBar(
-    BuildContext context, {
-    required FeedLayoutMode mode,
-    required bool effectiveLandscapeFull,
-    required bool effectiveTabletDual,
+  /// What the header of any layout is drawn from, resolved once per build
+  /// without regard to the layout, so [_liveHeader] can redraw it after a
+  /// resize with the same rules as [_buildTopBar].
+  _HeaderInputs _headerInputs({
+    required List<ResolvedFeedAgent> allCrossEntity,
+    required String? activeHostScope,
     required ResolvedFeedAgent? focusedAgent,
     required ClosedPaneTombstone? focusedTombstone,
-    required ResolvedFeedAgent? fullscreenAgent,
-    required ClosedPaneTombstone? fullscreenTombstone,
+    required bool dualReady,
   }) {
-    final VoidCallback? back;
-    final FeedHeaderBuilder builder;
+    final key = widget.sessionStore.fullscreenPaneKey;
+    final scopedKey =
+        key != null &&
+            (activeHostScope == null || key.machineId == activeHostScope)
+        ? key
+        : null;
+    final tomb = scopedKey == null
+        ? null
+        : widget.sessionStore.closedPaneTombstones[scopedKey];
+    final inputs = _HeaderInputs(
+      focusedAgent: focusedAgent,
+      focusedTombstone: focusedTombstone,
+      fullscreenAgent: scopedKey == null || tomb != null
+          ? null
+          : allCrossEntity.where((a) => a.key == scopedKey).firstOrNull,
+      fullscreenTombstone: tomb,
+      dualReady: dualReady,
+    );
+    final previous = _lastHeaderInputs;
+    _lastHeaderInputs = inputs;
+    if (previous != null && !previous.sameAs(inputs)) _refreshOverlayHeaders();
+    return inputs;
+  }
 
+  _HeaderInputs? _lastHeaderInputs;
+
+  /// Contexts of the headers drawn over open sheets, redrawn when the inputs
+  /// above change after the overlay already built with the previous ones.
+  final Set<BuildContext> _overlayHeaderContexts = <BuildContext>{};
+
+  void _refreshOverlayHeaders() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _overlayHeaderContexts.removeWhere((c) => !c.mounted);
+      for (final c in _overlayHeaderContexts) {
+        (c as Element).markNeedsBuild();
+      }
+    });
+  }
+
+  /// The ONE header selection of the screen (`NAV.md` §4.0 *Header per
+  /// screen*), for [mode] and [inputs]: Fullscreen, `LAND-TERM-FULL` or the
+  /// feed's own bar, with the back action each carries.
+  ({VoidCallback? back, FeedHeaderBuilder builder}) _selectHeader(
+    BuildContext context,
+    FeedLayoutMode mode,
+    _HeaderInputs inputs,
+  ) {
     if (mode == FeedLayoutMode.singleColumn &&
-        (fullscreenAgent != null || fullscreenTombstone != null)) {
-      back = () {
-        _openedFromFullscreen = false;
-        widget.sessionStore.setFullscreenPane(null);
-      };
-      builder = _fullscreenHeader(
-        context,
-        agent: fullscreenAgent,
-        tombstone: fullscreenTombstone,
+        (inputs.fullscreenAgent != null ||
+            inputs.fullscreenTombstone != null)) {
+      return (
+        back: () {
+          _openedFromFullscreen = false;
+          widget.sessionStore.setFullscreenPane(null);
+        },
+        builder: _fullscreenHeader(
+          context,
+          agent: inputs.fullscreenAgent,
+          tombstone: inputs.fullscreenTombstone,
+        ),
       );
-    } else if (effectiveLandscapeFull &&
-        (focusedAgent != null || focusedTombstone != null)) {
-      back = () => setState(() {
-        _landscapeFullTerm = false;
-        _openedFromFullscreen = false;
-      });
-      builder = _landscapeFullHeader(
-        context,
-        agent: focusedAgent,
-        tombstone: focusedTombstone,
+    }
+    final focused =
+        inputs.focusedAgent != null || inputs.focusedTombstone != null;
+    if (mode == FeedLayoutMode.landscapeSplit &&
+        _landscapeFullTerm &&
+        focused) {
+      return (
+        back: () => setState(() {
+          _landscapeFullTerm = false;
+          _openedFromFullscreen = false;
+        }),
+        builder: _landscapeFullHeader(
+          context,
+          agent: inputs.focusedAgent,
+          tombstone: inputs.focusedTombstone,
+        ),
       );
-    } else {
-      back = effectiveTabletDual
-          ? () {
-              _restoreLeftScopeBeforeExitingDual(focusedAgent);
-              _exitTabletDualMode();
-            }
-          : null;
-      builder = (ctx, open, onCell) => FeedTopBar(
+    }
+    final VoidCallback? back = mode == FeedLayoutMode.tablet && inputs.dualReady
+        ? () {
+            _restoreLeftScopeBeforeExitingDual(inputs.focusedAgent);
+            _exitTabletDualMode();
+          }
+        : null;
+    return (
+      back: back,
+      builder: (ctx, open, onCell) => FeedTopBar(
         sessionStore: widget.sessionStore,
         machineController: widget.machineController,
         compact: isHerdrLandscape(ctx),
         open: open,
         showBack: back != null,
         onCell: onCell,
-      );
-    }
-    _headerBackAction = back;
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildTopBar(
+    BuildContext context, {
+    required FeedLayoutMode mode,
+    required _HeaderInputs inputs,
+  }) {
+    final selected = _selectHeader(context, mode, inputs);
+    _headerBackAction = selected.back;
     // A sheet's overlay redraws the header from the live layout, so a resize
     // (Portrait Fullscreen -> Tablet) changes its cells, not only its height.
     _headerBuilder = _liveHeader;
-    return builder(context, null, _onHeaderCell);
+    return selected.builder(context, null, _onHeaderCell);
   }
 
   /// The header for the layout the window has now (see [_headerBuilder]).
@@ -1582,48 +1640,21 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     FeedHeaderCell? open,
     ValueChanged<FeedHeaderCell> onCell,
   ) {
-    final store = widget.sessionStore;
+    final inputs = _lastHeaderInputs;
     final mode = resolveFeedLayoutMode(MediaQuery.sizeOf(ctx));
-    ResolvedFeedAgent? agentFor(PaneKey? key) => key == null
-        ? null
-        : _allAgentsNow.where((a) => a.key == key).firstOrNull;
-    final fsKey = store.fullscreenPaneKey;
-    final hostScope = store.activeHostScope;
-    if (mode == FeedLayoutMode.singleColumn &&
-        fsKey != null &&
-        (hostScope == null || fsKey.machineId == hostScope)) {
-      final tomb = store.closedPaneTombstones[fsKey];
-      final agent = agentFor(fsKey);
-      if (agent != null || tomb != null) {
-        return _fullscreenHeader(ctx, agent: agent, tombstone: tomb)(
-          ctx,
-          open,
-          onCell,
-        );
-      }
+    if (inputs == null) {
+      return FeedTopBar(
+        sessionStore: widget.sessionStore,
+        machineController: widget.machineController,
+        compact: isHerdrLandscape(ctx),
+        open: open,
+        onCell: onCell,
+      );
     }
-    final focusKey = store.focusedDetailPaneKey;
-    if (mode == FeedLayoutMode.landscapeSplit &&
-        _landscapeFullTerm &&
-        focusKey != null) {
-      final tomb = store.closedPaneTombstones[focusKey];
-      final agent = agentFor(focusKey);
-      if (agent != null || tomb != null) {
-        return _landscapeFullHeader(ctx, agent: agent, tombstone: tomb)(
-          ctx,
-          open,
-          onCell,
-        );
-      }
-    }
-    return FeedTopBar(
-      sessionStore: store,
-      machineController: widget.machineController,
-      compact: isHerdrLandscape(ctx),
-      open: open,
-      showBack: mode == FeedLayoutMode.tablet && _tabletDualMode,
-      onCell: onCell,
-    );
+    _overlayHeaderContexts.add(ctx);
+    final selected = _selectHeader(ctx, mode, inputs);
+    _headerBackAction = selected.back;
+    return selected.builder(ctx, open, onCell);
   }
 
   /// `!N` popover tab of a Fullscreen / `LAND-TERM-FULL` header.
@@ -2420,23 +2451,23 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     final list = <ResolvedFeedAgent>[...candidates];
     if (!candidates.any((a) => a.key == open.key)) {
       _switcherRetained = {..._switcherRetained, open.key};
+      final slot = _switcherOrder.indexOf(open.key);
+      if (slot >= 0) _switcherSlots.putIfAbsent(open.key, () => slot);
     }
-    final previous = _switcherOrder;
     // Ascending original slot, so earlier slots are placed first and later ones
-    // keep theirs ([A, B, C] with B then A retained stays [A, B, C]).
+    // keep theirs ([A, B, C] with B then A retained stays [A, B, C]); a pane
+    // that never had a slot goes last.
+    int slotOf(PaneKey k) => _switcherSlots[k] ?? (1 << 30);
     final retained = _switcherRetained.toList()
-      ..sort((x, y) => previous.indexOf(x).compareTo(previous.indexOf(y)));
+      ..sort((x, y) => slotOf(x).compareTo(slotOf(y)));
     for (final key in retained) {
       if (list.any((a) => a.key == key)) continue;
       final agent = key == open.key
           ? open
           : _allAgentsNow.where((a) => a.key == key).firstOrNull;
       if (agent == null) continue;
-      final remembered = previous.indexOf(key);
-      list.insert(
-        remembered < 0 || remembered > list.length ? list.length : remembered,
-        agent,
-      );
+      final remembered = slotOf(key);
+      list.insert(remembered > list.length ? list.length : remembered, agent);
     }
     _switcherOrder = [for (final a in list) a.key];
     return list;
@@ -4422,4 +4453,49 @@ class _TwoFingerSwipeHostState extends State<_TwoFingerSwipeHost> {
       ),
     );
   }
+}
+
+/// See [_FeedShellScreenState._headerInputs].
+final class _HeaderInputs {
+  const _HeaderInputs({
+    required this.focusedAgent,
+    required this.focusedTombstone,
+    required this.fullscreenAgent,
+    required this.fullscreenTombstone,
+    required this.dualReady,
+  });
+
+  final ResolvedFeedAgent? focusedAgent;
+  final ClosedPaneTombstone? focusedTombstone;
+  final ResolvedFeedAgent? fullscreenAgent;
+  final ClosedPaneTombstone? fullscreenTombstone;
+  final bool dualReady;
+
+  bool sameAs(_HeaderInputs o) =>
+      focusedAgent?.key == o.focusedAgent?.key &&
+      focusedTombstone == o.focusedTombstone &&
+      fullscreenAgent?.key == o.fullscreenAgent?.key &&
+      fullscreenTombstone == o.fullscreenTombstone &&
+      dualReady == o.dualReady;
+}
+
+/// Whether [item]'s Agent can still be opened (host kept, live, pane and Agent
+/// present, and still blocked when [requireBlocked]): checked at dispatch time,
+/// by the feed and by `/machines` before it leaves for the feed.
+bool canOpenLiveAgent(
+  SessionStoreController store,
+  MachineShellController machines,
+  BlockedAgentItem item, {
+  required bool requireBlocked,
+}) {
+  if (machines.machineById(item.machine.id) == null ||
+      !store.hasLiveAgents(item.machine.id)) {
+    return false;
+  }
+  final snapshot = store.stateFor(item.machine.id)?.snapshot;
+  final pane = snapshot?.paneById(item.pane.paneId);
+  if (pane == null || snapshot!.agentForPane(item.pane.paneId) == null) {
+    return false;
+  }
+  return !requireBlocked || pane.agentStatus == AgentStatus.blocked;
 }

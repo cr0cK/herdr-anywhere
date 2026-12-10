@@ -418,9 +418,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         widget.onOpenFeedForHost ?? widget.controller.onOpenConnectedMachine;
     final canOpenFeed =
         openFeedHook != null &&
-        !widget.controller.machineLoad.isBlocked &&
-        !knownHostsBlocked &&
-        !widget.controller.areAllConfiguredHostsBlockedByAuthStores &&
+        widget.controller.isFeedAvailable &&
         !connectionsBlocked;
     final footerActions = _buildFooterActions(
       context,
@@ -796,6 +794,18 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             value: '${machine.username}@${formatMachineEndpoint(machine)}',
             monospaceValue: true,
           ),
+          HerdrKeyValueRow(
+            label: 'Server',
+            value: state.serverVersion == null
+                ? 'herdr (proto 22)'
+                : 'herdr ${state.serverVersion} (proto 22)',
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
+            label: 'Capabilities',
+            value: formatServerCapabilities(state.capabilities),
+            monospaceValue: true,
+          ),
           if (isKey)
             HerdrKeyValueRow(
               label: 'Auth Mode',
@@ -804,18 +814,6 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             )
           else
             HerdrKeyValueRow(label: 'Auth', value: _authModeLabel(machine)),
-          HerdrKeyValueRow(
-            label: 'Capabilities',
-            value: formatServerCapabilities(state.capabilities),
-            monospaceValue: true,
-          ),
-          HerdrKeyValueRow(
-            label: 'Server',
-            value: state.serverVersion == null
-                ? 'herdr (proto 22)'
-                : 'herdr ${state.serverVersion} (proto 22)',
-            monospaceValue: true,
-          ),
           HerdrKeyValueRow(
             label: 'Ping RTT',
             value: rttLabel,

@@ -431,7 +431,7 @@ final machineStates = <NavState>[
     ]) {
       h.gateway.emitState(s);
     }
-    // The session sync of the three connected hosts: `!2` and `BLK 1`.
+    // The session sync of the hosts that have one: `!2` and `BLK` on Linux Devbox.
     for (final n in snaps.keys) {
       h.gateway.emit(
         SessionSyncBoundary(
@@ -442,8 +442,9 @@ final machineStates = <NavState>[
         ),
       );
     }
-    for (var i = 0; i < 16; i++) {
-      await Future<void>.microtask(() {});
+    // Wait for the rendered sync result (the chip), not a fixed step count.
+    for (var i = 0; i < 200 && find.text('BLK 2').evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 10));
     }
     await t.pumpAndSettle();
   }),

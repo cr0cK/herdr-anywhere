@@ -138,9 +138,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
           error,
           'Could not read the selected key file.',
         );
-        _sourceKind = null;
+        _sourceKind = error is SshKeyParseException ? error.kind : null;
         _error = _sourceError;
-        _errorKind = null;
+        _errorKind = _sourceKind;
       });
     } finally {
       if (mounted) setState(() => _busy = false);

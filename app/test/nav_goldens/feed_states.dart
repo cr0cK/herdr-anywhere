@@ -113,6 +113,21 @@ AgentInfo _agent(
   tokens: tokens,
 );
 
+/// Cached branches by workspace id (mbp-m3's `#1 api`).
+const _branches = {'ws-1': 'feat/nav'};
+
+/// Waits (bounded) until the session store holds a graph for [machineId]: the
+/// state the goldens depend on, instead of a fixed number of microtasks.
+Future<void> settleSync(SessionStoreController store, String machineId) async {
+  for (var i = 0; i < 500; i++) {
+    if (store.stateFor(machineId)?.snapshot != null) break;
+    await Future<void>.microtask(() {});
+  }
+  for (var i = 0; i < 8; i++) {
+    await Future<void>.microtask(() {});
+  }
+}
+
 const _api = WorkspaceWorktreeInfo(
   repoKey: 'herdr-api',
   repoRoot: '/Users/alexis/dev/herdr-api',
@@ -567,9 +582,36 @@ final class FeedFx {
         overflow: false,
       ),
     );
-    for (var i = 0; i < 16; i++) {
-      await Future<void>.microtask(() {});
+    await settleSync(sessionStore, id);
+    // The cached `WorktreeInfo.branch` of a workspace arrives with a worktree
+    // event (`NAV.md` §3), not with the snapshot.
+    for (final ws in snap.workspaces) {
+      final branch = _branches[ws.workspaceId];
+      if (ws.worktree == null || branch == null || id != _m1id) continue;
+      gateway.emit(
+        EventReceived(
+          machineId: id,
+          connectionGeneration: gen,
+          envelope: EventEnvelope(
+            event: EventKind.worktreeOpened,
+            data: WorktreeOpenedEvent(
+              workspace: ws,
+              worktree: WorktreeInfo(
+                path: ws.worktree!.checkoutPath,
+                isBare: false,
+                isDetached: false,
+                isPrunable: false,
+                isLinkedWorktree: true,
+                label: branch,
+                branch: branch,
+              ),
+              alreadyOpen: true,
+            ),
+          ),
+        ),
+      );
     }
+    await settleSync(sessionStore, id);
   }
 
   Future<void> dispose() async {
@@ -647,13 +689,35 @@ Future<void> _full(WidgetTester t, FeedFx fx, String m, String p) async {
   await t.pumpAndSettle();
 }
 
-/// Session snapshots of the feed fixtures, for the `/machines` goldens: one
-/// blocked Agent on mbp-m3, one on Linux Devbox, none on the third host.
+/// Session snapshots of the feed fixtures, for the `/machines` goldens: no
+/// blocked Agent on mbp-m3 and Prod API, two on Linux Devbox, so `!2` (live
+/// blocked Agents, `NAV.md` §4.2) shows with a single `BLK` chip (`BLK 2`; the
+/// mockup's `!2` next to `BLK 1` cannot both hold with live-blocked counting).
 Map<int, SessionSnapshot> goldenSnapshots() => {
-  1: _mbp(),
-  2: _linux(),
+  1: _buildRigStale(),
+  2: _linuxTwoBlocked(),
   3: _buildRigStale(),
 };
+
+SessionSnapshot _linuxTwoBlocked() {
+  final base = _linux();
+  return _snap(
+    base.workspaces,
+    [
+      ...base.panes,
+      _pane(
+        'q3',
+        'ws-a',
+        '3',
+        AgentStatus.blocked,
+        agent: 'claude',
+        title: 'Run database migration?',
+        cwd: '~/release-pipeline',
+      ),
+    ],
+    [...base.agents, _agent('q3', 'ws-a', '3', 'claude', AgentStatus.blocked)],
+  );
+}
 
 /// Answers the session sync of every `FetchSessionSnapshot` on [gw] from
 /// [byMachine] (machine id to snapshot).

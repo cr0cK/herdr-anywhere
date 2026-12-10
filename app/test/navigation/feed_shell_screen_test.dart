@@ -7405,7 +7405,8 @@ void main() {
           await tester.pumpAndSettle();
           // Tablet: the overlay shows the feed's own cells, not the terminal title.
           expect(find.byType(HerdrTerminalTitle), findsNothing);
-          expect(find.byType(FeedTopBar), findsWidgets);
+          // The shell's own bar plus the overlay's: two, not one.
+          expect(find.byType(FeedTopBar), findsNWidgets(2));
         },
       );
 
@@ -7494,6 +7495,168 @@ void main() {
           await tester.tap(find.text('SCOPE WORKSPACE'));
           await tester.pumpAndSettle();
           expect(harness.sessionStore.scopedWorkspaceKey, isNull);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 an AGENTS sheet closes when a resize leaves it without its tab ($tag)',
+        (tester) async {
+          if (size != const Size(390, 780)) return;
+          final harness = await pumpAcceptance(tester);
+          harness.sessionStore.openFullscreenPane(PaneKey(_m1.id, 'pane-1'));
+          await _setViewport(tester, const Size(1024, 768));
+          await tester.pumpAndSettle();
+          await tester.tap(find.bySemanticsLabel(RegExp(r'^Live agents')));
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
+          // Back to Portrait: Fullscreen's header has no AGENTS tab.
+          await _setViewport(tester, const Size(390, 780));
+          await tester.pumpAndSettle();
+          expect(harness.sessionStore.fullscreenPaneKey, isNotNull);
+          expect(find.byType(HerdrTopSheet), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 Ctrl+R resyncs while the host switcher has focus ($tag)',
+        (tester) async {
+          final harness = await pumpAcceptance(tester);
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
+          var resets = 0;
+          final previous = harness.gateway.onCommand;
+          harness.gateway.onCommand = (cmd, gw) {
+            if (cmd is ResetSessionSyncBuffer) resets++;
+            previous?.call(cmd, gw);
+          };
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(resets, greaterThan(0));
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 switcher slot survives the list emptying before it regrows ($tag)',
+        (tester) async {
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.singleColumn) {
+            return;
+          }
+          final harness = await pumpAcceptance(
+            tester,
+            machines: [_m1],
+            snapshots: {_m1.id: _sampleM1Snapshot()},
+          );
+          final store = harness.sessionStore;
+          void status(String pane, AgentStatus s) => harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: store
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: pane,
+                  workspaceId: 'ws-1',
+                  agentStatus: s,
+                ),
+              ),
+            ),
+          );
+          for (final p in ['pane-1', 'pane-2', 'pane-3']) {
+            status(p, AgentStatus.working);
+          }
+          await tester.pumpAndSettle();
+          store.scopeWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          store.setAgentStatusFilter(AgentStatusFilter.working);
+          store.openFullscreenPane(
+            PaneKey(_m1.id, 'pane-2'),
+            preserveStatusFilter: true,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('AGENT 2/3'), findsOneWidget);
+          for (final p in ['pane-1', 'pane-2', 'pane-3']) {
+            status(p, AgentStatus.done);
+          }
+          await tester.pumpAndSettle();
+          status('pane-1', AgentStatus.working);
+          status('pane-3', AgentStatus.working);
+          await tester.pumpAndSettle();
+          expect(find.text('AGENT 2/3'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 an Agent that unblocked is not openable at dispatch time ($tag)',
+        (tester) async {
+          final harness = await pumpP7Feed(tester);
+          final store = harness.sessionStore;
+          final item = store.liveBlockedAgents.firstWhere(
+            (BlockedAgentItem b) => b.pane.paneId == 'pane-1',
+          );
+          expect(
+            canOpenLiveAgent(
+              store,
+              harness.machineController,
+              item,
+              requireBlocked: true,
+            ),
+            isTrue,
+          );
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: store
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(
+                event: EventKind.paneAgentStatusChanged,
+                data: PaneAgentStatusChangedEventData(
+                  paneId: 'pane-1',
+                  workspaceId: 'ws-1',
+                  agentStatus: AgentStatus.done,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            canOpenLiveAgent(
+              store,
+              harness.machineController,
+              item,
+              requireBlocked: true,
+            ),
+            isFalse,
+          );
+          expect(
+            canOpenLiveAgent(
+              store,
+              harness.machineController,
+              item,
+              requireBlocked: false,
+            ),
+            isTrue,
+          );
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 an intent posted after the feed is gone is ignored ($tag)',
+        (tester) async {
+          final intents = ValueNotifier<FeedShellIntent?>(null);
+          addTearDown(intents.dispose);
+          final harness = await pumpP7Feed(tester, intents: intents);
+          final item = harness.sessionStore.liveBlockedAgents.first;
+          await tester.pumpWidget(const SizedBox());
+          intents.value = FeedOpenAgentIntent(item);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(intents.value, isNotNull);
         },
       );
     }

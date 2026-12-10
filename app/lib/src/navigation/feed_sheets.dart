@@ -2,6 +2,9 @@
 /// `NAV-AGENTS`, `WS-DETAIL` and `NAV-TRIAGE` (`NAV.md` §4.0–§4.2, §5).
 library;
 
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/machines/machines.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
@@ -174,6 +177,36 @@ final class FeedSheetHeaderTap extends FeedSheetResult {
   final FeedHeaderCell cell;
 }
 
+/// Ctrl/Cmd+R: manual Resync of the hosts in scope (`NAV.md` §2.1), on the
+/// feed and on every sheet over it (a sheet is its own route and focus). A
+/// failure is the hosts' own state, never an unhandled error.
+class FeedResyncShortcut extends StatelessWidget {
+  const FeedResyncShortcut({
+    required this.sessionStore,
+    required this.child,
+    super.key,
+  });
+
+  final SessionStoreController sessionStore;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    void resync() => unawaited(
+      sessionStore
+          .resyncScope(hostScope: sessionStore.activeHostScope)
+          .catchError((Object _) {}),
+    );
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyR, control: true): resync,
+        const SingleActivator(LogicalKeyboardKey.keyR, meta: true): resync,
+      },
+      child: Focus(autofocus: true, child: child),
+    );
+  }
+}
+
 /// Opens a sheet over [context] with the opener's header (open tab joined)
 /// drawn above its barrier, so its cells stay tappable. [headerBuilder]
 /// defaults to the `/feed` [FeedTopBar]; without a [machineController] either,
@@ -209,15 +242,35 @@ Future<FeedSheetResult?> _showFeedSheet({
         : (dialogCtx) => FeedReactiveScope(
             sessionStore: sessionStore,
             machineController: controller,
-            builder: (ctx) => resolved(
-              ctx,
-              open,
-              (cell) =>
-                  Navigator.of(dialogCtx)
-                      .pop(cell == open ? null : FeedSheetHeaderTap(cell)),
-            ),
+            builder: (ctx) {
+              final bar = resolved(
+                ctx,
+                open,
+                (cell) =>
+                    Navigator.of(dialogCtx)
+                        .pop(cell == open ? null : FeedSheetHeaderTap(cell)),
+              );
+              // A resize can swap the opener's header for one without this
+              // tab (`AGENTS`, `HOSTS` exist on the feed's own bar only): the
+              // sheet closes rather than float under a header that lacks it.
+              if (open != null &&
+                  open != FeedHeaderCell.triage &&
+                  bar is! FeedTopBar) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!dialogCtx.mounted) return;
+                  final route = ModalRoute.of(dialogCtx);
+                  if (route != null && route.isActive) {
+                    Navigator.of(dialogCtx).removeRoute(route);
+                  }
+                });
+              }
+              return bar;
+            },
           ),
-    builder: builder,
+    builder: (ctx) => FeedResyncShortcut(
+      sessionStore: sessionStore,
+      child: Builder(builder: builder),
+    ),
   );
 }
 

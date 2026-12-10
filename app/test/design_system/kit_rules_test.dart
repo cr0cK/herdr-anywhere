@@ -38,13 +38,20 @@ class _PieceCollector extends RecursiveAstVisitor<void> {
   }
 }
 
-class _IdentCollector extends RecursiveAstVisitor<void> {
-  _IdentCollector(this.out);
-  final Set<String> out;
+bool _within(AstNode n, AstNode ancestor) {
+  for (AstNode? p = n.parent; p != null; p = p.parent) {
+    if (identical(p, ancestor)) return true;
+  }
+  return false;
+}
+
+class _IdentNodes extends RecursiveAstVisitor<void> {
+  _IdentNodes(this.out);
+  final List<SimpleIdentifier> out;
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    out.add(node.name);
+    out.add(node);
   }
 }
 
@@ -376,37 +383,60 @@ List<String> bannerBreaches(String source, String path) {
     String nameOf(AstNode n) => n is MethodDeclaration
         ? n.name.lexeme
         : (n as VariableDeclaration).name.lexeme;
-    bool mentions(AstNode within, AstNode piece) {
-      final names = <String>{};
-      within.accept(_IdentCollector(names));
-      if (!names.contains(nameOf(piece))) return false;
-      if (piece is MethodDeclaration) return true;
-      // A local is visible only inside the method that declares it.
-      return piece.thisOrAncestorOfType<MethodDeclaration>() ==
-          within.thisOrAncestorOfType<MethodDeclaration>();
-    }
+    final idents = <SimpleIdentifier>[];
+    cls.accept(_IdentNodes(idents));
+    // Every use of a piece (the kit's `closest()` runs per element, so each
+    // use of a helper must itself be padded, not just one of them).
+    List<SimpleIdentifier> usesOf(AstNode piece) => [
+      for (final i in idents)
+        if (i.name == nameOf(piece) &&
+            i.thisOrAncestorOfType<MethodDeclaration>() != null &&
+            (piece is MethodDeclaration ||
+                piece.thisOrAncestorOfType<MethodDeclaration>() ==
+                    i.thisOrAncestorOfType<MethodDeclaration>()))
+          i,
+    ];
+    bool isPaddingNode(AstNode n) =>
+        (n is InstanceCreationExpression &&
+            const {
+              'Padding',
+              'HerdrModalDialog',
+            }.contains(n.constructorName.type.name.lexeme)) ||
+        (n is MethodInvocation &&
+            n.target == null &&
+            const {'Padding', 'HerdrModalDialog'}.contains(n.methodName.name));
 
     final padded = <AstNode>{};
-    final paddings = [
-      for (final p in s.calls)
-        if (p.name == 'Padding' &&
-            p.classes.isNotEmpty &&
-            p.classes.last == c.classes.last)
-          p.node,
-    ];
+    bool usePadded(AstNode use) {
+      for (AstNode? n = use.parent; n != null; n = n.parent) {
+        if (isPaddingNode(n)) return true;
+        if ((n is MethodDeclaration && n.name.lexeme != 'build' ||
+                n is VariableDeclaration) &&
+            padded.contains(n)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     var grew = true;
     while (grew) {
       grew = false;
       for (final piece in pieces) {
         if (padded.contains(piece)) continue;
-        if (paddings.any((p) => mentions(p, piece)) ||
-            padded.any((q) => mentions(q, piece))) {
+        final uses = usesOf(piece).where(
+          // The declaration's own name is a token, never an identifier node,
+          // but a local's initializer can mention the name; skip self-uses.
+          (u) => !_within(u, piece),
+        );
+        if (uses.isNotEmpty && uses.every(usePadded)) {
           padded.add(piece);
           grew = true;
         }
       }
     }
     for (AstNode? n = c.node.parent; n != null; n = n.parent) {
+      if (isPaddingNode(n)) return true;
       if ((n is MethodDeclaration && n.name.lexeme != 'build' ||
               n is VariableDeclaration) &&
           padded.contains(n)) {
@@ -1206,6 +1236,21 @@ class A {
       expect(bannerBreaches(sameMethod, 'lib/a.dart'), isEmpty);
     });
 
+    test('a padded use of a helper does not exempt an unpadded second use', () {
+      const twoUses = r"""
+class A {
+  Widget w() => Column(children: [Padding(padding: p, child: banner()), banner()]);
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+}""";
+      expect(bannerBreaches(twoUses, 'lib/a.dart'), isNotEmpty);
+      const onePadded = r"""
+class A {
+  Widget w() => Column(children: [Padding(padding: p, child: banner())]);
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+}""";
+      expect(bannerBreaches(onePadded, 'lib/a.dart'), isEmpty);
+    });
+
     test('a helper name in a string or comment is no padding', () {
       const inText = r"""
 class A {
@@ -1657,39 +1702,144 @@ class A {
     );
 
     testWidgets(
-      'terminal title: cells too wide to centre never overlap or throw',
+      'terminal title: a bar narrower than 48dp shows no title and throws nothing',
       (tester) async {
-        for (final width in [40.0, 390.0]) {
+        await _pump(
+          tester,
+          const Scaffold(
+            appBar: HerdrTopBar(
+              title: HerdrTerminalTitle(
+                name: 'GCP migration impacts',
+                subtitle: 'mbp-m3 · #1 api',
+                tone: HerdrTone.warn,
+                glyph: HerdrAgentGlyph.codex,
+              ),
+            ),
+          ),
+          size: const Size(40, 780),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('GCP migration impacts'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'terminal title: cells too wide to centre leave it the gap between them',
+      (tester) async {
+        // 48 back + 200 trailing + 2 x 8 gap: no centred slot (390 - 2 x 208 < 0),
+        // so the title takes the 126dp gap, ellipsized and off-centre.
+        await _pump(
+          tester,
+          Scaffold(
+            appBar: HerdrTopBar(
+              leading: [HerdrBackButton(onPressed: () {})],
+              title: const HerdrTerminalTitle(
+                name: 'GCP migration impacts and a very long tail',
+                subtitle: 'mbp-m3 · #1 api',
+                tone: HerdrTone.warn,
+                glyph: HerdrAgentGlyph.codex,
+              ),
+              trailing: const [SizedBox(width: 200, child: Text('!123'))],
+            ),
+          ),
+          size: const Size(390, 780),
+        );
+        expect(tester.takeException(), isNull);
+        final title = tester.getRect(find.byType(HerdrTerminalTitle));
+        final back = tester.getRect(find.byType(HerdrBackButton));
+        final trailing = tester.getRect(find.text('!123').first);
+        expect(title.left, greaterThanOrEqualTo(back.right));
+        expect(title.right, lessThanOrEqualTo(trailing.left));
+        expect(
+          title.center.dx,
+          isNot(closeTo(195, 1)),
+          reason: 'gap, not centred',
+        );
+        expect(
+          tester
+              .renderObject<RenderParagraph>(
+                find.text('GCP migration impacts and a very long tail'),
+              )
+              .didExceedMaxLines,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'pane title: glyph, chips and type keep their size, the label ellipsizes at 600dp',
+      (tester) async {
+        Future<(Size, bool)> measure(Size size) async {
           await _pump(
             tester,
             Scaffold(
               appBar: HerdrTopBar(
+                compact: true,
                 leading: [HerdrBackButton(onPressed: () {})],
-                title: const HerdrTerminalTitle(
-                  name: 'GCP migration impacts and a very long tail',
-                  subtitle: 'mbp-m3 · #1 api',
-                  tone: HerdrTone.warn,
-                  glyph: HerdrAgentGlyph.codex,
+                title: const HerdrPaneTitle(
+                  label: '1:api-with-a-long-label',
+                  dotTone: HerdrTone.warn,
+                  chips: [HerdrChip(tone: HerdrTone.warn, label: 'RUN')],
                 ),
-                trailing: const [SizedBox(width: 120, child: Text('!123'))],
+                trailing: [
+                  HerdrTopBarIconCell(
+                    icon: HerdrIconName.moreVert,
+                    semanticLabel: 'More',
+                    onPressed: () {},
+                  ),
+                ],
               ),
             ),
-            size: Size(width, 780),
+            size: size,
           );
-          // A bar narrower than 48dp used to throw an ArgumentError (clamp).
-          expect(
-            tester.takeException(),
-            isNot(isA<ArgumentError>()),
-            reason: 'width $width',
+          expect(tester.takeException(), isNull);
+          return (
+            tester.getSize(find.byType(HerdrChip)),
+            tester
+                .renderObject<RenderParagraph>(find.textContaining('1:api'))
+                .didExceedMaxLines,
           );
-          if (width >= 200) {
-            final title = tester.getRect(find.byType(HerdrTerminalTitle));
-            expect(
-              title.right,
-              lessThanOrEqualTo(tester.getRect(find.text('!123').first).left),
-            );
-          }
         }
+
+        // 600x180 (the storage-blocked LAND-TERM-FULL window): never an overflow.
+        await measure(const Size(600, 180));
+        await _pump(
+          tester,
+          Scaffold(
+            appBar: HerdrTopBar(
+              compact: true,
+              leading: [HerdrBackButton(onPressed: () {})],
+              title: const HerdrPaneTitle(
+                label: '1:api-with-a-long-label',
+                dotTone: HerdrTone.warn,
+                chips: [
+                  HerdrChip(
+                    tone: HerdrTone.warn,
+                    label: 'RUN',
+                    value: 'xxxxxx',
+                  ),
+                  HerdrChip(
+                    tone: HerdrTone.ok,
+                    label: 'LIVE',
+                    value: 'yyyyyyyy',
+                  ),
+                  HerdrChip(label: 'SPLIT', value: '2'),
+                ],
+              ),
+            ),
+          ),
+          size: const Size(600, 180),
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'chips dropped, no overflow',
+        );
+        final wide = await measure(const Size(844, 390));
+        final narrow = await measure(const Size(600, 390));
+        expect(narrow.$1, wide.$1, reason: 'chip is not scaled down');
+        expect(wide.$2, isFalse);
+        expect(narrow.$2, isTrue);
       },
     );
 

@@ -260,11 +260,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   }
 
   bool get _canOpenFeed =>
-      widget.onOpenFeed != null &&
-      widget.controller.machines.isNotEmpty &&
-      !widget.controller.machineLoad.isBlocked &&
-      !widget.controller.areAllConnectionsBlockedByKnownHosts &&
-      !widget.controller.areAllConfiguredHostsBlockedByAuthStores;
+      widget.onOpenFeed != null && widget.controller.isFeedAvailable;
 
   /// `back (canOpenFeed) · HOSTS (n) · !N (canOpenFeed)` (`NAV.md` §4.0); with
   /// [onCell] (the header drawn over `NAV-TRIAGE`) every cell reports there

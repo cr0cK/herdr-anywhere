@@ -120,6 +120,14 @@ final class MachineShellController implements MachineProfileSource, Listenable {
   bool get areAllConfiguredHostsBlockedByAuthStores =>
       machines.isNotEmpty && machines.every(isProfileBlockedByAuthStores);
 
+  /// Whether `/feed` can open: a host exists and neither storage nor every
+  /// host's known_hosts / auth store blocks the connections.
+  bool get isFeedAvailable =>
+      machines.isNotEmpty &&
+      !_machineLoad.isBlocked &&
+      !areAllConnectionsBlockedByKnownHosts &&
+      !areAllConfiguredHostsBlockedByAuthStores;
+
   bool isConnectionBlocked(MachineProfile machine) =>
       _machineLoad.isBlocked ||
       areAllConnectionsBlockedByKnownHosts ||

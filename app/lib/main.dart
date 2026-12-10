@@ -317,17 +317,22 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_disposed || !mounted) return;
     // Storage may have locked while the sheet was open: the feed is then
     // unavailable (the same gate as the screen's Back and `!N`), so stay.
-    final feedAvailable =
-        controller.machines.isNotEmpty &&
-        !controller.machineLoad.isBlocked &&
-        !controller.areAllConnectionsBlockedByKnownHosts &&
-        !controller.areAllConfiguredHostsBlockedByAuthStores;
-    if (!feedAvailable) return;
+    if (!controller.isFeedAvailable) return;
     switch (result) {
       case BlockedTriageJump(:final item):
+        // The agent may have unblocked or closed while the sheet was open.
+        if (!canOpenLiveAgent(
+          sessionStore,
+          controller,
+          item,
+          requireBlocked: true,
+        )) {
+          return;
+        }
         _feedIntents.value = FeedOpenAgentIntent(item);
         _openFeedRoot();
       case BlockedTriageViewStale(:final machineId):
+        if (controller.machineById(machineId) == null) return;
         _feedIntents.value = FeedViewStaleHostIntent(machineId);
         _openFeedRoot();
       case FeedSheetHeaderTap(cell: FeedHeaderCell.back):

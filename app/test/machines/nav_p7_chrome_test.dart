@@ -891,6 +891,10 @@ void main() {
       expect(find.text('Capabilities'), findsOneWidget);
       expect(find.text('Keepalive'), findsOneWidget);
       expect(find.textContaining('RPC 6/6 (2 queued)'), findsOneWidget);
+      // SSH.md 7.4 order: Server (with capabilities) before Auth.
+      double top(String t) => tester.getTopLeft(find.text(t)).dy;
+      expect(top('Server'), lessThan(top('Capabilities')));
+      expect(top('Capabilities'), lessThan(top('Auth Mode')));
       // Ping RTT reads like the other plain values.
       double size(String t) =>
           tester.widget<Text>(find.text(t)).style!.fontSize!;

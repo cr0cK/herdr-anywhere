@@ -614,8 +614,13 @@ void main() {
             for (final file in rejectedFiles) {
               picker.file = (name: file.filename, bytes: file.bytes);
               await _tap(tester, 'CHOOSE KEY FILE');
+              // Heading parity with paste: a legacy SEC1 file gets its own.
               expect(
-                find.text('IMPORT ERROR'),
+                find.text(
+                  file.filename == 'legacy-ec'
+                      ? 'UNSUPPORTED FORMAT · ENCRYPTED LEGACY SEC1 EC'
+                      : 'IMPORT ERROR',
+                ),
                 findsOneWidget,
                 reason: file.filename,
               );
