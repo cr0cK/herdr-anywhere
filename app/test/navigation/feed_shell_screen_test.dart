@@ -812,6 +812,29 @@ Future<void> _backNav(WidgetTester tester, {required bool system}) async {
   }
 }
 
+Future<void> _expectPlatformBackFromRoot(
+  WidgetTester tester,
+  String path,
+) async {
+  final routes = _appRoutes(tester).toList();
+  _expectAppPages(tester, [path]);
+  expect(find.byType(HerdrBackButton), findsNothing);
+  var appPops = 0;
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'SystemNavigator.pop') appPops++;
+    return null;
+  });
+  try {
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(appPops, 1);
+    expect(_appRoutes(tester), routes);
+  } finally {
+    messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+  }
+}
+
 Future<void> _backGesture(
   WidgetTester tester,
   String method, [
@@ -911,8 +934,13 @@ void _navP8Tests() {
         _expectAppPages(tester, ['/hosts', '/feed']);
         expectHeader(tester, _m1.name, back: true);
         final store = _mountedFeed(tester).sessionStore;
-        store.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
-        await tester.pumpAndSettle();
+        await _scopeWsViaUi(tester, '1:api');
+        expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+        expect(
+          find.bySemanticsLabel('Workspace details for #1 api'),
+          findsOneWidget,
+        );
+        expect(find.text('ALL (3)'), findsOneWidget);
         expectHeader(tester, _m1.name, back: true);
         await _backNav(tester, system: true);
 
@@ -926,16 +954,26 @@ void _navP8Tests() {
           await _backNav(tester, system: true);
         }
 
-        if (resolveFeedLayoutMode(size) == FeedLayoutMode.singleColumn) {
-          store.setHostScope(_m1.id);
-          harness.holdSnapshotMachines.add(_m1.id);
-          harness.emitConnectedSyncing(_m1.id);
-          await tester.pumpAndSettle();
-          expectHeader(tester, _m1.name, back: true);
-          harness.emitTransportPhase(_m1.id, ConnectionPhase.disconnected);
-          await tester.pumpAndSettle();
-          expectHeader(tester, _m1.name, back: true);
-        }
+        await _backNav(tester, system: true);
+        await _tapNav(tester, find.text(_m1.name));
+        harness.holdSnapshotMachines.add(_m1.id);
+        harness.emitConnectedSyncing(_m1.id);
+        await tester.pumpAndSettle();
+        expect(store.stateFor(_m1.id)!.syncPhase, SessionSyncPhase.syncing);
+        expect(
+          find.text('SYNCING LIVE SESSION · ${_m1.name}…'),
+          findsOneWidget,
+        );
+        expectHeader(tester, _m1.name, back: true);
+
+        harness.emitTransportPhase(_m1.id, ConnectionPhase.disconnected);
+        await tester.pumpAndSettle();
+        expect(store.stateFor(_m1.id)!.syncPhase, SessionSyncPhase.stale);
+        expect(
+          find.textContaining('OFFLINE — STALE SNAPSHOT · ${_m1.name}'),
+          findsOneWidget,
+        );
+        expectHeader(tester, _m1.name, back: true);
       });
     }
   }
@@ -1022,27 +1060,6 @@ void _navP8Tests() {
     tester,
   ) async {
     await _setViewport(tester, layouts.first);
-    var appPops = 0;
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'SystemNavigator.pop') appPops++;
-      return null;
-    });
-    addTearDown(
-      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-    );
-
-    Future<void> expectRootBack(String path) async {
-      final roots = _appRoutes(tester).toList();
-      _expectAppPages(tester, [path]);
-      expect(find.byType(HerdrBackButton), findsNothing);
-      final previous = appPops;
-      await tester.binding.handlePopRoute();
-      await tester.pump();
-      expect(appPops, previous + 1);
-      expect(_appRoutes(tester), roots);
-    }
-
     final gate = Completer<TransportPoolController>();
     final loading = _FeedTestHarness(machines: []);
     addTearDown(loading.dispose);
@@ -1053,7 +1070,7 @@ void _navP8Tests() {
         knownHostRepository: loading.knownHostRepo,
       ),
     );
-    await expectRootBack('/');
+    await _expectPlatformBackFromRoot(tester, '/');
     await tester.pumpWidget(const SizedBox.shrink());
     gate.complete(loading.pool);
     await tester.pump();
@@ -1066,17 +1083,47 @@ void _navP8Tests() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Failed to initialize host storage'), findsOneWidget);
-    await expectRootBack('/');
+    await _expectPlatformBackFromRoot(tester, '/');
     await tester.pumpWidget(const SizedBox.shrink());
     await _launchNavP8(tester, machines: []);
-    await expectRootBack('/machines');
+    await _expectPlatformBackFromRoot(tester, '/machines');
     await tester.pumpWidget(const SizedBox.shrink());
     await _launchNavP8(tester, machines: [_m1], locked: true);
-    await expectRootBack('/machines');
+    await _expectPlatformBackFromRoot(tester, '/machines');
     await tester.pumpWidget(const SizedBox.shrink());
     await _launchNavP8(tester, machines: [_m1]);
     expect(find.textContaining('All Live Hosts'), findsNothing);
-    await expectRootBack('/hosts');
+    await _expectPlatformBackFromRoot(tester, '/hosts');
+  });
+
+  testWidgets('NAV-P8 Hosts pushed during boot shows the placeholder', (
+    tester,
+  ) async {
+    final gate = Completer<TransportPoolController>();
+    final harness = _FeedTestHarness(machines: [_m1]);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(
+      MyApp(
+        transportPoolFactory: () => gate.future,
+        machineRepository: harness.machineRepo,
+        knownHostRepository: harness.knownHostRepo,
+      ),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(navigator.pushNamed<void>('/hosts'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    _expectAppPages(tester, ['/', '/hosts']);
+    expect(_appRoutes(tester).last.isCurrent, isTrue);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(HostsScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    gate.complete(harness.pool);
+    await tester.pumpAndSettle();
+    _expectAppPages(tester, ['/hosts']);
+    expect(find.byType(HostsScreen), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('NAV-P8 system back keeps a form mounted during a save', (
@@ -1288,19 +1335,56 @@ void _navP8Tests() {
     },
   );
 
-  testWidgets('NAV-P8 Retry Read parents management under Hosts', (
-    tester,
-  ) async {
-    await _setViewport(tester, layouts.first);
-    final harness = await _launchNavP8(tester, machines: [_m1], locked: true);
-    _expectAppPages(tester, ['/machines']);
-    expect(find.byType(HerdrBackButton), findsNothing);
-    harness.kvStore.simulatedKeyReadErrors.clear();
-    await _tapNav(tester, find.text('Retry Read').first);
-    _expectAppPages(tester, ['/hosts', '/machines']);
-    await _backNav(tester, system: true);
-    _expectAppPages(tester, ['/hosts']);
-  });
+  testWidgets(
+    'NAV-P8 Retry Read reparents management without sliding forward',
+    (tester) async {
+      await _setViewport(tester, layouts.first);
+      final machines = [
+        _m1,
+        for (var i = 0; i < 12; i++)
+          _machine(
+            id: '44444444-4444-4444-8444-${i.toString().padLeft(12, '0')}',
+            name: 'Host $i',
+            host: 'host$i.example.net',
+          ),
+      ];
+      final harness = await _launchNavP8(
+        tester,
+        machines: machines,
+        locked: true,
+      );
+      _expectAppPages(tester, ['/machines']);
+      expect(find.byType(HerdrBackButton), findsNothing);
+      final old = _appRoutes(tester).single;
+      final list = find.byKey(
+        const PageStorageKey<String>('manage_hosts_scroll'),
+      );
+      final scrollable = find
+          .descendant(of: list, matching: find.byType(Scrollable))
+          .first;
+      ScrollPosition position() =>
+          tester.state<ScrollableState>(scrollable).position;
+      position().jumpTo(32);
+      await tester.pump();
+      harness.kvStore.simulatedKeyReadErrors.clear();
+      await tester.tap(find.text('Retry Read').first);
+      await tester.pump();
+      await tester.pump();
+      _expectAppPages(tester, ['/hosts', '/machines']);
+      final rebuilt = _appRoutes(tester).last as TransitionRoute<dynamic>;
+      expect(rebuilt, isNot(same(old)));
+      expect(rebuilt.transitionDuration, Duration.zero);
+      expect(rebuilt.animation!.isCompleted, isTrue);
+      expect(rebuilt.reverseTransitionDuration, greaterThan(Duration.zero));
+      expect(position().pixels, 32);
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(rebuilt.animation!.status, AnimationStatus.reverse);
+      await tester.pumpAndSettle();
+      _expectAppPages(tester, ['/hosts']);
+    },
+  );
 
   for (final commit in [false, true]) {
     testWidgets('NAV-P8 defers a terminal security challenge commit=$commit', (
@@ -1376,7 +1460,7 @@ void _navP8Tests() {
     _expectAppPages(tester, ['/hosts']);
   });
 
-  testWidgets('NAV-P8 terminal keeps feed streams and previews until Hosts', (
+  testWidgets('NAV-P8 streams and previews pause under Host Details', (
     tester,
   ) async {
     await _setViewport(tester, layouts.first);
@@ -1446,6 +1530,46 @@ void _navP8Tests() {
       harness.gateway.sentCommands.whereType<ClosePaneSubscription>(),
       isEmpty,
     );
+    final terminal = _appRoutes(tester).last;
+    harness.gateway.sentCommands.clear();
+    feed.onOpenDiagnostics!(_m1);
+    await tester.pumpAndSettle();
+    _expectAppPages(tester, [
+      '/hosts',
+      '/feed',
+      '/feed/terminal/singleColumn',
+      '/machines/${_m1.id}/diagnostics',
+    ]);
+    expect(coordinator.slotStateFor(key).isLive, isFalse);
+    expect(
+      harness.gateway.sentCommands.whereType<ClosePaneSubscription>(),
+      isNotEmpty,
+    );
+    harness.gateway.sentCommands.clear();
+    await tester.pump(const Duration(seconds: 3));
+    expect(harness.gateway.sentCommands.whereType<ReadPaneOutput>(), isEmpty);
+    expect(
+      harness.gateway.sentCommands.whereType<OpenPaneSubscription>(),
+      isEmpty,
+    );
+
+    await _backNav(tester, system: true);
+    expect(_appRoutes(tester).last, same(terminal));
+    expect(feed.sessionStore.fullscreenPaneKey, key);
+    expect(coordinator.slotStateFor(key).isLive, isTrue);
+    expect(
+      harness.gateway.sentCommands.whereType<OpenPaneSubscription>(),
+      isNotEmpty,
+    );
+    harness.gateway.sentCommands.clear();
+    await tester.pump(const Duration(seconds: 3));
+    expect(
+      harness.gateway.sentCommands.whereType<ReadPaneOutput>().map(
+        (c) => c.paneId,
+      ),
+      contains(key.paneId),
+    );
+    harness.gateway.sentCommands.clear();
     await _backNav(tester, system: true);
     await _backNav(tester, system: true);
     _expectAppPages(tester, ['/hosts']);
@@ -1462,6 +1586,39 @@ void _navP8Tests() {
       isEmpty,
     );
   });
+
+  testWidgets(
+    'NAV-P8 tapping either Fullscreen counter leaves the route open',
+    (tester) async {
+      await _setViewport(tester, layouts.first);
+      await _launchNavP8(tester, initialRoute: '/feed?host=${_m1.id}');
+      final store = _mountedFeed(tester).sessionStore;
+      for (final (view, paneId, label) in [
+        (FeedEntityView.agents, 'pane-1', 'AGENT 1/4'),
+        (FeedEntityView.shells, 'pane-5', 'SHELL 1/1'),
+      ]) {
+        final pane = PaneKey(_m1.id, paneId);
+        store.setEntityView(view);
+        store.openFullscreenPane(pane);
+        await tester.pumpAndSettle();
+        _expectAppPages(tester, [
+          '/hosts',
+          '/feed',
+          '/feed/terminal/singleColumn',
+        ]);
+        final routes = _appRoutes(tester).toList();
+        final counter = find.text(label);
+        expect(counter, findsOneWidget);
+        await _tapNav(tester, counter);
+        expect(_appRoutes(tester), routes);
+        expect(find.byType(HerdrTopSheet), findsNothing);
+        expect(store.activeEntityView, view);
+        expect(store.fullscreenPaneKey, pane);
+        expect(counter, findsOneWidget);
+        await _backNav(tester, system: true);
+      }
+    },
+  );
 
   testWidgets('NAV-P8 all saved hosts blocked preserves draft AUTH-CHECK', (
     tester,
@@ -1887,7 +2044,7 @@ void _navP8Tests() {
       await tester.pumpAndSettle();
       expect(find.byType(HerdrTopSheet), findsNothing);
       if (target == 'hosts' || target == 'feed') {
-        expect(find.byType(HerdrBackButton), findsNothing);
+        await _expectPlatformBackFromRoot(tester, '/machines');
       } else {
         expect(_appRoutes(tester).last, same(session));
         _expectAppPages(tester, ['/machines', initial]);

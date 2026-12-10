@@ -1365,6 +1365,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         if (identical(_terminalRoute, route)) _leaveTerminal();
       },
       onDiscard: _leaveTerminal,
+      onNextRouteChanged: _scheduleFocusedModalCheck,
       builder: (context) => ValueListenableBuilder<WidgetBuilder>(
         valueListenable: viewport,
         builder: (context, buildViewport, _) => buildViewport(context),

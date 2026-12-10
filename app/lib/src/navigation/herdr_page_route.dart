@@ -8,9 +8,13 @@ class HerdrPageRoute<T> extends MaterialPageRoute<T> {
     required super.builder,
     super.settings,
     this.instant = false,
+    this.instantForward = false,
+    this.onNextRouteChanged,
   });
 
   final bool instant;
+  final bool instantForward;
+  final VoidCallback? onNextRouteChanged;
   Route<dynamic>? nextRoute;
 
   bool get _reduceMotion {
@@ -20,8 +24,9 @@ class HerdrPageRoute<T> extends MaterialPageRoute<T> {
   }
 
   @override
-  Duration get transitionDuration =>
-      instant || _reduceMotion ? Duration.zero : super.transitionDuration;
+  Duration get transitionDuration => instant || instantForward || _reduceMotion
+      ? Duration.zero
+      : super.transitionDuration;
 
   @override
   Duration get reverseTransitionDuration =>
@@ -45,6 +50,15 @@ class HerdrPageRoute<T> extends MaterialPageRoute<T> {
   void didChangeNext(Route<dynamic>? nextRoute) {
     this.nextRoute = nextRoute;
     super.didChangeNext(nextRoute);
+    onNextRouteChanged?.call();
+  }
+
+  @override
+  void didPopNext(Route<dynamic> nextRoute) {
+    // Navigator can report this pop without a separate didChangeNext(null).
+    if (identical(this.nextRoute, nextRoute)) this.nextRoute = null;
+    super.didPopNext(nextRoute);
+    onNextRouteChanged?.call();
   }
 }
 
@@ -95,6 +109,7 @@ class FeedTerminalRoute extends HerdrPageRoute<void> {
     required WidgetBuilder builder,
     required VoidCallback onExit,
     required this.onDiscard,
+    required super.onNextRouteChanged,
   }) : super(
          settings: RouteSettings(name: '/feed/terminal/$mode'),
          builder: (context) => PopScope<void>(

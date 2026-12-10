@@ -373,6 +373,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
             child: widget.controller.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : SingleChildScrollView(
+                    key: const PageStorageKey<String>('manage_hosts_scroll'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

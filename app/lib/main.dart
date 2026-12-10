@@ -303,11 +303,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         action();
         return;
       }
-      if (_canOpenFeed &&
-          _routeObserver.rootPath == '/machines' &&
-          _routeObserver.routes.singleOrNull?.isCurrent == true) {
+      final root = _routeObserver.routes.singleOrNull;
+      if (_canOpenFeed && root is _MachinesRoute && root.isCurrent) {
         _installHosts(nav);
-        unawaited(nav.pushNamed('/machines'));
+        unawaited(
+          nav.push(
+            _buildMachinesRoute(storage: root.storage, instantForward: true),
+          ),
+        );
       }
     });
     WidgetsBinding.instance.ensureVisualUpdate();
@@ -625,13 +628,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       return _buildRoute<void>(
         settings: settings,
         zeroTransition: zeroTransition,
-        builder: (_) => HostsScreen(
-          sessionStore: _sessionStore!,
-          machineController: _controller!,
-          pluginRegistry: widget.pluginRegistry,
-          onOpenFeed: (host) => _openFeed(host: host, allHosts: host == null),
-          onManageHosts: _openManageHosts,
-          onTriage: _openTriage,
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _bootstrapVersion,
+          builder: (context, _, _) => _buildHostsHome(),
         ),
       );
     }
@@ -645,17 +644,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         builder: (_) => ValueListenableBuilder<int>(
           valueListenable: _bootstrapVersion,
           builder: (context, _, _) => _buildFeedHome(hostScope: hostScope),
-        ),
-      );
-    }
-
-    if (name == '/machines') {
-      return _buildRoute<void>(
-        settings: const RouteSettings(name: '/machines'),
-        zeroTransition: zeroTransition,
-        builder: (_) => ValueListenableBuilder<int>(
-          valueListenable: _bootstrapVersion,
-          builder: (context, _, _) => _buildMachinesHome(context),
         ),
       );
     }
@@ -740,9 +728,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       }
     }
 
-    return _buildRoute<void>(
-      settings: const RouteSettings(name: '/machines'),
-      zeroTransition: zeroTransition,
+    return _buildMachinesRoute(instant: zeroTransition);
+  }
+
+  _MachinesRoute _buildMachinesRoute({
+    PageStorageBucket? storage,
+    bool instant = false,
+    bool instantForward = false,
+  }) {
+    return _MachinesRoute(
+      storage: storage ?? PageStorageBucket(),
+      instant: instant,
+      instantForward: instantForward,
       builder: (_) => ValueListenableBuilder<int>(
         valueListenable: _bootstrapVersion,
         builder: (context, _, _) => _buildMachinesHome(context),
@@ -806,6 +803,22 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildHostsHome() {
+    final controller = _controller;
+    final sessionStore = _sessionStore;
+    if (_initError != null || controller == null || sessionStore == null) {
+      return _buildBootstrapPlaceholder();
+    }
+    return HostsScreen(
+      sessionStore: sessionStore,
+      machineController: controller,
+      pluginRegistry: widget.pluginRegistry,
+      onOpenFeed: (host) => _openFeed(host: host, allHosts: host == null),
+      onManageHosts: _openManageHosts,
+      onTriage: _openTriage,
+    );
+  }
+
   Widget _buildMachinesHome(BuildContext context) {
     if (_initError != null) {
       return _buildInitErrorScaffold(_initError!);
@@ -826,6 +839,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       onResetToMachines: _resetToMachinesRoot,
     );
   }
+}
+
+class _MachinesRoute extends HerdrPageRoute<void> {
+  _MachinesRoute({
+    required this.storage,
+    required WidgetBuilder builder,
+    required super.instant,
+    required super.instantForward,
+  }) : super(
+         settings: const RouteSettings(name: '/machines'),
+         builder: (context) =>
+             PageStorage(bucket: storage, child: builder(context)),
+       );
+
+  final PageStorageBucket storage;
 }
 
 class _RouteTrackerObserver extends NavigatorObserver {
