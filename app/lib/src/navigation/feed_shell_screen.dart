@@ -1551,12 +1551,29 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   /// Contexts of the headers drawn over open sheets, redrawn when the inputs
   /// above change after the overlay already built with the previous ones.
-  final Set<BuildContext> _overlayHeaderContexts = <BuildContext>{};
+  final Map<BuildContext, Route<dynamic>> _overlayHeaderContexts =
+      <BuildContext, Route<dynamic>>{};
+
+  /// Remembers [ctx] until its sheet's route is fully dismissed.
+  void _watchOverlayHeader(BuildContext ctx) {
+    if (_overlayHeaderContexts.containsKey(ctx)) return;
+    final route = ModalRoute.of(ctx);
+    final animation = route?.animation;
+    if (route == null || animation == null) return;
+    _overlayHeaderContexts[ctx] = route;
+    void onStatus(AnimationStatus status) {
+      if (status != AnimationStatus.dismissed) return;
+      animation.removeStatusListener(onStatus);
+      _overlayHeaderContexts.removeWhere((_, r) => identical(r, route));
+    }
+
+    animation.addStatusListener(onStatus);
+  }
 
   void _refreshOverlayHeaders() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _overlayHeaderContexts.removeWhere((c) => !c.mounted);
-      for (final c in _overlayHeaderContexts) {
+      _overlayHeaderContexts.removeWhere((c, _) => !c.mounted);
+      for (final c in _overlayHeaderContexts.keys) {
         (c as Element).markNeedsBuild();
       }
     });
@@ -1651,9 +1668,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         onCell: onCell,
       );
     }
-    _overlayHeaderContexts
-      ..removeWhere((c) => !c.mounted)
-      ..add(ctx);
+    _watchOverlayHeader(ctx);
     final selected = _selectHeader(ctx, mode, inputs);
     _headerBackAction = selected.back;
     return selected.builder(ctx, open, onCell);
@@ -2456,24 +2471,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       _switcherRetained = {..._switcherRetained, open.key};
     }
     // The candidates are the spine; every other pane seen so far keeps its
-    // place next to its neighbours (after the nearest earlier one still
-    // there, else before the nearest later one), so a pane that left and
-    // came back is where it last was, not at its first absolute slot.
-    final master = <PaneKey>[for (final a in candidates) a.key];
-    for (var i = 0; i < _switcherMaster.length; i++) {
-      final key = _switcherMaster[i];
-      if (master.contains(key)) continue;
-      var at = -1;
-      for (var j = i - 1; j >= 0 && at < 0; j--) {
-        final k = master.indexOf(_switcherMaster[j]);
-        if (k >= 0) at = k + 1;
-      }
-      for (var j = i + 1; j < _switcherMaster.length && at < 0; j++) {
-        final k = master.indexOf(_switcherMaster[j]);
-        if (k >= 0) at = k;
-      }
-      master.insert(at < 0 ? master.length : at, key);
-    }
+    // place next to its eligible neighbours ([mergeSwitcherOrder]), so a pane
+    // that left and came back is where it last was.
+    final master = mergeSwitcherOrder(_switcherMaster, [
+      for (final a in candidates) a.key,
+    ]);
     for (final key in _switcherRetained) {
       if (!master.contains(key)) master.add(key);
     }
@@ -2487,7 +2489,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               ? null
               : key == open.key
               ? open
-              : _allAgentsNow.where((a) => a.key == key).firstOrNull);
+              : _allAgentsNow
+                    .where((a) => a.key == key && a.isAgent == open.isAgent)
+                    .firstOrNull);
       if (agent != null) list.add(agent);
     }
     return list;
@@ -4525,3 +4529,27 @@ bool canOpenLiveAgent(
 /// by `/machines` before it leaves for the feed.
 bool isStaleTriageHost(SessionStoreController store, String machineId) =>
     store.staleHosts.any((h) => h.machine.id == machineId);
+
+/// The Fullscreen switcher's remembered order after a build: [spine] (the
+/// eligible panes, in their current order) with every pane of [previous] that
+/// is not in it placed before the nearest later pane still in the result, else
+/// after the nearest earlier one, else last.
+@visibleForTesting
+List<PaneKey> mergeSwitcherOrder(List<PaneKey> previous, List<PaneKey> spine) {
+  final master = [...spine];
+  for (var i = 0; i < previous.length; i++) {
+    final key = previous[i];
+    if (master.contains(key)) continue;
+    var at = -1;
+    for (var j = i + 1; j < previous.length && at < 0; j++) {
+      final k = master.indexOf(previous[j]);
+      if (k >= 0) at = k;
+    }
+    for (var j = i - 1; j >= 0 && at < 0; j--) {
+      final k = master.indexOf(previous[j]);
+      if (k >= 0) at = k + 1;
+    }
+    master.insert(at < 0 ? master.length : at, key);
+  }
+  return master;
+}

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
@@ -1023,6 +1023,18 @@ void main() {
           expect(find.byType(FeedAgentSwitcher), findsNothing);
           await tester.tap(find.text('!1'));
           await tester.pumpAndSettle();
+          // Ctrl/Cmd+R is the feed's shortcut: NAV-TRIAGE over /machines has none.
+          var resets = 0;
+          final onCommand = gateway.onCommand;
+          gateway.onCommand = (cmd, gw) {
+            if (cmd is ResetSessionSyncBuffer) resets++;
+            onCommand?.call(cmd, gw);
+          };
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(resets, 0);
           await tester.tap(
             find
                 .descendant(

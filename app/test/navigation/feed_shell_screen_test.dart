@@ -7758,7 +7758,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           final state = tester.state(find.byType(FeedShellScreen)) as dynamic;
-          expect(state.overlayHeaderContextCount, lessThanOrEqualTo(1));
+          expect(state.overlayHeaderContextCount, 0);
         },
       );
 
@@ -7796,6 +7796,123 @@ void main() {
           expect(harness.sessionStore.fullscreenPaneKey, isNotNull);
           expect(find.byType(HerdrTopSheet), findsNothing);
           expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 a second header tap during the sheet exit is ignored ($tag)',
+        (tester) async {
+          if (size != const Size(390, 780)) return;
+          await pumpAcceptance(tester);
+          await tester.tap(find.byType(HerdrPopoverButton).first);
+          await tester.pumpAndSettle();
+          final triage = tester.widget<HerdrPopoverButton>(
+            find
+                .descendant(
+                  of: find.byType(FeedTopBar).last,
+                  matching: find.byType(HerdrPopoverButton),
+                )
+                .last,
+          );
+          // Two taps in the same frame, the second during the exit.
+          triage.onPressed!();
+          triage.onPressed!();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(FeedShellScreen), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 a released retained pane leaves the Agents switcher ($tag)',
+        (tester) async {
+          if (resolveFeedLayoutMode(size) != FeedLayoutMode.singleColumn) {
+            return;
+          }
+          final harness = await pumpAcceptance(
+            tester,
+            machines: [_m1],
+            snapshots: {_m1.id: _sampleM1Snapshot()},
+          );
+          final store = harness.sessionStore;
+          void emit(EventKind kind, EventData data) => harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: store
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: EventEnvelope(event: kind, data: data),
+            ),
+          );
+          void status(String pane, AgentStatus s) => emit(
+            EventKind.paneAgentStatusChanged,
+            PaneAgentStatusChangedEventData(
+              paneId: pane,
+              workspaceId: 'ws-1',
+              agentStatus: s,
+            ),
+          );
+          for (final p in ['pane-1', 'pane-2', 'pane-3']) {
+            status(p, AgentStatus.working);
+          }
+          await tester.pumpAndSettle();
+          store.scopeWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+          store.setAgentStatusFilter(AgentStatusFilter.working);
+          store.openFullscreenPane(
+            PaneKey(_m1.id, 'pane-1'),
+            preserveStatusFilter: true,
+          );
+          await tester.pumpAndSettle();
+          status('pane-1', AgentStatus.done); // retained
+          await tester.pumpAndSettle();
+          store.openFullscreenPane(
+            PaneKey(_m1.id, 'pane-2'),
+            preserveStatusFilter: true,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('AGENT 2/3'), findsOneWidget);
+          emit(
+            EventKind.paneAgentDetected,
+            const PaneAgentDetectedEvent(
+              paneId: 'pane-1',
+              workspaceId: 'ws-1',
+              released: true,
+              finalStatus: AgentStatus.idle,
+            ),
+          );
+          await tester.pumpAndSettle();
+          // pane-1 is a Shell now: not counted, never opened by an arrow.
+          expect(find.text('AGENT 1/2'), findsOneWidget);
+        },
+      );
+
+      test(
+        'NAV-P7 switcher merge keeps a pane before its eligible neighbour',
+        () {
+          final a = PaneKey(_m1.id, 'a');
+          final b = PaneKey(_m1.id, 'b');
+          final c = PaneKey(_m1.id, 'c');
+          // B stayed open; A moved after C on the desktop and came back.
+          expect(mergeSwitcherOrder([a, b, c], [c, a]), [b, c, a]);
+          // Nothing eligible: the remembered order stands.
+          expect(mergeSwitcherOrder([a, b, c], const []), [a, b, c]);
+        },
+      );
+
+      testWidgets(
+        'NAV-P7 a sheet closes when the feed becomes unavailable under it ($tag)',
+        (tester) async {
+          if (size != const Size(390, 780)) return;
+          final harness = await pumpAcceptance(tester);
+          await tester.tap(
+            find.bySemanticsLabel(RegExp(r'^Blocked triage')).first,
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsOneWidget);
+          await harness.kvStore.write(knownHostsStorageKey, '{corrupt');
+          await harness.machineController.refreshKnownHostsOnly();
+          await tester.pumpAndSettle();
+          expect(find.byType(HerdrTopSheet), findsNothing);
         },
       );
     }

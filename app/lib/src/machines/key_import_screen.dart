@@ -264,12 +264,25 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
           spacing: HerdrSpacing.space12,
           children: [
             if (_fromFile) ...[
-              HerdrSelectField(
-                label: 'CHOOSE KEY FILE',
-                value: _fileSummary ?? 'Select a private key file',
-                statusLabel: _isEncrypted ? 'ENCRYPTED' : null,
-                statusTone: HerdrTone.warn,
-                onPressed: _busy ? null : _chooseFile,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const HerdrFieldLabel('Private Key File'),
+                  const SizedBox(height: HerdrSpacing.space8),
+                  HerdrSecondaryButton(
+                    label: 'CHOOSE KEY FILE',
+                    expanded: true,
+                    onPressed: _busy ? null : _chooseFile,
+                  ),
+                  if (_fileSummary != null) ...[
+                    const SizedBox(height: HerdrSpacing.space8),
+                    HerdrReadOnlyBadge(
+                      label: _fileSummary!,
+                      badgeText: _isEncrypted ? 'ENCRYPTED' : null,
+                      badgeTone: HerdrTone.warn,
+                    ),
+                  ],
+                ],
               ),
               name,
             ] else ...[

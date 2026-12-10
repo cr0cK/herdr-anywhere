@@ -352,7 +352,11 @@ List<String> labelArrowBreaches(String source, String path) {
 /// method has no lexical ancestor: it is padded only when a `Padding` of the
 /// same class has a call to that helper in its subtree (an actual ancestor of
 /// the helper's result, never a class-wide padding).
-List<String> bannerBreaches(String source, String path) {
+List<String> bannerBreaches(
+  String source,
+  String path, {
+  List<String> otherSources = const [],
+}) {
   if (_inDesignSystem(path)) return const [];
   final s = _scanSource(source, path);
   // A literal 8 | 12, or a local bound to `cond ? 8 : 12` style literals only.
@@ -386,15 +390,23 @@ List<String> bannerBreaches(String source, String path) {
     final idents = <SimpleIdentifier>[];
     // Every reference in the file, whatever class it sits in (`A().banner()`).
     cls.root.accept(_IdentNodes(idents));
+    // A public helper is also used from other files (`app/lib`): those uses
+    // count too, each padded on its own.
+    for (final other in otherSources) {
+      parseString(
+        content: other,
+        throwIfDiagnostics: false,
+      ).unit.accept(_IdentNodes(idents));
+    }
     // Every use of a piece (the kit's `closest()` runs per element, so each
     // use of a helper must itself be padded, not just one of them).
     List<SimpleIdentifier> usesOf(AstNode piece) => [
       for (final i in idents)
         if (i.name == nameOf(piece) &&
-            i.thisOrAncestorOfType<MethodDeclaration>() != null &&
-            (piece is MethodDeclaration ||
-                piece.thisOrAncestorOfType<MethodDeclaration>() ==
-                    i.thisOrAncestorOfType<MethodDeclaration>()))
+            (piece is MethodDeclaration
+                ? i.thisOrAncestorOfType<MethodDeclaration>() != null
+                : piece.thisOrAncestorOfType<MethodDeclaration>() ==
+                      i.thisOrAncestorOfType<MethodDeclaration>()))
           i,
     ];
     bool isPaddingNode(AstNode n) =>
@@ -1166,7 +1178,14 @@ void main() {
     test('every HerdrBanner outside design_system has inset 12|8, a Padding or a modal ancestor', () {
       _expectNone([
         for (final s in _lib)
-          ...bannerBreaches(File(s.path).readAsStringSync(), s.path),
+          ...bannerBreaches(
+            File(s.path).readAsStringSync(),
+            s.path,
+            otherSources: [
+              for (final o in _lib)
+                if (o.path != s.path) File(o.path).readAsStringSync(),
+            ],
+          ),
       ], 'full-bleed banners');
     });
 
@@ -1262,6 +1281,26 @@ class B {
   Widget w() => Column(children: [A().banner()]);
 }""";
       expect(bannerBreaches(crossClass, 'lib/a.dart'), isNotEmpty);
+    });
+
+    test('a public helper used unpadded from another file is a breach', () {
+      const declaring = r"""
+class A {
+  Widget w() => Padding(padding: p, child: banner());
+  Widget banner() => HerdrBanner(tone: t, title: 'x');
+}""";
+      const user = r'''
+class B { Widget w() => Column(children: [A().banner()]); }''';
+      const paddedUser = r'''
+class B { Widget w() => Padding(padding: p, child: A().banner()); }''';
+      expect(
+        bannerBreaches(declaring, 'lib/a.dart', otherSources: [user]),
+        isNotEmpty,
+      );
+      expect(
+        bannerBreaches(declaring, 'lib/a.dart', otherSources: [paddedUser]),
+        isEmpty,
+      );
     });
 
     test('a helper name in a string or comment is no padding', () {

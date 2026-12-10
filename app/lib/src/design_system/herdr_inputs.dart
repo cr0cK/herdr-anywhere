@@ -305,25 +305,33 @@ class HerdrReadOnlyBadge extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                fieldLabel!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: tokens.monoS.copyWith(
-                  color: tokens.muted,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
+        HerdrFieldLabel(fieldLabel!),
         const SizedBox(height: HerdrSpacing.space6),
         box,
       ],
+    );
+  }
+}
+
+/// Label above a field-like block (`x-text variant="label"`): one line,
+/// muted, ellipsized.
+class HerdrFieldLabel extends StatelessWidget {
+  const HerdrFieldLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: tokens.monoS.copyWith(
+        color: tokens.muted,
+        height: 1.2,
+        fontWeight: FontWeight.w600,
+      ),
     );
   }
 }

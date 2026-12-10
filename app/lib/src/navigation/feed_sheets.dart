@@ -260,17 +260,25 @@ Future<FeedSheetResult?> _showFeedSheet({
               sessionStore: sessionStore,
               machineController: controller,
               builder: (ctx) {
-                final bar = resolved(
-                  ctx,
-                  open,
-                  (cell) =>
-                      Navigator.of(dialogCtx)
-                          .pop(cell == open ? null : FeedSheetHeaderTap(cell)),
-                );
+                final bar = resolved(ctx, open, (cell) {
+                  // Taps during the sheet's exit animation are ignored: the
+                  // pop would otherwise reach the route underneath.
+                  if (ModalRoute.of(dialogCtx)?.isCurrent != true) return;
+                  Navigator.of(dialogCtx)
+                      .pop(cell == open ? null : FeedSheetHeaderTap(cell));
+                });
                 // A resize can swap the opener's header for one without this
                 // tab (`AGENTS`, `HOSTS` exist on the feed's own bar only; a list-only
                 // sheet has none): the sheet closes rather than float under a header that lacks it.
-                if (open != FeedHeaderCell.triage && bar is! FeedTopBar) {
+                // The `!N` tab is gone too when the feed became unavailable
+                // (storage locked): the sheet closes so `OPEN HOSTS` stays
+                // reachable.
+                final triageGone =
+                    open == FeedHeaderCell.triage &&
+                    controller != null &&
+                    !controller.isFeedAvailable;
+                if (triageGone ||
+                    (open != FeedHeaderCell.triage && bar is! FeedTopBar)) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (!dialogCtx.mounted) return;
                     final route = ModalRoute.of(dialogCtx);
