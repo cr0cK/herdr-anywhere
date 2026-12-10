@@ -75,11 +75,11 @@
 
 <!-- 1 · Hosts, Form & Auth -->
 
-<template data-state id="SSH-EMPTY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Zero hosts onboarding (minimal header)" data-label="SSH — empty state (CLI)" data-route="/machines" data-rules="SSH 7.1, AUT 4.2, NAV 4.0 0px CLI design system, 0 hosts hides Agents popover &amp; !0" data-kind="edge">
+<template data-state id="SSH-EMPTY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Zero hosts onboarding (minimal header)" data-label="SSH — empty state (CLI)" data-route="/machines" data-rules="SSH 7.1, AUT 4.2, NAV 4.0 0px CLI design system, 0 hosts shows this onboarding instead of the HOSTS page, no !0" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-text slot="leading" variant="bar-title">HOSTS (0)</x-text>
+        <x-text slot="leading" variant="bar-title">MANAGE HOSTS (0)</x-text>
       </x-herdr-top-bar>
       <x-padding all="12"><x-herdr-card padding="16"><x-column cross="start" gap="12">
         <x-herdr-chip tone="neutral" label="NO HOSTS"></x-herdr-chip>
@@ -94,12 +94,12 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-MACHINES" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Multi-auth host list (back + centered title header, rows min 48dp, pinned footer)" data-label="Hosts — multi-auth list (CLI)" data-route="/machines" data-rules="NAV 4.0 back chevron + centered title + !N triage trigger (HOSTS/AGENTS popovers are feed-only), rows min 48dp (44dp landscape), footer actions: CLEAR SECRETS, RECONNECT, SSH KEYS, + ADD HOST" data-kind="happy">
+<template data-state id="SSH-MACHINES" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Multi-auth host list (back + centered title header, rows min 48dp, pinned footer)" data-label="Hosts — multi-auth list (CLI)" data-route="/machines" data-rules="NAV 4.0 back chevron (returns to the HOSTS page) + centered title + !N triage trigger, rows min 48dp (44dp landscape), footer actions: CLEAR SECRETS, RECONNECT, SSH KEYS, + ADD HOST" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-back-button slot="leading" data-goto="FEED-BY-WS"></x-herdr-back-button>
-        <x-text slot="leading" variant="bar-title">HOSTS (7)</x-text>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">MANAGE HOSTS (7)</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-expanded><x-scroll>
@@ -178,7 +178,7 @@
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom" constrained="true">
         <x-herdr-secondary-button label="TEST CONNECTION" data-goto="SSH-TOFU-FIRST"></x-herdr-secondary-button>
-        <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
+        <x-herdr-primary-button label="SAVE &amp; CONNECT" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -219,7 +219,7 @@
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom" constrained="true">
         <x-herdr-secondary-button label="TEST CONNECTION"></x-herdr-secondary-button>
-        <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
+        <x-herdr-primary-button label="SAVE &amp; CONNECT" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -259,7 +259,7 @@
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom" constrained="true">
         <x-herdr-secondary-button label="TEST CONNECTION"></x-herdr-secondary-button>
-        <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
+        <x-herdr-primary-button label="SAVE &amp; CONNECT" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -352,7 +352,7 @@
         </x-herdr-form-section>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom" constrained="true">
-        <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
+        <x-herdr-primary-button label="SAVE &amp; CONNECT" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -393,7 +393,7 @@
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom" constrained="true">
         <x-herdr-secondary-button label="RETRY TEST"></x-herdr-secondary-button>
-        <x-herdr-primary-button label="SAVE &amp; CONNECT"></x-herdr-primary-button>
+        <x-herdr-primary-button label="SAVE &amp; CONNECT" data-goto="FEED-SCOPED-HOST"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -1096,12 +1096,122 @@
 
 <!-- 3 · NAV (Agents, Shells & Workspaces) -->
 
+<template data-state id="NAV-HOSTS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="HOSTS page: the app root, ALL + live hosts + a pending-security host, pinned footer" data-label="NAV — HOSTS page (root)" data-route="/hosts" data-rules="NAV 4.0 one header (centered title HOSTS │ n LIVE, no back, !N), the switcher rows as a page, pinned footer MANAGE HOSTS | SSH KEYS | + ADD HOST (primary last), tapping ALL or a host opens its feed, pull-to-refresh resyncs the live hosts" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-text slot="leading" variant="bar-title">HOSTS │ 2 LIVE</x-text>
+        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE-HOSTS"></x-herdr-popover-button>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll>
+        <x-herdr-cli-row tone="neutral" title="All Live Hosts (2)" meta="2 blocked · 2 working · 3 workspaces" data-goto="FEED-BY-WS">
+          <x-herdr-chip slot="leading-chips" tone="accent" label="ALL"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="ok" title="mbp-m3" meta="1 blocked · 2 working · 2 ws" data-goto="FEED-SCOPED-HOST">
+          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="ok" title="linux-dev" meta="1 blocked · 0 working · 1 ws">
+          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="warn" title="build-rig" meta="Tailscale check approval pending" data-goto="SSH-AUTH-CHECK">
+          <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-section-header title="V2 PLUGINS"></x-herdr-section-header>
+        <x-herdr-cli-row tone="neutral" title="herdr-greenlight" subtitle="PR &amp; CI status · enabled">
+          <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
+        </x-herdr-cli-row>
+      </x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-secondary-button label="MANAGE HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
+        <x-herdr-secondary-button label="SSH KEYS" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="+ ADD HOST" data-goto="SSH-FORM"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="NAV-HOSTS-STALE" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="HOSTS page with a stale host and a host blocked by secure storage" data-label="NAV — HOSTS page (stale and blocked hosts)" data-route="/hosts#stale" data-rules="NAV 4.0 HOSTS page rows for a stale host (STALE, cached ws, transport state) and a host blocked by secure storage (BLOCKED, precedence over the other states): tapping a stale host opens its feed; a host blocked by secure storage opens host management" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-text slot="leading" variant="bar-title">HOSTS │ 1 LIVE</x-text>
+        <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE-HOSTS"></x-herdr-popover-button>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll>
+        <x-herdr-cli-row tone="neutral" title="All Live Hosts (1)" meta="1 blocked · 2 working · 2 workspaces" data-goto="FEED-BY-WS">
+          <x-herdr-chip slot="leading-chips" tone="accent" label="ALL"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="ok" title="mbp-m3" meta="1 blocked · 2 working · 2 ws" data-goto="FEED-SCOPED-HOST">
+          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="warn" title="build-rig" meta="Cached (1 ws) · Reconnecting (#3)" data-goto="FEED-STALE">
+          <x-herdr-chip slot="leading-chips" tone="warn" label="STALE"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="danger" title="nas" meta="Blocked by secure storage — tap to open Hosts" data-goto="SSH-MACHINES">
+          <x-herdr-chip slot="leading-chips" tone="danger" label="BLOCKED"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right" tone="accent"></x-row-chevron>
+        </x-herdr-cli-row>
+      </x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-secondary-button label="MANAGE HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
+        <x-herdr-secondary-button label="SSH KEYS" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="+ ADD HOST" data-goto="SSH-FORM"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="NAV-HOSTS-LAND" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="HOSTS page, landscape 844×390 (same header model, denser rows)" data-label="Landscape — HOSTS page (844×390)" data-route="/hosts#land" data-rules="NAV 4.0 One header model across portrait, landscape and tablet: only density changes (rows 44dp, header 32dp)" data-kind="happy">
+  <x-device viewport="landscape">
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar" density="landscape">
+        <x-herdr-pane-title slot="leading" density="landscape" label="HOSTS │ 2 LIVE"></x-herdr-pane-title>
+        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" density="landscape" data-goto="NAV-TRIAGE-HOSTS"></x-herdr-popover-button>
+      </x-herdr-top-bar>
+      <x-expanded><x-scroll>
+        <x-herdr-cli-row tone="neutral" title="All Live Hosts (2)" meta="2 blocked · 2 working · 3 workspaces" density="landscape" data-goto="LAND-FEED-SPLIT">
+          <x-herdr-chip slot="leading-chips" tone="accent" label="ALL"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="ok" title="mbp-m3" meta="1 blocked · 2 working · 2 ws" density="landscape">
+          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="ok" title="linux-dev" meta="1 blocked · 0 working · 1 ws" density="landscape">
+          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-cli-row tone="warn" title="build-rig" meta="Tailscale check approval pending" density="landscape" data-goto="SSH-AUTH-CHECK">
+          <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+        <x-herdr-section-header title="V2 PLUGINS" density="landscape"></x-herdr-section-header>
+        <x-herdr-cli-row tone="neutral" title="herdr-greenlight" subtitle="PR &amp; CI status · enabled" density="landscape">
+          <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
+        </x-herdr-cli-row>
+      </x-scroll></x-expanded>
+      <x-herdr-footer-bar slot="bottom" density="landscape">
+        <x-herdr-secondary-button label="MANAGE HOSTS" density="landscape" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
+        <x-herdr-secondary-button label="SSH KEYS" density="landscape" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="+ ADD HOST" density="landscape" data-goto="SSH-FORM"></x-herdr-primary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
 <template data-state id="FEED-BY-WS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents list grouped by non-empty Workspaces (pull to refresh)" data-label="NAV — Agents list grouped by workspace" data-route="/feed" data-rules="3 entities (WS/Agents/Shells), Option A switch bar, hide empty WS; pull-to-refresh resyncs the connected hosts in scope" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
@@ -1139,8 +1249,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" active="right"></x-herdr-entity-switch-bar>
@@ -1163,12 +1273,12 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-SCOPED-HOST" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Host-scoped feed, scope set from the HOSTS popover (NAV-HOST-SWITCHER)" data-label="NAV — host-scoped feed (mbp-m3)" data-route="/feed?host=mbp-m3" data-rules="SSH 7.1 & NAV 2.5 choosing a host in the HOSTS popover scopes the feed to it; the host tab shows its name" data-kind="happy">
+<template data-state id="FEED-SCOPED-HOST" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Host-scoped feed, scope set by tapping the host row on the HOSTS page (NAV-HOSTS)" data-label="NAV — host-scoped feed (mbp-m3)" data-route="/feed?host=mbp-m3" data-rules="SSH 7.1 & NAV 2.5 tapping a host row on the HOSTS page scopes the feed to it; the header title is the host name and ‹ returns to the HOSTS page" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (3)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
         <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)"></x-herdr-entity-switch-bar>
@@ -1199,8 +1309,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (2)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
         <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)"></x-herdr-entity-switch-bar>
@@ -1235,8 +1345,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-top-sheet full-height="true" alignment="center">
@@ -1269,8 +1379,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (2)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
         <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-top-sheet full-height="true" alignment="center">
@@ -1300,8 +1410,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="mbp-m3" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (3)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
         <x-herdr-popover-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)"></x-herdr-entity-switch-bar>
@@ -1324,8 +1434,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (0)" data-goto="NAV-AGENTS-EMPTY"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-banner inset="8" tone="danger" title="SESSION SYNC FAILED · linux-dev" message="SSH + Channel 2 open, but initial session.snapshot timed out after 3 retries.">
@@ -1339,12 +1449,12 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-STALE" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Offline stale snapshot retained" data-label="NAV — stale offline feed" data-route="/feed#stale" data-rules="NAV 2.4 & 4.1 Portrait Stale topbar (no HOSTS button at &lt;600dp); a cached agent of an offline host is not live, so AGENTS (0)" data-kind="error">
+<template data-state id="FEED-STALE" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Offline stale snapshot retained" data-label="NAV — stale offline feed" data-route="/feed#stale" data-rules="NAV 2.4 & 4.1 Portrait Stale header (‹ + host title + !N); a cached agent of an offline host is not live, so AGENTS (0)" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="build-rig" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (0)" data-goto="NAV-AGENTS-EMPTY"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">build-rig</x-text>
         <x-herdr-popover-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (0)" right-label="SHELLS (0)"></x-herdr-entity-switch-bar>
@@ -1363,12 +1473,12 @@
   </x-device>
 </template>
 
-<template data-state id="NAV-HOME-EMPTY" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Synced hosts with zero workspaces" data-label="NAV — empty feed (0 workspaces)" data-route="/feed#empty" data-rules="NAV 2.5 & 4.2 Empty feed fallback with Resync + Hosts" data-kind="edge">
+<template data-state id="NAV-HOME-EMPTY" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Synced hosts with zero workspaces" data-label="NAV — empty feed (0 workspaces)" data-route="/feed#empty" data-rules="NAV 2.5 & 4.2 Empty feed fallback with Resync + Hosts (management), header ‹ returns to the HOSTS page" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (0)" data-goto="NAV-AGENTS-EMPTY"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!0" data-goto="NAV-TRIAGE-EMPTY"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-padding all="12"><x-herdr-card padding="16">
@@ -1379,105 +1489,8 @@
         </x-column>
       </x-herdr-card></x-padding>
       <x-herdr-footer-bar slot="bottom">
-        <x-herdr-secondary-button label="HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
-        <x-herdr-primary-button label="RESYNC"></x-herdr-primary-button>
-      </x-herdr-footer-bar>
-    </x-herdr-scaffold>
-  </x-device>
-</template>
-
-<template data-state id="NAV-HOST-SWITCHER" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Hosts popover + SSH Keys &amp; Add Host footer" data-label="NAV — Hosts popover" data-route="/feed#hosts" data-rules="NAV 4.2 &amp; 5 PluginExtensionRegistry, Popover 1" data-kind="happy">
-  <x-device>
-    <x-herdr-scaffold>
-      <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" open="true" data-goto="FEED-BY-WS"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
-      </x-herdr-top-bar>
-      <x-herdr-top-sheet full-height="true" alignment="start">
-        <x-herdr-section-header slot="header" variant="sheet-title" title="HOSTS │ 2 LIVE" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
-        <x-herdr-cli-row tone="accent" title="All Live Hosts (2)" subtitle="2 blocked · 2 working · 4 workspaces" data-goto="FEED-BY-WS">
-          <x-herdr-chip slot="leading-chips" tone="accent" label="ALL"></x-herdr-chip>
-          <x-herdr-chip slot="trailing" tone="ok" label="ACTIVE"></x-herdr-chip>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="ok" title="MacBook Pro M3" subtitle="1 blocked · 2 working · 2 ws" data-goto="FEED-SCOPED-HOST">
-          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
-          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="ok" title="Linux Devbox" subtitle="1 blocked · 2 ws" data-goto="FEED-SCOPED-HOST">
-          <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
-          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="Tailscale check approval pending" data-goto="FEED-STALE">
-          <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
-          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
-        </x-herdr-cli-row>
-        <x-herdr-section-header title="V2 PLUGINS"></x-herdr-section-header>
-        <x-herdr-cli-row tone="neutral" title="herdr-greenlight" subtitle="PR &amp; CI status · enabled">
-          <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
-        </x-herdr-cli-row>
-      </x-herdr-top-sheet>
-      <x-herdr-footer-bar slot="bottom">
         <x-herdr-secondary-button label="MANAGE HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
-        <x-herdr-secondary-button label="SSH KEYS" data-goto="AUT-KEYS-LIST"></x-herdr-secondary-button>
-        <x-herdr-primary-button label="+ ADD HOST" data-goto="SSH-FORM"></x-herdr-primary-button>
-      </x-herdr-footer-bar>
-    </x-herdr-scaffold>
-  </x-device>
-</template>
-
-<template data-state id="NAV-AGENTS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents popover (blocked first, then active/idle across hosts)" data-label="NAV — Agents popover" data-route="/feed#agents" data-rules="Popover 2 lists all agents (blocked first, 1-tap jump, zero redundant buttons)" data-kind="happy">
-  <x-device>
-    <x-herdr-scaffold>
-      <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" open="true" data-goto="FEED-BY-WS"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
-      </x-herdr-top-bar>
-      <x-herdr-top-sheet full-height="true" alignment="start">
-        <x-herdr-section-header slot="header" variant="sheet-title" title="AGENTS │ 4 LIVE" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
-        <x-herdr-section-header title="BLOCKED (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ approval:bash" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
-          <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
-          <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-        </x-herdr-agent-row>
-        <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="#1 prod (main) │ confirm:tag" subtitle-font="mono" data-goto="TERM-NEXT-BLK">
-          <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-          <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="linux-dev"></x-herdr-chip>
-        </x-herdr-agent-row>
-        <x-herdr-section-header title="ACTIVE &amp; IDLE (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="#1 api (feat/nav) │ rev:412" subtitle-font="mono" data-goto="TERM-FULL-NEXT">
-          <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
-          <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-        </x-herdr-agent-row>
-        <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="#2 mobile (main) │ flutter test" subtitle-font="mono">
-          <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
-          <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
-        </x-herdr-agent-row>
-      </x-herdr-top-sheet>
-      <x-herdr-footer-bar slot="bottom">
-        <x-herdr-secondary-button label="SHELLS (4)" data-goto="FEED-SHELLS"></x-herdr-secondary-button>
-      </x-herdr-footer-bar>
-    </x-herdr-scaffold>
-  </x-device>
-</template>
-
-<template data-state id="NAV-AGENTS-EMPTY" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents popover with 0 live agents (empty box)" data-label="NAV — Agents popover (0 live agents)" data-route="/feed#agents-empty" data-rules="Popover 2 with 0 live agents shows one empty box; cached agents of stale hosts are not listed (NAV-TRIAGE)" data-kind="edge">
-  <x-device>
-    <x-herdr-scaffold>
-      <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (0)" open="true" data-goto="FEED-BY-WS"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
-      </x-herdr-top-bar>
-      <x-herdr-top-sheet full-height="true" alignment="start">
-        <x-herdr-section-header slot="header" variant="sheet-title" title="AGENTS │ 0 LIVE" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
-        <x-padding all="12"><x-herdr-card padding="16"><x-column cross="start" gap="12">
-          <x-text variant="title">NO LIVE AGENTS</x-text>
-        </x-column></x-herdr-card></x-padding>
-      </x-herdr-top-sheet>
-      <x-herdr-footer-bar slot="bottom">
-        <x-herdr-secondary-button label="SHELLS (4)" data-goto="FEED-SHELLS"></x-herdr-secondary-button>
+        <x-herdr-primary-button label="RESYNC"></x-herdr-primary-button>
       </x-herdr-footer-bar>
     </x-herdr-scaffold>
   </x-device>
@@ -1487,8 +1500,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" open="true" data-goto="FEED-BY-WS"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-top-sheet full-height="true" alignment="end" danger-accent="true">
@@ -1516,12 +1529,44 @@
   </x-device>
 </template>
 
+<template data-state id="NAV-TRIAGE-HOSTS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Attention triage opened from the HOSTS page: close returns to HOSTS" data-label="NAV — cross-host blocked triage (over HOSTS)" data-route="/hosts#triage" data-rules="NAV 4.2 Right-pinned !N opens blocked pinning + Offline/Stale hosts" data-kind="happy">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-text slot="leading" variant="bar-title">HOSTS │ 2 LIVE</x-text>
+        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" open="true" data-goto="NAV-HOSTS"></x-herdr-popover-button>
+      </x-herdr-top-bar>
+      <x-herdr-top-sheet full-height="true" alignment="end" danger-accent="true">
+        <x-herdr-section-header slot="header" variant="sheet-title" tone="danger" title="ATTENTION TRIAGE │ 2 BLOCKED" close="true" data-goto="NAV-HOSTS"></x-herdr-section-header>
+        <x-herdr-section-header title="NEEDS ATTENTION (2)"></x-herdr-section-header>
+        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ approval:bash" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
+          <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
+          <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+        </x-herdr-agent-row>
+        <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="#1 prod (main) │ confirm:tag" subtitle-font="mono" data-goto="TERM-NEXT-BLK">
+          <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
+          <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="linux-dev"></x-herdr-chip>
+        </x-herdr-agent-row>
+        <x-herdr-section-header title="OFFLINE / STALE (1)"></x-herdr-section-header>
+        <x-herdr-cli-row tone="neutral" title="Build Rig" meta="Offline (14:22 UTC) · reconnecting (attempt 3)" data-goto="FEED-STALE">
+          <x-herdr-chip slot="leading-chips" tone="neutral" label="STALE"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="build-rig"></x-herdr-chip>
+          <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
+        </x-herdr-cli-row>
+      </x-herdr-top-sheet>
+      <x-herdr-footer-bar slot="bottom">
+        <x-herdr-secondary-button label="MANAGE HOSTS" data-goto="SSH-MACHINES"></x-herdr-secondary-button>
+      </x-herdr-footer-bar>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
 <template data-state id="NAV-TRIAGE-EMPTY" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Attention triage sheet with nothing to show (empty box)" data-label="NAV — triage (nothing needs attention)" data-route="/feed#triage-empty" data-rules="NAV 4.2 !0 still opens the sheet: one empty box above MANAGE HOSTS" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (0)" data-goto="NAV-AGENTS-EMPTY"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!0" open="true" data-goto="NAV-HOME-EMPTY"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-top-sheet full-height="true" alignment="end">
@@ -1543,8 +1588,8 @@
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
@@ -1591,7 +1636,7 @@
   </x-device>
 </template>
 
-<template data-state id="TERM-FULL-PREVIEW" data-screen="4 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen Agent preview (pane.read)" data-label="Vue 2 — Fullscreen standalone Agent (VRG-07)" data-route="/feed#preview" data-rules="Vue 2 single-terminal fullscreen, one Tier 1 header (back chevron, centered title = status dot + agent glyph + name over host · workspace, !N), agent switcher pinned at the bottom (prev | AGENT 1/4 opens the Agents sheet | next), LIVE joins the meta line" data-kind="happy">
+<template data-state id="TERM-FULL-PREVIEW" data-screen="4 · List Inline &amp; Fullscreen" data-summary="NAV standalone fullscreen Agent preview (pane.read)" data-label="Vue 2 — Fullscreen standalone Agent (VRG-07)" data-route="/feed#preview" data-rules="Vue 2 single-terminal fullscreen, one Tier 1 header (back chevron, centered title = status dot + agent glyph + name over host · workspace, !N), agent switcher pinned at the bottom (prev | AGENT 1/4 is the position counter, not a control | next), LIVE joins the meta line" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1613,7 +1658,7 @@
 
       Allow Claude to execute this command?
         [y] Yes, allow once   [a] Always   [n] No, reject"></x-feed-pane-preview-body>
-      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" center-goto="NAV-AGENTS" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1636,7 +1681,7 @@
         ✓ PaneInfo.revision monotonic replay
         ✓ workspace_updated multi-agent blocked drift
         … checking GCP Cloud Run webhook timeout impacts"></x-feed-pane-preview-body>
-      <x-feed-agent-switcher slot="bottom" previous-name="VRG-07" previous-goto="TERM-FULL-PREVIEW" label="AGENT 2/4" center-goto="NAV-AGENTS" next-name="2" next-goto="TERM-NEXT-BLK"></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="VRG-07" previous-goto="TERM-FULL-PREVIEW" label="AGENT 2/4" next-name="2" next-goto="TERM-NEXT-BLK"></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1678,7 +1723,7 @@
         </x-herdr-key-row>
         <x-terminal-composer keys="closed" placeholder="Reply to agent…"></x-terminal-composer>
       </x-column>
-      <x-feed-agent-switcher slot="bottom" previous-name="GCP migration impacts" previous-goto="TERM-FULL-NEXT" label="AGENT 4/4" center-goto="NAV-AGENTS" next-name="VRG-07" next-goto="TERM-FULL-PREVIEW"></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="GCP migration impacts" previous-goto="TERM-FULL-NEXT" label="AGENT 4/4" next-name="VRG-07" next-goto="TERM-FULL-PREVIEW"></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1722,7 +1767,7 @@
         </x-herdr-key-row>
         <x-terminal-composer keys="closed" send="enabled" placeholder="Reply to agent…" draft="run transport_actor_test"></x-terminal-composer>
       </x-column>
-      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" center-goto="NAV-AGENTS" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1749,7 +1794,7 @@
 
       Allow Claude to execute this command?
         [y] Yes, allow once   [a] Always   [n] No, reject"></x-feed-pane-preview-body>
-      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" center-goto="NAV-AGENTS" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1769,7 +1814,7 @@
       $ flutter test test/session_store_test.dart
       00:02 +42: All tests passed!
       $ _"></x-feed-pane-preview-body>
-      <x-feed-agent-switcher slot="bottom" previous-name="tests" previous-goto="" label="SHELL 2/4" center-goto="FEED-SHELLS" next-name="1" next-goto=""></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="tests" previous-goto="" label="SHELL 2/4" next-name="1" next-goto=""></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1817,7 +1862,7 @@
         </x-herdr-key-row>
         <x-terminal-composer keys="open" placeholder="Send command…"></x-terminal-composer>
       </x-column>
-      <x-feed-agent-switcher slot="bottom" previous-name="tests" previous-goto="" label="SHELL 2/4" center-goto="FEED-SHELLS" next-name="1" next-goto=""></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="tests" previous-goto="" label="SHELL 2/4" next-name="1" next-goto=""></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1836,7 +1881,7 @@
           <x-herdr-action-cue slot="trailing" accent="true" label="RETRY" icon="caret-right"></x-herdr-action-cue>
         </x-herdr-banner>
       </x-feed-pane-preview-body>
-      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" center-goto="NAV-AGENTS" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
+      <x-feed-agent-switcher slot="bottom" previous-name="2" previous-goto="TERM-NEXT-BLK" label="AGENT 1/4" next-name="GCP migration impacts" next-goto="TERM-FULL-NEXT"></x-feed-agent-switcher>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1861,8 +1906,8 @@
   <x-device viewport="landscape">
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar" density="landscape">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" density="landscape" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" density="landscape" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" density="landscape" data-goto="NAV-HOSTS-LAND"></x-herdr-back-button>
+        <x-herdr-pane-title slot="leading" density="landscape" label="ALL HOSTS"></x-herdr-pane-title>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" density="landscape" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-expanded><x-row cross="stretch">
@@ -1993,8 +2038,8 @@
   <x-device viewport="tablet">
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-expanded><x-row cross="stretch">
@@ -2084,8 +2129,7 @@
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
         <x-herdr-back-button slot="leading" data-goto="TAB-MASTER-DETAIL"></x-herdr-back-button>
-        <x-herdr-popover-button slot="leading" label="ALL HOSTS" data-goto="NAV-HOST-SWITCHER"></x-herdr-popover-button>
-        <x-herdr-popover-button slot="leading" label="AGENTS (4)" data-goto="NAV-AGENTS"></x-herdr-popover-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-expanded><x-row cross="stretch">
