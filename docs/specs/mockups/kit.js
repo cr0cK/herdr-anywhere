@@ -1345,7 +1345,7 @@
     }),
     'x-feed-agent-switcher': mk({
       name: 'FeedAgentSwitcher', source: 'app/lib/src/navigation/feed_agent_switcher.dart#FeedAgentSwitcher',
-      summary: 'Bottom Tier 1 bar of a fullscreen terminal: ‹ previous name | AGENT n/N (SHELL n/N) | next name ›. Names ellipsized, the whole halves are tappable, the centre opens the list.',
+      summary: 'Bottom Tier 1 bar of a fullscreen terminal: ‹ previous name | AGENT n/N (SHELL n/N) | next name ›. Names ellipsized, the whole halves are tappable, the centre is a position counter only.',
       props: ['previous-name', 'next-name', 'label', 'previous-goto', 'next-goto', 'center-goto'], sample: '',
       html: '<div class="s l" data-goto="{{previous-goto}}"><span class="a">‹</span><span class="nm">{{previous-name}}</span></div><div class="c" data-goto="{{center-goto}}">{{label}}</div><div class="s r" data-goto="{{next-goto}}"><span class="nm">{{next-name}}</span><span class="a">›</span></div>',
       css: `:host { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; flex: none; height: var(--h-tier1-portrait); background: var(--color-surface); border-top: 1px solid var(--color-border); color: var(--color-fg); }
