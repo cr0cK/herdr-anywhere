@@ -3134,8 +3134,13 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           );
 
           if (entitySwitchBar != null) {
-            return wrapScrollList(
-              (scrollKey, accordionKeys) => Builder(
+            return wrapScrollList((scrollKey, accordionKeys) {
+              // Losing scroll activity can rebuild the outgoing chrome after
+              // the store has switched tabs. Keep that tab's list as built.
+              final list = SliverMainAxisGroup(
+                slivers: buildSliversForOwner(accordionKeys),
+              );
+              return Builder(
                 builder: (context) {
                   final fade = context
                       .dependOnInheritedWidgetOfExactType<_FoldedListFade>()!;
@@ -3170,12 +3175,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                         ],
                       ),
                     ),
-                    SliverFadeTransition(
-                      opacity: fade.animation,
-                      sliver: SliverMainAxisGroup(
-                        slivers: buildSliversForOwner(accordionKeys),
-                      ),
-                    ),
+                    SliverFadeTransition(opacity: fade.animation, sliver: list),
                     if (showEmptyLive && activity.active)
                       SliverToBoxAdapter(child: emptyLiveFooter),
                   ], active: activity.active);
@@ -3187,9 +3187,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                         )
                       : scrollView;
                 },
-              ),
-              fadeSlivers: true,
-            );
+              );
+            }, fadeSlivers: true);
           }
 
           return wrapWithViewportOwner(

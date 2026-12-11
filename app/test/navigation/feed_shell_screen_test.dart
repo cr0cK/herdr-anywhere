@@ -2563,6 +2563,175 @@ void _navP8Tests() {
     await tester.pumpAndSettle();
   });
 
+  const foldedFilterAgents = {
+    'working-agent': AgentStatus.working,
+    'blocked-agent': AgentStatus.blocked,
+    'done-agent': AgentStatus.done,
+    'idle-agent': AgentStatus.idle,
+  };
+  SessionSnapshot foldedFilterSnapshot({required bool includeAgents}) {
+    final agents = includeAgents
+        ? foldedFilterAgents
+        : const <String, AgentStatus>{};
+    final paneCount = agents.length + 1;
+    return SessionSnapshot(
+      protocol: 22,
+      version: '0.9.0',
+      workspaces: [
+        _ws(id: 'ws-1', number: 1, label: 'api', paneCount: paneCount),
+      ],
+      tabs: [
+        _tab(
+          id: 'tab-1',
+          wsId: 'ws-1',
+          number: 1,
+          label: '',
+          paneCount: paneCount,
+        ),
+      ],
+      panes: [
+        _pane(id: 'shell', wsId: 'ws-1', tabId: 'tab-1', label: 'zsh'),
+        for (final agent in agents.entries)
+          _pane(
+            id: agent.key,
+            wsId: 'ws-1',
+            tabId: 'tab-1',
+            label: agent.key,
+            status: agent.value,
+          ),
+      ],
+      layouts: const [],
+      agents: [
+        for (final agent in agents.entries)
+          _agent(
+            paneId: agent.key,
+            wsId: 'ws-1',
+            tabId: 'tab-1',
+            name: agent.key,
+            status: agent.value,
+          ),
+      ],
+    );
+  }
+
+  for (final viewport in const {
+    'portrait': Size(390, 255),
+    'landscape': Size(844, 140),
+  }.entries) {
+    testWidgets('NAV-F76 folded ${viewport.key} keeps the outgoing filter', (
+      tester,
+    ) async {
+      await _setViewport(tester, viewport.value);
+      final harness = _FeedTestHarness(machines: [_m1]);
+      addTearDown(harness.dispose);
+      await harness.initialize();
+      await harness.syncMachineLive(
+        _m1.id,
+        foldedFilterSnapshot(includeAgents: true),
+      );
+      final store = harness.sessionStore;
+      store.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+      harness.nextSnapshots.remove(_m1.id);
+      harness.emitConnectedSyncing(_m1.id);
+      await tester.pumpWidget(
+        _buildThemedApp(
+          brightness: Brightness.light,
+          home: FeedShellScreen(
+            sessionStore: store,
+            machineController: harness.machineController,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final bar = find.byType(HerdrEntitySwitchBar);
+      final activeScroll = find.ancestor(
+        of: bar,
+        matching: find.byType(Scrollable),
+      );
+      expect(activeScroll, findsOneWidget);
+      if (viewport.key == 'portrait') {
+        tester.state<ScrollableState>(activeScroll).position.jumpTo(16);
+        await tester.pump();
+      }
+
+      final agentsView = find.byKey(const ValueKey('feed_list_agents_view'));
+      final agentRows = find.descendant(
+        of: agentsView,
+        matching: find.byType(HerdrAgentRow, skipOffstage: false),
+        skipOffstage: false,
+      );
+      Iterable<String> agentNames() =>
+          tester.widgetList<HerdrAgentRow>(agentRows).map((row) => row.name);
+
+      expect(agentNames(), unorderedEquals(foldedFilterAgents.keys));
+      store.setAgentStatusFilter(AgentStatusFilter.working);
+      await tester.pumpAndSettle();
+      expect(agentNames(), ['working-agent']);
+
+      await tester.tap(find.text('SHELLS (1)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+
+      expect(store.agentStatusFilter, AgentStatusFilter.all);
+      expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+      final outgoingFade = tester.widget<SliverFadeTransition>(
+        find.descendant(
+          of: agentsView,
+          matching: find.byType(SliverFadeTransition, skipOffstage: false),
+          skipOffstage: false,
+        ),
+      );
+      expect(outgoingFade.opacity.value, inExclusiveRange(0.0, 1.0));
+      expect(agentNames(), ['working-agent']);
+      await tester.pumpAndSettle();
+      expect(agentsView, findsNothing);
+    });
+  }
+
+  for (final includeAgents in [true, false]) {
+    testWidgets(
+      'NAV-F76-O1 portrait Shells fold reservation with ${includeAgents ? 'agents' : 'zero agents'}',
+      (tester) async {
+        // The banner fits pinned Shells chrome at this size. Reserving the
+        // Agents filter strip uses enough height to fold it.
+        await _setViewport(tester, const Size(390, 255));
+        final harness = _FeedTestHarness(machines: [_m1]);
+        addTearDown(harness.dispose);
+        await harness.initialize();
+        await harness.syncMachineLive(
+          _m1.id,
+          foldedFilterSnapshot(includeAgents: includeAgents),
+        );
+        final store = harness.sessionStore;
+        store.setEntityView(FeedEntityView.shells);
+        store.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-1'));
+        harness.nextSnapshots.remove(_m1.id);
+        harness.emitConnectedSyncing(_m1.id);
+        await tester.pumpWidget(
+          _buildThemedApp(
+            brightness: Brightness.light,
+            home: FeedShellScreen(
+              sessionStore: store,
+              machineController: harness.machineController,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(HerdrTelemetryBar), findsOneWidget);
+        expect(find.byType(HerdrBanner), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.byType(HerdrEntitySwitchBar),
+            matching: find.byType(CustomScrollView),
+          ),
+          includeAgents ? findsOneWidget : findsNothing,
+        );
+      },
+    );
+  }
+
   testWidgets('NAV-F73 folded rail hides outgoing chrome without moving rows', (
     tester,
   ) async {
