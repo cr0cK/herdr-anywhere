@@ -6,7 +6,8 @@
 <title>NAV — mockup</title>
 <!--
   Spec mockup: one page, no build, no dependency but the project's kit, kit.js, next to it in
-  docs/specs/mockups/. The kit holds the tokens and the components; this page holds the states.
+  docs/specs/mockups/, plus NAV.kit.js beside it for the workspace title addition.
+  The kit holds the tokens and the components; this page holds the states.
 
   Each state of the UI is a <template data-state> below. The viewer lists them on the left, grouped
   by screen, renders the selected one on the right in an isolated frame, and keeps the selection in
@@ -1217,7 +1218,7 @@
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-            <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+            <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
             <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-icon="chevron-down" data-goto="FEED-INLINE-OPEN">
               <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
               <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -1227,14 +1228,14 @@
             </x-herdr-agent-row>
           </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-            <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
+            <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
             <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron-icon="chevron-down">
               <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
               <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
             </x-herdr-agent-row>
           </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-            <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main"></x-herdr-workspace-header>
+            <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
             <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron-icon="chevron-down">
               <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
               <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
@@ -1256,16 +1257,16 @@
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" active="right"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="ok" name="tests" subtitle="42 passed, 0 failed" chevron-icon="chevron-down"></x-herdr-agent-row>
           <x-herdr-agent-row tone="neutral" name="[free]" subtitle="~/dev/herdr-api-nav %" chevron-icon="chevron-down"></x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="neutral" name="1" subtitle="~/dev/herdr-anywhere/app %" chevron-icon="chevron-down"></x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#3 ops" context="linux-dev · main"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#3 ops" context="linux-dev · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="neutral" name="logs" subtitle="journalctl -u herdr -f" chevron-icon="chevron-down"></x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
       </x-scroll></x-expanded>
@@ -1284,7 +1285,7 @@
       <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 api" context="feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
             <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -1294,7 +1295,7 @@
           </x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#2 mobile" context="main"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#2 mobile" context="main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
             <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
@@ -1305,29 +1306,15 @@
   </x-device>
 </template>
 
-<template data-state id="FEED-SCOPED-WS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Scoped to #1 api with scope bar + status filter" data-label="NAV — scoped workspace (1:api + agents)" data-route="/feed?ws=1" data-rules="Scope bar opens WS detail or clears scope (×); strip filters Agents by status" data-kind="happy">
+<template data-state id="FEED-SCOPED-WS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents in #1 api on mbp-m3" data-label="NAV — workspace-scoped feed" data-route="/feed?ws=1" data-rules="Tap a workspace header to scope the feed. This frame starts from ALL HOSTS, so back restores ALL HOSTS." data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
-        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
-        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
+        <x-herdr-back-button slot="leading" data-goto="FEED-BY-WS"></x-herdr-back-button>
+        <x-herdr-workspace-title host="mbp-m3" workspace="#1 api"></x-herdr-workspace-title>
         <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)"></x-herdr-entity-switch-bar>
-      <x-herdr-telemetry-bar data-goto="WS-DETAIL-SCOPED">
-        <x-row gap="6">
-          <x-text variant="highlight">#1 api</x-text>
-          <x-text variant="mono-muted">· herdr-api · feat/nav</x-text>
-        </x-row>
-        <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
-        <x-herdr-top-bar-icon-cell slot="trailing" icon="close" data-goto="FEED-SCOPED-HOST"></x-herdr-top-bar-icon-cell>
-      </x-herdr-telemetry-bar>
-      <x-container color="surface-elevated" border-bottom="border"><x-row>
-        <x-herdr-top-bar-cell-button label="ALL (2)" active="true" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="BLK (1)" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="RUN (1)" right-border="true"></x-herdr-top-bar-cell-button>
-        <x-herdr-top-bar-cell-button label="OK (0)" right-border="true"></x-herdr-top-bar-cell-button>
-      </x-row></x-container>
       <x-expanded><x-scroll>
         <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="~/dev/herdr-api-nav │ approval:bash" chevron-icon="chevron-down" subtitle-font="mono">
           <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
@@ -1337,71 +1324,6 @@
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
       </x-scroll></x-expanded>
-    </x-herdr-scaffold>
-  </x-device>
-</template>
-
-<template data-state id="WS-DETAIL" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Workspace sheet split into Agents &amp; Shells" data-label="NAV — workspace detail &amp; Agents/Shells sheet" data-route="/feed#ws-1" data-rules="Repo/Worktree info, split Agents/Shells sections" data-kind="happy">
-  <x-device>
-    <x-herdr-scaffold>
-      <x-herdr-top-bar slot="appbar">
-        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
-        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
-        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
-      </x-herdr-top-bar>
-      <x-herdr-top-sheet full-height="true" alignment="center">
-        <x-herdr-section-header slot="header" variant="sheet-title" title="WORKSPACE #1 api │ mbp-m3" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
-        <x-herdr-key-value-list>
-          <x-herdr-key-value-row label="Repo" value="herdr-api (Linked worktree)" font="mono"></x-herdr-key-value-row>
-          <x-herdr-key-value-row label="Checkout" value="~/dev/herdr-api-nav (feat/nav)" font="mono"></x-herdr-key-value-row>
-          <x-herdr-key-value-row label="Session" value="default · 2 agents · 2 shells" font="mono"></x-herdr-key-value-row>
-        </x-herdr-key-value-list>
-        <x-herdr-section-header title="AGENTS IN #1 api (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" data-goto="TERM-FULL-PREVIEW">
-          <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-          <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-        </x-herdr-agent-row>
-        <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" data-goto="TERM-FULL-NEXT">
-          <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-        </x-herdr-agent-row>
-        <x-herdr-section-header title="SHELLS IN #1 api (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="ok" name="tests"></x-herdr-agent-row>
-        <x-herdr-agent-row tone="neutral" name="[free]" data-goto="TERM-FULL-SHELL"></x-herdr-agent-row>
-      </x-herdr-top-sheet>
-      <x-herdr-footer-bar slot="bottom">
-        <x-herdr-secondary-button label="SCOPE WORKSPACE" data-goto="FEED-SCOPED-WS"></x-herdr-secondary-button>
-      </x-herdr-footer-bar>
-    </x-herdr-scaffold>
-  </x-device>
-</template>
-
-<template data-state id="WS-DETAIL-SCOPED" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Workspace sheet opened from the scope bar, no scope footer" data-label="NAV — workspace detail (already scoped)" data-route="/feed?ws=1#ws-1" data-rules="Footer hidden when already scoped to this workspace; × returns to the scope bar" data-kind="happy">
-  <x-device>
-    <x-herdr-scaffold>
-      <x-herdr-top-bar slot="appbar">
-        <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
-        <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
-        <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
-      </x-herdr-top-bar>
-      <x-herdr-top-sheet full-height="true" alignment="center">
-        <x-herdr-section-header slot="header" variant="sheet-title" title="WORKSPACE #1 api │ mbp-m3" close="true" data-goto="FEED-SCOPED-WS"></x-herdr-section-header>
-        <x-herdr-key-value-list>
-          <x-herdr-key-value-row label="Repo" value="herdr-api (Linked worktree)" font="mono"></x-herdr-key-value-row>
-          <x-herdr-key-value-row label="Checkout" value="~/dev/herdr-api-nav (feat/nav)" font="mono"></x-herdr-key-value-row>
-          <x-herdr-key-value-row label="Session" value="default · 2 agents · 2 shells" font="mono"></x-herdr-key-value-row>
-        </x-herdr-key-value-list>
-        <x-herdr-section-header title="AGENTS IN #1 api (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" data-goto="TERM-FULL-PREVIEW">
-          <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
-          <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-        </x-herdr-agent-row>
-        <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" data-goto="TERM-FULL-NEXT">
-          <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
-        </x-herdr-agent-row>
-        <x-herdr-section-header title="SHELLS IN #1 api (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="ok" name="tests"></x-herdr-agent-row>
-        <x-herdr-agent-row tone="neutral" name="[free]" data-goto="TERM-FULL-SHELL"></x-herdr-agent-row>
-      </x-herdr-top-sheet>
     </x-herdr-scaffold>
   </x-device>
 </template>
@@ -1420,7 +1342,7 @@
       </x-herdr-banner>
       <x-expanded><x-scroll>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="neutral" glyph="claude" name="VRG-07" subtitle="Prior cached output visible during reconnect sync" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
           </x-herdr-agent-row>
@@ -1463,7 +1385,7 @@
       </x-herdr-banner>
       <x-expanded><x-scroll>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 ci-runner" context="build-rig · main"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 ci-runner" context="build-rig · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="neutral" glyph="codex" name="codex-ci" subtitle="Cached output — reconnect to interact" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
           </x-herdr-agent-row>
@@ -1595,7 +1517,7 @@
       <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
         <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-feed-accordion-header tone="danger" glyph="claude" name="VRG-07">
             <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
             <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -1618,14 +1540,14 @@
             checking PaneInfo.revision monotonicity…"></x-feed-pane-preview-body>
         </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
             <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
           </x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
-          <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main"></x-herdr-workspace-header>
+          <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
           <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
             <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
@@ -1915,7 +1837,7 @@
           <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" density="landscape"></x-herdr-entity-switch-bar>
           <x-expanded><x-scroll><x-padding x="6" y="8"><x-column cross="stretch" gap="8">
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" density="landscape" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" density="landscape" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron="false" selected="true" density="landscape">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -1925,14 +1847,14 @@
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" density="landscape"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" density="landscape" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron="false" density="landscape">
                 <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" density="landscape"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" density="landscape" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron="false" density="landscape">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
@@ -2047,7 +1969,7 @@
           <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
           <x-expanded><x-scroll><x-padding x="8" y="10"><x-column cross="stretch" gap="8">
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="WS-DETAIL"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron="false" selected="true">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -2057,14 +1979,14 @@
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron="false">
                 <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron="false">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
@@ -2216,8 +2138,19 @@
   </x-device>
 </template>
 
-<!-- kit.js is fetched fresh on each load: a cached copy would show an older kit than the file. -->
-<script>document.write('<script src="kit.js?v=' + Date.now() + '"><\/script>')</script>
+<!-- The kit, then the additions of the specs this one builds on that it uses (their codes in
+     KIT_FROM, a spec before the specs that extend its additions), then this spec's own,
+     <CODE>.kit.js. Each is fetched fresh: a cached copy would show an older kit than the file. A
+     spec's additions are gone once its plans built them into kit.js: the Lint then asks to drop
+     its code from KIT_FROM. -->
+<script>
+  const KIT_FROM = [];
+  window.KIT_MISSING = [];
+  for (const c of ['', ...KIT_FROM, document.title.split(' — ')[0]]) {
+    const f = c ? c + '.kit.js' : 'kit.js', listed = c && KIT_FROM.includes(c);
+    document.write('<script src="' + f + '?v=' + Date.now() + '"' + (listed ? ' onerror="KIT_MISSING.push(\'' + f + '\')"' : '') + '><\/script>');
+  }
+</script>
 <!-- Viewer: no need to edit below. -->
 <script>
 (() => {
@@ -2229,6 +2162,40 @@
       kit.js next to it, in docs/specs/mockups/, built from the plugin's templates/kit.js.</p>`);
     return;
   }
+  // kit.js holds only what the codebase has. The specs' additions merge into it, each entry new.
+  const problems = [];
+  for (const f of window.KIT_MISSING || []) problems.push(`${f} is not found: drop it from KIT_FROM if its plans built it into kit.js`);
+  KIT.tokens = KIT.tokens || {}; KIT.themes = KIT.themes || {}; KIT.newTokens = [...(KIT.newTokens || [])];
+  const addedBy = {}, isToken = (k) => Object.hasOwn(KIT.tokens, k) || Object.values(KIT.themes).some((v) => Object.hasOwn(v, k));
+  for (const a of window.KIT_ADD || []) {
+    const from = `${a.spec || '?'}.kit.js`;
+    const clash = (name) => problems.push(`${from}: ${name} is ${addedBy[name] ? `added by ${addedBy[name]} too` : 'in the kit already'}`);
+    if (a.rules) problems.push(`${from}: rules go in kit.js, for every spec`);
+    const fresh = new Set();
+    for (const k of new Set([...Object.keys(a.tokens || {}), ...Object.values(a.themes || {}).flatMap(Object.keys)])) {
+      if (isToken(k)) clash(`--${k}`); else { fresh.add(k); addedBy[`--${k}`] = from; KIT.newTokens.push(k); }
+    }
+    for (const [k, v] of Object.entries(a.tokens || {})) if (fresh.has(k)) KIT.tokens[k] = v;
+    for (const [t, vs] of Object.entries(a.themes || {})) {
+      if (!KIT.themes[t]) { problems.push(`${from}: the kit has no theme ${t}`); continue; }
+      for (const [k, v] of Object.entries(vs)) if (fresh.has(k)) KIT.themes[t][k] = v;
+    }
+    for (const [tag, c] of Object.entries(a.components || {})) {
+      const b = KIT.components[tag];
+      if (c.source && c.source !== 'new') problems.push(`${from}: ${tag} has a source: a component the codebase has goes in kit.js`);
+      if (!b) { KIT.components[tag] = { ...c, source: 'new', addedIn: from }; addedBy[tag] = from; continue; }
+      if (Object.keys(c).some((k) => k !== 'attrs' && k !== 'css')) { clash(tag); continue; }
+      // A new attribute of an existing component has no default: its uses so far stay as they are.
+      b.attrs = { ...b.attrs }; b.new = { ...b.new }; b.optional = [...(b.optional || [])];
+      let took = false;
+      for (const [at, vals] of Object.entries(c.attrs || {})) for (const v of vals) {
+        if ((b.attrs[at] || []).includes(v)) { problems.push(`${from}: ${tag} has ${at}="${v}" already`); continue; }
+        if (!b.attrs[at]) b.optional.push(at);
+        b.attrs[at] = [...(b.attrs[at] || []), v]; b.new[at] = [...(b.new[at] || []), v]; took = true;
+      }
+      if (took) b.css = (b.css || '') + (c.css || '');
+    }
+  }
   const comps = Object.assign(Object.create(null), KIT.components);
   const states = [...document.querySelectorAll('template[data-state]')];
   const screens = [...new Set(states.map((s) => s.dataset.screen))];
@@ -2237,7 +2204,6 @@
   const code = document.title.split(' — ')[0];
 
   // Lint: a state composes kit components only; the kit uses its tokens only.
-  const problems = [];
   const literal = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|lab|lch)a?\(|(?<![\w-])\d*\.?\d+(?:px|rem|em|pt|vh|vw|ch|ex|vmin|vmax)\b|\b(?:white|black|red|green|blue|gray|grey|orange|yellow|purple|pink|navy|teal|silver)\b/gi;
   const allowedLiteral = new Set(['0px', '1px', '100vh', '100vw']);
   const tokenNames = new Set([...Object.keys(KIT.tokens || {}), ...Object.values(KIT.themes || {}).flatMap(Object.keys)]);
@@ -2294,7 +2260,7 @@
       customElements.define(tag, class extends HTMLElement {
         connectedCallback() {
           if (this.shadowRoot) return;
-          for (const [a, v] of Object.entries(c.attrs || {})) if (!this.hasAttribute(a)) this.setAttribute(a, v[0]);
+          for (const [a, v] of Object.entries(c.attrs || {})) if (!this.hasAttribute(a) && !(c.optional || []).includes(a)) this.setAttribute(a, v[0]);
           this.attachShadow({ mode: 'open' }).innerHTML = `<style>:host{display:block}${c.css || ''}</style>${fill(this, c.html || '<slot></slot>')}`;
         }
       });
