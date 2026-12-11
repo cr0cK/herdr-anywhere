@@ -348,7 +348,7 @@
   </x-device>
 </template>
 
-<template data-state id="TRM-FULL-BLOCKED-OTHER" data-screen="Portrait Fullscreen" data-summary="Blocked on a prompt nothing matched: the row falls back to ENTER and ESC" data-label="TRM — Fullscreen blocked Agent, prompt not detected (VRG-07)" data-route="/feed#vrg-07-other" data-rules="TRM 6.3 (nothing detected: ENTER and ESC only)" data-kind="edge">
+<template data-state id="TRM-FULL-BLOCKED-OTHER" data-screen="Portrait Fullscreen" data-summary="Blocked on a prompt nothing matched: no quick-replies row, the key row answers" data-label="TRM — Fullscreen blocked Agent, prompt not detected (VRG-07)" data-route="/feed#vrg-07-other" data-rules="TRM 6.3 (nothing detected: no quick-replies row in Fullscreen)" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -397,10 +397,6 @@
         <x-ansi-line indent="2"><x-ansi-span dim="true">  ⎿  </x-ansi-span><x-ansi-span>Waiting for the deploy lock… (press enter to retry)</x-ansi-span></x-ansi-line>
       </x-terminal-view>
       <x-column cross="stretch">
-        <x-herdr-key-row variant="replies">
-          <x-herdr-key-chip label="ENTER" tone="primary"></x-herdr-key-chip>
-          <x-herdr-key-chip label="ESC"></x-herdr-key-chip>
-        </x-herdr-key-row>
         <x-herdr-key-row variant="dock" fit="equal">
           <x-herdr-key-chip label="" icon="arrow-up"></x-herdr-key-chip>
           <x-herdr-key-chip label="" icon="arrow-down"></x-herdr-key-chip>
@@ -1873,6 +1869,81 @@
             <x-herdr-key-chip label="1 Yes" width="clip"></x-herdr-key-chip>
             <x-herdr-key-chip label="2 Yes, and don't ask again for git push" width="clip"></x-herdr-key-chip>
             <x-herdr-key-chip label="3 No, and tell Claude what to do differently" width="clip"></x-herdr-key-chip>
+          </x-herdr-key-row>
+          <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-icon="chevron-down">
+            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+          </x-herdr-agent-row>
+        </x-herdr-workspace-group></x-padding>
+        <x-padding x="8" bottom="10"><x-herdr-workspace-group>
+          <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main"></x-herdr-workspace-header>
+          <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron-icon="chevron-down">
+            <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
+            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
+          </x-herdr-agent-row>
+        </x-herdr-workspace-group></x-padding>
+      </x-scroll></x-expanded>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="TRM-INLINE-FALLBACK" data-screen="Inline" data-summary="Inline blocked Agent, prompt not detected: the row shows ENTER and ESC as ordinary keys (no key row inline)" data-label="TRM — Inline accordion, prompt not detected" data-route="/feed#inline-fallback" data-rules="TRM 3.5, 6.3 (nothing detected: ENTER and ESC in the inline row)" data-kind="edge">
+  <x-device>
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar">
+        <x-herdr-back-button slot="leading"></x-herdr-back-button>
+        <x-text slot="leading" variant="bar-title">ALL HOSTS</x-text>
+        <x-herdr-popover-button slot="trailing" label="!2" tone="danger"></x-herdr-popover-button>
+      </x-herdr-top-bar>
+      <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
+      <x-expanded><x-scroll>
+        <x-padding x="8" top="10" bottom="10"><x-herdr-workspace-group>
+          <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav"></x-herdr-workspace-header>
+          <x-feed-accordion-header tone="danger" glyph="claude" name="VRG-07">
+            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
+            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+          </x-feed-accordion-header>
+          <x-terminal-meta-line meta="~/dev/herdr-anywhere · feat/nav · pr:#42 · rev:418" host="none"></x-terminal-meta-line>
+<x-terminal-view body="ansi" anchor="bottom" height="inline">
+            <x-ansi-line wrap="cut"><x-ansi-span>╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>│ </x-ansi-span><x-ansi-span fg="yellow">✻ </x-ansi-span><x-ansi-span>Welcome to </x-ansi-span><x-ansi-span bold="true">Claude Code</x-ansi-span><x-ansi-span>!</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>│ </x-ansi-span><x-ansi-span></x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>│ </x-ansi-span><x-ansi-span dim="true">  /help</x-ansi-span><x-ansi-span> for help, </x-ansi-span><x-ansi-span dim="true">/status</x-ansi-span><x-ansi-span> for your current setup</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>│ </x-ansi-span><x-ansi-span></x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>│ </x-ansi-span><x-ansi-span>  cwd: /home/user/dev/herdr-anywhere</x-ansi-span></x-ansi-line>
+            <x-ansi-line wrap="cut"><x-ansi-span>╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span dim="true">&gt; </x-ansi-span><x-ansi-span>run the transport tests and fix what fails</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> I will run the transport suite on the current branch first.</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span bold="true">Bash</x-ansi-span><x-ansi-span>(cargo test -p herdr-transport --locked)</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="2"><x-ansi-span dim="true">  ⎿  </x-ansi-span><x-ansi-span>running 24 tests</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span>     test mux_pool::connect_ok ... </x-ansi-span><x-ansi-span fg="green">ok</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span>     test mux_pool::reconnect_flushes_pending ... </x-ansi-span><x-ansi-span fg="red" bold="true">FAILED</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span>     test mux_pool::sync_attempt_ownership ... </x-ansi-span><x-ansi-span fg="red" bold="true">FAILED</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span>     test result: </x-ansi-span><x-ansi-span fg="red" bold="true">FAILED</x-ansi-span><x-ansi-span>. 22 passed; 2 failed; 0 ignored</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span>Both failures come from the reconnect path: MuxPool::on_reconnect drops every pending flush instead of only the ones queued under the stale sync attempt, so a flush queued during a resync is lost.</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span bold="true">Update</x-ansi-span><x-ansi-span>(crates/transport/src/mux_pool.rs)</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="2"><x-ansi-span dim="true">  ⎿  </x-ansi-span><x-ansi-span>Updated crates/transport/src/mux_pool.rs with 3 additions and 1 removal</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span dim="true">     41  </x-ansi-span><x-ansi-span fg="red">-        self.pending.clear();</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span dim="true">     41  </x-ansi-span><x-ansi-span fg="green">+        self.pending.retain(|f| f.attempt == self.attempt);</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span dim="true">     42  </x-ansi-span><x-ansi-span fg="green">+        self.attempt += 1;</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span bold="true">Bash</x-ansi-span><x-ansi-span>(cargo test -p herdr-transport --locked)</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="2"><x-ansi-span dim="true">  ⎿  </x-ansi-span><x-ansi-span>running 24 tests</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="5"><x-ansi-span>     test result: </x-ansi-span><x-ansi-span fg="green" bold="true">ok</x-ansi-span><x-ansi-span>. 24 passed; 0 failed; 0 ignored</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="6"><x-ansi-span>     </x-ansi-span><x-ansi-span fg="black" bold="true" bg="green"> PASS </x-ansi-span><x-ansi-span> herdr-transport</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> Pull request: </x-ansi-span><x-ansi-span link="true">https://github.com/example/herdr-anywhere/pull/42</x-ansi-span></x-ansi-line>
+            <x-ansi-line></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span bold="true">Bash</x-ansi-span><x-ansi-span>(./scripts/deploy.sh --env staging)</x-ansi-span></x-ansi-line>
+            <x-ansi-line indent="2"><x-ansi-span dim="true">  ⎿  </x-ansi-span><x-ansi-span>Waiting for the deploy lock… (press enter to retry)</x-ansi-span></x-ansi-line>
+          </x-terminal-view>
+          <x-herdr-key-row variant="replies">
+            <x-herdr-key-chip label="ENTER" tone="primary"></x-herdr-key-chip>
+            <x-herdr-key-chip label="ESC"></x-herdr-key-chip>
           </x-herdr-key-row>
           <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
