@@ -25,6 +25,11 @@ Finder _field(String label) => find.descendant(
   matching: find.byType(EditableText),
 );
 
+Finder _passwordRequiredMarker() => find.descendant(
+  of: find.widgetWithText(HerdrTextField, 'SSH Password'),
+  matching: find.text(' *'),
+);
+
 Future<void> _tap(WidgetTester tester, String label) async {
   final target = find.text(label).hitTestable();
   if (target.evaluate().isEmpty) {
@@ -286,6 +291,29 @@ void main() {
           },
         );
 
+        matrixTest('new host can save an unmarked, blank SSH password', (
+          tester,
+        ) async {
+          await start(tester);
+          await _tap(tester, '+ ADD HOST');
+          await _tap(tester, 'PASSWORD');
+          expect(_field('SSH Password'), findsOneWidget);
+          expect(_passwordRequiredMarker(), findsNothing);
+          expect(_switch(tester, _rememberPassword).value, isTrue);
+
+          await _enter(tester, 'Display Name', 'Password host');
+          await _enter(tester, 'Host / IP', '192.168.1.8');
+          await _enter(tester, 'SSH Username', 'operator');
+          await _tap(tester, 'AUTO-CONNECT ON LAUNCH');
+          await _tap(tester, 'SAVE');
+
+          final host = (await harness.machineRepo.load()).machines.single;
+          expect(host.authMode, AuthMode.password);
+          expect(host.rememberPassword, isTrue);
+          final repository = SecureCredentialRepository(store: harness.kvStore);
+          expect((await repository.getPassword(host.id)).password, isNull);
+        });
+
         matrixTest(
           'password probe stages secrets and applies the final Remember choice',
           (tester) async {
@@ -395,6 +423,7 @@ void main() {
               ['CLEAR', 'CHANGE PASSWORD'],
             );
             await _tap(tester, 'CHANGE PASSWORD');
+            expect(_passwordRequiredMarker(), findsOneWidget);
             expect(
               tester.widgetList<Text>(passwordActions).map((text) => text.data),
               ['CLEAR', 'CANCEL CHANGE'],
@@ -434,7 +463,7 @@ void main() {
             expect(find.text('Cleared — prompts on connect'), findsOneWidget);
             expect(_field('SSH Password'), findsNothing);
             await _tap(tester, 'CHANGE PASSWORD');
-            expect(_field('SSH Password'), findsOneWidget);
+            expect(_passwordRequiredMarker(), findsOneWidget);
             await _tap(tester, 'CANCEL CHANGE');
             expect(_field('SSH Password'), findsNothing);
             await _tap(tester, 'TEST CONNECTION');
@@ -461,6 +490,7 @@ void main() {
             expect((await repository.getPassword(host.id)).password, isNull);
             await _tap(tester, 'EDIT PROFILE');
             expect(_field('SSH Password'), findsOneWidget);
+            expect(_passwordRequiredMarker(), findsNothing);
             expect(find.text('CHANGE PASSWORD'), findsNothing);
           },
         );
