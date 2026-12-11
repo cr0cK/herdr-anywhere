@@ -244,6 +244,10 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
     letterSpacing: HerdrTypography.barTitleLetterSpacing,
   );
 
+  /// The muted host line of a workspace top bar.
+  TextStyle get textAppbarSubtitle =>
+      monoS.copyWith(color: muted, fontWeight: FontWeight.w400, height: 1.2);
+
   /// `text-terminal`: `font-size-s` regular mono, line-height `1.4`.
   TextStyle get textTerminal =>
       monoS.copyWith(fontWeight: FontWeight.w400, height: 1.4);

@@ -6,7 +6,7 @@
 <title>NAV — mockup</title>
 <!--
   Spec mockup: one page, no build, no dependency but the project's kit, kit.js, next to it in
-  docs/specs/mockups/, plus NAV.kit.js beside it for the workspace title addition.
+  docs/specs/mockups/. The workspace title and its top-bar layout live in the shared kit.
   The kit holds the tokens and the components; this page holds the states.
 
   Each state of the UI is a <template data-state> below. The viewer lists them on the left, grouped
@@ -1317,11 +1317,11 @@
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
-        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-icon="chevron-down" subtitle-font="mono">
+        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-icon="chevron-down">
           <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
-        <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-icon="chevron-down" subtitle-font="mono">
+        <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-icon="chevron-down">
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
       </x-scroll></x-expanded>
@@ -2277,11 +2277,7 @@
   </x-device>
 </template>
 
-<!-- The kit, then the additions of the specs this one builds on that it uses (their codes in
-     KIT_FROM, a spec before the specs that extend its additions), then this spec's own,
-     <CODE>.kit.js. Each is fetched fresh: a cached copy would show an older kit than the file. A
-     spec's additions are gone once its plans built them into kit.js: the Lint then asks to drop
-     its code from KIT_FROM. -->
+<!-- Fetch the shared kit fresh so the viewer uses its current components and rules. -->
 <script>
   const KIT_FROM = ['TRM'];
   window.KIT_MISSING = [];

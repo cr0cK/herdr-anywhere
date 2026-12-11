@@ -499,15 +499,49 @@
     'x-herdr-top-bar': mk({
       name: 'HerdrTopBar', source: D + 'herdr_scaffold.dart#HerdrTopBar',
       summary: 'Fixed 3-slot top bar, 40dp (32dp landscape): pinned leading + trailing (slots), scrolling middle (default slot)',
-      attrs: DENS,
+      attrs: { ...DENS, 'title-layout': ['workspace'] },
       sample: '<x-herdr-popover-button slot="leading" label="ALL HOSTS"></x-herdr-popover-button><x-herdr-top-bar-cell-button label="ALL" active="true"></x-herdr-top-bar-cell-button><x-herdr-top-bar-cell-button slot="trailing" label="!2" tone="danger"></x-herdr-top-bar-cell-button>',
       html: '<div class="l"><slot name="leading"></slot></div><div class="m"><slot></slot></div><div class="t"><slot name="trailing"></slot></div>',
       css: `:host { display: flex; align-items: stretch; flex: none; height: var(--h-tier1-portrait); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
         :host([density="landscape"]) { height: var(--h-tier1-landscape); }
         .l, .t { display: flex; align-items: stretch; flex: none; }
         .m { display: flex; align-items: stretch; flex: 1 1 0; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+        :host([title-layout="workspace"]) {
+          display: grid;
+          grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+        }
+        :host([title-layout="workspace"]) .m {
+          justify-content: center;
+          overflow: hidden;
+          padding-inline: var(--space-8);
+        }
+        :host([title-layout="workspace"]) .t { justify-content: flex-end; }
         ::slotted([slot="leading"]:last-child) { border-right: 1px solid var(--color-border); }
         ::slotted([slot="trailing"]:first-child) { border-left: 1px solid var(--color-border); }`,
+    }),
+    'x-herdr-workspace-title': mk({
+      name: 'HerdrWorkspaceTitle', source: D + 'herdr_scaffold.dart#HerdrWorkspaceTitle',
+      summary: 'Centered workspace feed title with the host subtitle above the workspace name.',
+      attrs: DENS,
+      props: ['host', 'workspace'],
+      sample: '',
+      html: '<div class="host">{{host}}</div><div class="workspace">{{workspace}}</div>',
+      css: `:host {
+          display: flex;
+          min-width: 0;
+          flex-direction: column;
+          justify-content: center;
+          text-align: center;
+          color: var(--color-fg);
+          pointer-events: none;
+        }
+        .host, .workspace {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .host { font: var(--text-appbar-subtitle); color: var(--color-muted); }
+        .workspace { font: var(--text-bar-title); letter-spacing: var(--ls-bar-title); }`,
     }),
     'x-herdr-telemetry-bar': mk({
       name: 'HerdrTelemetryBar', source: D + 'herdr_scaffold.dart#HerdrTelemetryBar',
@@ -1088,7 +1122,7 @@
     :host([variant="bar-title"]) { ${F('bar-title')} letter-spacing: var(--ls-bar-title); color: var(--color-fg); position: absolute; top: 0; left: var(--w-bar-title-inset); right: var(--w-bar-title-inset); display: block; text-align: center; line-height: var(--h-tier1-portrait); pointer-events: none; ${ELL} }`;
 
   // Header model (NAV.md 4.1): [back] [popover tabs...] [trailing], with the screen title centered on the bar's full width
-  // (not a cell). A popover trigger is the only tab: closed = plain cell, open = joined to its sheet (sheet header
+  // (not a cell; the workspace title shifts only as far as uneven cells require). A popover trigger is the only tab: closed = plain cell, open = joined to its sheet (sheet header
   // background, no bottom rule). No caret on any cell. The back cell is a chevron only.
   Object.assign(K.tokens, { 'w-back-button': '40px', 'w-back-button-landscape': '32px' });
 
@@ -1580,7 +1614,7 @@
       enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.hasAttribute('icon') && !!el.getAttribute('label') && !/^(none|caret-(right|down|up))$/.test(el.getAttribute('icon')))
         || (/^x-(herdr-action-cue|herdr-inline-cli-button)$/.test(el.localName) && (comp(el).attrs?.icon || []).some((v) => !/^(none|caret-(right|down|up)|close|open-in-full)$/.test(v))) },
-    { rule: 'The top bar: back, only when the screen has a parent, is the first cell and a chevron without label; the title is centered on the bar; popover triggers carry no caret, and an open one is a tab joined to its sheet; a modal\'s backdrop shows its opener\'s header.',
+    { rule: 'The top bar: back, only when the screen has a parent, is the first cell and a chevron without label; the title is centered on the bar (the workspace title shifts only as far as uneven cells require); popover triggers carry no caret, and an open one is a tab joined to its sheet; a modal\'s backdrop shows its opener\'s header.',
       enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.localName === 'x-herdr-back-button' && (el.hasAttribute('label') || !!el.textContent.trim() || !!el.previousElementSibling))
         || (el.localName === 'x-herdr-popover-button' && (el.hasAttribute('icon') || /caret|[▸▾▴]/.test(el.getAttribute('label') || ''))) },

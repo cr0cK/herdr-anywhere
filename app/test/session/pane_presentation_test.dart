@@ -278,8 +278,6 @@ void main() {
         ),
         isNull,
       );
-      expect(PanePresentation.scopedWorkspaceTelemetryLabel(wsPlain), '#1 api');
-
       expect(
         PanePresentation.workspaceHeaderContext(
           wsMain,
@@ -305,38 +303,12 @@ void main() {
         'main',
       );
       expect(
-        PanePresentation.scopedWorkspaceTelemetryLabel(wsMain),
-        'herdr · main checkout',
-      );
-      expect(
-        PanePresentation.scopedWorkspaceTelemetryLabel(
-          wsMain,
-          cachedBranch: 'main',
-        ),
-        'herdr · main checkout (main)',
-      );
-      expect(
-        PanePresentation.scopedWorkspaceTelemetryLabel(wsSubdir),
-        'monorepo · main checkout (mobile)',
-      );
-      expect(
         PanePresentation.workspaceHeaderContext(
           wsLinked,
           allScope: true,
           hostShort: 'mbp-m3',
         ),
         'mbp-m3 · herdr-anywhere-nav',
-      );
-      expect(
-        PanePresentation.scopedWorkspaceTelemetryLabel(wsLinked),
-        'herdr-anywhere · linked worktree (herdr-anywhere-nav)',
-      );
-      expect(
-        PanePresentation.scopedWorkspaceTelemetryLabel(
-          wsLinked,
-          cachedBranch: 'feat/nav-p6',
-        ),
-        'herdr-anywhere · linked worktree (feat/nav-p6)',
       );
 
       expect(

@@ -1,4 +1,4 @@
-/// The feed header and full-height workspace detail and triage sheets.
+/// The feed header and full-height triage sheet.
 library;
 
 import 'dart:async';
@@ -102,11 +102,25 @@ class FeedTopBar extends StatelessWidget implements PreferredSizeWidget {
     final host = scope == null
         ? 'ALL HOSTS'
         : machineController.machineById(scope)?.name ?? scope;
+    final key = sessionStore.scopedWorkspaceKey;
+    final workspace = key == null
+        ? null
+        : sessionStore
+              .stateFor(key.machineId)
+              ?.snapshot
+              ?.workspaceById(key.workspaceId);
     final title = compact ? HerdrPaneTitle(label: host) : HerdrBarTitle(host);
     return HerdrTopBar(
       compact: compact,
-      titleInset: compact ? HerdrSizes.barTitleInsetLandscape : null,
-      title: scope == null
+      titleInset: compact && workspace == null
+          ? HerdrSizes.barTitleInsetLandscape
+          : null,
+      title: workspace != null
+          ? HerdrWorkspaceTitle(
+              host: host,
+              workspace: '#${workspace.number} ${workspace.label}',
+            )
+          : scope == null
           ? title
           : ConstrainedBox(
               constraints: const BoxConstraints(
@@ -335,221 +349,6 @@ class _EmptyBox extends StatelessWidget {
       ),
     );
   }
-}
-
-// -----------------------------------------------------------------------------
-// WS-DETAIL
-// -----------------------------------------------------------------------------
-
-/// Action returned when `WS-DETAIL` pops.
-sealed class WorkspaceDetailResult extends FeedSheetResult {
-  const WorkspaceDetailResult();
-}
-
-final class WorkspaceDetailOpenAgent extends WorkspaceDetailResult {
-  const WorkspaceDetailOpenAgent(this.paneKey);
-  final PaneKey paneKey;
-}
-
-/// **`SCOPE WORKSPACE`**: scope `/feed` to the workspace (`FEED-SCOPED-WS`).
-final class WorkspaceDetailScopeWorkspace extends WorkspaceDetailResult {
-  const WorkspaceDetailScopeWorkspace(this.workspaceKey);
-  final WorkspaceKey workspaceKey;
-}
-
-/// Shows `WS-DETAIL` (`/feed#ws-1`): full-height sheet opened from a workspace
-/// header or the `FEED-SCOPED-WS` bar (no tab is open), pinned footer
-/// **`SCOPE WORKSPACE`** hidden when already scoped to that workspace
-/// (`NAV.md` §4.1–§4.2).
-Future<FeedSheetResult?> showWorkspaceDetailSheet({
-  required BuildContext context,
-  required SessionStoreController sessionStore,
-  required MachineShellController machineController,
-  required WorkspaceKey workspaceKey,
-  FeedHeaderBuilder? headerBuilder,
-}) {
-  return _showFeedSheet(
-    context: context,
-    sessionStore: sessionStore,
-    machineController: machineController,
-    alignment: HerdrTopSheetAlignment.center,
-    maxWidth: 560,
-    open: null,
-    headerBuilder: headerBuilder,
-    builder: (sheetCtx) {
-      return FeedReactiveScope(
-        sessionStore: sessionStore,
-        machineController: machineController,
-        builder: (ctx) {
-          final isLandscape = isHerdrLandscape(ctx);
-          final tokens = ctx.herdrTheme;
-
-          HostAgentGroup? hostGroup;
-          WorkspaceAgentGroup? wsGroup;
-          for (final g in sessionStore.buildHostGroups(respectScopes: false)) {
-            if (g.machine.id != workspaceKey.machineId) continue;
-            for (final ws in g.workspaces) {
-              if (ws.workspace.workspaceId == workspaceKey.workspaceId) {
-                hostGroup = g;
-                wsGroup = ws;
-                break;
-              }
-            }
-            if (wsGroup != null) break;
-          }
-
-          if (hostGroup == null || wsGroup == null) {
-            return HerdrTopSheet(
-              alignment: HerdrTopSheetAlignment.center,
-              maxWidth: 560,
-              header: HerdrSectionHeader(
-                title: 'WORKSPACE CLOSED',
-                variant: HerdrSectionHeaderVariant.sheetTitle,
-                compact: isLandscape,
-                onClose: () => Navigator.of(sheetCtx).pop(),
-                closeSemanticLabel: 'Close workspace details',
-              ),
-              body: Padding(
-                padding: const EdgeInsets.all(HerdrSpacing.space12),
-                child: Text(
-                  'This workspace closed on the remote host.',
-                  style: tokens.monoBody.copyWith(color: tokens.muted),
-                ),
-              ),
-            );
-          }
-
-          final machine = hostGroup.machine;
-          final sessionState = hostGroup.sessionState;
-          final ws = wsGroup.workspace;
-          final isStale = sessionState.freshness == SessionFreshness.stale;
-          final detailRows = PanePresentation.workspaceDetailRows(
-            ws,
-            sessionName: machine.sessionName,
-            agentCount: wsGroup.agents.length,
-            shellCount: wsGroup.shells.length,
-            cachedBranch: wsGroup.cachedBranch,
-          );
-          final alreadyScoped = sessionStore.scopedWorkspaceKey == workspaceKey;
-
-          return HerdrTopSheet(
-            alignment: HerdrTopSheetAlignment.center,
-            maxWidth: 560,
-            header: HerdrSectionHeader(
-              title: 'WORKSPACE #${ws.number} ${ws.label} │ ${machine.name}',
-              variant: HerdrSectionHeaderVariant.sheetTitle,
-              compact: isLandscape,
-              onClose: () => Navigator.of(sheetCtx).pop(),
-              closeSemanticLabel: 'Close workspace details',
-            ),
-            body: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                HerdrKeyValueList(
-                  rows: [
-                    for (final row in detailRows)
-                      HerdrKeyValueRow(
-                        label: row.label,
-                        value: row.value,
-                        monospaceValue: true,
-                      ),
-                  ],
-                ),
-                HerdrSectionHeader(
-                  title:
-                      'AGENTS IN #${ws.number} ${ws.label} (${wsGroup.agents.length})',
-                  compact: isLandscape,
-                ),
-                if (wsGroup.agents.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(HerdrSpacing.space12),
-                    child: Text(
-                      'No agents in this workspace.',
-                      style: tokens.monoBody.copyWith(color: tokens.muted),
-                    ),
-                  )
-                else
-                  for (final entry in wsGroup.agents)
-                    HerdrAgentRow(
-                      tone: isStale
-                          ? HerdrTone.neutral
-                          : toneForAgentStatus(entry.pane.agentStatus),
-                      leadingGlyph: agentGlyphFor(entry.pane, entry.agent),
-                      name: PanePresentation.displayName(
-                        entry.pane,
-                        entry.agent,
-                        entry.tab,
-                      ),
-                      chips: buildAgentRowChips(
-                        entry.pane,
-                        entry.agent,
-                        isStale,
-                      ),
-                      compact: isLandscape,
-                      semanticLabel:
-                          '${PanePresentation.displayName(entry.pane, entry.agent, entry.tab)}, ${semanticStatusWord(entry.pane.agentStatus, isStale: isStale)}',
-                      onTap: () => Navigator.of(sheetCtx).pop(
-                        WorkspaceDetailOpenAgent(
-                          PaneKey(machine.id, entry.pane.paneId),
-                        ),
-                      ),
-                    ),
-                HerdrSectionHeader(
-                  title:
-                      'SHELLS IN #${ws.number} ${ws.label} (${wsGroup.shells.length})',
-                  compact: isLandscape,
-                ),
-                if (wsGroup.shells.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(HerdrSpacing.space12),
-                    child: Text(
-                      'No shells in this workspace.',
-                      style: tokens.monoBody.copyWith(color: tokens.muted),
-                    ),
-                  )
-                else
-                  for (final entry in wsGroup.shells)
-                    HerdrAgentRow(
-                      tone: isStale
-                          ? HerdrTone.neutral
-                          : toneForAgentStatus(entry.pane.agentStatus),
-                      name: PanePresentation.displayName(
-                        entry.pane,
-                        null,
-                        entry.tab,
-                      ),
-                      chips: buildAgentRowChips(entry.pane, null, isStale),
-                      compact: isLandscape,
-                      semanticLabel:
-                          '${PanePresentation.displayName(entry.pane, null, entry.tab)}, shell, ${semanticStatusWord(entry.pane.agentStatus, isStale: isStale)}',
-                      onTap: () => Navigator.of(sheetCtx).pop(
-                        WorkspaceDetailOpenAgent(
-                          PaneKey(machine.id, entry.pane.paneId),
-                        ),
-                      ),
-                    ),
-              ],
-            ),
-            footer: alreadyScoped
-                ? null
-                : HerdrFooterBar(
-                    safeAreaBottom: true,
-                    compact: isLandscape,
-                    actions: [
-                      HerdrSecondaryButton(
-                        label: 'SCOPE WORKSPACE',
-                        expanded: true,
-                        onPressed: () => Navigator.of(sheetCtx)
-                            .pop(WorkspaceDetailScopeWorkspace(workspaceKey)),
-                      ),
-                    ],
-                  ),
-          );
-        },
-      );
-    },
-  );
 }
 
 Widget _buildAgentSheetRow(

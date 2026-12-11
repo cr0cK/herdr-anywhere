@@ -682,7 +682,7 @@ void main() {
       // Scroll during debounce: intervening store update must NOT apply pending ranking early.
       gw.sentCommands.clear();
       coord.setMultiOpenVisibleTargets([p2, p3], immediate: false);
-      store.setAgentStatusFilter(AgentStatusFilter.blocked);
+      store.setFocusedDetailPane(p1);
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p3).phase, PaneStreamPhase.inactive);
 
@@ -695,7 +695,7 @@ void main() {
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p2).phase, PaneStreamPhase.inactive);
       expect(coord.slotStateFor(p3).phase, PaneStreamPhase.inactive);
-      store.setAgentStatusFilter(AgentStatusFilter.all);
+      store.setFocusedDetailPane(null);
       await _pumpMicrotasks();
 
       // Debounced initial empty viewport (`[]`) after fresh expand opens 0 fallback streams.
@@ -1062,7 +1062,7 @@ void main() {
       expect(coord.slotStateFor(p1).isLive, isTrue);
     });
 
-    test('requireViewportMeasurement + activeFeedScope block unmeasured off-screen and workspace/filter-excluded slots on Fullscreen exit', () async {
+    test('requireViewportMeasurement + activeFeedScope block unmeasured off-screen and workspace-excluded slots on Fullscreen exit', () async {
       final snap = SessionSnapshot(
         protocol: 22,
         version: '0.9.0',
@@ -1208,31 +1208,28 @@ void main() {
       store.expandPane(p1);
       store.expandPane(p2);
       store.expandPane(p3);
-      store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
-      store.setAgentStatusFilter(AgentStatusFilter.blocked);
-      store.openFullscreenPane(p4);
+      store.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store.openFullscreenPane(p4, clearConflictingScopes: false);
       await _pumpMicrotasks();
       expect(coord.slotStateFor(p4).isLive, isTrue);
 
-      // Exit Fullscreen: p1 matches BOTH ws-1 AND BLK, yet with requireViewportMeasurement
-      // enabled it does not open before setMultiOpenVisibleTargets runs!
+      // Exit Fullscreen: the scoped accordion waits for viewport measurement.
       gw.sentCommands.clear();
       store.setFullscreenPane(null);
       await _pumpMicrotasks();
       expect(gw.sentCommands.whereType<OpenPaneSubscription>(), isEmpty);
       expect(coord.slotStateFor(p1).isLive, isFalse);
 
-      // p2 (ws-1, working) fails BLK filter; p3 (ws-2, blocked) matches BLK and
-      // is rejected strictly by ws-1 workspace check -> neither opens!
+      // Both statuses are eligible in ws-1; the ws-2 accordion is excluded.
       coord.setMultiOpenVisibleTargets([p2, p3], immediate: true);
       await _pumpMicrotasks();
-      expect(coord.slotStateFor(p2).isLive, isFalse);
+      expect(coord.slotStateFor(p2).isLive, isTrue);
       expect(coord.slotStateFor(p3).isLive, isFalse);
 
-      // Reporting p1 now opens only p1!
+      // Reporting p1 opens the second visible accordion in ws-1.
       coord.setMultiOpenVisibleTargets([p2, p3, p1], immediate: true);
       await _pumpMicrotasks();
-      expect(coord.slotStateFor(p2).isLive, isFalse);
+      expect(coord.slotStateFor(p2).isLive, isTrue);
       expect(coord.slotStateFor(p3).isLive, isFalse);
       expect(coord.slotStateFor(p1).isLive, isTrue);
     });
