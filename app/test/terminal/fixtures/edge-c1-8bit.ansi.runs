@@ -1,0 +1,6 @@
+["csi31mnot-red"]
+["osc0;titleafter"]
+["dcsq#0;2;0;0;0after"]
+["all c1::end"]
+["mixed ",{"text":"green0m","fg":2}," after"]
+["tail "]

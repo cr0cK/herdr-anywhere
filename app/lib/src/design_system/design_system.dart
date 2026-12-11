@@ -1,3 +1,4 @@
+export 'herdr_ansi_palette.dart';
 export 'herdr_buttons.dart';
 export 'herdr_data.dart';
 export 'herdr_dialog.dart';

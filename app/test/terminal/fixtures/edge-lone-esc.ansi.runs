@@ -1,0 +1,5 @@
+["esc-then-newline "]
+["esc-letter  after-RI       tail"]
+["esc-space  tail"]
+["esc-esc ",{"text":"red","fg":1}]
+["last line ends with a lone ESC "]

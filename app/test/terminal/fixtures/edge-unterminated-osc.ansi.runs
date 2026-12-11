@@ -1,0 +1,6 @@
+["line1 before "]
+["line2 resumes normally ",{"text":"red","fg":1}]
+["line3 "]
+["line4 ",{"text":"terminated by ST","link":"https://e.example/ok"}," then plain"]
+["line5 ",{"text":"terminated by BEL","link":"https://e.example/bel"}," then plain"]
+["last line ends inside an OSC "]

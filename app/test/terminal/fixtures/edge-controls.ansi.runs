@@ -1,0 +1,8 @@
+["tab     stop    a       b       cccccccc        d"]
+["cr-onlyover"]
+["bel bs ff vt nul del so si end"]
+["crlf line"]
+["wide and combining: 日本語 | é | 😀 | 👨‍👩‍👧 | ❤️ | ❤ | a​b"]
+["pua:      󰀁 􏿿|"]
+["box: ┌───┐ │ │ └───┘ █▓▒░ braille ⠋⠙⠹"]
+["end"]
