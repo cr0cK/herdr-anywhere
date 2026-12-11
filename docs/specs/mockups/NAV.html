@@ -104,12 +104,13 @@
         <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-expanded><x-scroll>
-        <x-herdr-cli-row tone="ok" title="MacBook Pro M3" subtitle="alexis@mbp-m3.tail91a.ts.net · herdr 0.9.0" data-goto="SSH-DIAG-OK">
+        <x-herdr-cli-row tone="ok" title="mbp-m3" subtitle="alexis@mbp-m3.tail91a.ts.net · herdr 0.9.0" data-goto="SSH-DIAG-OK">
           <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE" value="18ms"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
+          <x-herdr-chip slot="trailing-chips" tone="danger" label="BLK" value="1"></x-herdr-chip>
           <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
         </x-herdr-cli-row>
-        <x-herdr-cli-row tone="ok" title="Linux Devbox" subtitle="alexis@linux-dev.tail91a.ts.net · 24ms">
+        <x-herdr-cli-row tone="ok" title="linux-dev" subtitle="alexis@linux-dev.tail91a.ts.net · 24ms">
           <x-herdr-chip slot="leading-chips" tone="ok" label="LIVE"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="danger" label="BLK" value="1"></x-herdr-chip>
@@ -125,7 +126,7 @@
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="PWD"></x-herdr-chip>
           <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
         </x-herdr-cli-row>
-        <x-herdr-cli-row tone="warn" title="Build Rig" subtitle="alexis@build-rig.tail91a.ts.net · Tailscale check required">
+        <x-herdr-cli-row tone="warn" title="build-rig" subtitle="alexis@build-rig.tail91a.ts.net · Tailscale check required">
           <x-herdr-chip slot="leading-chips" tone="warn" label="AUTH"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="TS"></x-herdr-chip>
           <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
@@ -981,7 +982,7 @@
           </x-column>
           <x-herdr-text-field label="Key Name" value="id_ed25519" required="true"></x-herdr-text-field>
           <x-herdr-text-field label="Passphrase (Required to verify key)" value="correct-horse-battery" visibility-toggle="show"></x-herdr-text-field>
-          <x-herdr-switch title="REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE"></x-herdr-switch>
+          <x-herdr-switch title="REMEMBER PASSPHRASE IN KEYCHAIN/KEYSTORE" on="true"></x-herdr-switch>
         </x-herdr-form-section>
       </x-column></x-padding></x-scroll></x-expanded>
       <x-herdr-footer-bar slot="bottom" constrained="true">
@@ -1316,11 +1317,11 @@
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)"></x-herdr-entity-switch-bar>
       <x-expanded><x-scroll>
-        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="~/dev/herdr-api-nav │ approval:bash" chevron-icon="chevron-down" subtitle-font="mono">
+        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-icon="chevron-down" subtitle-font="mono">
           <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
-        <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="~/dev/herdr-api-nav │ rev:412" chevron-icon="chevron-down" subtitle-font="mono">
+        <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-icon="chevron-down" subtitle-font="mono">
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
       </x-scroll></x-expanded>
@@ -1334,7 +1335,7 @@
       <x-herdr-top-bar slot="appbar">
         <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
         <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
-        <x-herdr-popover-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)"></x-herdr-entity-switch-bar>
       <x-herdr-banner inset="8" tone="warn" title="SYNCING LIVE SESSION · mbp-m3…" message="Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…" data-goto="SSH-DIAG-OK">
@@ -1343,7 +1344,7 @@
       <x-expanded><x-scroll>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="neutral" glyph="claude" name="VRG-07" subtitle="Prior cached output visible during reconnect sync" chevron-icon="chevron-down">
+          <x-herdr-agent-row tone="neutral" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
           </x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
@@ -1386,7 +1387,7 @@
       <x-expanded><x-scroll>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#1 ci-runner" context="build-rig · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="neutral" glyph="codex" name="codex-ci" subtitle="Cached output — reconnect to interact" chevron-icon="chevron-down">
+          <x-herdr-agent-row tone="neutral" glyph="codex" name="codex-ci" subtitle="~/ci/herdr-anywhere" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
           </x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
@@ -1429,16 +1430,16 @@
       <x-herdr-top-sheet full-height="true" alignment="end" danger-accent="true">
         <x-herdr-section-header slot="header" variant="sheet-title" tone="danger" title="ATTENTION TRIAGE │ 2 BLOCKED" close="true" data-goto="FEED-BY-WS"></x-herdr-section-header>
         <x-herdr-section-header title="NEEDS ATTENTION (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ approval:bash" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
+        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ Allow Claude: cargo test --workspace --locked?" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
           <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
-        <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="#1 prod (main) │ confirm:tag" subtitle-font="mono" data-goto="TERM-NEXT-BLK">
+        <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="#1 prod (main) │ Push annotated tag v0.2.0 to origin?" subtitle-font="mono" data-goto="TERM-NEXT-BLK">
           <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
           <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="linux-dev"></x-herdr-chip>
         </x-herdr-agent-row>
         <x-herdr-section-header title="OFFLINE / STALE (1)"></x-herdr-section-header>
-        <x-herdr-cli-row tone="neutral" title="Build Rig" meta="Offline (14:22 UTC) · reconnecting (attempt 3)" data-goto="FEED-STALE">
+        <x-herdr-cli-row tone="neutral" title="build-rig" meta="Offline (14:22 UTC) · reconnecting (attempt 3)" data-goto="FEED-STALE">
           <x-herdr-chip slot="leading-chips" tone="neutral" label="STALE"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="build-rig"></x-herdr-chip>
           <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
@@ -1461,16 +1462,16 @@
       <x-herdr-top-sheet full-height="true" alignment="end" danger-accent="true">
         <x-herdr-section-header slot="header" variant="sheet-title" tone="danger" title="ATTENTION TRIAGE │ 2 BLOCKED" close="true" data-goto="NAV-HOSTS"></x-herdr-section-header>
         <x-herdr-section-header title="NEEDS ATTENTION (2)"></x-herdr-section-header>
-        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ approval:bash" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
+        <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="#1 api (feat/nav) │ Allow Claude: cargo test --workspace --locked?" subtitle-font="mono" data-goto="TERM-FULL-PREVIEW">
           <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
           <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
         </x-herdr-agent-row>
-        <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="#1 prod (main) │ confirm:tag" subtitle-font="mono" data-goto="TERM-NEXT-BLK">
+        <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="#1 prod (main) │ Push annotated tag v0.2.0 to origin?" subtitle-font="mono" data-goto="TERM-NEXT-BLK">
           <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
           <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="linux-dev"></x-herdr-chip>
         </x-herdr-agent-row>
         <x-herdr-section-header title="OFFLINE / STALE (1)"></x-herdr-section-header>
-        <x-herdr-cli-row tone="neutral" title="Build Rig" meta="Offline (14:22 UTC) · reconnecting (attempt 3)" data-goto="FEED-STALE">
+        <x-herdr-cli-row tone="neutral" title="build-rig" meta="Offline (14:22 UTC) · reconnecting (attempt 3)" data-goto="FEED-STALE">
           <x-herdr-chip slot="leading-chips" tone="neutral" label="STALE"></x-herdr-chip>
           <x-herdr-chip slot="trailing-chips" tone="neutral" label="HOST" value="build-rig"></x-herdr-chip>
           <x-row-chevron slot="trailing" name="chevron-right"></x-row-chevron>
