@@ -1,7 +1,21 @@
-// NAV additions to the shared mockup kit. NAV-P9 builds this component in Flutter and moves it into kit.js.
+// NAV additions to the shared mockup kit. NAV-P9 moves these into kit.js.
 (window.KIT_ADD = window.KIT_ADD || []).push({
   spec: 'NAV',
   components: {
+    // The existing title slot uses flexible space between the intrinsic side cells.
+    'x-herdr-top-bar': {
+      attrs: { 'title-layout': ['workspace'] },
+      css: `:host([title-layout="workspace"]) {
+          display: grid;
+          grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+        }
+        :host([title-layout="workspace"]) .m {
+          justify-content: center;
+          overflow: hidden;
+          padding-inline: var(--space-8);
+        }
+        :host([title-layout="workspace"]) .t { justify-content: flex-end; }`,
+    },
     'x-herdr-workspace-title': {
       name: 'HerdrWorkspaceTitle',
       summary: 'Centered workspace feed title with the host subtitle above the workspace name.',
@@ -11,18 +25,12 @@
       html: '<div class="host">{{host}}</div><div class="workspace">{{workspace}}</div>',
       css: `:host {
           display: flex;
+          min-width: 0;
           flex-direction: column;
           justify-content: center;
           text-align: center;
           color: var(--color-fg);
           pointer-events: none;
-        }
-        :host-context(x-herdr-top-bar) {
-          position: absolute;
-          inset: 0 calc(var(--w-back-button) + var(--space-8)) 1px;
-        }
-        :host-context(x-herdr-top-bar):host([density="landscape"]) {
-          inset-inline: calc(var(--w-back-button-landscape) + var(--space-8));
         }
         .host, .workspace {
           white-space: nowrap;

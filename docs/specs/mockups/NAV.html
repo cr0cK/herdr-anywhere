@@ -1309,7 +1309,7 @@
 <template data-state id="FEED-SCOPED-WS" data-screen="3 · NAV (Agents, Shells &amp; Workspaces)" data-summary="Agents in #1 api on mbp-m3" data-label="NAV — workspace-scoped feed" data-route="/feed?ws=1" data-rules="Tap a workspace header to scope the feed. This frame starts from ALL HOSTS, so back restores ALL HOSTS." data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
-      <x-herdr-top-bar slot="appbar">
+      <x-herdr-top-bar slot="appbar" title-layout="workspace">
         <x-herdr-back-button slot="leading" data-goto="FEED-BY-WS"></x-herdr-back-button>
         <x-herdr-workspace-title host="mbp-m3" workspace="#1 api"></x-herdr-workspace-title>
         <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
@@ -1837,7 +1837,7 @@
           <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)" density="landscape"></x-herdr-entity-switch-bar>
           <x-expanded><x-scroll><x-padding x="6" y="8"><x-column cross="stretch" gap="8">
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" density="landscape" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" density="landscape" data-goto="LAND-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron="false" selected="true" density="landscape">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -1847,20 +1847,85 @@
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" density="landscape" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" density="landscape" data-goto="LAND-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron="false" density="landscape">
                 <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" density="landscape" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" density="landscape" data-goto="LAND-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron="false" density="landscape">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
           </x-column></x-padding></x-scroll></x-expanded>
+        </x-feed-split-rail>
+        <x-feed-pane-column>
+          <x-feed-stage-header variant="landscape-split" status="blocked" glyph="claude" name="VRG-07">
+            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
+            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+            <x-herdr-chip slot="chips" tone="accent" label="WS" value="1:api"></x-herdr-chip>
+            <x-herdr-top-bar-icon-cell slot="actions" icon="more-vert" density="landscape"></x-herdr-top-bar-icon-cell>
+            <x-herdr-top-bar-icon-cell slot="layout-control" icon="open-in-full" density="landscape"></x-herdr-top-bar-icon-cell>
+          </x-feed-stage-header>
+          <x-terminal-view>
+            <x-ansi-line><x-ansi-span dim="true">~/dev/herdr-api-nav · feat/nav · rev:418</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="cyan" bold="true">$ cargo test --workspace --locked</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  </x-ansi-span><x-ansi-span fg="green">✓</x-ansi-span><x-ansi-span> transport::tests::mux_pool_ok </x-ansi-span><x-ansi-span dim="true">(18ms)</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  </x-ansi-span><x-ansi-span fg="green">✓</x-ansi-span><x-ansi-span> session::tests::sync_boundary_ok </x-ansi-span><x-ansi-span dim="true">(24ms)</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span></x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="red" bold="true">▶ APPROVAL REQUIRED [bash]</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  cargo test --workspace --locked -- --nocapture</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span></x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  Allow Claude to execute this command?</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  </x-ansi-span><x-ansi-span fg="cyan" bold="true">❯ 1.</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span fg="bright-white">Yes, allow once</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>    </x-ansi-span><x-ansi-span dim="true">2.</x-ansi-span><x-ansi-span> Always allow</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>    </x-ansi-span><x-ansi-span dim="true">3.</x-ansi-span><x-ansi-span> Reject</x-ansi-span></x-ansi-line>
+          </x-terminal-view>
+          <x-column cross="stretch">
+            <x-herdr-key-row density="landscape">
+              <x-herdr-key-chip label="" icon="arrow-up" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="" icon="arrow-down" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="ENTER" tone="primary" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="1" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="2" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="3" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="Y" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="N" tone="danger" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="SPACE" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="ESC" density="landscape"></x-herdr-key-chip>
+              <x-herdr-key-chip label="^C" tone="danger" density="landscape"></x-herdr-key-chip>
+            </x-herdr-key-row>
+            <x-terminal-composer keys="closed" placeholder="Reply to agent…" density="landscape"></x-terminal-composer>
+          </x-column>
+        </x-feed-pane-column>
+      </x-row></x-expanded>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="LAND-SCOPED-WS" data-screen="5 · Landscape &amp; Tablet" data-summary="Rail scoped to #1 api on mbp-m3" data-label="Landscape — workspace-scoped rail (844×390)" data-route="/feed#land-scoped" data-rules="The workspace header scopes the rail in place. The stage pane stays focused because it belongs to #1 api. This frame starts from ALL HOSTS, so back restores the unscoped rail." data-kind="happy">
+  <x-device viewport="landscape">
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar" title-layout="workspace" density="landscape">
+        <x-herdr-back-button slot="leading" density="landscape" data-goto="LAND-FEED-SPLIT"></x-herdr-back-button>
+        <x-herdr-workspace-title density="landscape" host="mbp-m3" workspace="#1 api"></x-herdr-workspace-title>
+        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" density="landscape" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
+      </x-herdr-top-bar>
+      <x-expanded><x-row cross="stretch">
+        <x-feed-split-rail viewport="landscape">
+          <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)" density="landscape"></x-herdr-entity-switch-bar>
+          <x-expanded><x-scroll><x-padding x="6" y="8">
+            <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron="false" selected="true" density="landscape">
+              <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
+              <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+            </x-herdr-agent-row>
+            <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron="false" density="landscape">
+              <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+            </x-herdr-agent-row>
+          </x-padding></x-scroll></x-expanded>
         </x-feed-split-rail>
         <x-feed-pane-column>
           <x-feed-stage-header variant="landscape-split" status="blocked" glyph="claude" name="VRG-07">
@@ -1969,7 +2034,7 @@
           <x-herdr-entity-switch-bar left-label="AGENTS (4)" right-label="SHELLS (4)"></x-herdr-entity-switch-bar>
           <x-expanded><x-scroll><x-padding x="8" y="10"><x-column cross="stretch" gap="8">
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="TAB-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron="false" selected="true">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
@@ -1979,20 +2044,93 @@
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#2 mobile" context="mbp-m3 · main" data-goto="TAB-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="warn" glyph="agy" name="updates" subtitle="flutter test test/session_store_test.dart" chevron="false">
                 <x-herdr-chip slot="chips" tone="warn" label="CI" value="run"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="accent" label="PR" value="#18"></x-herdr-chip>
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
             <x-herdr-workspace-group>
-              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
+              <x-herdr-workspace-header slot="header" title="#1 prod" context="linux-dev · main" data-goto="TAB-SCOPED-WS"></x-herdr-workspace-header>
               <x-herdr-agent-row tone="danger" glyph="codex" name="2" subtitle="Push annotated tag v0.2.0 to origin?" chevron="false">
                 <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
                 <x-herdr-chip slot="chips" tone="neutral" label="CONFIRM" value="tag"></x-herdr-chip>
               </x-herdr-agent-row>
             </x-herdr-workspace-group>
           </x-column></x-padding></x-scroll></x-expanded>
+        </x-feed-split-rail>
+        <x-feed-pane-column>
+          <x-feed-stage-header variant="tablet-master-detail" status="blocked" glyph="claude" name="VRG-07">
+            <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
+            <x-herdr-chip slot="chips" tone="neutral" label="HOST" value="mbp-m3"></x-herdr-chip>
+            <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+            <x-herdr-chip slot="chips" tone="accent" label="WS" value="1:api"></x-herdr-chip>
+            <x-herdr-top-bar-icon-cell slot="actions" icon="more-vert"></x-herdr-top-bar-icon-cell>
+            <x-herdr-inline-cli-button slot="layout-control" variant="secondary" size="bar" label="SPLIT 2" data-goto="TAB-DUAL-TERM"></x-herdr-inline-cli-button>
+          </x-feed-stage-header>
+          <x-terminal-view>
+            <x-ansi-line><x-ansi-span dim="true">~/dev/herdr-api-nav · feat/nav · pr:#42 · ci:ok · rev:418</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="cyan" bold="true">$ cargo test --workspace --locked</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  </x-ansi-span><x-ansi-span fg="green">✓</x-ansi-span><x-ansi-span> transport::tests::mux_pool_ok </x-ansi-span><x-ansi-span dim="true">(18ms)</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  </x-ansi-span><x-ansi-span fg="green">✓</x-ansi-span><x-ansi-span> session::tests::sync_boundary_ok </x-ansi-span><x-ansi-span dim="true">(24ms)</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span></x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span fg="red" bold="true">▶ APPROVAL REQUIRED [bash]</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  cargo test --workspace --locked -- --nocapture</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span></x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  Allow Claude to execute this command?</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>  </x-ansi-span><x-ansi-span fg="cyan" bold="true">❯ 1.</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span fg="bright-white">Yes, allow once</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>    </x-ansi-span><x-ansi-span dim="true">2.</x-ansi-span><x-ansi-span> Always allow</x-ansi-span></x-ansi-line>
+            <x-ansi-line><x-ansi-span>    </x-ansi-span><x-ansi-span dim="true">3.</x-ansi-span><x-ansi-span> Reject</x-ansi-span></x-ansi-line>
+          </x-terminal-view>
+          <x-column cross="stretch">
+            <x-herdr-key-row>
+              <x-herdr-key-chip label="" icon="arrow-up"></x-herdr-key-chip>
+              <x-herdr-key-chip label="" icon="arrow-down"></x-herdr-key-chip>
+              <x-herdr-key-chip label="ENTER" tone="primary"></x-herdr-key-chip>
+              <x-herdr-key-chip label="1"></x-herdr-key-chip>
+              <x-herdr-key-chip label="2"></x-herdr-key-chip>
+              <x-herdr-key-chip label="3"></x-herdr-key-chip>
+              <x-herdr-key-chip label="Y"></x-herdr-key-chip>
+              <x-herdr-key-chip label="N" tone="danger"></x-herdr-key-chip>
+              <x-herdr-key-chip label="SPACE"></x-herdr-key-chip>
+              <x-herdr-key-chip label="ESC"></x-herdr-key-chip>
+              <x-herdr-key-chip label="^C" tone="danger"></x-herdr-key-chip>
+            </x-herdr-key-row>
+            <x-terminal-composer keys="closed" placeholder="Reply to agent…"></x-terminal-composer>
+          </x-column>
+          <x-herdr-peek-bar>
+            <x-text variant="inherit-danger">!2</x-text>
+            <x-text variant="inherit"> · next blocked: </x-text>
+            <x-text variant="highlight">2</x-text>
+            <x-text variant="inherit-dim"> (linux-dev · 1:prod)</x-text>
+            <x-herdr-action-cue slot="trailing" accent="true" label="JUMP" icon="caret-right"></x-herdr-action-cue>
+          </x-herdr-peek-bar>
+        </x-feed-pane-column>
+      </x-row></x-expanded>
+    </x-herdr-scaffold>
+  </x-device>
+</template>
+
+<template data-state id="TAB-SCOPED-WS" data-screen="5 · Landscape &amp; Tablet" data-summary="Rail scoped to #1 api on mbp-m3" data-label="Tablet — workspace-scoped rail (1024×768)" data-route="/feed#tablet-scoped" data-rules="The workspace header scopes the rail in place. The stage pane stays focused because it belongs to #1 api. This frame starts from ALL HOSTS, so back restores the unscoped rail." data-kind="happy">
+  <x-device viewport="tablet">
+    <x-herdr-scaffold>
+      <x-herdr-top-bar slot="appbar" title-layout="workspace">
+        <x-herdr-back-button slot="leading" data-goto="TAB-MASTER-DETAIL"></x-herdr-back-button>
+        <x-herdr-workspace-title host="mbp-m3" workspace="#1 api"></x-herdr-workspace-title>
+        <x-herdr-popover-button slot="trailing" label="!2" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
+      </x-herdr-top-bar>
+      <x-expanded><x-row cross="stretch">
+        <x-feed-split-rail viewport="tablet">
+          <x-herdr-entity-switch-bar left-label="AGENTS (2)" right-label="SHELLS (2)"></x-herdr-entity-switch-bar>
+          <x-expanded><x-scroll><x-padding x="8" y="10">
+            <x-herdr-agent-row tone="danger" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron="false" selected="true">
+              <x-herdr-chip slot="chips" tone="ok" label="CI" value="ok"></x-herdr-chip>
+              <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+            </x-herdr-agent-row>
+            <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron="false">
+              <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
+            </x-herdr-agent-row>
+          </x-padding></x-scroll></x-expanded>
         </x-feed-split-rail>
         <x-feed-pane-column>
           <x-feed-stage-header variant="tablet-master-detail" status="blocked" glyph="claude" name="VRG-07">
