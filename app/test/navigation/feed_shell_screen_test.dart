@@ -2278,6 +2278,112 @@ void _navP8Tests() {
     expect(position().pixels, shellMax);
   });
 
+  testWidgets('NAV-F73 folded rail shows one opaque empty-live footer', (
+    tester,
+  ) async {
+    await _setViewport(tester, const Size(844, 140));
+    final harness = _FeedTestHarness(machines: [_m1]);
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.syncMachineLive(_m1.id, _emptySnapshot());
+    await tester.pumpWidget(
+      _buildThemedApp(
+        brightness: Brightness.light,
+        home: FeedShellScreen(
+          sessionStore: harness.sessionStore,
+          machineController: harness.machineController,
+          onOpenHosts: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final footer = find.byType(HerdrFooterBar, skipOffstage: false);
+    expect(footer, findsOneWidget);
+    await tester.tap(find.text('SHELLS (0)'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 70));
+
+    expect(find.byKey(const ValueKey('feed_list_agents_view')), findsOneWidget);
+    expect(footer, findsOneWidget);
+    expect(find.text('MANAGE HOSTS', skipOffstage: false), findsOneWidget);
+    expect(find.text('RESYNC', skipOffstage: false), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: footer,
+        matching: find.byKey(const ValueKey('feed_list_shells_view')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: footer,
+        matching: find.byType(SliverFadeTransition, skipOffstage: false),
+      ),
+      findsNothing,
+    );
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('NAV-F73 folded rail hides outgoing chrome without moving rows', (
+    tester,
+  ) async {
+    await _setViewport(tester, const Size(844, 140));
+    final harness = _FeedTestHarness(machines: [_m1]);
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+    harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-2'));
+    harness.nextSnapshots.remove(_m1.id);
+    harness.emitConnectedSyncing(_m1.id);
+    await tester.pumpWidget(
+      _buildThemedApp(
+        brightness: Brightness.light,
+        home: FeedShellScreen(
+          sessionStore: harness.sessionStore,
+          machineController: harness.machineController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final agents = find.byKey(const ValueKey('feed_list_agents_view'));
+    final shells = find.byKey(const ValueKey('feed_list_shells_view'));
+    Finder inView(Finder view, Finder child) =>
+        find.descendant(of: view, matching: child, skipOffstage: false);
+    final agent = inView(
+      agents,
+      find.widgetWithText(HerdrAgentRow, 'claude-ui', skipOffstage: false),
+    );
+    final header = find.byType(HerdrTelemetryBar);
+    final filter = find.byKey(const PageStorageKey('feed_ws_filter_strip'));
+    final banner = find.text(
+      'SESSION SYNC FAILED · mbp-m3',
+      skipOffstage: false,
+    );
+    final start = tester.getTopLeft(agent).dy;
+
+    await tester.tap(find.textContaining(RegExp(r'^SHELLS \(\d+\)$')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 70));
+
+    expect(tester.getTopLeft(agent).dy, start);
+    Finder chromeIn(Finder view) => find.ancestor(
+      of: inView(view, banner),
+      matching: find.byType(Visibility),
+    );
+
+    final outgoingChrome = chromeIn(agents);
+    final activeChrome = chromeIn(shells);
+    expect(inView(outgoingChrome, header), findsOneWidget);
+    expect(inView(outgoingChrome, filter), findsOneWidget);
+    expect(inView(activeChrome, header), findsOneWidget);
+    expect(inView(activeChrome, filter), findsNothing);
+    expect(tester.widget<Visibility>(outgoingChrome).visible, isFalse);
+    expect(tester.widget<Visibility>(activeChrome).visible, isTrue);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('NAV-F73 folded rail keeps one shared scroll offset', (
     tester,
   ) async {
@@ -2298,6 +2404,11 @@ void _navP8Tests() {
     await tester.pumpAndSettle();
 
     final bar = find.byType(HerdrEntitySwitchBar);
+    final underline = find.descendant(
+      of: bar,
+      matching: find.byType(FractionallySizedBox),
+    );
+    final underlineStart = tester.getTopLeft(underline).dx;
     final activeScroll = find.ancestor(
       of: bar,
       matching: find.byType(Scrollable),
@@ -2322,10 +2433,33 @@ void _navP8Tests() {
     // the incoming view will restore on a quick switch back.
     outgoing.jumpTo(outgoing.maxScrollExtent);
     await tester.pump(const Duration(milliseconds: 40));
+    final reverseFrom = tester.getTopLeft(underline).dx;
+    expect(
+      reverseFrom,
+      closeTo(
+        underlineStart +
+            tester.getSize(bar).width / 2 * Curves.easeOut.transform(40 / 140),
+        1e-6,
+      ),
+    );
     await tester.tap(find.text('AGENTS (4)'));
     await tester.pump();
+    expect(bar, findsOneWidget);
+    expect(tester.getTopLeft(underline).dx, closeTo(reverseFrom, 1e-6));
     expect(activePosition().pixels, sharedOffset);
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(bar, findsOneWidget);
+    expect(
+      tester.getTopLeft(underline).dx,
+      closeTo(
+        reverseFrom +
+            (underlineStart - reverseFrom) * Curves.easeOut.transform(0.5),
+        1e-6,
+      ),
+    );
     await tester.pumpAndSettle();
+    expect(bar, findsOneWidget);
+    expect(tester.getTopLeft(underline).dx, underlineStart);
 
     activePosition().jumpTo(shellMax + 10);
     await tester.pump();

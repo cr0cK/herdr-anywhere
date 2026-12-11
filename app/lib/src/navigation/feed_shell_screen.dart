@@ -3117,9 +3117,11 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     SliverFadeTransition(
                       opacity: fade.animation,
                       sliver: SliverMainAxisGroup(
-                        slivers: foldedListSlivers(null),
+                        slivers: buildSliversForOwner(null),
                       ),
                     ),
+                    if (showEmptyLive && activity.active)
+                      SliverToBoxAdapter(child: emptyLiveFooter),
                   ]);
                 },
               ),
