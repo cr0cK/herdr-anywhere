@@ -1122,7 +1122,7 @@
     :host([variant="bar-title"]) { ${F('bar-title')} letter-spacing: var(--ls-bar-title); color: var(--color-fg); position: absolute; top: 0; left: var(--w-bar-title-inset); right: var(--w-bar-title-inset); display: block; text-align: center; line-height: var(--h-tier1-portrait); pointer-events: none; ${ELL} }`;
 
   // Header model (NAV.md 4.1): [back] [popover tabs...] [trailing], with the screen title centered on the bar's full width
-  // (not a cell). A popover trigger is the only tab: closed = plain cell, open = joined to its sheet (sheet header
+  // (not a cell; the workspace title shifts only as far as uneven cells require). A popover trigger is the only tab: closed = plain cell, open = joined to its sheet (sheet header
   // background, no bottom rule). No caret on any cell. The back cell is a chevron only.
   Object.assign(K.tokens, { 'w-back-button': '40px', 'w-back-button-landscape': '32px' });
 
