@@ -308,25 +308,30 @@ is needed.
   (a wrapped choice), and any other line ends the block. A block whose numbers skip or repeat is
   ambiguous and gives the `ENTER`/`ESC` fallback. The detected prompt is the last numbered block
   or yes/no line in the scan.
-- Its **signature** is the text of the last 40 non-empty lines of the render up to and including
-  the prompt (the command or action above it, the question, the choices, the whole yes/no line),
-  each normalized: frame borders (`│ ┃ ║`), the selector (`❯`, `>`), and leading and trailing
-  spaces removed, so moving the selector does not change it while any other change does. It only
-  guards against a stale tap; a change it catches refuses the tap, which is harmless. The
-  `ENTER`/`ESC` fallback uses the same signature.
+- The scan always reads the live tail: the latest Readable read (`recent_unwrapped`) in
+  Readable; in `RAW`, whose `visible` screen follows the desktop scroll, a `recent_unwrapped`
+  read of `40` lines made alongside each `RAW` read while the Agent is `blocked`. An older prompt
+  the desktop scrolled back to is never scanned.
+- The **prompt text** runs from the prompt's context start down to its last choice (or its yes/no
+  line): the context start is the nearest line above that opens a frame (`╭`, `┌`), or, unframed,
+  the line after the nearest blank line above, at most 40 lines up. For Claude Code's approval,
+  that is the frame with the command, the question, and the choices. Each line is normalized:
+  frame borders (`│ ┃ ║`), the selector (`❯`, `>`), and leading and trailing spaces removed, so
+  moving the selector does not change it. For the `ENTER`/`ESC` fallback, the prompt text is the
+  last 3 scanned lines, normalized the same way.
 - A quick-reply tap never waits: it is accepted only when no input of that pane is in flight or
-  waiting, and only if both the render on screen and the latest read received (which can differ
-  while a selection holds results, §4.3) show a prompt with that signature. It is then handed to
-  the transport actor's try-dispatch, which in one step either dispatches it or refuses it when no
-  RPC slot is free (it never waits in the actor's queue). A refused tap does nothing and shows no
-  banner. The guarantee is against the latest render the app has seen; the key itself
+  waiting, and only if both the render on screen and the latest live-tail read received (which
+  can differ while a selection holds results, §4.3) show the same prompt text. It is then handed
+  to the transport actor's try-dispatch, which in one step either dispatches it or refuses it
+  when no RPC slot is free (it never waits in the actor's queue). A refused tap does nothing and
+  shows no banner. The guarantee is against the latest read the app has seen; the key itself
   carries no precondition to the host.
 - After a tap the row disables. After a successful send, it re-enables when the Agent's status
-  leaves `blocked`, or when a later render shows a different prompt: its question and choices,
-  normalized as above, differ from the tapped ones (an agent can ask a second question without
-  leaving `blocked`). Other output changing does not re-enable it. A `NOT SENT` failure
-  re-enables it at once. After `MAYBE SENT` (the key may have landed) it re-enables only when the
-  status leaves `blocked`; the key row and composer stay available.
+  leaves `blocked`, or when a later live-tail read shows a different prompt text (an agent can
+  ask a second question without leaving `blocked`). Two consecutive prompts with identical text
+  keep it disabled until the status leaves `blocked`; the key row and composer answer meanwhile.
+  A `NOT SENT` failure re-enables it at once. After `MAYBE SENT` (the key may have landed) it
+  re-enables only when the status leaves `blocked`.
 - The row hides as soon as the status leaves `blocked`.
 
 ### 6.4 Composer
@@ -370,8 +375,9 @@ is needed.
 ## 7. Voice input
 
 - The composer's mic is a **hold-to-talk** button and the main input: press and hold to dictate,
-  release to stop. Recognition uses the phone's own speech recognizer (through `speech_to_text`,
-  BSD-3-Clause, or a small platform channel where §7's owner rule says so), in the device's locale, with the OS's defaults (it may run on the device or on
+  release to stop. Recognition uses the phone's own speech recognizer, through the app's own platform channel
+  (`SpeechRecognizer` on Android, `SFSpeechRecognizer` with `AVAudioEngine` on iOS; no plugin,
+  since `speech_to_text` neither reports Android's readiness nor acknowledges teardown), in the device's locale, with the OS's defaults (it may run on the device or on
   Apple's or Google's servers; the choice is `PREF`'s, #81).
 - While held: the mic turns accent, a haptic marks the start, and the partial transcript shows
   live in the field after the draft, in `muted`.
@@ -380,8 +386,7 @@ is needed.
 - On release the mic shows a finalizing state until the recognizer delivers its final result
   or an error, for at most `3s`; past that, the recognizer is cancelled and reset, nothing is
   added, and the hint is `VOICE UNAVAILABLE`. The next hold is possible only after that. Only a
-  final result the platform recognizer marks final counts (the plugin's `finalTimeout`
-  promotion of a partial is not used). The final transcript is appended once
+  final result the platform recognizer marks final counts. The final transcript is appended once
   to the draft of the pane where the hold started (one space between), in `fg`, and a haptic
   marks the end. Dictation **never sends**: the user reads, corrects, then taps `SEND`.
 - A result arriving after a cancel, a pane switch, or the app going to the background is
@@ -397,19 +402,18 @@ is needed.
 - A start is confirmed when the platform recognizer is ready for audio (Android's
   `onReadyForSpeech`, iOS's audio engine running with the recognition task started) within `1s`;
   otherwise, or on any other error callback (Android's `ERROR_RECOGNIZER_BUSY` included), it is a
-  failed start: nothing is added, hint `VOICE UNAVAILABLE`. A release before the start is
-  confirmed adds nothing and runs no finalizing state.
-- After a failed start or a `3s` finalizing reset, the mic re-enables only once the platform
-  recognizer is torn down and a new session can start, which the recognizer's owner acknowledges.
-- The recognizer's owner is `speech_to_text` if `TRM-P4`'s prototype shows it gives the
-  readiness signal and an acknowledged teardown on both platforms; otherwise, on the platform
-  where it does not, `TRM-P4` owns the recognizer from the first hold through its own small
-  platform channel (`SpeechRecognizer` on Android, `SFSpeechRecognizer` with `AVAudioEngine` on
-  iOS), and `speech_to_text` is not added for that platform.
+  failed start: nothing is added, hint `VOICE UNAVAILABLE`.
+- A release before the start is confirmed cancels the session: nothing is added and no
+  finalizing state runs.
+- After a release before readiness, a failed start, or a `3s` finalizing reset, every mic stays
+  disabled until the channel acknowledges that the platform recognizer is torn down (Android:
+  `cancel()` then `destroy()` of that instance, a new instance for the next hold; iOS: the
+  recognition task cancelled and the audio engine stopped).
 - **Permissions**: the first hold asks for the microphone (and, on iOS, speech recognition); that
   hold does not dictate, the next one does. The permission status is read with
-  `permission_handler` (MIT), on its own; recognizer availability is read from `speech_to_text`'s
-  initialization only once permission is granted. A `denied` status (on Android it also means
+  `permission_handler` (MIT), on its own; recognizer availability is read through the channel
+  once permission is granted (Android `SpeechRecognizer.isRecognitionAvailable`, iOS
+  `SFSpeechRecognizer` for the device locale being non-nil and `isAvailable`). A `denied` status (on Android it also means
   never asked, or reset to ask every time) keeps the mic enabled: the next hold requests again.
   Only a request whose outcome is `permanentlyDenied`, or an iOS `permanentlyDenied` or
   `restricted` status, makes the mic **blocked**: it shows disabled, and a tap on it shows a `warn`
@@ -421,7 +425,7 @@ is needed.
   `denied` status keeps the last request's outcome (it cannot tell a permanent denial from a
   reset).
 - Denied permission and a missing recognizer are told apart (the permission status is read on
-  its own, not inferred from a failed initialization). When permission is denied, the denied
+  its own, not inferred from a failed start). When permission is denied, the denied
   state wins. A device with no recognizer shows no mic; the composer works as a text field.
   Desktop targets show no mic.
 - The keyboard's own dictation key keeps working in the field; `TRM` does not touch it.
@@ -541,12 +545,14 @@ is needed.
   input is in flight or when the prompt changed, hide on status change; inline quick replies and
   the inline `NOT SENT` banner above them and staying when the row hides; a quick reply refused
   with every RPC slot busy, and zero dispatches after a slot frees; a quick reply refused when
-  the latest read shows another prompt during a selection; a moved selector keeping the
-  signature, a changed command above the same choices or a changed yes/no line refusing a stale
-  tap, the row staying disabled after `MAYBE SENT` while unrelated output changes and re-enabled
-  only when the status leaves `blocked`, and re-enabled after a success when a second question
-  shows while still `blocked`, a skipped number falling back; the row kept disabled after `MAYBE SENT`; numbered-block grouping and
-  fallback signature;
+  the latest read shows another prompt during a selection; prompt text from the frame or blank
+  line above (a moved selector keeping it, a changed command above the same choices or a changed
+  yes/no line refusing a stale tap); in `RAW`, detection from the 40-line live-tail read, a
+  desktop scrolled back to an older prompt not re-enabling the row; the row staying disabled
+  after `MAYBE SENT` while unrelated output changes and re-enabled only when the status leaves
+  `blocked`; re-enabled after a success when a second, different question shows while still
+  `blocked`, and kept disabled when it is identical; a skipped number and the fallback prompt
+  text;
   composer send (`text` + `enter`, line breaks to spaces), draft memory per pane, empty draft,
   read-only field during a send (`SEND` and the keyboard action together send once); ordered
   queue with its cap of 8, dropped on failure and on a new connection generation (refused at
@@ -558,36 +564,31 @@ is needed.
 
 ### TRM-P4: Voice input
 
-- **Scope**: §7. Adds `speech_to_text` (BSD-3-Clause; its transitive dependencies checked against
-  `CONTRIBUTING.md`), the iOS usage strings (`NSMicrophoneUsageDescription`,
-  `NSSpeechRecognitionUsageDescription`) and the Android `RECORD_AUDIO` permission and recognizer
-  `queries` entry, and `permission_handler` (MIT) for the permission status. Where the
-  prototype finds `speech_to_text` lacking (§7), a small platform channel owns the recognizer on
-  that platform instead. The mic slot of
+- **Scope**: §7. A platform channel owning the recognizer (Kotlin `SpeechRecognizer`, Swift
+  `SFSpeechRecognizer` with `AVAudioEngine`) behind a small Dart interface, `permission_handler`
+  (MIT; its transitive dependencies checked against `CONTRIBUTING.md`), the iOS usage strings
+  (`NSMicrophoneUsageDescription`, `NSSpeechRecognitionUsageDescription`), and the Android
+  `RECORD_AUDIO` permission and recognizer `queries` entry. The mic slot of
   `TerminalComposerBar` from `TRM.kit.js`.
-- **Prototype first** (pass/fail): hold-to-talk on a real iPhone and a real Android phone, French
-  locale, dictating a mixed sentence ("lance les tests du module transport puis push"). Pass: the
-  partial transcript shows while speaking, the final lands after release exactly once, a hold
-  started as soon as the finalizing state ends dictates again, a release while the recognizer is
-  still starting adds nothing and leaves the mic usable, and a silent hold ends with `NO SPEECH`
-  within the `3s` bound. Then, inside the recognizer's owner (the plugin, patched in a throwaway
-  branch, or the platform channel): readiness is observed per hold (a release before it adds
-  nothing), a native final withheld from the owner leads to the `3s` reset with the platform
-  recognizer torn down and acknowledged, and a native busy error (a second native
-  `startListening` while one session is live) does the same; after each, the next real hold
-  dictates. The prototype names the owner per platform. Fail: a final that never arrives or
-  arrives twice on a plain hold, or no owner that passes on a platform (the plan is then
-  `blocked`). Fail: a final that never arrives or arrives twice,
-  or a recognizer that stays unusable after recovery, on either phone.
-- **Acceptance**: widget tests with a fake recognizer: hold, partial, release, finalizing state
+- **Prototype first** (pass/fail), with the shipping channel on a real iPhone and a real Android
+  phone, French locale, dictating a mixed sentence ("lance les tests du module transport puis
+  push"). Pass: the partial transcript shows while speaking; the final lands after release
+  exactly once; a hold started as soon as the mic re-enables dictates again; a silent hold ends
+  with `NO SPEECH`; a release before readiness adds nothing; and, with a debug-only switch in the
+  channel, a withheld native final leads to the `3s` reset and a native busy error (a second
+  `startListening` while a session is live) to `VOICE UNAVAILABLE`, each with teardown
+  acknowledged, after which the next real hold dictates. Fail: any of these on either phone (the
+  plan is then `blocked`).
+- **Acceptance**: widget tests with a fake channel: hold, partial, release, finalizing state
   gating the next hold, the `3s` finalizing bound and reset, one dictation app-wide (the other
   pane's mic disabled), `SEND` disabled while held or finalizing, single append to the originating
-  pane's draft, late results discarded
-  (cancel, pane switch, background), slide-off cancels, short press hint, auto-stop, no speech,
-  error, `NO SPEECH` for the platform no-speech errors even after the start is confirmed, a start
-  not ready within `1s` and a busy error each showing `VOICE UNAVAILABLE`, a release before
-  readiness adding nothing, the mic re-enabled only after the owner acknowledges teardown, first hold only asking permission, Android
-  `denied` asking again on the next hold, `permanentlyDenied` banner with `SETTINGS ›`, iOS
-  `restricted` banner without it, resume recomputing iOS from both statuses and keeping Android's last outcome on `denied`,
-  no recognizer hides the mic, denied winning over unavailable, no mic on desktop, never sends; manual check on both phones recorded in
-  the PR.
+  pane's draft, late results discarded (cancel, pane switch, background), slide-off cancels, short
+  press hint, auto-stop, `NO SPEECH` for the platform no-speech errors even after readiness, a
+  start not ready within `1s` and a busy error each showing `VOICE UNAVAILABLE`, a release before
+  readiness adding nothing, every mic disabled until teardown is acknowledged, first hold only
+  asking permission, Android `denied` asking again on the next hold, `permanentlyDenied` banner
+  with `SETTINGS ›`, iOS `restricted` banner without it, resume recomputing iOS from both
+  statuses and keeping Android's last outcome on `denied`, no recognizer hiding the mic, denied
+  winning over unavailable, no mic on desktop, never sends. Channel unit tests on each platform
+  for start, readiness, final, errors and teardown. Manual check on both phones recorded in the
+  PR.
