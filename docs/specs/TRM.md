@@ -124,8 +124,8 @@ is needed.
 ### 3.2 Font and cells
 
 - Text is JetBrains Mono, ligatures off, at the terminal text size (§4.2). One line height for
-  both modes, the `text-terminal` token, set so box-drawing verticals (`│`) on consecutive lines
-  touch.
+  both modes, 1.32 times the text size (the kit's `text-term-raw`), so box-drawing verticals
+  (`│`) on consecutive lines touch. `NAV`'s `text-terminal` (1.4) stays its standalone preview's.
 - Width is counted per grapheme cluster: one cell, two for East Asian wide characters and
   emoji presentation sequences; combining marks add nothing to their base. `RAW` columns and the
   Readable rule-line truncation (§3.3) count in cells.
@@ -139,14 +139,18 @@ is needed.
 
 ### 3.3 Readable mode
 
-- Each logical line wraps at the body's width, at any cell; no hyphen is added.
+- Each logical line wraps at the body's width, after the last space that fits; the space at the
+  break is not drawn. A run of non-space cells wider than the body (a URL, a hash) breaks at any
+  cell. No hyphen is added.
 - **Hanging indent**: the continuation rows of a wrapped line start at the column of its first
   non-space cell, when that column is under a third of the body's width; otherwise at column 0.
 - **Rule lines**: a line made only of box-drawing characters and spaces (`────`, `╭────╮`,
   `╰────╯`) is cut at the body's width instead of wrapped.
-- **Frame closers**: in a line ending with a box-drawing character (`│ ┃ ║ ╮ ╯ ┐ ┘`), a run of
-  4 or more default-background spaces right before that character is reduced to one space, so a
-  framed line closes after its text instead of wrapping its border onto a row of its own.
+- **Frame closers**: a line wider than the body that ends with a vertical box-drawing character
+  (`│ ┃ ║`) loses that character and the default-background spaces before it; the rest wraps as
+  usual. A frame wider than the body is drawn open on the right (its top and bottom rules are cut,
+  above), instead of a right border that zigzags or wraps onto rows of its own. A frame that fits
+  keeps its right border.
 - Trailing spaces with the default background are trimmed; spaces with a background color are
   kept.
 - **Tail lock**: when the view is at the bottom, new output keeps it at the bottom. When the user
@@ -211,7 +215,7 @@ is needed.
 
 - The cell before `!N` in the Portrait Fullscreen header and in `LAND-TERM-FULL`'s header, and in
   the `actions` slot of each landscape and tablet stage header, is a `HerdrTopBarIconCell` with the
-  `raw` icon: muted when the pane is in Readable, accent when it is in `RAW`. A tap switches that
+  `raw` icon (Material `Icons.terminal`): muted when the pane is in Readable, accent when it is in `RAW`. A tap switches that
   pane's mode.
 - Default mode: Readable for an Agent, `RAW` for a Shell. A pane promoted to an Agent or demoted
   to a Shell (`pane_agent_detected`) keeps the mode it has on screen.
@@ -239,11 +243,13 @@ is needed.
 ### 6.2 Keys
 
 - The key row, always shown, holds `HerdrKeyChip`s: `↑` `↓` `←` `→` (icons), `ENTER` (primary),
-  `ESC`, `TAB`, `^C` (danger), then `MORE` toggling the drawer. It scrolls horizontally when it
-  does not fit.
+  `ESC`, `TAB`, `^C` (danger), then `MORE` toggling the drawer. The chips share the row's width
+  equally, so every chip, `MORE` included, is on screen; only when a chip would be narrower than
+  its label does the row scroll horizontally, with `MORE` pinned at its end.
 - The drawer, one more `HerdrKeyRow`, holds: `⇧TAB`, `^D`, `^Z`, `^L`, `^R`, `^A`, `^E`, `^U`,
-  `^W`, `BKSP`, `HOME`, `END`, `PGUP`, `PGDN`, `SPACE`. Open or closed is remembered for the
-  device.
+  `^W`, `BKSP`, `HOME`, `END`, `PGUP`, `PGDN`, `SPACE`. It wraps onto as many rows as it needs,
+  its chips sharing each row's width like the key row's; it never scrolls. Open or closed is
+  remembered for the device.
 - A chip sends `pane.send_keys` with one key name: `up`, `down`, `left`, `right`, `enter`, `esc`,
   `tab`, `ctrl+c`, `shift+tab`, `ctrl+d`, `ctrl+z`, `ctrl+l`, `ctrl+r`, `ctrl+a`, `ctrl+e`,
   `ctrl+u`, `ctrl+w`, `backspace`, `home`, `end`, `pageup`, `pagedown`, `space`. The names are
@@ -256,7 +262,7 @@ is needed.
 - When the pane's Agent status is `blocked`, a quick replies row shows above the key row (and in
   the open inline accordion of that Agent), built from the last 15 non-empty lines of the latest
   render:
-  - Numbered choices: lines that start, after spaces and an optional `❯` or `>`, with `1.` to
+  - Numbered choices: lines that start, after an optional frame border (`│ ┃ ║`), spaces and an optional `❯` or `>`, with `1.` to
     `9.` give one chip per number, labeled with the number and the choice's text, ellipsized.
   - Yes / no: a line containing `(y/n)`, `[y/N]`, `[Y/n]` or `(yes/no)`, in any case, gives `Y`
     and `N` (danger).
@@ -376,6 +382,8 @@ is needed.
 - **Scope**: §2.1, §2.3, §3 (rendering), §3.5 without quick replies, §4, §5. `TerminalViewport`,
   `AnsiLine`, `AnsiSpan`, `TerminalTailChip` built from the kit and moved to it with their
   `source`; the `raw` icon and the selected state of `HerdrTopBarIconCell` from `TRM.kit.js`.
+  The kit's `x-ansi-span` is aligned on §3.1 as it moves (dim 60% toward the background, inverse
+  swapping the resolved colors), and the themed `color-ansi-*` light values it drops.
   `MyApp` passes `paneBodyBuilder` and `terminalHeaderActionsBuilder` by default; `NAV`'s
   standalone preview stays for tests.
 - **Temporary restriction**: no dock (`TRM-P3`): the terminal is read-only.
