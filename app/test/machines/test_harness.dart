@@ -7,7 +7,7 @@ export 'harness_core.dart';
 
 /// Mounts the whole app (`MyApp`) on a [MachineUiHarness].
 extension MachineUiHarnessApp on MachineUiHarness {
-  Widget buildApp({Key? key, String? initialRoute = '/machines'}) {
+  Widget buildApp({Key? key, String? initialRoute = '/hosts/manage'}) {
     return MyApp(
       key: key,
       machineRepository: machineRepo,

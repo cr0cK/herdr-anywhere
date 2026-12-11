@@ -23,7 +23,7 @@ import 'herdr_page_route.dart';
 import 'pane_preview_controller.dart';
 
 /// An action another screen asks the feed to perform, with the feed's own
-/// rules (`NAV-TRIAGE` opened from `/machines`, `NAV.md` §4.2).
+/// rules (`NAV-TRIAGE` opened from `/hosts/manage`, `NAV.md` §4.2).
 sealed class FeedShellIntent {
   FeedShellIntent({DateTime? createdAt})
     : createdAt = createdAt ?? DateTime.now();
@@ -4507,7 +4507,7 @@ final class _HeaderInputs {
 
 /// Whether [item]'s Agent can still be opened (host kept, live, pane and Agent
 /// present, and still blocked when [requireBlocked]): checked at dispatch time,
-/// by the feed and by `/machines` before it leaves for the feed.
+/// by the feed and by `/hosts/manage` before it leaves for the feed.
 bool canOpenLiveAgent(
   SessionStoreController store,
   MachineShellController machines,
@@ -4528,7 +4528,7 @@ bool canOpenLiveAgent(
 
 /// Whether [machineId] is still a `NAV-TRIAGE` stale row at dispatch time (a
 /// cached snapshot and a host that is not connected): checked by the feed and
-/// by `/machines` before it leaves for the feed.
+/// by `/hosts/manage` before it leaves for the feed.
 bool isStaleTriageHost(SessionStoreController store, String machineId) =>
     store.staleHosts.any((h) => h.machine.id == machineId);
 

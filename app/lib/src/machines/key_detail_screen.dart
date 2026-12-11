@@ -233,10 +233,10 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
       final navigator = Navigator.of(context);
       var foundHosts = false;
       navigator.popUntil((route) {
-        foundHosts = route.settings.name == '/machines';
+        foundHosts = route.settings.name == '/hosts/manage';
         return foundHosts || route.isFirst;
       });
-      if (!foundHosts) navigator.pushReplacementNamed('/machines');
+      if (!foundHosts) navigator.pushReplacementNamed('/hosts/manage');
     }
   }
 
@@ -348,7 +348,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
               expanded: true,
               onPressed: () =>
                   Navigator.of(context)
-                      .pushNamed('/machines/new', arguments: key.id),
+                      .pushNamed('/hosts/new', arguments: key.id),
             ),
           ],
         ],

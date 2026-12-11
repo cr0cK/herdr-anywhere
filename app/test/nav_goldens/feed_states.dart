@@ -764,7 +764,7 @@ Future<void> _full(WidgetTester t, FeedFx fx, String m, String p) async {
   await t.pumpAndSettle();
 }
 
-/// Session snapshots of the feed fixtures, for the `/machines` goldens: no
+/// Session snapshots of the feed fixtures, for the `/hosts/manage` goldens: no
 /// blocked Agent on mbp-m3 and Prod API, two on Linux Devbox, so `!2` (live
 /// blocked Agents, `NAV.md` §4.2) shows with a single `BLK` chip (`BLK 2`; the
 /// mockup's `!2` next to `BLK 1` cannot both hold with live-blocked counting).

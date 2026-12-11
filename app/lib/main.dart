@@ -19,6 +19,8 @@ import 'src/storage/storage.dart';
 import 'src/transport/transport.dart';
 
 bool _fontLicensesRegistered = false;
+const _manageHostsPath = '/hosts/manage';
+const _newHostPath = '/hosts/new';
 
 /// Registers SIL OFL-1.1 license notices for bundled `Inter` and
 /// `JetBrains Mono` font families with Flutter's [LicenseRegistry].
@@ -47,7 +49,7 @@ void main() {
 
 /// Root application shell configured with [ThemeMode.system],
 /// [HerdrThemeTokens], lifecycle forwarding, session sync bootstrap, and adaptive
-/// `/feed`, `/machines`, and `/keys` routing.
+/// `/hosts`, `/feed`, and `/keys` routing.
 class MyApp extends StatefulWidget {
   const MyApp({
     super.key,
@@ -320,11 +322,16 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final nav = _navigatorKey.currentState!;
     final initial = widget.initialRoute;
     if (!_canOpenFeed) {
-      _replaceRoot(nav, '/machines');
-      if (initial != null &&
-          (Uri.tryParse(initial)?.path.startsWith('/keys') == true ||
-              Uri.tryParse(initial)?.path.startsWith('/machines/') == true)) {
-        unawaited(nav.pushNamed(initial));
+      _replaceRoot(nav, _manageHostsPath);
+      if (initial != null) {
+        final uri = Uri.tryParse(initial);
+        if (uri != null &&
+            uri.hasAbsolutePath &&
+            (uri.path == _newHostPath ||
+                _hostIdFromRoute(uri) != null ||
+                _isKeyRoute(uri))) {
+          unawaited(nav.pushNamed(initial));
+        }
       }
       return;
     }
@@ -354,12 +361,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         path == '/feed' ||
         page is FeedTerminalRoute) {
       _removeTerminal(nav);
-      _replaceRoot(nav, '/machines');
+      _replaceRoot(nav, _manageHostsPath);
       return;
     }
     final routes = List.of(_routeObserver.routes);
     final root = routes.first;
-    if (path == '/machines') {
+    if (path == _manageHostsPath) {
       for (final route
           in routes.takeWhile((route) => route != page).toList().reversed) {
         if (route is FeedTerminalRoute) route.onDiscard();
@@ -375,11 +382,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         if (route is FeedTerminalRoute) route.onDiscard();
         nav.removeRoute(route);
       }
-      if (_RouteTrackerObserver.pathOf(root) != '/machines') {
+      if (_RouteTrackerObserver.pathOf(root) != _manageHostsPath) {
         nav.replace(
           oldRoute: root,
           newRoute: _onGenerateRoute(
-            const RouteSettings(name: '/machines'),
+            const RouteSettings(name: _manageHostsPath),
             zeroTransition: true,
           ),
         );
@@ -509,11 +516,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       final nav = _navigatorKey.currentState!;
       _removeTerminal(nav);
       if (_routeObserver.rootPath != '/hosts') {
-        _replaceRoot(nav, '/machines');
+        _replaceRoot(nav, _manageHostsPath);
         return;
       }
       nav.popUntil((route) => route.isFirst);
-      unawaited(nav.pushNamed('/machines'));
+      unawaited(nav.pushNamed(_manageHostsPath));
     };
     _scheduleNavigation();
   }
@@ -531,9 +538,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   void _openDiagnosticsFromFeed(MachineProfile machine) {
     final encodedId = Uri.encodeComponent(machine.id);
-    _navigatorKey.currentState?.pushNamed(
-      '/machines/$encodedId/diagnostics?from=feed',
-    );
+    _navigatorKey.currentState?.pushNamed('/hosts/$encodedId?from=feed');
   }
 
   static TransportAppLifecycle? _mapLifecycle(AppLifecycleState? state) {
@@ -606,12 +611,27 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     );
   }
 
+  static bool _isKeyRoute(Uri uri) => switch (uri.pathSegments) {
+    ['keys'] || ['keys', _] => true,
+    _ => false,
+  };
+
+  static String? _hostIdFromRoute(Uri uri) {
+    if (!uri.hasAbsolutePath) return null;
+    return switch (uri.pathSegments) {
+      ['hosts', final id] ||
+      ['hosts', final id, 'edit'] when isUuidV4(id) => id,
+      _ => null,
+    };
+  }
+
   Route<dynamic> _onGenerateRoute(
     RouteSettings settings, {
     bool zeroTransition = false,
   }) {
     final name = settings.name ?? '/';
     final uri = Uri.tryParse(name);
+    final path = uri?.path;
 
     if (name == '/') {
       return _buildRoute<void>(
@@ -648,10 +668,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       );
     }
 
-    if (uri != null &&
-        uri.pathSegments.isNotEmpty &&
-        uri.pathSegments.first == 'keys' &&
-        uri.pathSegments.length <= 2) {
+    if (uri != null && _isKeyRoute(uri)) {
       return _buildRoute<void>(
         settings: settings,
         zeroTransition: zeroTransition,
@@ -682,10 +699,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       );
     }
 
+    if (path == _manageHostsPath) {
+      return _buildMachinesRoute(instant: zeroTransition);
+    }
+
     final controller = _controller;
-    if (controller != null) {
-      final path = uri?.path ?? name;
-      if (path == '/machines/new') {
+    if (controller != null && uri != null) {
+      if (path == _newHostPath) {
         return HerdrPageRoute<bool>(
           settings: settings,
           builder: (_) => MachineFormScreen(
@@ -699,23 +719,19 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ),
         );
       }
-      final editMatch = RegExp(r'^/machines/([^/]+)/edit$').firstMatch(path);
-      if (editMatch != null) {
-        final machineId = Uri.decodeComponent(editMatch.group(1)!);
-        return HerdrPageRoute<bool>(
-          settings: settings,
-          builder: (_) => MachineFormScreen(
-            controller: controller,
-            existingProfile: controller.machineById(machineId),
-            onOpenFeedForHost: _openFeedForHost,
-            onResetToMachines: _resetToMachinesRoot,
-          ),
-        );
-      }
-      final diagMatch = RegExp(r'^/machines/([^/]+)/diagnostics$')
-          .firstMatch(path);
-      if (diagMatch != null) {
-        final machineId = Uri.decodeComponent(diagMatch.group(1)!);
+      final machineId = _hostIdFromRoute(uri);
+      if (machineId != null) {
+        if (uri.pathSegments.length == 3) {
+          return HerdrPageRoute<bool>(
+            settings: settings,
+            builder: (_) => MachineFormScreen(
+              controller: controller,
+              existingProfile: controller.machineById(machineId),
+              onOpenFeedForHost: _openFeedForHost,
+              onResetToMachines: _resetToMachinesRoot,
+            ),
+          );
+        }
         return HerdrPageRoute<void>(
           settings: settings,
           builder: (_) => MachineDiagnosticsScreen(
@@ -848,7 +864,7 @@ class _MachinesRoute extends HerdrPageRoute<void> {
     required super.instant,
     required super.instantForward,
   }) : super(
-         settings: const RouteSettings(name: '/machines'),
+         settings: const RouteSettings(name: _manageHostsPath),
          builder: (context) =>
              PageStorage(bucket: storage, child: builder(context)),
        );

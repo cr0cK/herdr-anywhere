@@ -899,10 +899,10 @@ void main() {
     });
   }
 
-  group('MyApp NAV-P4 root cutover, lifecycle & /machines BLK chips', () {
+  group('MyApp NAV-P4 root cutover, lifecycle & /hosts/manage BLK chips', () {
     for (final fromHostsFooter in const [true, false]) {
       testWidgets(
-        'NAV-P7 /machines !N pick opens the Agent in the feed (${fromHostsFooter ? 'Hosts footer' : 'explicit launch route'})',
+        'NAV-P7 /hosts/manage !N pick opens the Agent in the feed (${fromHostsFooter ? 'Hosts footer' : 'explicit launch route'})',
         (WidgetTester tester) async {
           tester.view.physicalSize = const Size(390, 780);
           tester.view.devicePixelRatio = 1.0;
@@ -1007,7 +1007,7 @@ void main() {
               knownHostRepository: knownHostRepo,
               transportPool: pool,
               storeLock: storeLock,
-              initialRoute: fromHostsFooter ? null : '/machines',
+              initialRoute: fromHostsFooter ? null : '/hosts/manage',
             ),
           );
           await tester.pump();
@@ -1027,7 +1027,7 @@ void main() {
           triageTab.onPressed!();
           await tester.pumpAndSettle();
           expect(find.byType(HerdrTopSheet), findsOneWidget);
-          // Ctrl/Cmd+R is the feed's shortcut: NAV-TRIAGE over /machines has none.
+          // Ctrl/Cmd+R is the feed's shortcut: NAV-TRIAGE over /hosts/manage has none.
           var resets = 0;
           final onCommand = gateway.onCommand;
           gateway.onCommand = (cmd, gw) {
@@ -1062,9 +1062,9 @@ void main() {
     }
 
     testWidgets(
-      'empty or blocked launches to /machines; multiple unblocked hosts launch to /hosts with bufferUntilSyncComplete',
+      'empty or blocked launches to /hosts/manage; multiple unblocked hosts launch to /hosts with bufferUntilSyncComplete',
       (WidgetTester tester) async {
-        // Case 1: Empty machines -> /machines.
+        // Case 1: Empty machines -> /hosts/manage.
         final emptyHarness = MachineUiHarness();
         addTearDown(emptyHarness.dispose);
         await tester.pumpWidget(
@@ -1077,7 +1077,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
 
-        // Case 2: Blocked machines store -> /machines.
+        // Case 2: Blocked machines store -> /hosts/manage.
         final blockedHarness = MachineUiHarness(
           initialKv: {machinesStorageKey: 'corrupt-json'},
         );
@@ -1280,7 +1280,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('boot-agent'), findsOneWidget);
 
-        // Live BLK chip visible on /machines, via feed triage.
+        // Live BLK chip visible on /hosts/manage, via feed triage.
         await tester.tap(find.byType(HerdrPopoverButton).first);
         await tester.pumpAndSettle();
         await tester.tap(
@@ -1308,7 +1308,7 @@ void main() {
           isTrue,
         );
 
-        // Fold inline accordion, then switch from m1 to m2 via NAV-HOST-SWITCHER -> /machines.
+        // Fold inline accordion, then switch from m1 to m2 via NAV-HOST-SWITCHER -> /hosts/manage.
         await tester.tap(byHerdrIcon(HerdrIconName.chevronUp));
         await tester.pumpAndSettle();
         await tester.tap(find.byType(HerdrPopoverButton).first);
@@ -1403,7 +1403,7 @@ void main() {
     );
 
     testWidgets(
-      'custom onOpenConnectedMachine override preserved, last host delete resets to /machines, and lifecycle pause disconnects stream until post-sync resume',
+      'custom onOpenConnectedMachine override preserved, last host delete resets to /hosts/manage, and lifecycle pause disconnects stream until post-sync resume',
       (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
@@ -1633,7 +1633,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(customOpened, [m1.id]);
 
-        // Deleting last host resets root stack cleanly to /machines (`canPop == false`).
+        // Deleting last host resets root stack cleanly to /hosts/manage (`canPop == false`).
         await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(
@@ -1653,7 +1653,7 @@ void main() {
     );
 
     testWidgets(
-      'FORM-NEW SAVE & CONNECT transitions unblocked autoConnect to /feed?host=<id>, keeps manual/edit/blocked on /machines, and focuses TOFU on return',
+      'FORM-NEW SAVE & CONNECT transitions unblocked autoConnect to /feed?host=<id>, keeps manual/edit/blocked on /hosts/manage, and focuses TOFU on return',
       (WidgetTester tester) async {
         final kv = InMemorySecureKeyValueStore();
         final gateway = FakeTransportGateway();
@@ -1702,7 +1702,7 @@ void main() {
         await tester.pump();
         await tester.pumpAndSettle();
 
-        // Starts empty on /machines. Add new autoConnect host -> /feed?host=<id>.
+        // Starts empty on /hosts/manage. Add new autoConnect host -> /feed?host=<id>.
         await tester.tap(find.text('+ ADD HOST'));
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
@@ -1722,7 +1722,7 @@ void main() {
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
 
-        // Add manual (autoConnect = false) host -> stays on /machines.
+        // Add manual (autoConnect = false) host -> stays on /hosts/manage.
         await tester.tap(find.byType(HerdrPopoverButton).first);
         await tester.pumpAndSettle();
         await tester.tap(find.text('MANAGE HOSTS').last);
@@ -1751,7 +1751,7 @@ void main() {
         expect(find.text('MANAGE HOSTS (2)'), findsOneWidget);
         expect(find.text('Manual Box'), findsOneWidget);
 
-        // Edit existing host -> stays on /machines after backing out of Details.
+        // Edit existing host -> stays on /hosts/manage after backing out of Details.
         await tester.tap(find.text('Alpha Box'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
@@ -1763,7 +1763,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('MANAGE HOSTS (2)'), findsOneWidget);
 
-        // Blocked known_hosts + autoConnect SAVE & CONNECT -> stays on /machines
+        // Blocked known_hosts + autoConnect SAVE & CONNECT -> stays on /hosts/manage
         // and sends ZERO ConnectMachine commands.
         kv.simulatedKeyReadErrors[knownHostsStorageKey] = PlatformException(
           code: 'errSecInteractionNotAllowed',

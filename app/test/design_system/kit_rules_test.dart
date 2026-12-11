@@ -1895,7 +1895,7 @@ class A {
   });
 
   group('Footer buttons keep one line at half width', () {
-    // The /machines footer pairs `CLEAR SECRETS (n)` with `RECONNECT` at 390dp:
+    // The /hosts/manage footer pairs `CLEAR SECRETS (n)` with `RECONNECT` at 390dp:
     // each button gets (390 - 2 * 14 - 8) / 2 = 177dp.
     for (final size in _phones) {
       testWidgets('CLEAR SECRETS (1) is one 40dp line at $size', (

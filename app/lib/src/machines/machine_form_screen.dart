@@ -1,4 +1,4 @@
-/// Add / Edit Machine screen (`/machines/new`, `/machines/:id/edit`)
+/// Add / Edit Machine screen (`/hosts/new`, `/hosts/:id/edit`)
 /// per `SSH.md` §5, §6, and §7.2.
 library;
 

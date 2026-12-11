@@ -150,7 +150,7 @@ class KeyVaultPage extends StatelessWidget {
           HerdrBackButton(
             compact: compact,
             onPressed: () =>
-                leaveKeyPage(context, hostBack ? '/machines' : '/keys'),
+                leaveKeyPage(context, hostBack ? '/hosts/manage' : '/keys'),
           ),
         ],
         title: HerdrBarTitle(title),

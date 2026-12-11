@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/machines/machines.dart' show MachinesScreen;
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -1836,7 +1837,7 @@ void main() {
     );
 
     testWidgets(
-      'MyApp registers documented named routes /machines/new, /machines/:id/edit, and /machines/:id/diagnostics without duplicate initial stack',
+      'MyApp registers documented named routes /hosts/new, /hosts/:id/edit, and /hosts/:id without duplicate initial stack',
       (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
@@ -1854,22 +1855,23 @@ void main() {
         await tester.pumpAndSettle();
 
         final nav = tester.state<NavigatorState>(find.byType(Navigator));
-        // The explicit /machines route has /hosts beneath it.
+        // The explicit /hosts/manage route has /hosts beneath it.
         expect(nav.canPop(), isTrue);
+        expect(find.byType(MachinesScreen), findsOneWidget);
 
-        unawaited(nav.pushNamed('/machines/new'));
+        unawaited(nav.pushNamed('/hosts/new'));
         await tester.pumpAndSettle();
         expect(find.text('NEW HOST'), findsOneWidget);
         nav.pop();
         await tester.pumpAndSettle();
 
-        unawaited(nav.pushNamed('/machines/${m1.id}/edit'));
+        unawaited(nav.pushNamed('/hosts/${m1.id}/edit'));
         await tester.pumpAndSettle();
         expect(find.textContaining('EDIT: '), findsOneWidget);
         nav.pop();
         await tester.pumpAndSettle();
 
-        unawaited(nav.pushNamed('/machines/${m1.id}/diagnostics'));
+        unawaited(nav.pushNamed('/hosts/${m1.id}'));
         await tester.pumpAndSettle();
         expect(find.text('Routed Host'), findsOneWidget);
         expect(find.text('Intent'), findsOneWidget);
@@ -2138,7 +2140,7 @@ void main() {
             knownHostRepository: knownHostRepo,
             transportPoolFactory: () async => pool,
             storeLock: storeLock,
-            initialRoute: '/machines',
+            initialRoute: '/hosts/manage',
           ),
         );
         await tester.pumpAndSettle();
@@ -2229,7 +2231,7 @@ void main() {
             knownHostRepository: knownHostRepo,
             transportPoolFactory: () async => pool,
             storeLock: storeLock,
-            initialRoute: '/machines',
+            initialRoute: '/hosts/manage',
           ),
         );
         await tester.pumpAndSettle();

@@ -217,7 +217,7 @@ class _HostsScreenState extends State<HostsScreen> {
                   label: '+ ADD HOST',
                   expanded: true,
                   onPressed: () =>
-                      Navigator.of(context).pushNamed('/machines/new'),
+                      Navigator.of(context).pushNamed('/hosts/new'),
                 ),
               ],
             ),
