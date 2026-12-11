@@ -10,7 +10,7 @@ owner: cr0cK
 
 # herdr-anywhere — TRM specification
 
-`TRM` builds on [`NAV`](NAV.md) (as delivered through `NAV-P8`) to make a desktop terminal read
+`TRM` builds on [`NAV`](NAV.md) (as it stands through `NAV-P9`) to make a desktop terminal read
 and answer well on a phone. It replaces `NAV`'s 20-line plain-text preview with a faithful ANSI
 rendering of the pane, in two modes: **Readable** (logical lines reflowed to the phone's width,
 the default for Agents) and **`RAW`** (the desktop screen, cell for cell, with horizontal pan,
