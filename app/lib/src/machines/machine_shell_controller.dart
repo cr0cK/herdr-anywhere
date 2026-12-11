@@ -559,6 +559,7 @@ final class MachineShellController implements MachineProfileSource, Listenable {
 
   Future<SaveMachineResult> saveMachine(
     MachineProfile profile, {
+    bool requireExisting = false,
     TestConnectionResult? stagedTestResult,
     String? pendingPassword,
     bool clearStoredPassword = false,
@@ -569,6 +570,7 @@ final class MachineShellController implements MachineProfileSource, Listenable {
         profile.autoConnect && machineById(profile.id) == null;
     final result = await coordinator.saveMachine(
       profile,
+      requireExisting: requireExisting,
       stagedTestResult: stagedTestResult,
       pendingPassword: pendingPassword,
       clearStoredPassword: clearStoredPassword,
