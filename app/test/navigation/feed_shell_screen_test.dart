@@ -2325,6 +2325,244 @@ void _navP8Tests() {
     await tester.pumpAndSettle();
   });
 
+  for (final brightness in Brightness.values) {
+    for (final motion in motionSettings.entries) {
+      testWidgets(
+        'NAV-F76 folded portrait entity switch in ${brightness.name} with ${motion.key}',
+        (tester) async {
+          await _setViewport(tester, const Size(390, 255));
+          final dispatcher = tester.platformDispatcher;
+          dispatcher.accessibilityFeaturesTestValue = motion.value;
+          addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+          final harness = _FeedTestHarness(machines: [_m1]);
+          addTearDown(harness.dispose);
+          await harness.initialize();
+          await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+          harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-2'));
+          harness.nextSnapshots.remove(_m1.id);
+          harness.emitConnectedSyncing(_m1.id);
+          await tester.pumpWidget(
+            _buildThemedApp(
+              brightness: brightness,
+              home: FeedShellScreen(
+                sessionStore: harness.sessionStore,
+                machineController: harness.machineController,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final agent = find.widgetWithText(HerdrAgentRow, 'claude-ui');
+          final shell = find.widgetWithText(HerdrAgentRow, 'zsh');
+          final bar = find.byType(HerdrEntitySwitchBar);
+          final underline = find.descendant(
+            of: bar,
+            matching: find.byType(FractionallySizedBox),
+          );
+          final start = tester.getTopLeft(underline).dx;
+          final travel = tester.getSize(bar).width / 2;
+          final barElement = tester.element(bar);
+          final scroll = find.ancestor(
+            of: bar,
+            matching: find.byType(Scrollable),
+          );
+          tester.state<ScrollableState>(scroll).position.jumpTo(16);
+          await tester.pump();
+          expect(agent, findsOneWidget);
+          final agentTop = tester.getTopLeft(agent).dy;
+
+          double opacityOf(Finder row) => tester
+              .widget<SliverFadeTransition>(
+                find.ancestor(
+                  of: row,
+                  matching: find.byType(SliverFadeTransition),
+                ),
+              )
+              .opacity
+              .value;
+
+          await tester.tap(find.text('SHELLS (1)'));
+          await tester.pump();
+          final instant =
+              motion.value.disableAnimations || motion.value.reduceMotion;
+          if (instant) {
+            expect(agent, findsNothing);
+            expect(opacityOf(shell), 1.0);
+            expect(tester.getTopLeft(underline).dx, start + travel);
+          } else {
+            expect(agent, findsOneWidget);
+            expect(shell, findsOneWidget);
+            expect(opacityOf(agent), 1.0);
+            expect(opacityOf(shell), 0.0);
+
+            await tester.pump(const Duration(milliseconds: 70));
+            final progress = Curves.easeOut.transform(0.5);
+            expect(opacityOf(agent), inExclusiveRange(0.0, 1.0));
+            expect(opacityOf(shell), closeTo(progress, 1e-6));
+            expect(tester.getTopLeft(agent).dy, agentTop);
+            expect(
+              tester.getTopLeft(underline).dx,
+              closeTo(start + travel * progress, 1e-6),
+            );
+            expect(tester.element(bar), same(barElement));
+          }
+
+          final activeView = find.byKey(
+            const ValueKey('feed_list_shells_view'),
+          );
+          expect(bar, findsOneWidget);
+          for (final chrome in [
+            bar,
+            find.byType(HerdrTelemetryBar),
+            find.byType(HerdrBanner),
+          ]) {
+            final visibleChrome = chrome.hitTestable();
+            expect(
+              find.descendant(of: activeView, matching: visibleChrome),
+              findsOneWidget,
+            );
+            expect(visibleChrome, findsOneWidget);
+            expect(
+              find.ancestor(
+                of: visibleChrome,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is SliverFadeTransition ||
+                      (widget is FadeTransition && widget.opacity.value < 1),
+                ),
+              ),
+              findsNothing,
+            );
+          }
+
+          if (!instant) {
+            await tester.pump(const Duration(milliseconds: 70));
+            expect(opacityOf(shell), 1.0);
+            expect(tester.getTopLeft(underline).dx, start + travel);
+          }
+          await tester.pumpAndSettle();
+          expect(agent, findsNothing);
+          expect(shell, findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets(
+      'NAV-F76 folded portrait shows one opaque empty-live footer in ${brightness.name}',
+      (tester) async {
+        await _setViewport(tester, const Size(390, 140));
+        final harness = _FeedTestHarness(machines: [_m1]);
+        addTearDown(harness.dispose);
+        await harness.initialize();
+        await harness.syncMachineLive(_m1.id, _emptySnapshot());
+        await tester.pumpWidget(
+          _buildThemedApp(
+            brightness: brightness,
+            home: FeedShellScreen(
+              sessionStore: harness.sessionStore,
+              machineController: harness.machineController,
+              onOpenHosts: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('SHELLS (0)'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 70));
+
+        final footer = find.byType(HerdrFooterBar, skipOffstage: false);
+        expect(
+          find.byKey(const ValueKey('feed_list_agents_view')),
+          findsOneWidget,
+        );
+        expect(footer, findsOneWidget);
+        expect(
+          find.ancestor(
+            of: footer,
+            matching: find.byKey(const ValueKey('feed_list_shells_view')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.ancestor(
+            of: footer,
+            matching: find.byType(SliverFadeTransition, skipOffstage: false),
+          ),
+          findsNothing,
+        );
+
+        final dispatcher = tester.platformDispatcher;
+        dispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('feed_list_agents_view')),
+          findsNothing,
+        );
+        expect(footer, findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets('NAV-F76 folded portrait restores each tab scroll offset', (
+    tester,
+  ) async {
+    await _setViewport(tester, const Size(390, 220));
+    final harness = _FeedTestHarness(machines: [_m1]);
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+    harness.sessionStore.setScopedWorkspace(WorkspaceKey(_m1.id, 'ws-2'));
+    harness.nextSnapshots.remove(_m1.id);
+    harness.emitConnectedSyncing(_m1.id);
+    await tester.pumpWidget(
+      _buildThemedApp(
+        brightness: Brightness.light,
+        home: FeedShellScreen(
+          sessionStore: harness.sessionStore,
+          machineController: harness.machineController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final bar = find.byType(HerdrEntitySwitchBar);
+    final activeScroll = find.ancestor(
+      of: bar,
+      matching: find.byType(Scrollable),
+    );
+    ScrollPosition activePosition() =>
+        tester.state<ScrollableState>(activeScroll).position;
+    const agentsOffset = 12.0;
+    const shellsOffset = 6.0;
+    activePosition().jumpTo(agentsOffset);
+    await tester.pump();
+
+    await tester.tap(find.text('SHELLS (1)'));
+    await tester.pump();
+    expect(activePosition().pixels, 0.0);
+    expect(
+      tester
+          .widgetList<CustomScrollView>(find.byType(CustomScrollView))
+          .where((view) => view.primary ?? false),
+      hasLength(1),
+    );
+    activePosition().jumpTo(shellsOffset);
+    await tester.pump(const Duration(milliseconds: 40));
+
+    await tester.tap(find.text('AGENTS (0)'));
+    await tester.pump();
+    expect(activePosition().pixels, agentsOffset);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('SHELLS (1)'));
+    await tester.pump();
+    expect(activePosition().pixels, shellsOffset);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('NAV-F73 folded rail hides outgoing chrome without moving rows', (
     tester,
   ) async {

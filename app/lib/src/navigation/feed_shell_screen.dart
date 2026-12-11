@@ -1944,7 +1944,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 key: child.key != null ? ValueKey<Key?>(child.key) : null,
                 child: ExcludeSemantics(
                   child: freezeOutgoingScroll
-                      ? _RailScrollActivity(active: false, child: child)
+                      ? _FeedScrollActivity(active: false, child: child)
                       : child,
                 ),
               ),
@@ -1957,7 +1957,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               child: ExcludeSemantics(
                 excluding: false,
                 child: freezeOutgoingScroll
-                    ? _RailScrollActivity(active: true, child: currentChild)
+                    ? _FeedScrollActivity(active: true, child: currentChild)
                     : currentChild,
               ),
             ),
@@ -2995,17 +2995,17 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             : 'feed_list_shells_view',
       );
       return AnimatedSwitcher(
-        // Reset an in-flight rail fade when a motion setting changes.
-        key: isPortrait ? null : ValueKey(reduceMotion),
+        // Reset an in-flight folded list or rail fade on a motion change.
+        key: !isPortrait || fadeSlivers ? ValueKey(reduceMotion) : null,
         duration: reduceMotion ? Duration.zero : herdrEntitySwitchDuration,
         switchInCurve: herdrEntitySwitchCurve,
         switchOutCurve: herdrEntitySwitchCurve,
         layoutBuilder: _frozenLayoutBuilder(
           reduceMotion: reduceMotion,
-          freezeOutgoingScroll: !isPortrait,
+          freezeOutgoingScroll: !isPortrait || fadeSlivers,
         ),
         transitionBuilder: (child, animation) => fadeSlivers
-            ? _FoldedRailFade(animation: animation, child: child)
+            ? _FoldedListFade(animation: animation, child: child)
             : FadeTransition(opacity: animation, child: child),
         child: KeyedSubtree(
           key: viewKey,
@@ -3048,46 +3048,102 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         final maxBannerHeight =
             (constraints.maxHeight - reservedChromeHeight - minListHeight)
                 .clamp(0.0, constraints.maxHeight);
+        // If both tabs keep the workspace scope, size the fold for the taller
+        // Agents chrome so switching tabs keeps the same scroll layout.
+        final reservePortraitAgentFilter =
+            isPortrait &&
+            !showFilterStrip &&
+            scopedWsGroup != null &&
+            entityCounts.agents > 0 &&
+            entityCounts.shells > 0;
+        final bannerFoldHeight =
+            maxBannerHeight -
+            (reservePortraitAgentFilter ? HerdrSizes.tier1 : 0.0);
 
         // Fold chrome/banners into one CustomScrollView whenever space is too
         // short to keep compact chrome pinned or give banners >= 64dp.
         final foldIntoScroll =
             (pinnedChrome.isNotEmpty && constraints.maxHeight < 110) ||
-            (bannerWidgets.isNotEmpty && maxBannerHeight < 64.0);
+            (bannerWidgets.isNotEmpty && bannerFoldHeight < 64.0);
         final foldStorageKey = PageStorageKey<String>(
           '${listStorageKey.value}_folded',
         );
         if (foldIntoScroll) {
-          Widget foldedScrollView(List<Widget> slivers) => _pullToRefresh(
-            CustomScrollView(
-              key: foldStorageKey,
-              controller: !isPortrait && showEntitySwitch
-                  ? _railScrollController
-                  : null,
-              primary: isPortrait,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: slivers,
+          Widget foldedScrollView(List<Widget> slivers, {bool active = true}) =>
+              _pullToRefresh(
+                CustomScrollView(
+                  key: foldStorageKey,
+                  controller: !isPortrait && showEntitySwitch
+                      ? _railScrollController
+                      : null,
+                  // Only the active portrait viewport owns the primary scroll.
+                  primary: isPortrait && active,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: slivers,
+                ),
+              );
+          Widget trackFoldedScroll(
+            Widget scrollView, {
+            Key? scrollKey,
+            bool active = true,
+          }) => NotificationListener<ScrollNotification>(
+            key: scrollKey,
+            onNotification: (notification) {
+              final scrollContext = notification.context;
+              if (active &&
+                  notification.depth == 0 &&
+                  notification.metrics.axis == Axis.vertical &&
+                  scrollContext != null) {
+                PageStorage.maybeOf(scrollContext)
+                    ?.writeState(scrollContext, notification.metrics.pixels);
+                if (isPortrait) {
+                  if (notification is ScrollStartNotification) {
+                    _multiOpenScrollActive = true;
+                  } else if (notification is ScrollEndNotification) {
+                    _multiOpenScrollActive = false;
+                  }
+                  final rawFs = widget.sessionStore.fullscreenPaneKey;
+                  final hasEffectiveFs =
+                      rawFs != null &&
+                      (activeHostScope == null ||
+                          rawFs.machineId == activeHostScope);
+                  if (!hasEffectiveFs &&
+                      widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                    _measureMultiOpenVisibleAccordions(
+                      immediate: notification is ScrollEndNotification,
+                    );
+                  }
+                }
+              }
+              return false;
+            },
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (notification) {
+                if (active &&
+                    notification.depth == 0 &&
+                    notification.metrics.axis == Axis.vertical) {
+                  PageStorage.maybeOf(notification.context)?.writeState(
+                    notification.context,
+                    notification.metrics.pixels,
+                  );
+                }
+                return false;
+              },
+              child: scrollView,
             ),
           );
-          List<Widget> foldedListSlivers(
-            Map<PaneKey, GlobalKey>? accordionKeys,
-          ) => [
-            ...buildSliversForOwner(accordionKeys),
-            // A pinned footer would leave no room for the list here.
-            if (showEmptyLive) SliverToBoxAdapter(child: emptyLiveFooter),
-          ];
 
-          if (!isPortrait && entitySwitchBar != null) {
+          if (entitySwitchBar != null) {
             return wrapScrollList(
-              (_, _) => Builder(
+              (scrollKey, accordionKeys) => Builder(
                 builder: (context) {
                   final fade = context
-                      .dependOnInheritedWidgetOfExactType<_FoldedRailFade>()!;
+                      .dependOnInheritedWidgetOfExactType<_FoldedListFade>()!;
                   final activity = context
                       .dependOnInheritedWidgetOfExactType<
-                        _RailScrollActivity
+                        _FeedScrollActivity
                       >()!;
-                  return foldedScrollView([
+                  final scrollView = foldedScrollView([
                     SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3117,12 +3173,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                     SliverFadeTransition(
                       opacity: fade.animation,
                       sliver: SliverMainAxisGroup(
-                        slivers: buildSliversForOwner(null),
+                        slivers: buildSliversForOwner(accordionKeys),
                       ),
                     ),
                     if (showEmptyLive && activity.active)
                       SliverToBoxAdapter(child: emptyLiveFooter),
-                  ]);
+                  ], active: activity.active);
+                  return isPortrait
+                      ? trackFoldedScroll(
+                          scrollView,
+                          scrollKey: scrollKey,
+                          active: activity.active,
+                        )
+                      : scrollView;
                 },
               ),
               fadeSlivers: true,
@@ -3135,61 +3198,20 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   ? 'vp_fold_agents'
                   : 'vp_fold_shells',
             ),
-            builder: (_, scrollKey, accordionKeys) =>
-                NotificationListener<ScrollNotification>(
-                  key: scrollKey,
-                  onNotification: (notification) {
-                    final scrollContext = notification.context;
-                    if (notification.depth == 0 &&
-                        notification.metrics.axis == Axis.vertical &&
-                        scrollContext != null) {
-                      PageStorage.maybeOf(
-                        scrollContext,
-                      )?.writeState(scrollContext, notification.metrics.pixels);
-                      if (mode == FeedLayoutMode.singleColumn) {
-                        if (notification is ScrollStartNotification) {
-                          _multiOpenScrollActive = true;
-                        } else if (notification is ScrollEndNotification) {
-                          _multiOpenScrollActive = false;
-                        }
-                        final rawFs = widget.sessionStore.fullscreenPaneKey;
-                        final hasEffectiveFs =
-                            rawFs != null &&
-                            (activeHostScope == null ||
-                                rawFs.machineId == activeHostScope);
-                        if (!hasEffectiveFs &&
-                            widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                          _measureMultiOpenVisibleAccordions(
-                            immediate: notification is ScrollEndNotification,
-                          );
-                        }
-                      }
-                    }
-                    return false;
-                  },
-                  child: NotificationListener<ScrollMetricsNotification>(
-                    onNotification: (notification) {
-                      if (notification.depth == 0 &&
-                          notification.metrics.axis == Axis.vertical) {
-                        PageStorage.maybeOf(notification.context)?.writeState(
-                          notification.context,
-                          notification.metrics.pixels,
-                        );
-                      }
-                      return false;
-                    },
-                    child: foldedScrollView([
-                      SliverToBoxAdapter(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [...pinnedChrome, ...bannerWidgets],
-                        ),
-                      ),
-                      ...foldedListSlivers(accordionKeys),
-                    ]),
+            builder: (_, scrollKey, accordionKeys) => trackFoldedScroll(
+              foldedScrollView([
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [...pinnedChrome, ...bannerWidgets],
                   ),
                 ),
+                ...buildSliversForOwner(accordionKeys),
+                if (showEmptyLive) SliverToBoxAdapter(child: emptyLiveFooter),
+              ]),
+              scrollKey: scrollKey,
+            ),
           );
         }
 
@@ -4422,18 +4444,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 }
 
-class _FoldedRailFade extends InheritedWidget {
-  const _FoldedRailFade({required this.animation, required super.child});
+class _FoldedListFade extends InheritedWidget {
+  const _FoldedListFade({required this.animation, required super.child});
 
   final Animation<double> animation;
 
   @override
-  bool updateShouldNotify(_FoldedRailFade oldWidget) =>
+  bool updateShouldNotify(_FoldedListFade oldWidget) =>
       animation != oldWidget.animation;
 }
 
-class _RailScrollActivity extends InheritedWidget {
-  _RailScrollActivity({required this.active, required Widget child})
+class _FeedScrollActivity extends InheritedWidget {
+  _FeedScrollActivity({required this.active, required Widget child})
     : super(
         child: TickerMode(enabled: active, child: child),
       );
@@ -4441,7 +4463,7 @@ class _RailScrollActivity extends InheritedWidget {
   final bool active;
 
   @override
-  bool updateShouldNotify(_RailScrollActivity oldWidget) =>
+  bool updateShouldNotify(_FeedScrollActivity oldWidget) =>
       active != oldWidget.active;
 }
 
@@ -4496,7 +4518,7 @@ class _RailScrollPosition extends ScrollPositionWithSingleContext {
     // Both positions stay mounted during the fade and can reattach in either
     // order when inherited settings change. Read the current layout's marker.
     final activity = context.storageContext
-        .getInheritedWidgetOfExactType<_RailScrollActivity>();
+        .getInheritedWidgetOfExactType<_FeedScrollActivity>();
     if (activity?.active ?? true) {
       super.saveScrollOffset();
     }
