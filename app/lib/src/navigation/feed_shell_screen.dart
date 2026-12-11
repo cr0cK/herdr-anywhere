@@ -1927,29 +1927,29 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     };
   }
 
-  Widget _frozenLayoutBuilder(
-    Widget? currentChild,
-    List<Widget> previousChildren,
-  ) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        for (final child in previousChildren)
-          IgnorePointer(
-            key: child.key != null ? ValueKey<Key?>(child.key) : null,
-            child: ExcludeSemantics(child: child),
-          ),
-        if (currentChild != null)
-          IgnorePointer(
-            key: currentChild.key != null
-                ? ValueKey<Key?>(currentChild.key)
-                : null,
-            ignoring: false,
-            child: ExcludeSemantics(excluding: false, child: currentChild),
-          ),
-      ],
-    );
-  }
+  AnimatedSwitcherLayoutBuilder _frozenLayoutBuilder({
+    required bool reduceMotion,
+  }) =>
+      (currentChild, previousChildren) => Stack(
+        fit: StackFit.expand,
+        children: [
+          // AnimatedSwitcher keeps each child's original controller duration.
+          if (!reduceMotion)
+            for (final child in previousChildren)
+              IgnorePointer(
+                key: child.key != null ? ValueKey<Key?>(child.key) : null,
+                child: ExcludeSemantics(child: child),
+              ),
+          if (currentChild != null)
+            IgnorePointer(
+              key: currentChild.key != null
+                  ? ValueKey<Key?>(currentChild.key)
+                  : null,
+              ignoring: false,
+              child: ExcludeSemantics(excluding: false, child: currentChild),
+            ),
+        ],
+      );
 
   Widget _buildBody(
     BuildContext context, {
@@ -2528,7 +2528,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required ResolvedFeedAgent? fullscreenAgent,
     required ClosedPaneTombstone? fullscreenTombstone,
   }) {
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = reduceMotionOf(context);
     if (fullscreenTombstone != null && fullscreenAgent == null) {
       // `TERM-PANE-CLOSED`: no switcher and no button, the back chevron leaves.
       return SingleChildScrollView(
@@ -2598,12 +2598,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             onSwipePrevious: prevAgent != null ? goPrev : null,
             onSwipeNext: nextAgent != null ? goNext : null,
             child: AnimatedSwitcher(
-              duration: disableAnimations
+              duration: reduceMotion
                   ? Duration.zero
                   : const Duration(milliseconds: 180),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeOutCubic,
-              layoutBuilder: _frozenLayoutBuilder,
+              layoutBuilder: _frozenLayoutBuilder(reduceMotion: reduceMotion),
               transitionBuilder: (child, animation) => SlideTransition(
                 position: Tween<Offset>(
                   begin: Offset(_fullscreenSlideDir * 0.18, 0),
@@ -2720,7 +2720,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required PaneKey? stagedLeftTombstoneKey,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = reduceMotionOf(context);
     final activeHostScope = widget.sessionStore.activeHostScope;
     final scopedWorkspaceKey = widget.sessionStore.scopedWorkspaceKey;
     final activeView = widget.sessionStore.activeEntityView;
@@ -2978,12 +2978,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             : 'feed_list_shells_view',
       );
       return AnimatedSwitcher(
-        duration: disableAnimations
+        duration: reduceMotion
             ? Duration.zero
             : const Duration(milliseconds: 140),
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeOut,
-        layoutBuilder: _frozenLayoutBuilder,
+        layoutBuilder: _frozenLayoutBuilder(reduceMotion: reduceMotion),
         transitionBuilder: (child, animation) =>
             FadeTransition(opacity: animation, child: child),
         child: KeyedSubtree(
@@ -3650,7 +3650,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
     final tokens = context.herdrTheme;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = reduceMotionOf(context);
 
     if (hostScopeUnfiltered.isEmpty) {
       return [
@@ -3996,7 +3996,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               KeyedSubtree(
                 key: accKey,
                 child: AnimatedSize(
-                  duration: disableAnimations
+                  duration: reduceMotion
                       ? Duration.zero
                       : const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,

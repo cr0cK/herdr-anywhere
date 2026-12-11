@@ -40,7 +40,7 @@ Because official builds may be distributed via the Apple App Store, Google Play,
 
 ## Development Setup & Checks
 
-Requires Flutter stable (`>= 3.47.0`, Dart `^3.14.0`) and [pre-commit](https://pre-commit.com).
+Requires Flutter stable (`>= 3.50.0`, Dart `^3.14.0`) and [pre-commit](https://pre-commit.com).
 
 ```bash
 cd app && flutter pub get && cd ..

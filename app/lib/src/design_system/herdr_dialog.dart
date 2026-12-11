@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'chip_layout_metrics.dart';
 import 'herdr_buttons.dart';
+import 'herdr_motion.dart';
 import 'herdr_theme.dart';
 
 /// Shared `0px` CLI modal dialog surface (`3px` top accent or danger rule)
@@ -480,14 +481,14 @@ class HerdrTopSheet extends StatelessWidget {
     double? topBarHeight,
     bool scrim = false,
   }) {
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = reduceMotionOf(context);
 
     return showGeneralDialog<T>(
       context: context,
       barrierDismissible: false,
       barrierLabel: 'Sheet',
       barrierColor: Colors.transparent,
-      transitionDuration: disableAnimations
+      transitionDuration: reduceMotion
           ? Duration.zero
           : const Duration(milliseconds: 180),
       pageBuilder: (dialogCtx, _, _) => Builder(
