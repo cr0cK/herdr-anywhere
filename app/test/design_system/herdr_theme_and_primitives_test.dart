@@ -166,6 +166,115 @@ Future<Size> _inkBounds(
 void main() {
   setUpAll(_loadBundledFonts);
 
+  group('HerdrEntitySwitchBar underline', () {
+    const motionSettings = {
+      'motion on': FakeAccessibilityFeatures(),
+      'Android Remove animations': FakeAccessibilityFeatures(
+        disableAnimations: true,
+      ),
+      'iOS Reduce Motion': FakeAccessibilityFeatures(reduceMotion: true),
+    };
+    for (final theme in [HerdrTheme.light(), HerdrTheme.dark()]) {
+      for (final entry in motionSettings.entries) {
+        testWidgets('${theme.brightness.name} with ${entry.key}', (
+          tester,
+        ) async {
+          final dispatcher = tester.platformDispatcher;
+          dispatcher.accessibilityFeaturesTestValue = entry.value;
+          addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+          const barWidth = 240.0;
+          const segmentWidth = barWidth / 2;
+          final boundaryKey = GlobalKey();
+          var leftActive = true;
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              theme,
+              Align(
+                alignment: Alignment.topLeft,
+                child: RepaintBoundary(
+                  key: boundaryKey,
+                  child: SizedBox(
+                    width: barWidth,
+                    child: StatefulBuilder(
+                      builder: (context, setState) => HerdrEntitySwitchBar(
+                        leftLabel: 'AGENTS (1)',
+                        rightLabel: 'SHELLS (0)',
+                        leftActive: leftActive,
+                        onSelectLeft: () => setState(() => leftActive = true),
+                        onSelectRight: () => setState(() => leftActive = false),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          Future<void> expectUnderline(double left) async {
+            final context = boundaryKey.currentContext!;
+            final accent = context.herdrTheme.accent.toARGB32() & 0xFFFFFF;
+            final capture = (await tester.runAsync(() async {
+              final boundary =
+                  context.findRenderObject()! as RenderRepaintBoundary;
+              final image = await boundary.toImage();
+              try {
+                return (
+                  data: (await image.toByteData())!,
+                  width: image.width,
+                  height: image.height,
+                );
+              } finally {
+                image.dispose();
+              }
+            }))!;
+            bool isAccent(int x, int y) =>
+                capture.data.getUint32((y * capture.width + x) * 4) >> 8 ==
+                accent;
+
+            // The underline occupies the two pixel rows above the bar's hairline.
+            final y = capture.height - 2;
+            final accentXs = [
+              for (var x = 0; x < capture.width; x++)
+                if (isAccent(x, y)) x,
+            ];
+            expect(accentXs, isNotEmpty);
+            expect(accentXs.first, closeTo(left, 1));
+            expect(accentXs.last + 1, closeTo(left + segmentWidth, 1));
+            final centerX = (left + segmentWidth / 2).round();
+            expect(isAccent(centerX, y - 1), isTrue);
+            expect(isAccent(centerX, y - 2), isFalse);
+          }
+
+          final instant =
+              entry.value.disableAnimations || entry.value.reduceMotion;
+          await expectUnderline(0);
+          await tester.tap(find.text('SHELLS (0)'));
+          await tester.pump();
+          await expectUnderline(instant ? segmentWidth : 0);
+
+          if (!instant) {
+            await tester.pump(const Duration(milliseconds: 70));
+            await expectUnderline(segmentWidth * Curves.easeOut.transform(0.5));
+            await tester.pump(const Duration(milliseconds: 70));
+            await expectUnderline(segmentWidth);
+
+            await tester.tap(find.text('AGENTS (1)'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 70));
+            await expectUnderline(
+              segmentWidth * (1 - Curves.easeOut.transform(0.5)),
+            );
+
+            dispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures(reduceMotion: true);
+            await tester.pump();
+            await expectUnderline(0);
+          }
+        });
+      }
+    }
+  });
+
   group('HerdrThemeTokens & HerdrTheme', () {
     test(
       'dark and light tokens match spec palette, radii, spacing, and mono',

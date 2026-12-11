@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'chip_layout_metrics.dart';
 import 'herdr_icons.dart';
+import 'herdr_motion.dart';
 import 'herdr_theme.dart';
 
 ButtonStyle _sharedButtonStyle({
@@ -834,31 +835,61 @@ class HerdrEntitySwitchBar extends StatelessWidget {
     final tokens = context.herdrTheme;
     final isCompact = compact ?? isHerdrLandscape(context);
     final resolvedHeight = height ?? (isCompact ? 32.0 : 40.0);
+    final underlineAlignment = leftActive
+        ? AlignmentDirectional.centerStart
+        : AlignmentDirectional.centerEnd;
+    final underline = FractionallySizedBox(
+      widthFactor: 0.5,
+      child: SizedBox(
+        height: HerdrSizes.accentRule,
+        child: ColoredBox(color: tokens.accent),
+      ),
+    );
     return Container(
       height: resolvedHeight,
       decoration: BoxDecoration(
         color: tokens.surface,
         border: Border(bottom: BorderSide(color: tokens.border)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          Expanded(
-            child: _EntitySwitchSegment(
-              label: leftLabel,
-              active: leftActive,
-              showRightBorder: true,
-              semanticLabel: leftSemanticLabel ?? leftLabel,
-              onPressed: onSelectLeft,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _EntitySwitchSegment(
+                  label: leftLabel,
+                  active: leftActive,
+                  showRightBorder: true,
+                  semanticLabel: leftSemanticLabel ?? leftLabel,
+                  onPressed: onSelectLeft,
+                ),
+              ),
+              Expanded(
+                child: _EntitySwitchSegment(
+                  label: rightLabel,
+                  active: !leftActive,
+                  showRightBorder: false,
+                  semanticLabel: rightSemanticLabel ?? rightLabel,
+                  onPressed: onSelectRight,
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: _EntitySwitchSegment(
-              label: rightLabel,
-              active: !leftActive,
-              showRightBorder: false,
-              semanticLabel: rightSemanticLabel ?? rightLabel,
-              onPressed: onSelectRight,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              // A static alignment also settles a running slide when motion is disabled.
+              child: reduceMotionOf(context)
+                  ? Align(alignment: underlineAlignment, child: underline)
+                  : AnimatedAlign(
+                      alignment: underlineAlignment,
+                      duration: const Duration(milliseconds: 140),
+                      curve: Curves.easeOut,
+                      child: underline,
+                    ),
             ),
           ),
         ],
@@ -895,8 +926,8 @@ class _EntitySwitchSegment extends StatelessWidget {
           right: showRightBorder
               ? BorderSide(color: tokens.border)
               : BorderSide.none,
-          bottom: BorderSide(
-            color: active ? tokens.accent : Colors.transparent,
+          bottom: const BorderSide(
+            color: Colors.transparent,
             width: HerdrSizes.accentRule,
           ),
         ),
