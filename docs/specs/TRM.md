@@ -321,10 +321,12 @@ is needed.
   RPC slot is free (it never waits in the actor's queue). A refused tap does nothing and shows no
   banner. The guarantee is against the latest render the app has seen; the key itself
   carries no precondition to the host.
-- After a tap the row disables until the Agent's status leaves `blocked` (the agent took the
-  answer; a later `blocked` is a new prompt and shows a fresh row). Output changing while the
-  status stays `blocked` does not re-enable it. A `NOT SENT` failure re-enables it; a `MAYBE SENT`
-  outcome does not (the key may have landed): the key row and composer stay available.
+- After a tap the row disables. After a successful send, it re-enables when the Agent's status
+  leaves `blocked`, or when a later render shows a different prompt: its question and choices,
+  normalized as above, differ from the tapped ones (an agent can ask a second question without
+  leaving `blocked`). Other output changing does not re-enable it. A `NOT SENT` failure
+  re-enables it at once. After `MAYBE SENT` (the key may have landed) it re-enables only when the
+  status leaves `blocked`; the key row and composer stay available.
 - The row hides as soon as the status leaves `blocked`.
 
 ### 6.4 Composer
@@ -368,8 +370,8 @@ is needed.
 ## 7. Voice input
 
 - The composer's mic is a **hold-to-talk** button and the main input: press and hold to dictate,
-  release to stop. Recognition uses the phone's own speech recognizer (`speech_to_text`,
-  BSD-3-Clause), in the device's locale, with the OS's defaults (it may run on the device or on
+  release to stop. Recognition uses the phone's own speech recognizer (through `speech_to_text`,
+  BSD-3-Clause, or a small platform channel where §7's owner rule says so), in the device's locale, with the OS's defaults (it may run on the device or on
   Apple's or Google's servers; the choice is `PREF`'s, #81).
 - While held: the mic turns accent, a haptic marks the start, and the partial transcript shows
   live in the field after the draft, in `muted`.
@@ -391,15 +393,19 @@ is needed.
 - No speech recognized (an empty final, Android's `ERROR_SPEECH_TIMEOUT` or `ERROR_NO_MATCH`, an
   iOS no-speech error): nothing is added, hint `NO SPEECH`. Any other recognizer error: nothing
   is added, hint `VOICE UNAVAILABLE`.
-- A start is confirmed by a `listening` status within `1s` (the plugin's `listen()` can swallow
-  the platform's `false`); otherwise, or on an error callback (Android's `ERROR_RECOGNIZER_BUSY`
-  included, before or after `listening`), it is a failed start: nothing is added, hint
-  `VOICE UNAVAILABLE`.
-- After a failed start or a `3s` finalizing reset, the mic re-enables only once a new session can
-  start: the session is cancelled, and where the plugin cannot confirm its end (on Android it
-  reports `notListening` as soon as `stop()` is issued), the native recognizer is destroyed and
-  recreated, through the plugin if it allows it, else through a minimal platform channel. Which
-  of the two is `TRM-P4`'s prototype's finding.
+- The no-speech errors above take precedence over every rule below, whenever they arrive.
+- A start is confirmed when the platform recognizer is ready for audio (Android's
+  `onReadyForSpeech`, iOS's audio engine running with the recognition task started) within `1s`;
+  otherwise, or on any other error callback (Android's `ERROR_RECOGNIZER_BUSY` included), it is a
+  failed start: nothing is added, hint `VOICE UNAVAILABLE`. A release before the start is
+  confirmed adds nothing and runs no finalizing state.
+- After a failed start or a `3s` finalizing reset, the mic re-enables only once the platform
+  recognizer is torn down and a new session can start, which the recognizer's owner acknowledges.
+- The recognizer's owner is `speech_to_text` if `TRM-P4`'s prototype shows it gives the
+  readiness signal and an acknowledged teardown on both platforms; otherwise, on the platform
+  where it does not, `TRM-P4` owns the recognizer from the first hold through its own small
+  platform channel (`SpeechRecognizer` on Android, `SFSpeechRecognizer` with `AVAudioEngine` on
+  iOS), and `speech_to_text` is not added for that platform.
 - **Permissions**: the first hold asks for the microphone (and, on iOS, speech recognition); that
   hold does not dictate, the next one does. The permission status is read with
   `permission_handler` (MIT), on its own; recognizer availability is read from `speech_to_text`'s
@@ -531,14 +537,15 @@ is needed.
   is open and reopens after, without changing the stored open/closed preference (§6.2).
 - **Acceptance**: widget tests, Light and Dark: key row contents and the RPC each chip sends;
   drawer toggle and memory; quick reply detection on the corpus's blocked captures (numbered,
-  y/n, none), chip RPC, disable until the status leaves `blocked`, a tap refused while an
+  y/n, none), chip RPC, disable after a tap and the three re-enable paths, a tap refused while an
   input is in flight or when the prompt changed, hide on status change; inline quick replies and
   the inline `NOT SENT` banner above them and staying when the row hides; a quick reply refused
   with every RPC slot busy, and zero dispatches after a slot frees; a quick reply refused when
   the latest read shows another prompt during a selection; a moved selector keeping the
   signature, a changed command above the same choices or a changed yes/no line refusing a stale
   tap, the row staying disabled after `MAYBE SENT` while unrelated output changes and re-enabled
-  only when the status leaves `blocked`, a skipped number falling back; the row kept disabled after `MAYBE SENT`; numbered-block grouping and
+  only when the status leaves `blocked`, and re-enabled after a success when a second question
+  shows while still `blocked`, a skipped number falling back; the row kept disabled after `MAYBE SENT`; numbered-block grouping and
   fallback signature;
   composer send (`text` + `enter`, line breaks to spaces), draft memory per pane, empty draft,
   read-only field during a send (`SEND` and the keyboard action together send once); ordered
@@ -554,26 +561,32 @@ is needed.
 - **Scope**: §7. Adds `speech_to_text` (BSD-3-Clause; its transitive dependencies checked against
   `CONTRIBUTING.md`), the iOS usage strings (`NSMicrophoneUsageDescription`,
   `NSSpeechRecognitionUsageDescription`) and the Android `RECORD_AUDIO` permission and recognizer
-  `queries` entry, and `permission_handler` (MIT) for the permission status. The mic slot of
+  `queries` entry, and `permission_handler` (MIT) for the permission status. Where the
+  prototype finds `speech_to_text` lacking (§7), a small platform channel owns the recognizer on
+  that platform instead. The mic slot of
   `TerminalComposerBar` from `TRM.kit.js`.
 - **Prototype first** (pass/fail): hold-to-talk on a real iPhone and a real Android phone, French
   locale, dictating a mixed sentence ("lance les tests du module transport puis push"). Pass: the
   partial transcript shows while speaking, the final lands after release exactly once, a hold
   started as soon as the finalizing state ends dictates again, a release while the recognizer is
   still starting adds nothing and leaves the mic usable, and a silent hold ends with `NO SPEECH`
-  within the `3s` bound, and, with a debug-only hook at the recognizer boundary, a dropped final
-  callback and a rejected start (a second start issued while a session is live) each recover so
-  that the next real hold dictates. Fail: a final that never arrives or arrives twice on a plain
-  hold, or no recovery path on either phone (the plan is then `blocked`). Fail: a final that never arrives or arrives twice,
+  within the `3s` bound. Then, inside the recognizer's owner (the plugin, patched in a throwaway
+  branch, or the platform channel): readiness is observed per hold (a release before it adds
+  nothing), a native final withheld from the owner leads to the `3s` reset with the platform
+  recognizer torn down and acknowledged, and a native busy error (a second native
+  `startListening` while one session is live) does the same; after each, the next real hold
+  dictates. The prototype names the owner per platform. Fail: a final that never arrives or
+  arrives twice on a plain hold, or no owner that passes on a platform (the plan is then
+  `blocked`). Fail: a final that never arrives or arrives twice,
   or a recognizer that stays unusable after recovery, on either phone.
 - **Acceptance**: widget tests with a fake recognizer: hold, partial, release, finalizing state
   gating the next hold, the `3s` finalizing bound and reset, one dictation app-wide (the other
   pane's mic disabled), `SEND` disabled while held or finalizing, single append to the originating
   pane's draft, late results discarded
   (cancel, pane switch, background), slide-off cancels, short press hint, auto-stop, no speech,
-  error, `NO SPEECH` for the platform no-speech errors, a start with no `listening` within `1s`
-  and an error after `listening` each showing `VOICE UNAVAILABLE`, the mic re-enabled only after
-  the recognizer reset completes, first hold only asking permission, Android
+  error, `NO SPEECH` for the platform no-speech errors even after the start is confirmed, a start
+  not ready within `1s` and a busy error each showing `VOICE UNAVAILABLE`, a release before
+  readiness adding nothing, the mic re-enabled only after the owner acknowledges teardown, first hold only asking permission, Android
   `denied` asking again on the next hold, `permanentlyDenied` banner with `SETTINGS ›`, iOS
   `restricted` banner without it, resume recomputing iOS from both statuses and keeping Android's last outcome on `denied`,
   no recognizer hides the mic, denied winning over unavailable, no mic on desktop, never sends; manual check on both phones recorded in
