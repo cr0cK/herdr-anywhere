@@ -1,4 +1,4 @@
-/// NAV.html states of the `/machines`, `/keys` and Host Details families,
+/// NAV.html states of the `/hosts/manage`, `/keys` and Host Details families,
 /// built from the app's own screens with the existing fakes.
 library;
 
@@ -311,7 +311,7 @@ Future<MachineUiHarness> _details(
   final h = keys
       ? await _withKeys(t, [(9, 'prod-ed25519')], hosts: hosts, pins: pins)
       : await _harnessWith(t, hosts: hosts, pins: pins);
-  await _app(t, h, '/machines/${_uuid(n)}/diagnostics', size, b);
+  await _app(t, h, '/hosts/${_uuid(n)}', size, b);
   if (state != null) {
     h.gateway.emitState(state);
     await t.pumpAndSettle();
@@ -410,7 +410,7 @@ void _probe(MachineUiHarness h, {required bool ok, bool challenge = true}) {
 
 final machineStates = <NavState>[
   NavState('SSH-EMPTY', portrait, (t, b, sz) async {
-    await _app(t, await _harnessWith(t), '/machines', sz, b);
+    await _app(t, await _harnessWith(t), '/hosts/manage', sz, b);
   }),
   NavState('SSH-MACHINES', portrait, (t, b, sz) async {
     final h = await _harnessWith(t, hosts: _sevenHosts());
@@ -421,7 +421,7 @@ final machineStates = <NavState>[
     serveSessionSnapshots(h.gateway, {
       for (final n in snaps.keys) _uuid(n): snaps[n]!,
     });
-    await _app(t, h, '/machines', sz, b);
+    await _app(t, h, '/hosts/manage', sz, b);
     for (final s in [
       _connected(1, 18),
       _connected(2, 24),
@@ -456,7 +456,7 @@ final machineStates = <NavState>[
     await t.pumpAndSettle();
   }),
   NavState('SSH-FORM', portrait, (t, b, sz) async {
-    await _app(t, await _harnessWith(t), '/machines/new', sz, b);
+    await _app(t, await _harnessWith(t), '/hosts/new', sz, b);
     await _fillTailscale(t);
     await _toTop(t);
   }),
@@ -479,7 +479,7 @@ final machineStates = <NavState>[
     await _toTop(t);
   }),
   NavState('AUT-FORM-PASSWORD', portrait, (t, b, sz) async {
-    await _app(t, await _harnessWith(t), '/machines/new', sz, b);
+    await _app(t, await _harnessWith(t), '/hosts/new', sz, b);
     await _fillPassword(t);
     await _toTop(t);
   }),
@@ -527,7 +527,7 @@ final machineStates = <NavState>[
   NavState('SSH-FORM-TEST-OK', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);
     _probe(h, ok: true);
-    await _app(t, h, '/machines/new', sz, b);
+    await _app(t, h, '/hosts/new', sz, b);
     await _fillTailscale(t);
     await _tapPump(t, find.widgetWithText(OutlinedButton, 'TEST CONNECTION'));
     await _tapPump(t, find.widgetWithText(FilledButton, 'Trust & Connect'));
@@ -536,7 +536,7 @@ final machineStates = <NavState>[
   NavState('AUT-FORM-TEST-ERROR', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);
     _probe(h, ok: false);
-    await _app(t, h, '/machines/new', sz, b);
+    await _app(t, h, '/hosts/new', sz, b);
     await _fillPassword(t, pw: 'incorrect-password');
     await _tap(t, find.widgetWithText(OutlinedButton, 'TEST CONNECTION'));
     await t.pump(const Duration(milliseconds: 350));
@@ -546,7 +546,7 @@ final machineStates = <NavState>[
   NavState('SSH-TOFU-FIRST', portrait, (t, b, sz) async {
     final h = await _harnessWith(t);
     _probe(h, ok: true);
-    await _app(t, h, '/machines/new', sz, b);
+    await _app(t, h, '/hosts/new', sz, b);
     await _fillTailscale(t);
     await _tapPump(t, find.widgetWithText(OutlinedButton, 'TEST CONNECTION'));
   }),

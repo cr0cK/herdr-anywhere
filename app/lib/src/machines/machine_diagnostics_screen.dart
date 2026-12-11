@@ -1,4 +1,4 @@
-/// Reactive Host Details screen (`/machines/:id/diagnostics`) per `SSH.md`
+/// Reactive Host Details screen (`/hosts/:id`) per `SSH.md`
 /// §7.4 and `NAV.md` §4.0.
 library;
 
@@ -310,7 +310,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   Future<void> _openEdit(MachineProfile machine) async {
     final deleted = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        settings: RouteSettings(name: '/machines/${machine.id}/edit'),
+        settings: RouteSettings(name: '/hosts/${machine.id}/edit'),
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
           existingProfile: machine,

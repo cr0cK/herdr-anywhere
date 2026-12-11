@@ -1026,20 +1026,20 @@ void _navP8Tests() {
       'NAV-P8 management, details, form and keys back system=$system',
       (tester) async {
         await _setViewport(tester, layouts.first);
-        await _launchNavP8(tester, initialRoute: '/machines');
-        _expectAppPages(tester, ['/hosts', '/machines']);
+        await _launchNavP8(tester, initialRoute: '/hosts/manage');
+        _expectAppPages(tester, ['/hosts', '/hosts/manage']);
         await _tapNav(tester, find.text(_m1.name));
         _expectAppPages(tester, [
           '/hosts',
-          '/machines',
-          '/machines/${_m1.id}/diagnostics',
+          '/hosts/manage',
+          '/hosts/${_m1.id}',
         ]);
         await _tapNav(tester, find.text('EDIT PROFILE'));
         expect(find.byType(MachineFormScreen), findsOneWidget);
         await _backNav(tester, system: system);
         expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
         await _backNav(tester, system: system);
-        _expectAppPages(tester, ['/hosts', '/machines']);
+        _expectAppPages(tester, ['/hosts', '/hosts/manage']);
         await _backNav(tester, system: system);
         _expectAppPages(tester, ['/hosts']);
         await _tapNav(tester, find.text('SSH KEYS'));
@@ -1049,7 +1049,7 @@ void _navP8Tests() {
 
         await _tapNav(tester, find.text('All Live Hosts (2)'));
         await _openHostsFromFeed(tester);
-        _expectAppPages(tester, ['/hosts', '/machines']);
+        _expectAppPages(tester, ['/hosts', '/hosts/manage']);
         await _backNav(tester, system: system);
         _expectAppPages(tester, ['/hosts']);
       },
@@ -1086,15 +1086,77 @@ void _navP8Tests() {
     await _expectPlatformBackFromRoot(tester, '/');
     await tester.pumpWidget(const SizedBox.shrink());
     await _launchNavP8(tester, machines: []);
-    await _expectPlatformBackFromRoot(tester, '/machines');
+    await _expectPlatformBackFromRoot(tester, '/hosts/manage');
     await tester.pumpWidget(const SizedBox.shrink());
     await _launchNavP8(tester, machines: [_m1], locked: true);
-    await _expectPlatformBackFromRoot(tester, '/machines');
+    await _expectPlatformBackFromRoot(tester, '/hosts/manage');
     await tester.pumpWidget(const SizedBox.shrink());
     await _launchNavP8(tester, machines: [_m1]);
     expect(find.textContaining('All Live Hosts'), findsNothing);
     await _expectPlatformBackFromRoot(tester, '/hosts');
   });
+
+  for (final (initial, screen) in [
+    ('/hosts/${_m1.id}', MachineDiagnosticsScreen),
+    ('/hosts/${_m1.id}/edit', MachineFormScreen),
+    ('/hosts/new', MachineFormScreen),
+    ('/keys', KeysListScreen),
+  ]) {
+    testWidgets('NAV #54 initial $initial opens above recovery', (
+      tester,
+    ) async {
+      await _setViewport(tester, layouts.first);
+      await _launchNavP8(
+        tester,
+        machines: [_m1],
+        locked: true,
+        initialRoute: initial,
+      );
+      _expectAppPages(tester, ['/hosts/manage', initial]);
+      expect(find.byType(screen), findsOneWidget);
+
+      await _backNav(tester, system: true);
+      _expectAppPages(tester, ['/hosts/manage']);
+      expect(find.byType(MachinesScreen), findsOneWidget);
+    });
+  }
+
+  for (final initial in [
+    '/hosts/manage',
+    '/hosts',
+    '/machines',
+    '/unknown-route',
+    '/hosts/not-a-uuid',
+    '/keys/extra/path',
+  ]) {
+    testWidgets('NAV #54 initial $initial leaves a single recovery page', (
+      tester,
+    ) async {
+      await _setViewport(tester, layouts.first);
+      await _launchNavP8(tester, machines: [], initialRoute: initial);
+      await _expectPlatformBackFromRoot(tester, '/hosts/manage');
+      expect(find.byType(MachinesScreen), findsOneWidget);
+    });
+  }
+
+  for (final path in [
+    '/machines',
+    '/unknown-route',
+    '/hosts/not-a-uuid',
+    '/hosts/manage/edit',
+  ]) {
+    testWidgets('NAV #54 unknown named route $path opens management', (
+      tester,
+    ) async {
+      await _setViewport(tester, layouts.first);
+      await _launchNavP8(tester);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator.pushNamed<void>(path));
+      await tester.pumpAndSettle();
+      _expectAppPages(tester, ['/hosts', '/hosts/manage']);
+      expect(find.byType(MachinesScreen), findsOneWidget);
+    });
+  }
 
   testWidgets('NAV-P8 Hosts pushed during boot shows the placeholder', (
     tester,
@@ -1210,11 +1272,7 @@ void _navP8Tests() {
     await tester.enterText(find.byType(TextFormField).first, 'Edited host');
     harness.kvStore.setRawValue(credentialsStorageKey, '{');
     await _tapNav(tester, find.text('SAVE'));
-    _expectAppPages(tester, [
-      '/hosts',
-      '/machines',
-      '/machines/${_m1.id}/diagnostics',
-    ]);
+    _expectAppPages(tester, ['/hosts', '/hosts/manage', '/hosts/${_m1.id}']);
     expect(_appRoutes(tester).last, same(details));
     expect(
       (await harness.machineRepo.load()).machines.first.name,
@@ -1331,7 +1389,7 @@ void _navP8Tests() {
       await tester.pump();
       expect(_appRoutes(tester).last, same(terminal));
       await _backNav(tester, system: true);
-      _expectAppPages(tester, ['/machines']);
+      _expectAppPages(tester, ['/hosts/manage']);
     },
   );
 
@@ -1353,7 +1411,7 @@ void _navP8Tests() {
         machines: machines,
         locked: true,
       );
-      _expectAppPages(tester, ['/machines']);
+      _expectAppPages(tester, ['/hosts/manage']);
       expect(find.byType(HerdrBackButton), findsNothing);
       final old = _appRoutes(tester).single;
       final list = find.byKey(
@@ -1370,7 +1428,7 @@ void _navP8Tests() {
       await tester.tap(find.text('Retry Read').first);
       await tester.pump();
       await tester.pump();
-      _expectAppPages(tester, ['/hosts', '/machines']);
+      _expectAppPages(tester, ['/hosts', '/hosts/manage']);
       final rebuilt = _appRoutes(tester).last as TransitionRoute<dynamic>;
       expect(rebuilt, isNot(same(old)));
       expect(rebuilt.transitionDuration, Duration.zero);
@@ -1454,7 +1512,7 @@ void _navP8Tests() {
     await _tapNav(tester, find.text('MANAGE HOSTS'));
     await _tapNav(tester, find.byType(HerdrPopoverButton));
     await _tapNav(tester, find.text('MANAGE HOSTS'));
-    _expectAppPages(tester, ['/hosts', '/machines']);
+    _expectAppPages(tester, ['/hosts', '/hosts/manage']);
     expect(find.byType(HerdrTopSheet), findsNothing);
     await _backNav(tester, system: true);
     _expectAppPages(tester, ['/hosts']);
@@ -1538,7 +1596,7 @@ void _navP8Tests() {
       '/hosts',
       '/feed',
       '/feed/terminal/singleColumn',
-      '/machines/${_m1.id}/diagnostics',
+      '/hosts/${_m1.id}',
     ]);
     expect(coordinator.slotStateFor(key).isLive, isFalse);
     expect(
@@ -1660,7 +1718,7 @@ void _navP8Tests() {
     await form.reloadStores(connectAuto: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    _expectAppPages(tester, ['/machines', '/machines/new']);
+    _expectAppPages(tester, ['/hosts/manage', '/hosts/new']);
     expect(find.text('Tailnet Re-authentication Required'), findsOneWidget);
     expect(
       harness.gateway.sentCommands.whereType<CancelTestConnection>(),
@@ -1764,7 +1822,7 @@ void _navP8Tests() {
         harness.gateway.sentCommands.whereType<CancelAuthCheck>(),
         hasLength(1),
       );
-      _expectAppPages(tester, ['/machines']);
+      _expectAppPages(tester, ['/hosts/manage']);
     },
   );
 
@@ -1806,7 +1864,7 @@ void _navP8Tests() {
       _expectAppPages(tester, [
         '/hosts',
         '/feed',
-        if (!commit) '/machines/${_m2.id}/diagnostics',
+        if (!commit) '/hosts/${_m2.id}',
       ]);
     });
   }
@@ -1819,7 +1877,7 @@ void _navP8Tests() {
           await _setViewport(tester, size);
           final harness = await _launchNavP8(
             tester,
-            initialRoute: fromMachines ? '/machines' : null,
+            initialRoute: fromMachines ? '/hosts/manage' : null,
           );
           await _tapNav(tester, find.byType(HerdrPopoverButton));
           final sheet = find.byType(HerdrTopSheet);
@@ -1984,7 +2042,7 @@ void _navP8Tests() {
   ) async {
     await _setViewport(tester, layouts.first);
     final harness = await _launchNavP8(tester, machines: []);
-    _expectAppPages(tester, ['/machines']);
+    _expectAppPages(tester, ['/hosts/manage']);
     await _tapNav(tester, find.text('+ ADD HOST'));
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'First host');
@@ -1992,7 +2050,7 @@ void _navP8Tests() {
     await tester.enterText(fields.at(2), 'alexis');
     await _tapNav(tester, find.byType(HerdrSwitch));
     await _tapNav(tester, find.text('SAVE'));
-    _expectAppPages(tester, ['/hosts', '/machines']);
+    _expectAppPages(tester, ['/hosts', '/hosts/manage']);
     expect(harness.gateway.sentCommands.whereType<ConnectMachine>(), isEmpty);
     await _backNav(tester, system: true);
     _expectAppPages(tester, ['/hosts']);
@@ -2007,12 +2065,10 @@ void _navP8Tests() {
     expect(find.text('Second host'), findsOneWidget);
   });
 
-  for (final target in ['hosts', 'feed', 'machines/new', 'details', 'keys']) {
+  for (final target in ['hosts', 'feed', 'hosts/new', 'details', 'keys']) {
     testWidgets('NAV-P8 all-hosts block at $target', (tester) async {
       await _setViewport(tester, layouts.first);
-      final initial = target == 'details'
-          ? '/machines/${_m1.id}/diagnostics'
-          : '/$target';
+      final initial = target == 'details' ? '/hosts/${_m1.id}' : '/$target';
       final harness = await _launchNavP8(tester, initialRoute: initial);
       final session = _appRoutes(tester).last;
       final controller = switch (target) {
@@ -2021,7 +2077,7 @@ void _navP8Tests() {
               .widget<HostsScreen>(find.byType(HostsScreen))
               .machineController,
         'feed' => _mountedFeed(tester).machineController,
-        'machines/new' =>
+        'hosts/new' =>
           tester
               .widget<MachineFormScreen>(find.byType(MachineFormScreen))
               .controller,
@@ -2044,13 +2100,13 @@ void _navP8Tests() {
       await tester.pumpAndSettle();
       expect(find.byType(HerdrTopSheet), findsNothing);
       if (target == 'hosts' || target == 'feed') {
-        await _expectPlatformBackFromRoot(tester, '/machines');
+        await _expectPlatformBackFromRoot(tester, '/hosts/manage');
       } else {
         expect(_appRoutes(tester).last, same(session));
-        _expectAppPages(tester, ['/machines', initial]);
+        _expectAppPages(tester, ['/hosts/manage', initial]);
         await _backNav(tester, system: true);
       }
-      _expectAppPages(tester, ['/machines']);
+      _expectAppPages(tester, ['/hosts/manage']);
       expect(find.byType(HerdrBackButton), findsNothing);
     });
   }
@@ -2336,7 +2392,7 @@ void main() {
       const savedUsername = 'cold-start-user';
       unawaited(
         Navigator.of(tester.element(find.byType(FeedShellScreen)))
-            .pushNamed('/machines/new'),
+            .pushNamed('/hosts/new'),
       );
       await tester.pumpAndSettle();
 
@@ -8223,7 +8279,7 @@ void main() {
       );
 
       testWidgets(
-        'NAV-P7 Ctrl+R works with focus in a sheet header, not over /machines ($tag)',
+        'NAV-P7 Ctrl+R works with focus in a sheet header, not over /hosts/manage ($tag)',
         (tester) async {
           if (size != const Size(390, 780)) return;
           final harness = await pumpAcceptance(tester);
@@ -8249,7 +8305,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
           expect(resets, greaterThan(0));
 
-          // NAV-TRIAGE over /machines is not feed-owned: no shortcut.
+          // NAV-TRIAGE over /hosts/manage is not feed-owned: no shortcut.
           Navigator.of(tester.element(find.byType(HerdrTopSheet))).pop();
           await tester.pumpAndSettle();
           resets = 0;

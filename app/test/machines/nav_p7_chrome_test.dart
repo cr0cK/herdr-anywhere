@@ -1,4 +1,4 @@
-/// `NAV-P7` chrome of the `/machines` and `/keys` families (`NAV.md` §4.0):
+/// `NAV-P7` chrome of the `/hosts/manage` and `/keys` families (`NAV.md` §4.0):
 /// header per screen, footers, Tailscale form, modals without badge, banners in
 /// the gutter. Navigation-free: the screens are mounted directly.
 library;
@@ -155,7 +155,7 @@ MachinesScreen _machinesScreen(
 );
 
 void main() {
-  group('/machines header', () {
+  group('/hosts/manage header', () {
     _matrix(
       'SSH-EMPTY: title MANAGE HOSTS (0) alone, no back, no !N, no count bar',
       (tester, size, brightness) async {
@@ -324,7 +324,7 @@ void main() {
     });
   });
 
-  group('/machines footer', () {
+  group('/hosts/manage footer', () {
     _matrix('CLEAR SECRETS (n) follows secretCount live: 0 -> 1 -> 2 -> 1', (
       tester,
       size,
@@ -998,7 +998,7 @@ void main() {
     });
   });
 
-  group('/machines CLEAR SECRETS', () {
+  group('/hosts/manage CLEAR SECRETS', () {
     testWidgets('is disabled while the clear runs, then shows the result', (
       tester,
     ) async {

@@ -137,7 +137,7 @@ void main() {
 
         Future<void> start(
           WidgetTester tester, [
-          String? route = '/machines',
+          String? route = '/hosts/manage',
         ]) async {
           await tester.binding.setSurfaceSize(size);
           addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -172,7 +172,7 @@ void main() {
         matrixTest(
           'form modes, custom port, key selector and auth probe error',
           (tester) async {
-            await start(tester, '/machines/new');
+            await start(tester, '/hosts/new');
             expect(find.text('FIXED'), findsNothing);
             expect(find.text('Port'), findsNothing);
             await _enter(tester, _hostLabel, '192.168.1.8');
@@ -289,7 +289,7 @@ void main() {
         matrixTest(
           'password probe stages secrets and applies the final Remember choice',
           (tester) async {
-            await start(tester, '/machines/new');
+            await start(tester, '/hosts/new');
             await _tap(tester, 'PASSWORD');
             await _enter(tester, 'Display Name', 'Probe host');
             await _enter(tester, 'Host / IP', '192.168.1.8');
@@ -755,7 +755,7 @@ void main() {
             ModalRoute.of(tester.element(find.byType(MachinesScreen)))
                 ?.settings
                 .name,
-            '/machines',
+            '/hosts/manage',
           );
           expect(
             harness.gateway.sentCommands.whereType<ConnectMachine>(),

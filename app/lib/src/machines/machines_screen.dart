@@ -1,4 +1,4 @@
-/// Primary `/machines` screen (`MACHINES-EMPTY`, `MACHINES-LIST`, storage
+/// Primary `/hosts/manage` screen (`MACHINES-EMPTY`, `MACHINES-LIST`, storage
 /// error banners, and `known_hosts` fail-closed banners) per `SSH.md` §7.1.
 library;
 
@@ -18,10 +18,10 @@ import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
 import 'security_modals.dart';
 
-/// A cell of the `/machines` header the sheet over it keeps tappable.
+/// A cell of the `/hosts/manage` header the sheet over it keeps tappable.
 enum MachinesHeaderCell { back, triage }
 
-/// Draws the `/machines` header over `NAV-TRIAGE`: [triageOpen] joins the `!N`
+/// Draws the `/hosts/manage` header over `NAV-TRIAGE`: [triageOpen] joins the `!N`
 /// tab to the sheet, every cell reports through [onCell] (the sheet pops first,
 /// then the app acts).
 typedef MachinesHeaderBuilder = PreferredSizeWidget Function(
@@ -30,7 +30,7 @@ typedef MachinesHeaderBuilder = PreferredSizeWidget Function(
   required ValueChanged<MachinesHeaderCell> onCell,
 });
 
-/// Opens `NAV-TRIAGE` over `/machines` with this screen's own header as the
+/// Opens `NAV-TRIAGE` over `/hosts/manage` with this screen's own header as the
 /// backdrop; the app root shows the sheet and owns what a pick in it does.
 typedef MachinesTriageOpener = Future<void> Function(
   BuildContext context,
@@ -55,7 +55,7 @@ class MachinesScreen extends StatefulWidget {
   final SessionStoreController? sessionStore;
   final VoidCallback? onOpenFeed;
 
-  /// Opens `NAV-TRIAGE` over `/machines` (the `!N` header cell, shown with the
+  /// Opens `NAV-TRIAGE` over `/hosts/manage` (the `!N` header cell, shown with the
   /// back cell only while the feed can open).
   final MachinesTriageOpener? onOpenTriage;
   final void Function(String machineId)? onOpenFeedForHost;
@@ -130,7 +130,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   Future<void> _openAddMachine() async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        settings: const RouteSettings(name: '/machines/new'),
+        settings: const RouteSettings(name: '/hosts/new'),
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
           onOpenFeedForHost: widget.onOpenFeedForHost,
@@ -143,7 +143,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   Future<void> _openDiagnostics(MachineProfile machine) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        settings: RouteSettings(name: '/machines/${machine.id}/diagnostics'),
+        settings: RouteSettings(name: '/hosts/${machine.id}'),
         builder: (_) => MachineDiagnosticsScreen(
           controller: widget.controller,
           machineId: machine.id,

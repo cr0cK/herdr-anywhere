@@ -238,7 +238,7 @@ Future<FeedSheetResult?> _showFeedSheet({
               onCell: onCell,
             ));
   // Ctrl/Cmd+R belongs to the feed's own sheets, not to `NAV-TRIAGE` over
-  // `/machines` (`NAV.md` §2.1).
+  // `/hosts/manage` (`NAV.md` §2.1).
   Widget withResync(Widget child, {bool autofocus = true}) => resyncShortcut
       ? FeedResyncShortcut(
           sessionStore: sessionStore,
@@ -608,12 +608,12 @@ final class BlockedTriageManageHosts extends BlockedTriageResult {
   const BlockedTriageManageHosts();
 }
 
-/// Shows `NAV-TRIAGE` (`/feed#triage`, or over `/machines`) hanging from the
+/// Shows `NAV-TRIAGE` (`/feed#triage`, or over `/hosts/manage`) hanging from the
 /// open `!N` tab: live `NEEDS ATTENTION` blocked Agents, one `OFFLINE / STALE`
 /// row per stale or offline host with a snapshot, the empty box
 /// `NOTHING NEEDS ATTENTION`, pinned footer `MANAGE HOSTS` (`NAV.md` §4.2).
 ///
-/// [headerBuilder] draws the opener screen's own header (`/machines`, the
+/// [headerBuilder] draws the opener screen's own header (`/hosts/manage`, the
 /// Fullscreen terminal); omitted, the `/feed` header is drawn when a
 /// [machineController] is given.
 Future<FeedSheetResult?> showBlockedTriageSheet({

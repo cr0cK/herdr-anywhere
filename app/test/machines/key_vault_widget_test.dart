@@ -258,7 +258,7 @@ void main() {
         vaultTest(
           'empty navigation, generation, public copy and clear session secrets',
           (tester) async {
-            await start(tester, '/machines');
+            await start(tester, '/hosts/manage');
 
             await _tap(tester, 'SSH KEYS');
             expect(find.byType(HerdrBackButton), findsOneWidget);
@@ -389,7 +389,7 @@ void main() {
             (raw['keys'] as List).add({'unreadable': true});
             final quarantinedVault = jsonEncode(raw);
             harness.kvStore.setRawValue(keysStorageKey, quarantinedVault);
-            await start(tester, '/machines');
+            await start(tester, '/hosts/manage');
             await _tap(tester, 'SSH KEYS');
             final controller = tester
                 .widget<KeysListScreen>(find.byType(KeysListScreen))

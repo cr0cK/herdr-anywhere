@@ -50,7 +50,7 @@ void main() {
     },
   );
 
-  // Boot screens (`NAV.md` §4.0 *Header per screen*): the `/machines` bar
+  // Boot screens (`NAV.md` §4.0 *Header per screen*): the `/hosts/manage` bar
   // without back, `!N` or count, titled `HOSTS`, whatever the viewport.
   for (final brightness in Brightness.values) {
     for (final size in const [
