@@ -1335,7 +1335,7 @@
       <x-herdr-top-bar slot="appbar">
         <x-herdr-back-button slot="leading" data-goto="NAV-HOSTS"></x-herdr-back-button>
         <x-text slot="leading" variant="bar-title">mbp-m3</x-text>
-        <x-herdr-popover-button slot="trailing" label="!0" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
+        <x-herdr-popover-button slot="trailing" label="!1" tone="danger" data-goto="NAV-TRIAGE"></x-herdr-popover-button>
       </x-herdr-top-bar>
       <x-herdr-entity-switch-bar left-label="AGENTS (3)" right-label="SHELLS (3)"></x-herdr-entity-switch-bar>
       <x-herdr-banner inset="8" tone="warn" title="SYNCING LIVE SESSION · mbp-m3…" message="Channel 2 ready (256-event ring buffer armed). Retaining prior snapshot until commit…" data-goto="SSH-DIAG-OK">
@@ -1344,7 +1344,7 @@
       <x-expanded><x-scroll>
         <x-padding x="8" bottom="10"><x-herdr-workspace-group>
           <x-herdr-workspace-header slot="header" title="#1 api" context="mbp-m3 · feat/nav" data-goto="FEED-SCOPED-WS"></x-herdr-workspace-header>
-          <x-herdr-agent-row tone="neutral" glyph="claude" name="VRG-07" subtitle="~/dev/herdr-api-nav" chevron-icon="chevron-down">
+          <x-herdr-agent-row tone="neutral" glyph="claude" name="VRG-07" subtitle="Allow Claude: cargo test --workspace --locked?" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="neutral" label="STALE"></x-herdr-chip>
           </x-herdr-agent-row>
         </x-herdr-workspace-group></x-padding>
