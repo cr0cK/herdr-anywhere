@@ -56,8 +56,9 @@ recorded as stamps in its tracking issue.
     (`color-muted`, never container opacity), and a placeholder slot the spec names dashed is
     `HerdrDisabledButton`; text contrast WCAG AA (>= 4.5:1) in both themes.
   - **Status**: a leading `size-status-dot` dot in the row's `tone`, plus a `STALE` chip when stale;
-    no `border-left` status rail except `HerdrBanner`'s. Workspace feeds group rows in
-    `HerdrWorkspaceGroup` cards under a chip-free `HerdrWorkspaceHeader`.
+    no `border-left` status rail except `HerdrBanner`'s. Unscoped workspace feeds group rows
+    in `HerdrWorkspaceGroup` cards under a chip-free `HerdrWorkspaceHeader`; a workspace-scoped feed
+    lists its rows directly (`NAV.md` §4.2 `FEED-SCOPED-WS`).
   - **Direct tap**: a direct-navigation list row has no inline button (`chevron="true"` only); a
     recovery row or banner with two actions taps through to Host Details and carries one compact
     trailing button; a single action is a borderless `HerdrActionCue` (`DETAILS ›`, `RESYNC ›`).
