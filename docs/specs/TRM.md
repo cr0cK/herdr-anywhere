@@ -298,10 +298,9 @@ is needed.
     `9.` give one chip per number, labeled with the number and the choice's text, ellipsized.
   - Yes / no: a line containing `(y/n)`, `[y/N]`, `[Y/n]` or `(yes/no)`, in any case, gives `Y`
     and `N` (danger).
-  - Nothing detected, or a prompt the prototype did not confirm: no quick replies; in the dock
-    the key row's `ENTER` and `ESC` answer. In an inline accordion, which has no key row, the row
-    shows `ENTER` and `ESC` as ordinary keys (§6.2's, queued like any key, none of the prompt
-    rules below).
+  - Nothing detected, or a prompt the prototype did not confirm: no quick replies row. In the
+    dock the key row's `ENTER` and `ESC` answer; an inline accordion shows nothing, and the user
+    opens Fullscreen to answer.
 - A chip sends its character with `pane.send_keys` (`1`, `y`, `n`), with no `enter`: the agent
   prompts act on the key (`TRM-P1`'s prototype confirms it on Claude Code's numbered choice and
   y/n prompts and on Codex's approval prompt).
@@ -313,7 +312,9 @@ is needed.
 - The scan always reads the live tail: the latest Readable read (`recent_unwrapped`) in
   Readable; in `RAW`, whose `visible` screen follows the desktop scroll, a `recent_unwrapped`
   read of `40` lines made alongside each `RAW` read while the Agent is `blocked`. An older prompt
-  the desktop scrolled back to is never scanned.
+  the desktop scrolled back to is never scanned. In `RAW`, the row shows only while the visible
+  screen also shows the detected prompt's text, so the chips never answer a question the user
+  cannot see; otherwise the key row and composer answer.
 - The **prompt text** runs from the prompt's context start down to its last choice (or its yes/no
   line): the context start is the nearest line above that opens a frame (`╭`, `┌`), or, unframed,
   the line after the nearest blank line above, at most 40 lines up. For Claude Code's approval,
@@ -418,7 +419,8 @@ is needed.
   `permission_handler` (MIT), on its own; recognizer availability is read through the channel
   once permission is granted: the device **supports** recognition when Android's
   `SpeechRecognizer.isRecognitionAvailable` is true, or iOS's `SFSpeechRecognizer` for the device
-  locale is non-nil. iOS's `isAvailable` (false during a network outage) does not hide the mic: a
+  locale is non-nil and its `locale` has the device locale's language (iOS can fall back to the
+  keyboard's dictation locale, which is not supported here). iOS's `isAvailable` (false during a network outage) does not hide the mic: a
   hold while it is false is a failed start, `VOICE UNAVAILABLE`. A `denied` status (on Android it also means
   never asked, or reset to ask every time) keeps the mic enabled: the next hold requests again.
   Only a request whose outcome is `permanentlyDenied`, or an iOS `permanentlyDenied` or
@@ -557,8 +559,8 @@ is needed.
   desktop scrolled back to an older prompt not re-enabling the row; the row staying disabled
   after `MAYBE SENT` while unrelated output changes and re-enabled only when the status leaves
   `blocked`; re-enabled after a success when a second, different question shows while still
-  `blocked`, and kept disabled when it is identical; a skipped number falling back; the fallback keys only inline,
-  as ordinary queued keys, and no quick replies row in the dock when nothing is detected;
+  `blocked`, and kept disabled when it is identical; a skipped number detecting nothing; no quick replies row when nothing is detected (dock and
+  inline); in `RAW`, the row hidden while the visible screen does not show the detected prompt;
   composer send (`text` + `enter`, line breaks to spaces), draft memory per pane, empty draft,
   read-only field during a send (`SEND` and the keyboard action together send once); ordered
   queue with its cap of 8, dropped on failure and on a new connection generation (refused at
@@ -583,7 +585,8 @@ is needed.
   with `NO SPEECH`; a release before readiness adds nothing; and, with a debug-only switch at
   each native adapter's callback boundary, a withheld final leads to the `3s` reset and an
   injected platform error (Android `ERROR_RECOGNIZER_BUSY`, an iOS recognition-task error) to
-  `VOICE UNAVAILABLE`, each with the session retired, after which the next real hold dictates. Fail: any of these on either phone (the
+  `VOICE UNAVAILABLE`, each with the session retired; after it, a real hold dictates within 3
+  holds or `5s` (the first may report `VOICE UNAVAILABLE` while the platform winds down, §7). Fail: any of these on either phone (the
   plan is then `blocked`).
 - **Acceptance**: widget tests with a fake channel: hold, partial, release, finalizing state
   gating the next hold, the `3s` finalizing bound and reset, one dictation app-wide (the other
@@ -591,7 +594,8 @@ is needed.
   pane's draft, late results discarded (cancel, pane switch, background), slide-off cancels, short
   press hint, auto-stop, `NO SPEECH` for the platform no-speech errors even after readiness, a
   start not ready within `1s`, a busy error after a retirement, and iOS `isAvailable` false each
-  showing `VOICE UNAVAILABLE`, a release before
+  showing `VOICE UNAVAILABLE`, no mic when iOS's recognizer locale differs from the device
+  locale's language, a release before
   readiness adding nothing, every mic disabled until the session is retired, first hold only
   asking permission, Android `denied` asking again on the next hold, `permanentlyDenied` banner
   with `SETTINGS ›`, iOS `restricted` banner without it, resume recomputing iOS from both

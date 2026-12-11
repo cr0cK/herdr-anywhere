@@ -1886,7 +1886,7 @@
   </x-device>
 </template>
 
-<template data-state id="TRM-INLINE-FALLBACK" data-screen="Inline" data-summary="Inline blocked Agent, prompt not detected: the row shows ENTER and ESC as ordinary keys (no key row inline)" data-label="TRM — Inline accordion, prompt not detected" data-route="/feed#inline-fallback" data-rules="TRM 3.5, 6.3 (nothing detected: ENTER and ESC in the inline row)" data-kind="edge">
+<template data-state id="TRM-INLINE-FALLBACK" data-screen="Inline" data-summary="Inline blocked Agent, prompt not detected: no quick-replies row, open Fullscreen to answer" data-label="TRM — Inline accordion, prompt not detected" data-route="/feed#inline-fallback" data-rules="TRM 3.5, 6.3 (nothing detected: no row inline, open Fullscreen to answer)" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -1941,10 +1941,6 @@
             <x-ansi-line><x-ansi-span fg="green">●</x-ansi-span><x-ansi-span> </x-ansi-span><x-ansi-span bold="true">Bash</x-ansi-span><x-ansi-span>(./scripts/deploy.sh --env staging)</x-ansi-span></x-ansi-line>
             <x-ansi-line indent="2"><x-ansi-span dim="true">  ⎿  </x-ansi-span><x-ansi-span>Waiting for the deploy lock… (press enter to retry)</x-ansi-span></x-ansi-line>
           </x-terminal-view>
-          <x-herdr-key-row variant="replies">
-            <x-herdr-key-chip label="ENTER" tone="primary"></x-herdr-key-chip>
-            <x-herdr-key-chip label="ESC"></x-herdr-key-chip>
-          </x-herdr-key-row>
           <x-herdr-agent-row tone="warn" glyph="codex" name="GCP migration impacts" subtitle="Running adversarial diff review on NAV.md…" chevron-icon="chevron-down">
             <x-herdr-chip slot="chips" tone="accent" label="PR" value="#42"></x-herdr-chip>
           </x-herdr-agent-row>
