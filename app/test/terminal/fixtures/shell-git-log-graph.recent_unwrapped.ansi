@@ -1,0 +1,26 @@
+* [0m[38;5;3m14f4256 ([0m[1m[38;5;6mHEAD[0m[38;5;3m -> [0m[1m[38;5;2mmain[0m[38;5;3m)[0m polish d
+*   [0m[38;5;3md5a69ed[0m merge feature into main
+[0m[38;5;2m|[0m[38;5;3m\[0m  
+[0m[38;5;2m|[0m * [0m[38;5;3m28a28c8 ([0m[1m[38;5;2mfeature[0m[38;5;3m)[0m add feature b
+* [0m[38;5;3m|[0m [0m[38;5;3m1936dba[0m add c on main
+[0m[38;5;3m|/[0m  
+* [0m[38;5;3m4c1c30e[0m initial commit
+* [0m[38;5;3mcommit 14f4256221c466e56bd6ad4166499fbd72644dc7 ([0m[1m[38;5;6mHEAD[0m[38;5;3m -> [0m[1m[38;5;2mmain[0m[38;5;3m)[0m
+[0m[38;5;1m|[0m Author: Dev <dev@example.com>
+[0m[38;5;1m|[0m Date:   Sat Dec 12 00:21:31 2026 +0100
+[0m[38;5;1m|[0m 
+[0m[38;5;1m|[0m     polish d
+[0m[38;5;1m|[0m   
+*   [0m[38;5;3mcommit d5a69edba5318569b5d02953df8ce07449b4ef38[0m
+[0m[38;5;2m|[0m[38;5;3m\[0m  Merge: 1936dba 28a28c8
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m Author: Dev <dev@example.com>
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m Date:   Sat Dec 12 00:21:31 2026 +0100
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m 
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m     merge feature into main
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m 
+[0m[38;5;2m|[0m * [0m[38;5;3mcommit 28a28c8e1c400e0bbb275b8cdf30f19d128fc66f ([0m[1m[38;5;2mfeature[0m[38;5;3m)[0m
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m Author: Dev <dev@example.com>
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m Date:   Sat Dec 12 00:21:31 2026 +0100
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m 
+[0m[38;5;2m|[0m [0m[38;5;3m|[0m     add feature b
+user@host.example:/home/user/proj$ 

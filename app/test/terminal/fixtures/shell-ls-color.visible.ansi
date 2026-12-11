@@ -1,0 +1,9 @@
+user@host.example:/home/user/proj$ cd repo; ls --color=always -l lsdir; ls --color=always -F lsdir; cd ..
+total 0
+-rw-r--r--. 1 user user  0 Dec 12 00:21 a.tar.gz
+lrwxrwxrwx. 1 user user  1 Dec 12 00:21 [0m[1m[38;5;6mlink[0m -> a
+-rw-r--r--. 1 user user  0 Dec 12 00:21 pic.png
+-rwxr-xr-x. 1 user user  0 Dec 12 00:21 [0m[1m[38;5;2mscript.sh[0m
+drwxr-xr-x. 2 user user 40 Dec 12 00:21 [0m[1m[38;5;4msub[0m
+a.tar.gz  [0m[1m[38;5;6mlink[0m@  pic.png  [0m[1m[38;5;2mscript.sh[0m*  [0m[1m[38;5;4msub[0m/
+user@host.example:/home/user/proj$ 

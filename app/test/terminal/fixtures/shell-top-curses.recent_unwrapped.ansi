@@ -1,0 +1,58 @@
+top - 00:22:32 up 6 days,  3:54,  5 users,  load average: 1.47, 1.52, 1.57
+[0m[38;5;1mTasks:[0m[1m 584 [0m[38;5;1mtotal,[0m[1m 3 [0m[38;5;1mrunning,[0m[1m 581 [0m[38;5;1msleep,[0m[1m 0 [0m[38;5;1md-sleep,[0m[1m 0 [0m[38;5;1mstopped,[0m[1m 0 [0m[38;5;1mzombie[0m
+[0m[38;5;1m%Cpu(s):[0m[1m  4.0 [0m[38;5;1mus,[0m[1m  4.9 [0m[38;5;1msy,[0m[1m  0.0 [0m[38;5;1mni,[0m[1m 90.9 [0m[38;5;1mid,[0m[1m  0.0 [0m[38;5;1mwa,[0m[1m  0.1 [0m[38;5;1mhi,[0m[1m  0.1 [0m[38;5;1msi,[0m[1m  0.0 [0m[38;5;1mst[0m 
+[0m[38;5;1mMiB Mem :[0m[1m  64209.1 [0m[38;5;1mtotal,[0m[1m  13525.9 [0m[38;5;1mfree,[0m[1m   8456.5 [0m[38;5;1mused,[0m[1m  43764.0 [0m[38;5;1mbuff/cache[0m     
+[0m[38;5;1mMiB Swap:[0m[1m   8192.0 [0m[38;5;1mtotal,[0m[1m   8061.8 [0m[38;5;1mfree,[0m[1m    130.2 [0m[38;5;1mused.[0m[1m  55752.6 [0m[38;5;1mavail Mem [0m
+
+[0m[7m[38;5;3m    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND                                                                                                    [0m
+[0m[1m[38;5;1m3743361 user    20   0 4287576 334296 136824 R  94.8   0.5 276:26.04 desktop-app                                                                                                [0m
+[0m[1m[38;5;1m 156522 user    20   0   52.8g 135360 115880 R  42.5   0.2 103:27.37 browser                                                                                                     [0m
+[0m[1m[38;5;1m 388765 user    20   0  236048   6488   4120 R   2.0   0.0   0:00.07 top                                                                                                        [0m
+   8354 root     -51   0       0      0      0 S   1.0   0.0   9:44.00 irq/83-net                                                                                           
+1310613 user    20   0   37.8g 400068 200980 S   1.0   0.6  18:25.22 agent                                                                                                     
+2288652 user    20   0  780636  16280  12224 S   1.0   0.0   2:20.46 audiod                                                                                                
+3820651 user    20   0   37.8g 352016 213448 S   1.0   0.5   1:49.12 agent                                                                                                     
+      1 root      20   0   34824  23220  12488 S   0.0   0.0   0:29.19 systemd                                                                                                    
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.69 kthreadd                                                                                                   
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.01 pool_workqueue_release                                                                                     
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-rcu_gp                                                                                           
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-sync_wq                                                                                          
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-kvfree_rcu_reclaim                                                                               
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-slub_flushwq                                                                                     
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-netns                                                                                            
+     10 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/0:0H-kblockd                                                                                       
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/R-mm_percpu_wq                                                                                     
+     15 root      20   0       0      0      0 S   0.0   0.0   0:01.76 ksoftirqd/0                                                                                                
+     16 root      20   0       0      0      0 I   0.0   0.0   1:44.49 rcu_preempt                                                                                                
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp_par_gp_kthread_worker/0                                                                            
+     18 root      20   0       0      0      0 S   0.0   0.0   0:04.05 rcu_exp_gp_kthread_worker                                                                                  
+     19 root      rt   0       0      0      0 S   0.0   0.0   0:11.42 migration/0                                                                                                
+     20 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kprobe-optimizer                                                                                           
+     21 root     -51   0       0      0      0 S   0.0   0.0   0:00.00 idle_inject/0                                                                                              
+     22 root      20   0       0      0      0 S   0.0   0.0   0:00.00 cpuhp/0                                                                                                    
+     23 root      20   0       0      0      0 S   0.0   0.0   0:00.09 cpuhp/1                                                                                                    
+     24 root     -51   0       0      0      0 S   0.0   0.0   0:00.00 idle_inject/1                                                                                              
+     25 root      rt   0       0      0      0 S   0.0   0.0   0:13.82 migration/1                                                                                                
+     26 root      20   0       0      0      0 S   0.0   0.0   0:01.18 ksoftirqd/1                                                                                                
+     28 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/1:0H-kblockd                                                                                       
+     29 root      20   0       0      0      0 S   0.0   0.0   0:00.09 cpuhp/2                                                                                                    
+     30 root     -51   0       0      0      0 S   0.0   0.0   0:00.00 idle_inject/2                                                                                              
+     31 root      rt   0       0      0      0 S   0.0   0.0   0:12.62 migration/2                                                                                                
+     32 root      20   0       0      0      0 S   0.0   0.0   0:01.28 ksoftirqd/2                                                                                                
+     34 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/2:0H-kblockd                                                                                       
+     35 root      20   0       0      0      0 S   0.0   0.0   0:00.10 cpuhp/3                                                                                                    
+     36 root     -51   0       0      0      0 S   0.0   0.0   0:00.00 idle_inject/3                                                                                              
+     37 root      rt   0       0      0      0 S   0.0   0.0   0:06.53 migration/3                                                                                                
+     38 root      20   0       0      0      0 S   0.0   0.0   0:02.03 ksoftirqd/3                                                                                                
+     40 root       0 -20       0      0      0 I   0.0   0.0   0:00.15 kworker/3:0H-kblockd                                                                                       
+     41 root      20   0       0      0      0 S   0.0   0.0   0:00.10 cpuhp/4                                                                                                    
+     42 root     -51   0       0      0      0 S   0.0   0.0   0:00.00 idle_inject/4                                                                                              
+     43 root      rt   0       0      0      0 S   0.0   0.0   0:18.90 migration/4                                                                                                
+     44 root      20   0       0      0      0 S   0.0   0.0   0:00.92 ksoftirqd/4                                                                                                
+     46 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/4:0H-kblockd                                                                                       
+     47 root      20   0       0      0      0 S   0.0   0.0   0:00.10 cpuhp/5                                                                                                    
+     48 root     -51   0       0      0      0 S   0.0   0.0   0:00.00 idle_inject/5                                                                                              
+     49 root      rt   0       0      0      0 S   0.0   0.0   0:12.28 migration/5                                                                                                
+     50 root      20   0       0      0      0 S   0.0   0.0   0:00.99 ksoftirqd/5                                                                                                
+     52 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker/5:0H-kblockd                                                                                       
+     53 root      20   0       0      0      0 S   0.0   0.0   0:00.11 cpuhp/6                                                                                                    

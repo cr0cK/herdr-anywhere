@@ -3,7 +3,7 @@
 default_install_hook_types: [pre-commit, commit-msg]
 # Hooks run on pre-commit only; the Conventional Commit check opts into commit-msg below.
 default_stages: [pre-commit]
-exclude: '^app/(build|\.dart_tool)/'
+exclude: '^app/(build|\.dart_tool|test/terminal/fixtures)/'
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

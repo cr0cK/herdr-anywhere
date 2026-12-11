@@ -1,0 +1,9 @@
+no-final [12é text after
+cut-at-end-of-line [1;2;3
+intermediate [ q after-decscusr [?25h [>c [2J [5;10H [K tail
+empty [m reset [;m reset [0;m reset [mnorm
+bad-colors [38;2;300;0;0mfg300[0m [38;5;999mfg999[0m [38mfg38[0m [48;2;1mbg-short[0m [38;5mfg5-short[0m
+underline-color [4;58;2;255;0;0mulc-rgb[59;24m [58;5;196mulc-256[59m after
+colon-forms [38:2::1:2:3mcolon-rgb[0m [38:2:1:2:3mcolon-rgb-nocs[0m [48:5:200mcolon-bg256[0m [4:1mu1[4:5mu5[4:0mu0[0m
+many-params [1;2;3;4;5;6;7;8;9;21;22;23;24;25;26;27;28;29;30;40;53;55;73;74;75;90;100;999mall[0m
+cut-sgr-at-end [31

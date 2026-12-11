@@ -1,0 +1,12 @@
+SGR-SAMPLE-BEGIN
+attr: [1mbold[22m [2mdim[22m [3mitalic[23m [4munder[24m [4:3mcurly[4:0m [21mdbl[24m [5mblink[25m [6mrapid[25m [7minverse[27m [8mhidden[28m [9mstrike[29m end[0m
+fg16: [30mF0[39m [31mF1[39m [32mF2[39m [33mF3[39m [34mF4[39m [35mF5[39m [36mF6[39m [37mF7[39m [90mB0[39m [91mB1[39m [92mB2[39m [93mB3[39m [94mB4[39m [95mB5[39m [96mB6[39m [97mB7[39m 
+bg16: [40m b0 [49m[41m b1 [49m[42m b2 [49m[43m b3 [49m[44m b4 [49m[45m b5 [49m[46m b6 [49m[47m b7 [49m[100m B0 [49m[101m B1 [49m[102m B2 [49m[103m B3 [49m[104m B4 [49m[105m B5 [49m[106m B6 [49m[107m B7 [49m
+c256: [38;5;16mf16[39m [48;5;16m b16 [49m [38;5;21mf21[39m [48;5;21m b21 [49m [38;5;46mf46[39m [48;5;46m b46 [49m [38;5;196mf196[39m [48;5;196m b196 [49m [38;5;208mf208[39m [48;5;208m b208 [49m [38;5;226mf226[39m [48;5;226m b226 [49m [38;5;231mf231[39m [48;5;231m b231 [49m [38;5;244mf244[39m [48;5;244m b244 [49m [38;5;255mf255[39m [48;5;255m b255 [49m 
+tc;: [38;2;255;100;0mTRUE-FG[39m [48;2;10;120;200mTRUE-BG[49m
+tc:: [38:2::255:100:0mCOLON-FG[39m [48:2::10:120:200mCOLON-BG[49m [38:2:255:100:0mCOLON-NOCS[39m [38:5:208mCOLON256[39m
+ul-color: [4;58;2;255;0;0mred-underline[59;24m
+combo: [1;3;4;38;5;81;48;5;236mbold-italic-ul-on-236[0m after-reset
+osc8: ]8;;https://example.com/path?a=1\LINK-ST]8;;\ plain ]8;id=x;https://example.org/b\LINK-BEL-less]8;;\ and bel ]8;;https://example.net/cLINK-BEL]8;; tail
+other: ]0;title-setafter-osc0 after-csi (Bcharset [?25h
+SGR-SAMPLE-END

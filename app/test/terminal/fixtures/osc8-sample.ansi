@@ -1,0 +1,8 @@
+plain ]8;;https://example.com/path?a=1&b=2\ST-terminated link]8;;\ after
+]8;id=x;https://example.org/bBEL-terminated link with id]8;; after
+[1;34m]8;;https://example.net/styled\styled bold blue link]8;;\[0m after
+]8;;ftp://example.com/x\non-http scheme]8;;\  ]8;;mailto:user@example.com\mailto]8;;\
+]8;;https://example.com/wrapped-link/a/very/long/path/that/a/terminal/would/wrap/across/rows\https://example.com/wrapped-link/a/very/long/path/that/a/terminal/would/wrap/across/rows]8;;\
+literal url without OSC 8: https://example.com/literal and http://example.org/x?y=1.
+]8;;https://example.com/unclosed\link never closed on this line
+next line (link state across lines is the parser's call)
