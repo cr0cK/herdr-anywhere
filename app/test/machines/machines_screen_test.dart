@@ -284,6 +284,105 @@ void main() {
         expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
       });
 
+      testWidgets('saving a deleted host keeps its profile and password gone', (
+        tester,
+      ) async {
+        final passwordHost = host.copyWith(
+          authMode: AuthMode.password,
+          rememberPassword: true,
+        );
+        final other = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Other Host',
+          host: 'other.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([passwordHost, other]),
+          },
+        );
+        addTearDown(harness.dispose);
+        final credentials = SecureCredentialRepository(store: harness.kvStore);
+        await credentials.setPassword(host.id, 'original-test-password');
+
+        await pumpRoute(tester, harness.buildApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(host.name));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('EDIT PROFILE'));
+        await tester.pumpAndSettle();
+        final form = find.byType(MachineFormScreen);
+        final controller = tester.widget<MachineFormScreen>(form).controller;
+        final changePassword = find.text('CHANGE PASSWORD');
+        await tester.ensureVisible(changePassword);
+        await tester.tap(changePassword);
+        await tester.pumpAndSettle();
+        final passwordInput = find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'SSH Password'),
+          matching: find.byType(EditableText),
+        );
+        await tester.ensureVisible(passwordInput);
+        await tester.enterText(passwordInput, 'replacement-test-password');
+
+        await controller.deleteMachine(host.id);
+        await tester.pumpAndSettle();
+        expect(await harness.machineRepo.getMachine(host.id), isNull);
+        expect(
+          (await credentials.getPassword(host.id)).kind,
+          CredentialLookupKind.missing,
+        );
+
+        await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+        await tester.pumpAndSettle();
+
+        expect(await harness.machineRepo.getMachine(host.id), isNull);
+        expect(await harness.machineRepo.getMachine(other.id), isNotNull);
+        expect(
+          (await credentials.getPassword(host.id)).kind,
+          CredentialLookupKind.missing,
+        );
+        expect(form, findsOneWidget);
+        expect(find.text('Unable to save host'), findsOneWidget);
+        expect(find.text('This host was deleted.'), findsOneWidget);
+
+        await tester.tap(find.byType(HerdrBackButton));
+        await tester.pumpAndSettle();
+        expect(find.text('MANAGE HOSTS (1)'), findsOneWidget);
+        expect(find.text(other.name), findsOneWidget);
+      });
+
+      testWidgets(
+        'saving an existing host updates its profile and returns to Details',
+        (tester) async {
+          final harness = MachineUiHarness(initialKv: savedHostStore);
+          addTearDown(harness.dispose);
+          await pumpRoute(tester, harness.buildApp());
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(host.name));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('EDIT PROFILE'));
+          await tester.pumpAndSettle();
+
+          const newName = 'Renamed Host';
+          await tester.enterText(
+            find.descendant(
+              of: find.widgetWithText(HerdrTextField, 'Display Name'),
+              matching: find.byType(EditableText),
+            ),
+            newName,
+          );
+          await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+          await tester.pumpAndSettle();
+
+          final persisted = await harness.machineRepo.listMachines();
+          expect(persisted.single.id, host.id);
+          expect(persisted.single.name, newName);
+          expect(find.byType(MachineFormScreen), findsNothing);
+          expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+          expect(find.text('Host not found'), findsNothing);
+        },
+      );
+
       for (final keepOtherHost in [true, false]) {
         testWidgets('deleting from Host Details exits without a missing banner '
             '(${keepOtherHost ? 'another host remains' : 'last host'})', (

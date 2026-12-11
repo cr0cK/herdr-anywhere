@@ -7,7 +7,8 @@ import 'dart:async';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
-import 'package:herdr_anywhere/src/storage/storage.dart' show AuthStoreStatus;
+import 'package:herdr_anywhere/src/storage/storage.dart'
+    show AuthStoreStatus, MachineNotFoundException;
 import 'package:herdr_anywhere/src/transport/transport.dart'
     hide ProbeModalBridge;
 import 'package:material_ui/material_ui.dart';
@@ -637,6 +638,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     try {
       final saveResult = await widget.controller.saveMachine(
         candidate,
+        requireExisting: widget.isEditing,
         stagedTestResult: staged,
         pendingPassword: staged?.stagedPassword ?? _overridePassword,
         clearStoredPassword: _effectivePendingClear,
@@ -669,6 +671,13 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       } else {
         Navigator.of(context).removeRoute(route);
       }
+    } on MachineNotFoundException {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = 'This host was deleted.';
+      });
+      _scrollToKey(_saveBannerKey);
     } on StorageCorruptException catch (e) {
       unawaited(widget.controller.reloadStores(connectAuto: false));
       if (!mounted) return;
