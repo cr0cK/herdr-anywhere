@@ -236,12 +236,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 
   @override
-  void didChangeAccessibilityFeatures() {
-    // Flutter 3.47 does not expose the platform reduceMotion flag in MediaQuery.
-    setState(() {});
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_lastReportedSingleColumn == null) {

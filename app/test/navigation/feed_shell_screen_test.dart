@@ -2025,6 +2025,67 @@ void _navP8Tests() {
     expect(shells, findsOneWidget);
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets('NAV-F55 fullscreen prev/next skips the slide in $brightness', (
+      tester,
+    ) async {
+      await _setViewport(tester, layouts.first);
+      final dispatcher = tester.platformDispatcher;
+      dispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+      dispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+      await _launchNavP8(tester, initialRoute: '/feed');
+      final store = _mountedFeed(tester).sessionStore;
+      final firstPane = PaneKey(_m1.id, 'pane-1');
+      store.openFullscreenPane(firstPane);
+      await tester.pumpAndSettle();
+
+      for (final forward in [true, false]) {
+        final button = forward ? 'next' : 'previous';
+        await tester.tap(find.byKey(ValueKey('feed_agent_switcher_$button')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        final activePane = store.fullscreenPaneKey!;
+        expect(activePane, forward ? isNot(firstPane) : firstPane);
+        final pane = find.byKey(
+          ValueKey<(PaneKey, int)>((activePane, forward ? 1 : -1)),
+        );
+        final slide = find.ancestor(
+          of: pane,
+          matching: find.byType(SlideTransition),
+        );
+        expect(
+          tester.widget<SlideTransition>(slide.first).position.value,
+          Offset.zero,
+        );
+      }
+    });
+
+    testWidgets('NAV-F55 top sheet opens immediately in $brightness', (
+      tester,
+    ) async {
+      await _setViewport(tester, layouts.first);
+      final dispatcher = tester.platformDispatcher;
+      dispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+      dispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+      await _launchNavP8(tester, initialRoute: '/feed');
+      await tester.tap(find.byType(HerdrPopoverButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final sheet = tester.element(find.byType(HerdrTopSheet));
+      final route = ModalRoute.of(sheet)!;
+      expect(route.animation!.isCompleted, isTrue);
+      expect(route.transitionDuration, Duration.zero);
+    });
+  }
+
   testWidgets('NAV-P8 a partial iOS swipe settles under reduced motion', (
     tester,
   ) async {
