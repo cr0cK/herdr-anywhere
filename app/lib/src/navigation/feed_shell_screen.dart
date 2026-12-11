@@ -135,6 +135,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   late PanePreviewController _previewController;
   _PortraitFeedViewportOwnerState? _activePortraitViewport;
+  final _railScrollController = _RailScrollController();
   final Object _routeActivationToken = Object();
   Set<PaneKey> _lastReportedVisiblePanes = const <PaneKey>{};
   List<PaneKey> _lastSyncedExpandedKeys = const <PaneKey>[];
@@ -385,6 +386,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       owner: _routeActivationToken,
     );
     unawaited(_previewController.dispose());
+    _railScrollController.dispose();
     super.dispose();
   }
 
@@ -1929,6 +1931,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
   AnimatedSwitcherLayoutBuilder _frozenLayoutBuilder({
     required bool reduceMotion,
+    bool freezeOutgoingScroll = false,
   }) =>
       (currentChild, previousChildren) => Stack(
         fit: StackFit.expand,
@@ -1938,7 +1941,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             for (final child in previousChildren)
               IgnorePointer(
                 key: child.key != null ? ValueKey<Key?>(child.key) : null,
-                child: ExcludeSemantics(child: child),
+                child: ExcludeSemantics(
+                  child: TickerMode(
+                    enabled: !freezeOutgoingScroll,
+                    child: child,
+                  ),
+                ),
               ),
           if (currentChild != null)
             IgnorePointer(
@@ -1946,7 +1954,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   ? ValueKey<Key?>(currentChild.key)
                   : null,
               ignoring: false,
-              child: ExcludeSemantics(excluding: false, child: currentChild),
+              child: ExcludeSemantics(
+                excluding: false,
+                child: TickerMode(enabled: true, child: currentChild),
+              ),
             ),
         ],
       );
@@ -2720,6 +2731,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required PaneKey? stagedLeftTombstoneKey,
   }) {
     final isLandscape = mode == FeedLayoutMode.landscapeSplit;
+    final isPortrait = mode == FeedLayoutMode.singleColumn;
     final reduceMotion = reduceMotionOf(context);
     final activeHostScope = widget.sessionStore.activeHostScope;
     final scopedWorkspaceKey = widget.sessionStore.scopedWorkspaceKey;
@@ -2949,7 +2961,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       )
       builder,
     }) {
-      if (mode != FeedLayoutMode.singleColumn) {
+      if (!isPortrait) {
         return builder(context, null, null);
       }
       return _PortraitFeedViewportOwner(
@@ -2969,7 +2981,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       Widget Function(Key? scrollKey, Map<PaneKey, GlobalKey>? accordionKeys)
       buildChild,
     ) {
-      if (mode != FeedLayoutMode.singleColumn || !showEntitySwitch) {
+      if (!showEntitySwitch) {
         return buildChild(null, null);
       }
       final viewKey = ValueKey<String>(
@@ -2978,12 +2990,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             : 'feed_list_shells_view',
       );
       return AnimatedSwitcher(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 140),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeOut,
-        layoutBuilder: _frozenLayoutBuilder(reduceMotion: reduceMotion),
+        // Reset an in-flight rail fade when a motion setting changes.
+        key: isPortrait ? null : ValueKey(reduceMotion),
+        duration: reduceMotion ? Duration.zero : herdrEntitySwitchDuration,
+        switchInCurve: herdrEntitySwitchCurve,
+        switchOutCurve: herdrEntitySwitchCurve,
+        layoutBuilder: _frozenLayoutBuilder(
+          reduceMotion: reduceMotion,
+          freezeOutgoingScroll: !isPortrait,
+        ),
         transitionBuilder: (child, animation) =>
             FadeTransition(opacity: animation, child: child),
         child: KeyedSubtree(
@@ -3132,11 +3147,18 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                 ),
               ),
             Expanded(
-              child: wrapScrollList(
-                (
-                  scrollKey,
-                  accordionKeys,
-                ) => NotificationListener<ScrollNotification>(
+              child: wrapScrollList((scrollKey, accordionKeys) {
+                final scrollView = _pullToRefresh(
+                  CustomScrollView(
+                    key: listStorageKey,
+                    controller: isPortrait ? null : _railScrollController,
+                    primary: isPortrait,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: buildSliversForOwner(accordionKeys),
+                  ),
+                );
+                if (!isPortrait) return scrollView;
+                return NotificationListener<ScrollNotification>(
                   key: scrollKey,
                   onNotification: (notification) {
                     final scrollContext = notification.context;
@@ -3146,23 +3168,21 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                       PageStorage.maybeOf(
                         scrollContext,
                       )?.writeState(scrollContext, notification.metrics.pixels);
-                      if (mode == FeedLayoutMode.singleColumn) {
-                        if (notification is ScrollStartNotification) {
-                          _multiOpenScrollActive = true;
-                        } else if (notification is ScrollEndNotification) {
-                          _multiOpenScrollActive = false;
-                        }
-                        final rawFs = widget.sessionStore.fullscreenPaneKey;
-                        final hasEffectiveFs =
-                            rawFs != null &&
-                            (activeHostScope == null ||
-                                rawFs.machineId == activeHostScope);
-                        if (!hasEffectiveFs &&
-                            widget.sessionStore.expandedPaneKeys.isNotEmpty) {
-                          _measureMultiOpenVisibleAccordions(
-                            immediate: notification is ScrollEndNotification,
-                          );
-                        }
+                      if (notification is ScrollStartNotification) {
+                        _multiOpenScrollActive = true;
+                      } else if (notification is ScrollEndNotification) {
+                        _multiOpenScrollActive = false;
+                      }
+                      final rawFs = widget.sessionStore.fullscreenPaneKey;
+                      final hasEffectiveFs =
+                          rawFs != null &&
+                          (activeHostScope == null ||
+                              rawFs.machineId == activeHostScope);
+                      if (!hasEffectiveFs &&
+                          widget.sessionStore.expandedPaneKeys.isNotEmpty) {
+                        _measureMultiOpenVisibleAccordions(
+                          immediate: notification is ScrollEndNotification,
+                        );
                       }
                     }
                     return false;
@@ -3178,17 +3198,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                       }
                       return false;
                     },
-                    child: _pullToRefresh(
-                      CustomScrollView(
-                        key: listStorageKey,
-                        primary: mode == FeedLayoutMode.singleColumn,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: buildSliversForOwner(accordionKeys),
-                      ),
-                    ),
+                    child: scrollView,
                   ),
-                ),
-              ),
+                );
+              }),
             ),
             if (showEmptyLive) emptyLiveFooter,
           ],
@@ -4341,6 +4354,65 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       return redactAuthCheckUrls(syncError.message);
     }
     return 'SSH + Channel 2 open, but session.snapshot failed.';
+  }
+}
+
+class _RailScrollController extends ScrollController {
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _RailScrollPosition(
+    controller: this,
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+  );
+}
+
+class _RailScrollPosition extends ScrollPositionWithSingleContext {
+  _RailScrollPosition({
+    required this.controller,
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+
+  final _RailScrollController controller;
+
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    // Both rail tabs restore the same offset. A fresh position must clamp it
+    // during layout when switching to a shorter list.
+    if (!hasContentDimensions) {
+      final clamped = pixels.clamp(minScrollExtent, maxScrollExtent);
+      if (clamped != pixels) {
+        correctPixels(clamped);
+        return false;
+      }
+    }
+    return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
+  }
+
+  @override
+  void didUpdateScrollMetrics() {
+    super.didUpdateScrollMetrics();
+    saveScrollOffset();
+  }
+
+  @override
+  void didUpdateScrollPositionBy(double delta) {
+    super.didUpdateScrollPositionBy(delta);
+    saveScrollOffset();
+  }
+
+  @override
+  void saveScrollOffset() {
+    // AnimatedSwitcher keeps outgoing scroll positions attached until the fade ends.
+    if (identical(controller.positions.lastOrNull, this)) {
+      super.saveScrollOffset();
+    }
   }
 }
 

@@ -2083,6 +2083,177 @@ void _navP8Tests() {
     expect(shells, findsOneWidget);
   });
 
+  const entitySwitchViewports = {
+    'portrait': Size(390, 780),
+    'landscape': Size(844, 390),
+    'tablet': Size(1024, 768),
+  };
+  for (final viewport in entitySwitchViewports.entries) {
+    for (final brightness in Brightness.values) {
+      for (final motion in motionSettings.entries) {
+        testWidgets(
+          'NAV-F69 ${viewport.key} entity switch in ${brightness.name} with ${motion.key}',
+          (tester) async {
+            await _setViewport(tester, viewport.value);
+            final dispatcher = tester.platformDispatcher;
+            dispatcher.accessibilityFeaturesTestValue = motion.value;
+            addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+            final harness = _FeedTestHarness(machines: [_m1]);
+            addTearDown(harness.dispose);
+            await harness.initialize();
+            await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+            await tester.pumpWidget(
+              _buildThemedApp(
+                brightness: brightness,
+                home: FeedShellScreen(
+                  sessionStore: harness.sessionStore,
+                  machineController: harness.machineController,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            final agent = find.widgetWithText(HerdrAgentRow, 'claude-1');
+            final shell = find.widgetWithText(HerdrAgentRow, 'zsh');
+            final bar = find.byType(HerdrEntitySwitchBar);
+            final underline = find.descendant(
+              of: bar,
+              matching: find.byType(FractionallySizedBox),
+            );
+            final start = tester.getTopLeft(underline).dx;
+            final travel = tester.getSize(bar).width / 2;
+            double opacityOf(Finder row) {
+              final fades = find.ancestor(
+                of: row,
+                matching: find.byType(FadeTransition),
+              );
+              return fades.evaluate().isEmpty
+                  ? 1.0
+                  : tester.widget<FadeTransition>(fades.first).opacity.value;
+            }
+
+            expect(agent, findsOneWidget);
+            expect(shell, findsNothing);
+            await tester.tap(find.text('SHELLS (1)'));
+            await tester.pump();
+
+            if (viewport.key != 'portrait') {
+              expect(
+                harness.sessionStore.focusedDetailPaneKey,
+                PaneKey(_m1.id, 'pane-5'),
+              );
+              expect(
+                find.widgetWithText(FeedStageHeader, 'zsh'),
+                findsOneWidget,
+              );
+            }
+
+            final instant =
+                motion.value.disableAnimations || motion.value.reduceMotion;
+            if (instant) {
+              expect(agent, findsNothing);
+              expect(shell.hitTestable(), findsOneWidget);
+              expect(opacityOf(shell), 1.0);
+              expect(tester.getTopLeft(underline).dx, start + travel);
+            } else {
+              expect(agent, findsOneWidget);
+              expect(shell, findsOneWidget);
+              expect(opacityOf(agent), 1.0);
+              expect(opacityOf(shell), 0.0);
+
+              await tester.pump(const Duration(milliseconds: 70));
+              expect(opacityOf(agent), inExclusiveRange(0.0, 1.0));
+              final progress = Curves.easeOut.transform(0.5);
+              expect(opacityOf(shell), closeTo(progress, 1e-6));
+              expect(
+                tester.getTopLeft(underline).dx,
+                closeTo(start + travel * progress, 1e-6),
+              );
+              expect(agent.hitTestable(), findsNothing);
+              expect(shell.hitTestable(), findsOneWidget);
+
+              await tester.pump(const Duration(milliseconds: 70));
+              expect(opacityOf(shell), 1.0);
+              await tester.pumpAndSettle();
+            }
+
+            expect(agent, findsNothing);
+            expect(shell, findsOneWidget);
+
+            if (!instant && viewport.key != 'portrait') {
+              await tester.tap(find.text('AGENTS (4)'));
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 70));
+              expect(opacityOf(agent), inExclusiveRange(0.0, 1.0));
+
+              dispatcher.accessibilityFeaturesTestValue =
+                  const FakeAccessibilityFeatures(reduceMotion: true);
+              await tester.pump();
+              expect(shell, findsNothing);
+              expect(opacityOf(agent), 1.0);
+              expect(tester.getTopLeft(underline).dx, start);
+            }
+          },
+        );
+      }
+    }
+  }
+
+  testWidgets('NAV-F69 the rail keeps its shared scroll offset across views', (
+    tester,
+  ) async {
+    await _setViewport(tester, const Size(844, 144));
+    final harness = _FeedTestHarness(machines: [_m1]);
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+    await tester.pumpWidget(
+      _buildThemedApp(
+        brightness: Brightness.light,
+        home: FeedShellScreen(
+          sessionStore: harness.sessionStore,
+          machineController: harness.machineController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final railScroll = find.descendant(
+      of: find.byType(FeedSplitRail),
+      matching: find.byType(Scrollable),
+    );
+    ScrollPosition position() =>
+        tester.state<ScrollableState>(railScroll).position;
+    const sharedOffset = 4.0;
+    position().jumpTo(sharedOffset);
+    await tester.pump();
+
+    await tester.tap(find.text('SHELLS (1)'));
+    await tester.pumpAndSettle();
+    final shellMax = position().maxScrollExtent;
+    expect(shellMax, greaterThan(sharedOffset));
+    expect(position().pixels, sharedOffset);
+
+    await tester.tap(find.text('AGENTS (4)'));
+    await tester.pumpAndSettle();
+    expect(position().maxScrollExtent, greaterThan(shellMax));
+    position().jumpTo(shellMax + 10);
+    await tester.pump();
+
+    await tester.tap(find.text('SHELLS (1)'));
+    await tester.pump();
+    final shellList = find.ancestor(
+      of: find.widgetWithText(HerdrAgentRow, 'zsh'),
+      matching: find.byType(Scrollable),
+    );
+    expect(tester.state<ScrollableState>(shellList).position.pixels, shellMax);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('AGENTS (4)'));
+    await tester.pumpAndSettle();
+    expect(position().pixels, shellMax);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('NAV-F55 fullscreen prev/next skips the slide in $brightness', (
       tester,
@@ -4118,7 +4289,6 @@ void main() {
               matching: find.byType(CustomScrollView),
             ),
           );
-          expect(splitCustomScroll.controller, isNull);
           expect(splitCustomScroll.primary, isFalse);
           harness.sessionStore.setAgentStatusFilter(AgentStatusFilter.blocked);
           await tester.pumpAndSettle();
