@@ -36,6 +36,9 @@ class HerdrModalDialog extends StatelessWidget {
     return showDialog<T>(
       context: context,
       barrierDismissible: barrierDismissible,
+      animationStyle: reduceMotionOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
       builder: builder,
     );
   }
@@ -315,6 +318,9 @@ class HerdrBottomSheet extends StatelessWidget {
       isScrollControlled: true,
       isDismissible: isDismissible,
       enableDrag: isDismissible,
+      sheetAnimationStyle: reduceMotionOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
       constraints: BoxConstraints(maxWidth: maxWidth),
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
