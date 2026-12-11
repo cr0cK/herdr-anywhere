@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Uses platform page transitions and their native back gestures.
@@ -19,8 +20,7 @@ class HerdrPageRoute<T> extends MaterialPageRoute<T> {
 
   bool get _reduceMotion {
     final context = navigator?.context;
-    return context != null &&
-        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    return context != null && reduceMotionOf(context);
   }
 
   @override
