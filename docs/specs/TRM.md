@@ -30,8 +30,10 @@ is needed.
 - **Replaced in `NAV`**:
   - The terminal body: `TRM` supplies `paneBodyBuilder`, so every place `NAV` renders
     `FeedPanePreviewBody` (inline accordion, Portrait Fullscreen, `LAND-TERM-FULL`, landscape and
-    tablet stages) renders the `TRM` terminal instead. `NAV`'s meta line, banners, and
-    `TERM-PANE-CLOSED` stay `NAV`'s.
+    tablet stages) renders the `TRM` terminal instead. The `TRM` terminal sits inside `NAV`'s
+    body chrome: the meta line, the banners with their retry, and the route to
+    `TERM-PANE-CLOSED` (`pane_not_found`, or `not_found` on `pane.read`) stay `NAV`'s. Under
+    `STREAM DEGRADED` the `TRM` terminal keeps rendering, since its reads go on.
   - The trailing header cell that `NAV` reserves before `!N` (`terminalHeaderActionsBuilder`) is
     the **`RAW` toggle** (§5), not a `⋮` opening a PANE ACTIONS sheet. There is no PANE ACTIONS
     sheet. This PR updates `NAV.md` accordingly.
@@ -57,15 +59,17 @@ is needed.
   `recent_unwrapped` joins the rows the host soft-wrapped at the desktop width back into logical
   lines; rows a program broke itself (most agent TUIs draw their own line breaks) stay separate
   lines.
-- **`RAW`**: `pane.read` with `source: visible`, `format: ansi`, `strip_ansi: false`: the rows
-  of the desktop screen as they are now, no scrollback.
+- **`RAW`**: `pane.read` with `source: visible`, `format: ansi`, `strip_ansi: false`, and no
+  `lines` (the host returns the whole screen): the rows of the desktop screen as they are now, no
+  scrollback.
 - `lines` (Readable only) starts at `400` and grows when the user scrolls to the top of what is
   loaded: `400` → `1200` → `3000`, the cap. The host counts `lines` in rendered rows before
   unwrapping, so the logical line count is lower; that is expected.
-- When the result has `truncated: true` and the request was already at `3000`, the top of the
-  document shows one muted line `EARLIER OUTPUT NOT LOADED`. Otherwise, reaching the top with a
-  smaller `lines` loads the next step, and reaching it with a result shorter than requested shows
-  nothing (the host has no more).
+- Reaching the top loads the next step, until the cap. History is exhausted when a deeper read
+  starts with the same first line as the shallower one: no further step is requested. At the cap,
+  when the result has `truncated: true`, the top of the document shows one muted line
+  `EARLIER OUTPUT NOT LOADED`. `TRM-P1`'s prototype records what `truncated` means on the host,
+  and this rule is corrected there if it differs.
 
 ### 2.2 Parsing
 
@@ -88,12 +92,16 @@ is needed.
 
 ### 2.3 Refresh
 
-- A read starts when the terminal mounts, when the pane's `revision` grows (`NAV`'s reducer
-  updates it on every output change), and right after an input is sent (§6.4).
+- A read starts when the pane becomes visible and live (`NAV`'s visible-pane calculation, the
+  same one its preview uses, sheets over the feed included), when the pane's `revision` grows,
+  when `NAV`'s targeted `pane.scroll_changed` or `pane.agent_status_changed` arrives for it (a
+  desktop scroll changes `visible` without a new revision), when the mode or depth changes, and
+  right after an input is sent (§6.4).
 - Reads are single-flight per pane: a trigger during a read schedules exactly one more read when
-  it ends. Triggers within `100ms` are coalesced.
+  it ends. Triggers within `100ms` are coalesced. A result is applied only if it still matches
+  the pane, connection generation, source and depth on screen; otherwise it is dropped.
 - While the terminal is visible and nothing triggers, a fallback read runs every `2s`. A result
-  whose `revision` equals the one on screen is dropped without re-rendering.
+  whose text equals the one on screen is not re-rendered, but still clears an error shown.
 - Reads stop when the terminal leaves the screen, when the app is paused, and when the host is
   not `connected` with `syncPhase == live`; the last render stays, under `NAV`'s stale states.
 - Errors follow `NAV` §4.4's matrix as it stands (pane gone → `TERM-PANE-CLOSED`, transient →
@@ -118,9 +126,12 @@ is needed.
 - Text is JetBrains Mono, ligatures off, at the terminal text size (§4.2). One line height for
   both modes, the `text-terminal` token, set so box-drawing verticals (`│`) on consecutive lines
   touch.
-- Each character is one cell, except East Asian wide and emoji characters, which take two, and
-  combining marks, which take none. `RAW` columns and the Readable rule-line truncation (§3.3)
-  count in cells.
+- Width is counted per grapheme cluster: one cell, two for East Asian wide characters and
+  emoji presentation sequences; combining marks add nothing to their base. `RAW` columns and the
+  Readable rule-line truncation (§3.3) count in cells.
+- In `RAW`, each cluster is placed at its column on a fixed cell grid, so a row with wide
+  clusters stays aligned with its neighbours even when the fallback font's glyph is not exactly
+  two cells wide.
 - Box-drawing (`U+2500`–`U+257F`), block elements (`U+2580`–`U+259F`) and braille spinners
   (`U+2800`–`U+28FF`) render from the bundled font. A character no bundled font has (Nerd Font
   icons in the Private Use Area, for one) is drawn as blank cells of its width, never as a tofu
@@ -142,7 +153,9 @@ is needed.
   has scrolled up, new output never moves the visible text, and the `TerminalTailChip` shows at
   the bottom right of the body; tapping it scrolls to the bottom. It hides once the view is at the
   bottom.
-- Scrolling to the top loads more history (§2.1) and keeps the visible text in place.
+- Scrolling to the top loads more history (§2.1) and keeps the visible text in place. When a
+  refresh drops the line the view was anchored on (the host's history rolled past it), the view
+  clamps to the earliest line kept.
 
 ### 3.4 `RAW` mode
 
@@ -158,7 +171,8 @@ is needed.
 ### 3.5 Inline accordions
 
 - An open accordion in a Vue 1 list renders the same terminal, in the pane's current mode, within
-  `NAV`'s inline height cap, tail-locked.
+  `NAV`'s inline height cap: the last lines that fit, always at the bottom. It does not scroll
+  and loads no history; Fullscreen does.
 - It has no `RAW` toggle, no composer, and no key row. It shows the quick replies row (§6.3) when
   the Agent is blocked.
 
@@ -170,7 +184,9 @@ is needed.
 - Two fingers: either a pinch (§4.2) or `NAV`'s horizontal two-finger swipe to the previous or
   next pane (Fullscreen only). Whichever threshold trips first owns the gesture until every finger
   lifts: the swipe at `|dx| >= 48dp && |dx| > |dy| * 1.3`, the pinch when the distance between the
-  fingers changes by 20%.
+  fingers changes by 20%. One listener decides both (the one `NAV` uses for the swipe); when both
+  trip on the same pointer event, the swipe wins. One-finger scroll and system back are
+  untouched.
 
 ### 4.2 Text size
 
@@ -182,8 +198,10 @@ is needed.
 
 ### 4.3 Selection and links
 
-- Long-press selects text; the system selection handles and menu (copy, select all) apply. A
-  selection spans lines in both modes; in Readable, a wrapped line copies as one line.
+- Long-press selects text; the system selection handles and menu (copy, select all) apply.
+  Select all covers the whole loaded document, not only the rows built on screen.
+- Copied text is rebuilt from the logical lines: a line break where the source has one, none
+  where Readable wrapped, and no hanging-indent spaces.
 - Copied text is plain: no escape sequence, trailing default-background spaces trimmed.
 - `http://` and `https://` URLs in the text, and OSC 8 links with those schemes, are drawn
   underlined in `ansi-link`; a tap opens them in the system browser (`url_launcher`). Other
@@ -198,7 +216,8 @@ is needed.
 - Default mode: Readable for an Agent, `RAW` for a Shell. A pane promoted to an Agent or demoted
   to a Shell (`pane_agent_detected`) keeps the mode it has on screen.
 - The chosen mode is remembered per pane until the app is closed, and shared by every place that
-  pane shows (inline, Fullscreen, stage).
+  pane shows (inline, Fullscreen, stage). On `pane_moved` the mode and the draft (§6.4) follow
+  the pane to its new id; reads and waiting inputs for the old id are dropped.
 - Switching mode reads the pane again in the new source at once; the previous render stays until
   the new one arrives.
 
@@ -210,8 +229,10 @@ is needed.
   the key row (§6.2), the drawer when open, and the composer (§6.4).
 - It shows in Portrait Fullscreen (above `FeedAgentSwitcher`), in `LAND-TERM-FULL`, and under each
   terminal of a landscape or tablet stage, one dock per pane, each sending to its own pane.
-- When the soft keyboard opens, the dock rides on it and the terminal body shrinks; the
-  `FeedAgentSwitcher` is covered by the keyboard. Entering Fullscreen never opens the keyboard.
+- When the soft keyboard opens, the dock rides on it, the terminal body shrinks, and the
+  `FeedAgentSwitcher` is hidden until the keyboard closes. With the keyboard open in landscape
+  (`height < 500dp`), the drawer closes and the field grows to two lines at most. Entering
+  Fullscreen never opens the keyboard.
 - When the host is not `connected` and `live`, or the pane is exited, every control of the dock
   is disabled (dashed, `HerdrDisabledButton` look) and the draft is kept.
 
@@ -239,9 +260,12 @@ is needed.
     `9.` give one chip per number, labeled with the number and the choice's text, ellipsized.
   - Yes / no: a line containing `(y/n)`, `[y/N]`, `[Y/n]` or `(yes/no)`, in any case, gives `Y`
     and `N` (danger).
-  - Nothing detected: the row shows `ENTER` and `ESC` only.
+  - Nothing detected, or a prompt the prototype did not confirm: the row shows `ENTER` and
+    `ESC` only.
 - A chip sends its character with `pane.send_keys` (`1`, `y`, `n`), with no `enter`: the agent
-  prompts act on the key. The row then disables until the next render.
+  prompts act on the key (`TRM-P1`'s prototype confirms it on Claude Code's numbered choice and
+  y/n prompts and on Codex's approval prompt). The row then disables until a render whose text
+  differs, or until the send fails before dispatch.
 - The row hides as soon as the status leaves `blocked`.
 
 ### 6.4 Composer
@@ -250,8 +274,9 @@ is needed.
 - The field grows from one line to four, then scrolls. The keyboard's action key sends.
 - `SEND` is disabled while the draft is empty or only spaces. It sends `pane.send_input` with the
   draft as `text` and `keys: ["enter"]`; line breaks in the draft are sent as spaces.
-- The draft is kept per pane while the app runs (leaving Fullscreen and coming back keeps it),
-  and cleared when a send succeeds.
+- The draft is kept per pane while the app runs (leaving Fullscreen and coming back keeps it).
+  While it is being sent, the field is read-only and `SEND` shows `…`, so the same draft cannot
+  leave twice; a success clears it.
 - After a send (composer or key), the terminal scrolls to the bottom and reads at once (§2.3).
 
 ### 6.5 Sending
@@ -259,10 +284,15 @@ is needed.
 - Inputs to one pane leave in the order they were made, one at a time; a tap during a send waits
   for it. At most 8 inputs wait; beyond that a tap does nothing.
 - A send is never retried automatically, so a key is never sent twice.
-- **Failure before dispatch** (host disconnected, RPC refused): the draft stays, and a `danger`
-  banner `NOT SENT` with `RETRY ›` shows above the dock.
-- **Unknown outcome** (timeout after dispatch, connection lost mid-call): the draft stays, and a
-  `warn` banner `MAYBE SENT — CHECK THE OUTPUT` shows, with no retry action.
+- When a send fails, or the connection generation changes, every waiting input of that pane is
+  dropped: a key meant for one prompt never lands on another.
+- **Failure before dispatch** (the transport reports `isOutcomeUnknown == false`: host
+  disconnected, RPC refused): the draft stays, and a `danger` banner `NOT SENT` shows above the
+  dock, with `RETRY ›` when the failed input was the composer's draft (it sends that draft again)
+  and none for a key.
+- **Unknown outcome** (`isOutcomeUnknown == true`: timeout after dispatch, connection lost
+  mid-call): the draft stays, and a `warn` banner `MAYBE SENT — CHECK THE OUTPUT` shows, with no
+  retry action.
 - The pane closes during a send: `NAV`'s `TERM-PANE-CLOSED` replaces the terminal and the dock.
 
 ## 7. Voice input
@@ -273,18 +303,25 @@ is needed.
   Apple's or Google's servers; the choice is `PREF`'s, #81).
 - While held: the mic turns accent, a haptic marks the start, and the partial transcript shows
   live in the field after the draft, in `muted`.
-- On release: the final transcript is appended to the draft (one space between), in `fg`, and a
-  haptic marks the end. Dictation **never sends**: the user reads, corrects, then taps `SEND`.
+- On release the mic shows a finalizing state until the recognizer delivers its final result
+  or an error; the next hold is possible only after that. The final transcript is appended once
+  to the draft of the pane where the hold started (one space between), in `fg`, and a haptic
+  marks the end. Dictation **never sends**: the user reads, corrects, then taps `SEND`.
+- A result arriving after a cancel, a pane switch, or the app going to the background is
+  discarded.
 - Sliding the finger off the mic before release cancels: nothing is added.
 - A press shorter than `300ms` adds nothing and shows the hint `HOLD TO TALK` in the field for
   `2s`.
 - The recognizer stopping on its own (time limit, silence) ends the dictation as a release does.
 - No speech recognized: nothing is added, hint `NO SPEECH`. A recognizer error: nothing is added,
   hint `VOICE UNAVAILABLE`.
-- **Permissions**: the first hold asks for the microphone (and, on iOS, speech recognition). While
-  either is denied, the mic shows disabled; a tap on it shows a `warn` banner `MICROPHONE OFF`
-  with `SETTINGS ›`, which opens the app's system settings.
-- A device with no recognizer shows no mic; the composer works as a text field.
+- **Permissions**: the first hold asks for the microphone (and, on iOS, speech recognition); that
+  hold does not dictate, the next one does. While either is denied, the mic shows disabled; a tap
+  on it shows a `warn` banner `MICROPHONE OFF` with `SETTINGS ›`, which opens the app's system
+  settings. Permissions are checked again when the app resumes.
+- Denied permission and a missing recognizer are told apart (the permission status is read on
+  its own, not inferred from a failed initialization). A device with no recognizer shows no mic;
+  the composer works as a text field.
 - The keyboard's own dictation key keeps working in the field; `TRM` does not touch it.
 
 ## 8. Mockup
@@ -320,8 +357,12 @@ is needed.
 - **Prototype first** (pass/fail): capture `pane.read` `ansi` output, both sources, from a live
   `herdr` for Claude Code (idle, blocked on a numbered choice, blocked on y/n), Codex (idle,
   approval), a shell with `git log --color --graph`, `ls --color`, a `starship`-style prompt, and
-  `htop`; check the §6.2 key names with `pane.send_keys` on that host. Pass: every capture parses
-  with no escape byte left in the output, and every key name is accepted. The captures, with any
+  `htop`, through both sources, plus a known SGR sample (each attribute and color form) and an
+  OSC 8 link printed in a shell; check the §6.2 key names with `pane.send_keys`, and the §6.3
+  quick-reply keys on each blocked prompt; record what `truncated` means. Pass: every capture
+  parses with no escape byte left, the known sample's styles and link survive in the runs (if a
+  source drops OSC 8, §4.3 links fall back to literal URLs for that source), every key name is
+  accepted, and each quick-reply key acts on its prompt without `enter`. The captures, with any
   hostname or path scrubbed, become test fixtures under `app/test/terminal/fixtures/`.
 - **Acceptance**: unit tests per SGR attribute and color form, per removed sequence family, per
   control character, for wide/combining/PUA widths, for each shaping rule; the corpus fixtures
@@ -341,12 +382,18 @@ is needed.
 - **Acceptance**: widget tests, Light and Dark: Readable shaping on the corpus at 360dp and
   412dp; `RAW` pan and no wrap; toggle defaults (Agent, Shell), per-pane memory, shared across
   inline and Fullscreen; tail lock (bottom follows, scrolled-up stays, chip, chip tap); history
-  growth `400 → 1200 → 3000` and `EARLIER OUTPUT NOT LOADED`; refresh triggers, single-flight,
-  coalescing, revision drop, stop on pause; pinch snapping and persistence; pinch vs two-finger
-  swipe arbitration; link tap opens the browser (mocked `url_launcher`); selection copies plain
-  text. Goldens of the corpus in both modes.
+  growth `400 → 1200 → 3000`, exhaustion, `EARLIER OUTPUT NOT LOADED`, anchor clamp; refresh
+  triggers (scroll and status included), single-flight, coalescing, stale-result drop, same-text
+  result clearing an error, stop on pause; `pane_moved` carrying the mode; pinch snapping and
+  persistence; pinch vs two-finger swipe arbitration (same-event tie, cancel, one-finger scroll);
+  link tap opens the browser (mocked `url_launcher`); select all and copy rebuilt from logical
+  lines; mixed-width `RAW` alignment. Goldens of the corpus in both modes. Manual, recorded in the
+  PR: on a mid-range Android phone in profile mode, refreshing, scrolling and pinching the
+  `3000`-line fixture shows no frame over `16ms` in the performance overlay.
 - **Notes**: `FeedShellScreen.terminalHeaderActionsBuilder` and `paneBodyBuilder` are the seams
-  (`app/lib/src/navigation/feed_shell_screen.dart`, `app/lib/main.dart`). `NAV`'s inline
+  (`app/lib/src/navigation/feed_shell_screen.dart`, `app/lib/main.dart`). The typed read helper
+  (`transport_pool_controller.dart`) always sends `lines`, defaulting to `20`: make it optional on
+  the wire, and keep `NAV`'s preview passing `20` explicitly. `NAV`'s inline
   `220dp` cap and stream coordinator are unchanged. Use `SelectionArea` with `Text.rich` per line,
   in a lazy list: never one `Text` for the whole document.
 
@@ -359,10 +406,12 @@ is needed.
 - **Acceptance**: widget tests, Light and Dark: key row contents and the RPC each chip sends;
   drawer toggle and memory; quick reply detection on the corpus's blocked captures (numbered,
   y/n, none), chip RPC, disable until next render, hide on status change; inline quick replies;
-  composer send (`text` + `enter`, line breaks to spaces), draft memory per pane, empty draft;
-  ordered queue with its cap of 8; `NOT SENT` / `RETRY ›`, `MAYBE SENT`, offline disable,
-  pane closed mid-send; keyboard open layout at 360×640; one dock per pane in landscape split
-  and tablet dual.
+  composer send (`text` + `enter`, line breaks to spaces), draft memory per pane, empty draft,
+  read-only field during a send (`SEND` and the keyboard action together send once); ordered
+  queue with its cap of 8, dropped on failure and on a new connection generation; `NOT SENT` with
+  `RETRY ›` for a draft and without for a key, `MAYBE SENT`, offline disable, pane closed
+  mid-send; keyboard open at 360×640 (switcher hidden) and in landscape with the drawer open
+  (drawer closes, two-line field); one dock per pane in landscape split and tablet dual.
 
 ### TRM-P4: Voice input
 
@@ -372,9 +421,11 @@ is needed.
   `queries` entry. The mic slot of `TerminalComposerBar` from `TRM.kit.js`.
 - **Prototype first** (pass/fail): hold-to-talk on a real iPhone and a real Android phone, French
   locale, dictating a mixed sentence ("lance les tests du module transport puis push"). Pass: the
-  partial transcript shows within `1s` of speaking, the final lands on release, and a second hold
-  right after works.
-- **Acceptance**: widget tests with a fake recognizer: hold, partial, release appends, slide-off
-  cancels, short press hint, auto-stop, no speech, error, permission denied banner and
-  `SETTINGS ›`, no recognizer hides the mic, never sends; manual check on both phones recorded in
+  partial transcript shows while speaking, the final lands after release exactly once, and a
+  hold started as soon as the finalizing state ends dictates again.
+- **Acceptance**: widget tests with a fake recognizer: hold, partial, release, finalizing state
+  gating the next hold, single append to the originating pane's draft, late results discarded
+  (cancel, pane switch, background), slide-off cancels, short press hint, auto-stop, no speech,
+  error, first hold only asking permission, denied banner and `SETTINGS ›`, recheck on resume,
+  no recognizer hides the mic, never sends; manual check on both phones recorded in
   the PR.
