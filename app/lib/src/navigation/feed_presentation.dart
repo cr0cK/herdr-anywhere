@@ -271,20 +271,18 @@ List<HerdrChip> buildStageMetadataChips(
   ]);
 }
 
-/// Builds `HerdrChip` list for a workspace header (`HOST`, `WT`, `STALE`).
-List<HerdrChip> buildWorkspaceHeaderChips({
-  required MachineProfile machine,
-  required WorkspaceInfo workspace,
-  required bool showHostChip,
-  required bool isStale,
-}) {
-  return List<HerdrChip>.unmodifiable([
-    if (showHostChip)
-      HerdrChip(tone: HerdrTone.neutral, label: 'HOST', value: machine.name),
-    if (workspace.worktree?.isLinkedWorktree == true)
-      const HerdrChip(tone: HerdrTone.neutral, label: 'WT'),
-    if (isStale) const HerdrChip(tone: HerdrTone.neutral, label: 'STALE'),
-  ]);
+/// Mono subtitle of a `NAV-AGENTS` / `NAV-TRIAGE` row (`NAV.md` §4.2):
+/// `#<ws.number> <ws.label> (<branchOrCheckout>) │ <state label>`, the
+/// parentheses and the state label omitted when absent.
+String agentSheetSubtitle(BlockedAgentItem item) {
+  final branch = PanePresentation.workspaceBranchOrCheckout(
+    item.workspace,
+    cachedBranch: item.cachedBranch,
+  );
+  final base = '#${item.workspace.number} ${item.workspace.label}';
+  final located = branch != null ? '$base ($branch)' : base;
+  final state = PanePresentation.agentSubtitle(item.pane, item.agent, item.tab);
+  return state != null ? '$located │ $state' : located;
 }
 
 /// Resolves whether a host currently holds an interactive security challenge.
@@ -332,7 +330,7 @@ HerdrTone hostDotTone(
   return HerdrTone.warn;
 }
 
-/// Aggregate topbar dot tone for `ALL HOSTS ▾`.
+/// Aggregate topbar dot tone for `ALL HOSTS`.
 HerdrTone allHostsDotTone(
   List<HostAgentGroup> groups,
   MachineShellController machineController,

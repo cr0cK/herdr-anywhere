@@ -1384,7 +1384,7 @@ void main() {
       await _pumpMicrotasks();
       expect(store.liveBlockedCount, 2);
 
-      // Disconnect m2 -> stale host excluded from liveBlockedCount, listed in staleBlockedAgents!
+      // Disconnect m2 -> stale host excluded from liveBlockedCount, listed in staleHosts!
       gateway.emitState(
         MachineTransportState(
           machineId: m2.id,
@@ -1396,7 +1396,7 @@ void main() {
       expect(store.stateFor(m2.id)?.freshness, SessionFreshness.stale);
       expect(store.liveBlockedCount, 1);
       expect(store.liveBlockedAgents.single.machine.id, m1.id);
-      expect(store.staleBlockedAgents.single.machine.id, m2.id);
+      expect(store.staleHosts.single.machine.id, m2.id);
 
       // Scope to ws-1 and expand p-1, then move p-1 -> p-1-moved in ws-2!
       store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
@@ -1479,7 +1479,7 @@ void main() {
       expect(store.stateFor(m1.id)?.snapshot, isNull);
       expect(store.stateFor(m1.id)?.freshness, SessionFreshness.none);
 
-      // Delete m1 -> purges m1 state & tombstones and auto-scopes single remaining host m2
+      // Delete m1 -> purges m1 state & tombstones and keeps the feed in all-hosts scope
       source.setMachines([m2]);
       await _pumpMicrotasks();
       expect(store.stateFor(m1.id), isNull);
@@ -1487,7 +1487,7 @@ void main() {
         store.closedPaneTombstones.keys.where((k) => k.machineId == m1.id),
         isEmpty,
       );
-      expect(store.activeHostScope, m2.id);
+      expect(store.activeHostScope, isNull);
 
       await store.dispose();
       await pool.dispose();
@@ -4427,5 +4427,165 @@ void main() {
       await store.dispose();
       await pool.dispose();
     });
+
+    test(
+      'NAV-P7 live agents, staleHosts projection, workspace scope and resync',
+      () async {
+        final kv = InMemorySecureKeyValueStore();
+        final knownHostRepo = SecureKnownHostRepository(store: kv);
+        final gateway = FakeTransportGateway();
+        final pool = TransportPoolController(
+          knownHostStore: knownHostRepo,
+          gateway: gateway,
+        );
+        final m1 = _machine(
+          '11111111-1111-4111-8111-111111111111',
+          name: 'Mac',
+        );
+        final m2 = _machine(
+          '22222222-2222-4222-8222-222222222222',
+          name: 'Linux',
+          host: '100.64.0.20',
+        );
+        final source = _MutableMachineSource([m1, m2]);
+        final snap = _snapshot(
+          workspaces: [
+            WorkspaceInfo(
+              workspaceId: 'ws-1',
+              number: 1,
+              label: 'api',
+              focused: true,
+              paneCount: 2,
+              tabCount: 2,
+              activeTabId: 't-1',
+              agentStatus: AgentStatus.blocked,
+            ),
+          ],
+          panes: [
+            PaneInfo(
+              paneId: 'p-1',
+              terminalId: 't1',
+              workspaceId: 'ws-1',
+              tabId: 't-1',
+              focused: true,
+              agentStatus: AgentStatus.blocked,
+              revision: 1,
+              agent: 'claude',
+            ),
+            PaneInfo(
+              paneId: 'p-2',
+              terminalId: 't2',
+              workspaceId: 'ws-1',
+              tabId: 't-2',
+              focused: false,
+              agentStatus: AgentStatus.idle,
+              revision: 1,
+              agent: 'codex',
+            ),
+          ],
+        );
+        final fetched = <String>[];
+        gateway.onCommand = (cmd, gw) {
+          if (cmd is FetchSessionSnapshot) {
+            fetched.add(cmd.machineId);
+            gw.emit(
+              SessionSnapshotResponse(
+                callId: cmd.callId,
+                machineId: cmd.machineId,
+                snapshot: snap,
+              ),
+            );
+          } else if (cmd is CompleteSessionSync) {
+            gw.emit(
+              SessionSyncCompleted(
+                callId: cmd.callId,
+                result: CompleteSessionSyncResult(
+                  machineId: cmd.machineId,
+                  connectionGeneration: cmd.connectionGeneration,
+                  overflow: false,
+                  flushedCount: 0,
+                ),
+              ),
+            );
+          }
+        };
+        final store = SessionStoreController(
+          machineSource: source,
+          transportPool: pool,
+        );
+        for (final m in [m1, m2]) {
+          gateway.emitState(
+            MachineTransportState(
+              machineId: m.id,
+              connectionGeneration: 1,
+              phase: ConnectionPhase.connected,
+            ),
+          );
+          gateway.emit(
+            SessionSyncBoundary(
+              machineId: m.id,
+              connectionGeneration: 1,
+              readyForSnapshot: true,
+              overflow: false,
+            ),
+          );
+        }
+        await _pumpMicrotasks();
+
+        // Live agents: both hosts, blocked first; no stale hosts yet.
+        expect(store.liveAgentsCount, 4);
+        expect(store.liveAgents().first.pane.agentStatus, AgentStatus.blocked);
+        expect(store.liveAgents(hostScope: m1.id), hasLength(2));
+        expect(store.staleHosts, isEmpty);
+        expect(store.hasLiveAgents(m1.id), isTrue);
+
+        // A host that lost its connection keeps its snapshot: one stale row, no
+        // live Agents, no blocked count.
+        gateway.emitState(
+          MachineTransportState(
+            machineId: m2.id,
+            connectionGeneration: 1,
+            phase: ConnectionPhase.reconnecting,
+          ),
+        );
+        await _pumpMicrotasks();
+        expect(store.hasLiveAgents(m2.id), isFalse);
+        expect(store.liveAgentsCount, 2);
+        expect(store.liveBlockedCount, 1);
+        expect(store.staleHosts.map((h) => h.machine.id), [m2.id]);
+
+        // SCOPE WORKSPACE remembers the prior host scope; clearing restores it.
+        store.setHostScope(m1.id);
+        final ws = WorkspaceKey(m1.id, 'ws-1');
+        store.scopeWorkspace(ws);
+        expect(store.scopedWorkspaceKey, ws);
+        expect(store.activeHostScope, m1.id);
+        store.clearWorkspaceScope();
+        expect(store.scopedWorkspaceKey, isNull);
+        expect(store.activeHostScope, m1.id);
+
+        store.setHostScope(null);
+        store.scopeWorkspace(ws);
+        store.clearWorkspaceScope();
+        expect(store.activeHostScope, isNull);
+
+        // setHostScope(null) clears the workspace scope.
+        store.scopeWorkspace(ws);
+        store.setHostScope(null);
+        expect(store.scopedWorkspaceKey, isNull);
+
+        // Resync: only connected hosts in live / syncError phase are eligible.
+        expect(store.resyncEligibleMachineIds(), [m1.id]);
+        fetched.clear();
+        await store.resyncScope();
+        expect(fetched, [m1.id]);
+        fetched.clear();
+        await store.resyncScope(hostScope: m2.id);
+        expect(fetched, isEmpty);
+
+        await store.dispose();
+        await pool.dispose();
+      },
+    );
   });
 }

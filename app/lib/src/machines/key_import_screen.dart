@@ -36,7 +36,12 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
   bool _remember = true;
   bool _busy = false;
   String? _sourceError;
+  SshKeyParseErrorKind? _sourceKind;
   String? _error;
+
+  /// Kind of the parse failure behind [_error]; null for storage, picker and
+  /// emptiness errors, which only the banner reports.
+  SshKeyParseErrorKind? _errorKind;
   String? _nameError;
   String? _filePem;
   String? _fileSummary;
@@ -59,7 +64,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
       _fromFile = fromFile;
       _isEncrypted = false;
       _sourceError = null;
+      _sourceKind = null;
       _error = null;
+      _errorKind = null;
       _filePem = null;
       _fileSummary = null;
     });
@@ -68,17 +75,21 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
   void _inspectPaste(String pem) {
     setState(() {
       _error = null;
+      _errorKind = null;
       _isEncrypted = false;
       _sourceError = null;
+      _sourceKind = null;
       if (pem.length > SshKeyCryptoService.maxPemBytes ||
           pem.trim().isNotEmpty) {
         try {
           _isEncrypted = _crypto.isEncryptedPem(pem);
         } on SshKeyParseException catch (error) {
           _sourceError = error.message;
+          _sourceKind = error.kind;
           if (_sourceError == _tooLarge) {
             _paste.clear();
             _error = _sourceError;
+            _errorKind = error.kind;
           }
         }
       }
@@ -112,7 +123,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
         _filePassphraseKey = UniqueKey();
         _isEncrypted = encrypted;
         _sourceError = null;
+        _sourceKind = null;
         _error = null;
+        _errorKind = null;
       });
     } catch (error) {
       if (!mounted) return;
@@ -125,7 +138,9 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
           error,
           'Could not read the selected key file.',
         );
+        _sourceKind = error is SshKeyParseException ? error.kind : null;
         _error = _sourceError;
+        _errorKind = _sourceKind;
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -152,6 +167,7 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
     setState(() {
       _nameError = nameError;
       _error = sourceError;
+      _errorKind = _sourceError != null ? _sourceKind : null;
       _busy = name != null && sourceError == null;
     });
     if (!_busy) return;
@@ -179,6 +195,7 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
+        _errorKind = error is SshKeyParseException ? error.kind : null;
         _error = keyErrorMessage(
           error,
           'Could not verify and save the SSH key.',
@@ -187,64 +204,121 @@ class _KeyImportScreenState extends State<KeyImportScreen> {
     }
   }
 
+  bool get _legacySec1 =>
+      _errorKind == SshKeyParseErrorKind.unsupportedOrCorrupt &&
+      (_error?.contains('legacy SEC1') ?? false);
+
+  /// Short field error under the PEM box (`NAV.html` `AUT-KEY-IMPORT-ERROR`),
+  /// for real PEM parse failures only; the banner keeps the full message.
+  String? get _pemFieldError {
+    if (_error == _tooLarge) return 'EXCEEDS 64 KiB';
+    return switch (_errorKind) {
+      SshKeyParseErrorKind.unsupportedOrCorrupt ||
+      SshKeyParseErrorKind.excessiveKdfRounds =>
+        _legacySec1 ? 'ENCRYPTED LEGACY SEC1 EC' : 'UNSUPPORTED OR CORRUPT KEY',
+      _ => null,
+    };
+  }
+
+  String? get _passphraseFieldError => switch (_errorKind) {
+    SshKeyParseErrorKind.wrongPassphrase => 'Incorrect passphrase',
+    SshKeyParseErrorKind.passphraseRequired => 'Passphrase required',
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final name = HerdrTextField(
       label: 'Key Name',
+      required: true,
       controller: _name,
       errorText: _nameError,
       enabled: !_busy,
     );
     return KeyVaultPage(
-      title: 'IMPORT SSH KEY',
+      title: 'IMPORT KEY',
+      banners: [
+        if (_error case final error?)
+          KeyVaultError(
+            error,
+            title: _legacySec1
+                ? 'UNSUPPORTED FORMAT · ENCRYPTED LEGACY SEC1 EC'
+                : 'IMPORT ERROR',
+          ),
+      ],
+      footerActions: [
+        HerdrPrimaryButton(
+          label: 'VERIFY & SAVE KEY',
+          expanded: true,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
       children: [
         HerdrSegmentedControl(
           labels: const ['PASTE PEM', 'IMPORT FILE'],
           selectedIndex: _fromFile ? 1 : 0,
           onChanged: _busy ? null : _switchMode,
         ),
-        if (_error case final error?)
-          KeyVaultError(error, title: 'IMPORT ERROR'),
-        if (_fromFile) ...[
-          HerdrSelectField(
-            label: 'CHOOSE KEY FILE',
-            value: _fileSummary ?? 'Select a private key file',
-            statusLabel: _isEncrypted ? 'ENCRYPTED' : null,
-            statusTone: HerdrTone.warn,
-            onPressed: _busy ? null : _chooseFile,
-          ),
-          name,
-        ] else ...[
-          name,
-          HerdrTextField(
-            label: 'Private Key PEM',
-            hintText: 'Paste a private key (64 KiB maximum)',
-            controller: _paste,
-            maxLines: 5,
-            sensitive: true,
-            enabled: !_busy,
-            onChanged: _inspectPaste,
-          ),
-        ],
-        if (_isEncrypted) ...[
-          HerdrTextField(
-            key: _fromFile ? _filePassphraseKey : null,
-            label: 'Passphrase',
-            controller: _passphrase,
-            allowVisibilityToggle: true,
-            enabled: !_busy,
-          ),
-          HerdrSwitch(
-            title: 'Remember passphrase in Keychain/Keystore',
-            value: _remember,
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _remember = value),
-          ),
-        ],
-        HerdrPrimaryButton(
-          label: 'VERIFY & SAVE KEY',
-          onPressed: _busy ? null : _save,
+        HerdrFormSection(
+          title: _fromFile ? 'FILE SOURCE' : 'KEY MATERIAL',
+          spacing: HerdrSpacing.space12,
+          children: [
+            if (_fromFile) ...[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const HerdrFieldLabel('Private Key File'),
+                  const SizedBox(height: HerdrSpacing.space8),
+                  HerdrSecondaryButton(
+                    label: 'CHOOSE KEY FILE',
+                    expanded: true,
+                    onPressed: _busy ? null : _chooseFile,
+                  ),
+                  if (_fileSummary != null) ...[
+                    const SizedBox(height: HerdrSpacing.space8),
+                    HerdrReadOnlyBadge(
+                      label: _fileSummary!,
+                      badgeText: _isEncrypted ? 'ENCRYPTED' : null,
+                      badgeTone: HerdrTone.warn,
+                    ),
+                  ],
+                ],
+              ),
+              name,
+            ] else ...[
+              name,
+              HerdrTextField(
+                label: 'Private Key PEM',
+                required: true,
+                trailingTag: 'MAX 64 KiB',
+                errorText: _pemFieldError,
+                hintText: 'Supports OpenSSH PEM (unencrypted or aes256-ctr + bcrypt encrypted), PKCS#1 RSA, and SEC1 EC.',
+                controller: _paste,
+                minLines: 4,
+                maxLines: 8,
+                sensitive: true,
+                enabled: !_busy,
+                onChanged: _inspectPaste,
+              ),
+            ],
+            if (_isEncrypted) ...[
+              HerdrTextField(
+                key: _fromFile ? _filePassphraseKey : null,
+                label: 'Passphrase',
+                errorText: _passphraseFieldError,
+                controller: _passphrase,
+                allowVisibilityToggle: true,
+                enabled: !_busy,
+              ),
+              HerdrSwitch(
+                title: 'Remember passphrase in Keychain/Keystore',
+                value: _remember,
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _remember = value),
+              ),
+            ],
+          ],
         ),
       ],
     );

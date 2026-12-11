@@ -1,4 +1,4 @@
-/// Add / Edit Machine screen (`/machines/new`, `/machines/:id/edit`)
+/// Add / Edit Machine screen (`/hosts/new`, `/hosts/:id/edit`)
 /// per `SSH.md` §5, §6, and §7.2.
 library;
 
@@ -7,11 +7,13 @@ import 'dart:async';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
-import 'package:herdr_anywhere/src/storage/storage.dart' show AuthStoreStatus;
+import 'package:herdr_anywhere/src/storage/storage.dart'
+    show AuthStoreStatus, MachineNotFoundException;
 import 'package:herdr_anywhere/src/transport/transport.dart'
     hide ProbeModalBridge;
 import 'package:material_ui/material_ui.dart';
 
+import '../navigation/herdr_page_route.dart';
 import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
 import 'security_modals.dart';
@@ -409,7 +411,21 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     required TestConnectionHandle handle,
     required ProbeModalBridge bridge,
   }) {
-    if (_probeModalOpen || !mounted) return;
+    if (_probeModalOpen || !mounted || _activeProbe != handle) return;
+    final navigator = Navigator.of(context);
+    if (deferNavigation(navigator, null, () {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openUnifiedProbeModal(
+          candidate: candidate,
+          handle: handle,
+          bridge: bridge,
+        );
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    })) {
+      return;
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     _probeModalOpen = true;
     unawaited(
       showProbeSecurityModal(
@@ -622,6 +638,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     try {
       final saveResult = await widget.controller.saveMachine(
         candidate,
+        requireExisting: widget.isEditing,
         stagedTestResult: staged,
         pendingPassword: staged?.stagedPassword ?? _overridePassword,
         clearStoredPassword: _effectivePendingClear,
@@ -633,15 +650,17 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         setState(() => _isSaving = false);
         return;
       }
-      if (saveResult.authStoreBlocked && widget.onResetToMachines != null) {
+      if (saveResult.authStoreBlocked &&
+          widget.controller.areAllConfiguredHostsBlockedByAuthStores &&
+          widget.onResetToMachines != null) {
         widget.onResetToMachines!();
         return;
       }
       if (!widget.isEditing &&
           saveResult.saved.autoConnect &&
           !saveResult.knownHostsBlocked &&
-          !saveResult.authStoreBlocked &&
           !widget.controller.areAllConnectionsBlockedByKnownHosts &&
+          !widget.controller.areAllConfiguredHostsBlockedByAuthStores &&
           !widget.controller.machineLoad.isBlocked &&
           widget.onOpenFeedForHost != null) {
         widget.onOpenFeedForHost!(saveResult.saved.id);
@@ -652,6 +671,13 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       } else {
         Navigator.of(context).removeRoute(route);
       }
+    } on MachineNotFoundException {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _saveErrorMessage = 'This host was deleted.';
+      });
+      _scrollToKey(_saveBannerKey);
     } on StorageCorruptException catch (e) {
       unawaited(widget.controller.reloadStores(connectAuto: false));
       if (!mounted) return;
@@ -844,8 +870,11 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       children: [
         HerdrSelectField(
           label: 'SSH Key',
-          labelAction: HerdrSecondaryButton(
-            label: 'MANAGE KEYS →',
+          labelAction: HerdrInlineCliButton(
+            label: 'MANAGE KEYS',
+            variant: HerdrInlineCliButtonVariant.accent,
+            icon: HerdrIconName.caretRight,
+            minHeight: 24,
             onPressed: _isSaving
                 ? null
                 : () => Navigator.of(context).pushNamed('/keys'),
@@ -854,13 +883,18 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               ? (_keyId == null
                     ? 'Select a saved key'
                     : 'Selected key unavailable')
-              : '${key.name} · ${key.fingerprintSha256}',
+              : '${key.name} · ${shortFingerprint(key.fingerprintSha256)}',
           statusLabel: key == null ? null : 'SAVED',
           statusTone: HerdrTone.ok,
           onPressed: _isSaving ? null : _pickKey,
         ),
         if (_keyError case final error?)
-          Text(error, style: TextStyle(color: context.herdrTheme.danger)),
+          Text(
+            error,
+            style: context.herdrTheme.textS.copyWith(
+              color: context.herdrTheme.danger,
+            ),
+          ),
       ],
     );
   }
@@ -902,15 +936,15 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
             spacing: HerdrSpacing.space8,
             runSpacing: HerdrSpacing.space8,
             children: [
-              HerdrSecondaryButton(
-                label: _changingPassword ? 'CANCEL CHANGE' : 'CHANGE PASSWORD',
-                onPressed: _isSaving ? null : () => _editStoredPassword(),
-              ),
               HerdrDangerOutlineButton(
                 label: 'CLEAR',
                 onPressed: _isSaving
                     ? null
                     : () => _editStoredPassword(clear: true),
+              ),
+              HerdrSecondaryButton(
+                label: _changingPassword ? 'CANCEL CHANGE' : 'CHANGE PASSWORD',
+                onPressed: _isSaving ? null : () => _editStoredPassword(),
               ),
             ],
           ),
@@ -920,6 +954,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           HerdrTextField(
             key: _passwordFieldKey,
             label: 'SSH Password',
+            required: _changingPassword,
             controller: _passwordController,
             allowVisibilityToggle: true,
             enabled: !_isSaving,
@@ -943,22 +978,55 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
     );
   }
 
+  List<Widget> _buildFooterActions(String saveLabel) {
+    if (_isTesting) {
+      return [
+        const HerdrSecondaryButton(
+          label: 'TEST CONNECTION',
+          expanded: true,
+          onPressed: null,
+        ),
+        HerdrSecondaryButton(
+          label: 'CANCEL TEST',
+          expanded: true,
+          onPressed: _onCancelTest,
+        ),
+        HerdrPrimaryButton(label: saveLabel, expanded: true, onPressed: null),
+      ];
+    }
+    if (_testResult != null) {
+      return [
+        HerdrPrimaryButton(
+          label: saveLabel,
+          expanded: true,
+          onPressed: _isBusy ? null : _onSave,
+        ),
+      ];
+    }
+    return [
+      HerdrSecondaryButton(
+        label: _testError == null ? 'TEST CONNECTION' : 'RETRY TEST',
+        expanded: true,
+        onPressed: _isBusy || _isTestBlocked ? null : _onTestConnection,
+      ),
+      HerdrPrimaryButton(
+        label: saveLabel,
+        expanded: true,
+        onPressed: _isBusy ? null : _onSave,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final existing = widget.existingProfile;
-    final isNewTailscaleHost =
-        !widget.isEditing && _authMode == AuthMode.tailscaleSsh;
-    const tailscaleMethod = HerdrReadOnlyBadge(
-      fieldLabel: 'Auth Method',
-      label: 'Tailscale SSH (Keyless)',
-      badgeText: 'KEYLESS',
-    );
     final usernameField = HerdrTextField(
       key: _usernameFieldKey,
       label: 'SSH Username',
+      required: true,
       controller: _usernameController,
-      hintText: 'alexis',
+      hintText: 'user',
       errorText: _usernameError,
       onChanged: (_) {
         _usernameError = null;
@@ -974,6 +1042,255 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
     final viewportSize = MediaQuery.sizeOf(context);
     final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
+    final saveLabel = (!widget.isEditing && _autoConnect)
+        ? 'SAVE & CONNECT'
+        : 'SAVE';
+    final footerActions = _buildFooterActions(saveLabel);
+
+    final formFields = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_saveErrorMessage != null) ...[
+          HerdrBanner(
+            key: _saveBannerKey,
+            tone: HerdrTone.danger,
+            title: 'Unable to save host',
+            message: _saveErrorMessage,
+          ),
+          const SizedBox(height: HerdrSpacing.space12),
+        ],
+        if (_testResult != null) ...[
+          _buildTestSuccessBanner(context, _testResult!),
+          const SizedBox(height: HerdrSpacing.space12),
+        ],
+        if (_testError != null) ...[
+          _buildTestErrorBanner(context, _testError!),
+          const SizedBox(height: HerdrSpacing.space12),
+        ],
+        HerdrFormSection(
+          title: 'HOST',
+          spacing: HerdrSpacing.space12,
+          children: [
+            HerdrTextField(
+              key: _nameFieldKey,
+              label: 'Display Name',
+              required: true,
+              controller: _nameController,
+              hintText: 'Mac Studio',
+              errorText: _nameError,
+              onChanged: (_) {
+                if (_nameError != null) {
+                  setState(() => _nameError = null);
+                }
+              },
+            ),
+            HerdrTextField(
+              key: _hostFieldKey,
+              label: _authMode == AuthMode.tailscaleSsh
+                  ? 'Tailscale Host'
+                  : 'Host / IP',
+              required: true,
+              controller: _hostController,
+              hintText: 'mac-studio.tail91a.ts.net',
+              errorText: _hostError,
+              keyboardType: TextInputType.url,
+              onChanged: _onHostChanged,
+            ),
+            if (_hostWarningHint != null && _hostError == null)
+              HerdrBanner(
+                tone: HerdrTone.warn,
+                title: 'NON-TAILSCALE IP DETECTED',
+                message: _hostWarningHint,
+              ),
+          ],
+        ),
+        const SizedBox(height: HerdrSpacing.space16),
+        HerdrFormSection(
+          title: 'CONNECTION',
+          spacing: HerdrSpacing.space12,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Auth Mode',
+                  style: tokens.monoS.copyWith(
+                    color: tokens.muted,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: HerdrSpacing.space6),
+                HerdrSegmentedControl(
+                  labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
+                  selectedIndex: _authMode.index,
+                  onChanged: _isSaving ? null : _selectAuthMode,
+                ),
+              ],
+            ),
+            if (_authMode == AuthMode.tailscaleSsh) ...[
+              usernameField,
+            ] else ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: HerdrTextField(
+                      key: _portFieldKey,
+                      label: 'Port',
+                      controller: _portController,
+                      keyboardType: TextInputType.number,
+                      errorText: _portError,
+                      onChanged: (_) {
+                        _portError = null;
+                        _onConnectionSettingsChanged(
+                          endpointOrSecretEdited: true,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: HerdrSpacing.space10),
+                  Expanded(flex: 3, child: usernameField),
+                ],
+              ),
+              if (_authMode == AuthMode.password)
+                _buildPasswordFields()
+              else
+                _buildKeyFields(),
+            ],
+          ],
+        ),
+        const SizedBox(height: HerdrSpacing.space16),
+        HerdrFormSection(
+          title: 'SESSION',
+          spacing: HerdrSpacing.space12,
+          children: [
+            HerdrTextField(
+              key: _sessionFieldKey,
+              label: 'Herdr Session (Optional)',
+              controller: _sessionNameController,
+              hintText: 'default (~/.config/herdr/herdr.sock)',
+              errorText: _sessionNameError,
+              onChanged: (_) {
+                if (_sessionNameError != null) {
+                  setState(() => _sessionNameError = null);
+                }
+                _onConnectionSettingsChanged();
+              },
+            ),
+            HerdrCollapsibleSection(
+              key: ValueKey<String>('advanced-$_advancedSectionEpoch'),
+              title: 'ADVANCED',
+              subtitle: 'Custom socket path',
+              initiallyExpanded: _advancedExpanded,
+              onExpansionChanged: (expanded) {
+                _advancedExpanded = expanded;
+              },
+              child: HerdrTextField(
+                key: _socketFieldKey,
+                label: 'Custom Socket Path (optional override)',
+                controller: _customSocketController,
+                hintText: '/run/user/1000/herdr.sock',
+                errorText: _customSocketError,
+                onChanged: (_) {
+                  if (_customSocketError != null) {
+                    setState(() => _customSocketError = null);
+                  }
+                  _onConnectionSettingsChanged();
+                },
+              ),
+            ),
+            HerdrSwitch(
+              title: 'AUTO-CONNECT ON LAUNCH',
+              subtitle: 'Connect automatically when app opens or resumes',
+              value: _autoConnect,
+              onChanged: (value) {
+                setState(() => _autoConnect = value);
+              },
+            ),
+          ],
+        ),
+        if (existing != null && (pin != null || isPinQuarantined)) ...[
+          const SizedBox(height: HerdrSpacing.space16),
+          HerdrCard(
+            variant: HerdrCardVariant.muted,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Pinned Host Key',
+                        style: tokens.textL.copyWith(
+                          color: tokens.fg,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    HerdrStatusPill(
+                      tone: isPinQuarantined ? HerdrTone.danger : HerdrTone.ok,
+                      label: isPinQuarantined ? 'Corrupt Pin' : 'Trusted',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: HerdrSpacing.space8),
+                Text(
+                  isPinQuarantined
+                      ? 'Corrupt pin quarantined for ${existing.hostPortKey}.'
+                      : '${pin!.keyType} • ${pin.fingerprintSha256}',
+                  style: tokens.monoBody.copyWith(color: tokens.muted),
+                ),
+                const SizedBox(height: HerdrSpacing.space10),
+                HerdrDangerOutlineButton(
+                  label: 'FORGET KEY',
+                  expanded: true,
+                  onPressed: _isBusy
+                      ? null
+                      : () => _onForgetHostKey(existing.hostPortKey),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (widget.controller.areAllConnectionsBlockedByKnownHosts) ...[
+          const SizedBox(height: HerdrSpacing.space12),
+          const HerdrBanner(
+            tone: HerdrTone.warn,
+            title: 'Test Connection paused (known_hosts unavailable)',
+            message: 'Resolve the known_hosts storage banner on the Hosts screen before testing connections.',
+          ),
+        ],
+        if (_isTesting) ...[
+          const SizedBox(height: HerdrSpacing.space12),
+          HerdrCard(
+            variant: HerdrCardVariant.muted,
+            child: Row(
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(width: HerdrSpacing.space12),
+                Expanded(
+                  child: Text(
+                    'Testing SSH, Protocol 22 ping, and event stream…',
+                    style: tokens.textM.copyWith(color: tokens.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (widget.isEditing) ...[
+          const SizedBox(height: HerdrSpacing.space16),
+          HerdrDangerOutlineButton(
+            label: 'DELETE MACHINE',
+            expanded: true,
+            onPressed: _isBusy ? null : _onDeleteMachine,
+          ),
+        ],
+      ],
+    );
 
     return PopScope(
       canPop: !_isSaving,
@@ -986,327 +1303,60 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
         appBar: HerdrTopBar(
           compact: isLandscape,
           leading: [
-            HerdrTopBarCellButton(
-              label: '‹ HOSTS',
-              semanticLabel: 'Back',
+            HerdrBackButton(
               compact: isLandscape,
-              onPressed: () {
-                if (_isTesting) {
-                  _releaseProbe()?.cancel();
-                }
-                Navigator.of(context).maybePop();
-              },
+              onPressed: () => Navigator.of(context).maybePop(),
             ),
           ],
-          middle: Align(
-            alignment: Alignment.centerLeft,
-            child: HerdrTopBarCellButton(
-              label: existing == null ? 'NEW HOST' : 'EDIT: ${existing.name}',
-              active: true,
-              compact: isLandscape,
-            ),
+          title: HerdrBarTitle(
+            existing == null ? 'NEW HOST' : 'EDIT: ${existing.name}',
           ),
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            HerdrSpacing.space12,
-            HerdrSpacing.space12,
-            HerdrSpacing.space12,
-            HerdrSpacing.space20,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_saveErrorMessage != null) ...[
-                HerdrBanner(
-                  key: _saveBannerKey,
-                  tone: HerdrTone.danger,
-                  title: 'Unable to save host',
-                  message: _saveErrorMessage,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final foldFooterIntoScroll = constraints.maxHeight < 180;
+            final scrollView = SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HerdrSpacing.space14,
+                  vertical: HerdrSpacing.space16,
                 ),
-                const SizedBox(height: HerdrSpacing.space12),
-              ],
-              if (_testResult != null) ...[
-                _buildTestSuccessBanner(context, _testResult!),
-                const SizedBox(height: HerdrSpacing.space12),
-              ],
-              if (_testError != null) ...[
-                _buildTestErrorBanner(context, _testError!),
-                const SizedBox(height: HerdrSpacing.space12),
-              ],
-              Text(
-                'Auth Mode',
-                style: tokens.monoBody.copyWith(color: tokens.muted),
-              ),
-              const SizedBox(height: HerdrSpacing.space6),
-              HerdrSegmentedControl(
-                labels: const ['TAILSCALE', 'PASSWORD', 'KEY'],
-                selectedIndex: _authMode.index,
-                onChanged: _isSaving ? null : _selectAuthMode,
-              ),
-              const SizedBox(height: HerdrSpacing.space12),
-              HerdrTextField(
-                key: _nameFieldKey,
-                label: 'Display Name',
-                controller: _nameController,
-                hintText: 'Mac Studio',
-                errorText: _nameError,
-                onChanged: (_) {
-                  if (_nameError != null) {
-                    setState(() => _nameError = null);
-                  }
-                },
-              ),
-              const SizedBox(height: HerdrSpacing.space12),
-              HerdrTextField(
-                key: _hostFieldKey,
-                label: _authMode == AuthMode.tailscaleSsh
-                    ? 'Tailscale Host (MagicDNS or 100.x.y.z)'
-                    : 'Host / IP',
-                controller: _hostController,
-                hintText: 'mac-studio.tail91a.ts.net',
-                errorText: _hostError,
-                keyboardType: TextInputType.url,
-                onChanged: _onHostChanged,
-              ),
-              if (_hostWarningHint != null && _hostError == null) ...[
-                const SizedBox(height: HerdrSpacing.space8),
-                HerdrBanner(
-                  tone: HerdrTone.warn,
-                  title: 'NON-TAILSCALE IP DETECTED',
-                  message: _hostWarningHint,
-                ),
-              ],
-              const SizedBox(height: HerdrSpacing.space12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: _authMode == AuthMode.tailscaleSsh
-                        ? const HerdrReadOnlyBadge(
-                            fieldLabel: 'Port',
-                            label: '22',
-                            badgeText: 'FIXED 22',
-                          )
-                        : HerdrTextField(
-                            key: _portFieldKey,
-                            label: 'Port',
-                            controller: _portController,
-                            keyboardType: TextInputType.number,
-                            errorText: _portError,
-                            onChanged: (_) {
-                              _portError = null;
-                              _onConnectionSettingsChanged(
-                                endpointOrSecretEdited: true,
-                              );
-                            },
-                          ),
-                  ),
-                  const SizedBox(width: HerdrSpacing.space10),
-                  Expanded(
-                    flex: 3,
-                    child: isNewTailscaleHost ? tailscaleMethod : usernameField,
-                  ),
-                ],
-              ),
-              const SizedBox(height: HerdrSpacing.space12),
-              switch (_authMode) {
-                AuthMode.tailscaleSsh =>
-                  isNewTailscaleHost ? usernameField : tailscaleMethod,
-                AuthMode.password => _buildPasswordFields(),
-                AuthMode.privateKey => _buildKeyFields(),
-              },
-              const SizedBox(height: HerdrSpacing.space12),
-              HerdrTextField(
-                key: _sessionFieldKey,
-                label: 'Herdr Session Name (optional)',
-                controller: _sessionNameController,
-                hintText: 'default (~/.config/herdr/herdr.sock)',
-                errorText: _sessionNameError,
-                onChanged: (_) {
-                  if (_sessionNameError != null) {
-                    setState(() => _sessionNameError = null);
-                  }
-                  _onConnectionSettingsChanged();
-                },
-              ),
-              const SizedBox(height: HerdrSpacing.space12),
-              HerdrCollapsibleSection(
-                key: ValueKey<String>('advanced-$_advancedSectionEpoch'),
-                title: 'Custom Socket Path (Advanced)',
-                initiallyExpanded: _advancedExpanded,
-                onExpansionChanged: (expanded) {
-                  _advancedExpanded = expanded;
-                },
-                child: HerdrTextField(
-                  key: _socketFieldKey,
-                  label: 'Custom Socket Path (optional override)',
-                  controller: _customSocketController,
-                  hintText: '/run/user/1000/herdr.sock',
-                  errorText: _customSocketError,
-                  onChanged: (_) {
-                    if (_customSocketError != null) {
-                      setState(() => _customSocketError = null);
-                    }
-                    _onConnectionSettingsChanged();
-                  },
-                ),
-              ),
-              const SizedBox(height: HerdrSpacing.space12),
-              HerdrSwitch(
-                title: 'Auto-connect on launch',
-                subtitle: 'Connect automatically when app opens or resumes',
-                value: _autoConnect,
-                onChanged: (value) {
-                  setState(() => _autoConnect = value);
-                },
-              ),
-              if (existing != null && (pin != null || isPinQuarantined)) ...[
-                const SizedBox(height: HerdrSpacing.space12),
-                HerdrCard(
-                  variant: HerdrCardVariant.muted,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Pinned Host Key',
-                              style: TextStyle(
-                                color: tokens.fg,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          HerdrStatusPill(
-                            tone: isPinQuarantined
-                                ? HerdrTone.danger
-                                : HerdrTone.ok,
-                            label: isPinQuarantined ? 'Corrupt Pin' : 'Trusted',
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        formFields,
+                        if (foldFooterIntoScroll) ...[
+                          const SizedBox(height: HerdrSpacing.space16),
+                          HerdrFooterBar(
+                            maxContentWidth: 532,
+                            safeAreaBottom: false,
+                            compact: isLandscape,
+                            actions: footerActions,
                           ),
                         ],
-                      ),
-                      const SizedBox(height: HerdrSpacing.space8),
-                      Text(
-                        isPinQuarantined
-                            ? 'Corrupt pin quarantined for ${existing.hostPortKey}.'
-                            : '${pin!.keyType} • ${pin.fingerprintSha256}',
-                        style: tokens.monoBody.copyWith(color: tokens.muted),
-                      ),
-                      const SizedBox(height: HerdrSpacing.space10),
-                      HerdrSecondaryButton(
-                        label: 'Forget Host Key',
-                        compact: true,
-                        expanded: true,
-                        onPressed: _isBusy
-                            ? null
-                            : () => _onForgetHostKey(existing.hostPortKey),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ],
-              if (widget.controller.areAllConnectionsBlockedByKnownHosts) ...[
-                const SizedBox(height: HerdrSpacing.space12),
-                const HerdrBanner(
-                  tone: HerdrTone.warn,
-                  title: 'Test Connection paused (known_hosts unavailable)',
-                  message: 'Resolve the known_hosts storage banner on the Hosts screen before testing connections.',
+              ),
+            );
+            if (foldFooterIntoScroll) return scrollView;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: scrollView),
+                HerdrFooterBar(
+                  maxContentWidth: 532,
+                  compact: isLandscape,
+                  actions: footerActions,
                 ),
               ],
-              const SizedBox(height: HerdrSpacing.space14),
-              if (_isTesting) ...[
-                HerdrCard(
-                  variant: HerdrCardVariant.muted,
-                  child: Row(
-                    children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(width: HerdrSpacing.space12),
-                      Expanded(
-                        child: Text(
-                          'Testing SSH, Protocol 22 ping, and event stream…',
-                          style: TextStyle(color: tokens.muted, fontSize: 13),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: HerdrSpacing.space10),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: HerdrSecondaryButton(
-                        label: 'TEST CONNECTION',
-                        expanded: true,
-                        onPressed: null,
-                      ),
-                    ),
-                    const SizedBox(width: HerdrSpacing.space8),
-                    Expanded(
-                      child: HerdrSecondaryButton(
-                        label: 'CANCEL TEST',
-                        expanded: true,
-                        onPressed: _onCancelTest,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: HerdrSpacing.space8),
-                HerdrPrimaryButton(
-                  label: (!widget.isEditing && _autoConnect)
-                      ? 'SAVE & CONNECT'
-                      : 'SAVE',
-                  expanded: true,
-                  onPressed: null,
-                ),
-              ] else if (_testResult != null) ...[
-                HerdrPrimaryButton(
-                  label: (!widget.isEditing && _autoConnect)
-                      ? 'SAVE & CONNECT'
-                      : 'SAVE',
-                  expanded: true,
-                  onPressed: _isBusy ? null : _onSave,
-                ),
-              ] else ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: HerdrSecondaryButton(
-                        label: _testError == null
-                            ? 'TEST CONNECTION'
-                            : 'RETRY TEST',
-                        expanded: true,
-                        onPressed: _isBusy || _isTestBlocked
-                            ? null
-                            : _onTestConnection,
-                      ),
-                    ),
-                    const SizedBox(width: HerdrSpacing.space8),
-                    Expanded(
-                      child: HerdrPrimaryButton(
-                        label: (!widget.isEditing && _autoConnect)
-                            ? 'SAVE & CONNECT'
-                            : 'SAVE',
-                        expanded: true,
-                        onPressed: _isBusy ? null : _onSave,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              if (widget.isEditing) ...[
-                const SizedBox(height: HerdrSpacing.space10),
-                HerdrDangerOutlineButton(
-                  label: 'Delete Machine',
-                  expanded: true,
-                  onPressed: _isBusy ? null : _onDeleteMachine,
-                ),
-              ],
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -1325,7 +1375,8 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
 
     return HerdrBanner(
       tone: HerdrTone.ok,
-      title: 'Connection verified (RPC + Events)',
+      title:
+          'TEST OK · ${result.serverVersion} (Protocol ${result.protocolVersion})',
       body: HerdrKeyValueList(
         rows: [
           HerdrKeyValueRow(
@@ -1382,7 +1433,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
               padding: const EdgeInsets.only(top: HerdrSpacing.space4),
               child: Text(
                 '• $hint',
-                style: TextStyle(color: tokens.muted, fontSize: 12),
+                style: tokens.textS.copyWith(color: tokens.muted),
               ),
             ),
         ],

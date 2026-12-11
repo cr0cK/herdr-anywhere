@@ -11,6 +11,7 @@ import 'src/machines/key_file_picker.dart';
 import 'src/machines/key_generate_screen.dart';
 import 'src/machines/key_import_screen.dart';
 import 'src/machines/keys_list_screen.dart';
+import 'src/machines/machine_unavailable_screen.dart';
 import 'src/machines/machines.dart';
 import 'src/models/models.dart';
 import 'src/navigation/navigation.dart';
@@ -19,6 +20,8 @@ import 'src/storage/storage.dart';
 import 'src/transport/transport.dart';
 
 bool _fontLicensesRegistered = false;
+const _manageHostsPath = '/hosts/manage';
+const _newHostPath = '/hosts/new';
 
 /// Registers SIL OFL-1.1 license notices for bundled `Inter` and
 /// `JetBrains Mono` font families with Flutter's [LicenseRegistry].
@@ -47,7 +50,7 @@ void main() {
 
 /// Root application shell configured with [ThemeMode.system],
 /// [HerdrThemeTokens], lifecycle forwarding, session sync bootstrap, and adaptive
-/// `/feed`, `/machines`, and `/keys` routing.
+/// `/hosts`, `/feed`, and `/keys` routing.
 class MyApp extends StatefulWidget {
   const MyApp({
     super.key,
@@ -91,7 +94,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final _RouteTrackerObserver _routeObserver = _RouteTrackerObserver(
-    (String? name) => _topRouteName = name,
+    _scheduleNavigation,
   );
 
   MachineShellController? _controller;
@@ -102,8 +105,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   bool _disposed = false;
   bool _initialRouteResolved = false;
   int _lastKnownMachineCount = 0;
-  String? _topRouteName;
+  bool _wasBlocked = false;
+  bool _recoveryPending = false;
+  bool _forcedReset = false;
+  bool _navigationScheduled = false;
+  bool _navigationDeferred = false;
+  VoidCallback? _pendingNavigation;
   final ValueNotifier<int> _bootstrapVersion = ValueNotifier<int>(0);
+  final ValueNotifier<FeedShellIntent?> _feedIntents =
+      ValueNotifier<FeedShellIntent?>(null);
   late TransportAppLifecycle _latestTransportLifecycle =
       _mapLifecycle(WidgetsBinding.instance.lifecycleState) ??
       TransportAppLifecycle.resumed;
@@ -225,18 +235,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       if (_disposed || !mounted) return;
 
       _lastKnownMachineCount = controller.machines.length;
-      if (widget.initialRoute == null && !_initialRouteResolved) {
-        _initialRouteResolved = true;
-        final openMachines =
-            controller.machineLoad.isBlocked ||
-            controller.areAllConnectionsBlockedByKnownHosts ||
-            controller.machines.isEmpty ||
-            controller.areAllConfiguredHostsBlockedByAuthStores;
-        final targetRoute = openMachines ? '/machines' : '/feed';
-        _scheduleSingleRootNavigation(targetRoute);
-      } else {
-        _initialRouteResolved = true;
-      }
+      _wasBlocked = _storageBlocked;
+      _initialRouteResolved = true;
+      _pendingNavigation = _installInitialStack;
+      _scheduleNavigation();
     } catch (e) {
       if (!_disposed && mounted) {
         setState(() {
@@ -247,77 +249,297 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
   }
 
+  bool get _storageBlocked {
+    final controller = _controller;
+    return controller != null &&
+        (controller.machineLoad.isBlocked ||
+            controller.areAllConnectionsBlockedByKnownHosts ||
+            controller.areAllConfiguredHostsBlockedByAuthStores);
+  }
+
+  bool get _canOpenFeed => _controller?.isFeedAvailable == true;
+
   void _onControllerChanged() {
     final controller = _controller;
-    if (_disposed || !mounted || controller == null) return;
-    final previousCount = _lastKnownMachineCount;
-    final currentCount = controller.machines.length;
-    _lastKnownMachineCount = currentCount;
+    if (_disposed || !_initialRouteResolved || controller == null) return;
+    final count = controller.machines.length;
+    final blocked = _storageBlocked;
+    _recoveryPending |= blocked && !_wasBlocked;
+    if (!controller.machineLoad.isBlocked) {
+      _forcedReset |= count == 0 && _lastKnownMachineCount > 0;
+      _lastKnownMachineCount = count;
+    }
+    _wasBlocked = blocked;
+    _scheduleNavigation();
+  }
 
-    final topRoute = _topRouteName;
-    if (_initialRouteResolved &&
-        previousCount > 0 &&
-        currentCount == 0 &&
-        topRoute != null &&
-        Uri.tryParse(topRoute)?.path == '/feed') {
-      _resetToMachinesRoot();
+  void _scheduleNavigation() {
+    if (_disposed ||
+        !_initialRouteResolved ||
+        _navigationScheduled ||
+        _navigationDeferred) {
+      return;
+    }
+    _navigationScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _navigationScheduled = false;
+      final nav = _navigatorKey.currentState;
+      if (_disposed || nav == null) return;
+      final terminal = _routeObserver.terminal;
+      _navigationDeferred = deferNavigation(nav, terminal, () {
+        _navigationDeferred = false;
+        _scheduleNavigation();
+      });
+      if (_navigationDeferred) return;
+
+      final action = _pendingNavigation;
+      _pendingNavigation = null;
+      if (_forcedReset || (_recoveryPending && _storageBlocked)) {
+        final retainPage = !_forcedReset;
+        _forcedReset = false;
+        _recoveryPending = false;
+        _installRecoveryStack(nav, retainPage: retainPage);
+        return;
+      }
+      _recoveryPending = false;
+      if (action != null) {
+        action();
+        return;
+      }
+      final root = _routeObserver.routes.singleOrNull;
+      if (_canOpenFeed && root is _MachinesRoute && root.isCurrent) {
+        _installHosts(nav);
+        unawaited(
+          nav.push(
+            _buildMachinesRoute(storage: root.storage, instantForward: true),
+          ),
+        );
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _installInitialStack() {
+    final nav = _navigatorKey.currentState!;
+    final initial = widget.initialRoute;
+    if (!_canOpenFeed) {
+      _replaceRoot(nav, _manageHostsPath);
+      if (initial != null) {
+        final uri = Uri.tryParse(initial);
+        if (uri != null &&
+            uri.hasAbsolutePath &&
+            (uri.path == _newHostPath ||
+                _hostIdFromRoute(uri) != null ||
+                _isKeyRoute(uri))) {
+          unawaited(nav.pushNamed(initial));
+        }
+      }
+      return;
+    }
+    _installHosts(nav);
+    if (initial != null && initial != '/' && initial != '/hosts') {
+      unawaited(nav.pushNamed(initial));
     }
   }
 
-  void _defaultOpenConnectedMachine(MachineProfile machine) {
-    _openFeedForHost(machine.id);
+  void _replaceRoot(NavigatorState nav, String path) {
+    unawaited(
+      nav.pushAndRemoveUntil<void>(
+        _onGenerateRoute(RouteSettings(name: path), zeroTransition: true),
+        (_) => false,
+      ),
+    );
   }
 
-  void _openFeedRoot() {
-    _scheduleSingleRootNavigation('/feed');
+  void _installHosts(NavigatorState nav) => _replaceRoot(nav, '/hosts');
+
+  void _installRecoveryStack(NavigatorState nav, {required bool retainPage}) {
+    final page = _routeObserver.topPage;
+    final path = _RouteTrackerObserver.pathOf(page);
+    if (!retainPage ||
+        page == null ||
+        path == '/hosts' ||
+        path == '/feed' ||
+        page is FeedTerminalRoute) {
+      _removeTerminal(nav);
+      _replaceRoot(nav, _manageHostsPath);
+      return;
+    }
+    final routes = List.of(_routeObserver.routes);
+    final root = routes.first;
+    if (path == _manageHostsPath) {
+      for (final route
+          in routes.takeWhile((route) => route != page).toList().reversed) {
+        if (route is FeedTerminalRoute) route.onDiscard();
+        nav.removeRoute(route);
+      }
+    } else {
+      for (final route
+          in routes
+              .skip(1)
+              .takeWhile((route) => route != page)
+              .toList()
+              .reversed) {
+        if (route is FeedTerminalRoute) route.onDiscard();
+        nav.removeRoute(route);
+      }
+      if (_RouteTrackerObserver.pathOf(root) != _manageHostsPath) {
+        nav.replace(
+          oldRoute: root,
+          newRoute: _onGenerateRoute(
+            const RouteSettings(name: _manageHostsPath),
+            zeroTransition: true,
+          ),
+        );
+      }
+    }
   }
 
-  void _openFeedForHost(String machineId) {
-    final encodedId = Uri.encodeQueryComponent(machineId);
-    _scheduleSingleRootNavigation('/feed?host=$encodedId');
+  void _removeTerminal(NavigatorState nav) {
+    final terminal = _routeObserver.terminal;
+    if (terminal != null) {
+      terminal.onDiscard();
+      nav.removeRoute(terminal);
+    }
+  }
+
+  void _defaultOpenConnectedMachine(MachineProfile machine) =>
+      _openFeedForHost(machine.id);
+
+  void _openFeedForHost(String machineId) => _openFeed(host: machineId);
+
+  void _openFeed({
+    String? host,
+    bool allHosts = false,
+    FeedShellIntent? intent,
+  }) {
+    void open() {
+      if (!_canOpenFeed) return;
+      final nav = _navigatorKey.currentState!;
+      final feed = _routeObserver.feed;
+      if (feed == null && _routeObserver.departingFeed != null) {
+        _pendingNavigation = open;
+        return;
+      }
+      _removeTerminal(nav);
+      if (allHosts || host != null) _sessionStore?.setHostScope(host);
+      if (feed != null) {
+        nav.popUntil((route) => route == feed);
+      } else {
+        if (_routeObserver.rootPath != '/hosts') {
+          _installHosts(nav);
+        } else {
+          nav.popUntil((route) => route.isFirst);
+        }
+        final route = Uri(
+          path: '/feed',
+          queryParameters: host == null ? null : {'host': host},
+        );
+        unawaited(nav.pushNamed(route.toString()));
+      }
+      if (intent != null) _feedIntents.value = intent;
+    }
+
+    _pendingNavigation = open;
+    _scheduleNavigation();
+  }
+
+  bool _triageOpen = false;
+
+  Future<void> _openTriageFromMachines(
+    BuildContext context,
+    MachinesHeaderBuilder headerBuilder,
+  ) => _openTriage(
+    context,
+    (ctx, open, onCell) => headerBuilder(
+      ctx,
+      triageOpen: open == FeedHeaderCell.triage,
+      onCell: (cell) => onCell(switch (cell) {
+        MachinesHeaderCell.back => FeedHeaderCell.back,
+        MachinesHeaderCell.triage => FeedHeaderCell.triage,
+      }),
+    ),
+    overMachines: true,
+  );
+
+  Future<void> _openTriage(
+    BuildContext context,
+    FeedHeaderBuilder headerBuilder, {
+    bool overMachines = false,
+  }) async {
+    final sessionStore = _sessionStore;
+    final controller = _controller;
+    if (sessionStore == null || controller == null || _triageOpen) return;
+    _triageOpen = true;
+    final FeedSheetResult? result;
+    try {
+      result = await showBlockedTriageSheet(
+        context: context,
+        sessionStore: sessionStore,
+        machineController: controller,
+        resyncShortcut: false,
+        headerBuilder: headerBuilder,
+      );
+    } finally {
+      _triageOpen = false;
+    }
+    if (_disposed || !_canOpenFeed) return;
+    switch (result) {
+      case BlockedTriageJump(:final item):
+        if (!canOpenLiveAgent(
+          sessionStore,
+          controller,
+          item,
+          requireBlocked: true,
+        )) {
+          return;
+        }
+        _openFeed(host: item.machine.id, intent: FeedOpenAgentIntent(item));
+      case BlockedTriageViewStale(:final machineId):
+        if (!isStaleTriageHost(sessionStore, machineId)) return;
+        _openFeed(host: machineId, intent: FeedViewStaleHostIntent(machineId));
+      case FeedSheetHeaderTap(cell: FeedHeaderCell.back):
+        if (context.mounted) unawaited(Navigator.of(context).maybePop());
+      case BlockedTriageManageHosts():
+        if (!overMachines) _openManageHosts();
+      case _:
+        break;
+    }
   }
 
   void _resetToMachinesRoot() {
-    _scheduleSingleRootNavigation('/machines');
+    _forcedReset = true;
+    _scheduleNavigation();
   }
 
-  void _openHostsFromFeed() {
-    _navigatorKey.currentState?.pushNamed('/machines');
+  void _openManageHosts() {
+    _pendingNavigation = () {
+      final nav = _navigatorKey.currentState!;
+      _removeTerminal(nav);
+      if (_routeObserver.rootPath != '/hosts') {
+        _replaceRoot(nav, _manageHostsPath);
+        return;
+      }
+      nav.popUntil((route) => route.isFirst);
+      unawaited(nav.pushNamed(_manageHostsPath));
+    };
+    _scheduleNavigation();
+  }
+
+  void _openKeys() {
+    final nav = _navigatorKey.currentState!;
+    if (_routeObserver.routes.any(
+      (route) => _RouteTrackerObserver.pathOf(route) == '/keys',
+    )) {
+      nav.popUntil((route) => _RouteTrackerObserver.pathOf(route) == '/keys');
+    } else {
+      unawaited(nav.pushReplacementNamed('/keys'));
+    }
   }
 
   void _openDiagnosticsFromFeed(MachineProfile machine) {
     final encodedId = Uri.encodeComponent(machine.id);
-    _navigatorKey.currentState?.pushNamed('/machines/$encodedId/diagnostics');
-  }
-
-  void _scheduleSingleRootNavigation(String routeName) {
-    final nav = _navigatorKey.currentState;
-    if (nav != null) {
-      unawaited(
-        nav.pushAndRemoveUntil<void>(
-          _onGenerateRoute(
-            RouteSettings(name: routeName),
-            zeroTransition: true,
-          ),
-          (_) => false,
-        ),
-      );
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_disposed || !mounted) return;
-      final deferredNav = _navigatorKey.currentState;
-      if (deferredNav == null) return;
-      unawaited(
-        deferredNav.pushAndRemoveUntil<void>(
-          _onGenerateRoute(
-            RouteSettings(name: routeName),
-            zeroTransition: true,
-          ),
-          (_) => false,
-        ),
-      );
-    });
+    _navigatorKey.currentState?.pushNamed('/hosts/$encodedId?from=feed');
   }
 
   static TransportAppLifecycle? _mapLifecycle(AppLifecycleState? state) {
@@ -350,6 +572,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _controller?.removeListener(_onControllerChanged);
     _bootstrapVersion.dispose();
+    _feedIntents.dispose();
     unawaited(_paneStreamCoordinator?.dispose());
     unawaited(_sessionStore?.dispose());
     unawaited(_controller?.dispose());
@@ -359,7 +582,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final initialRoute = widget.initialRoute ?? '/';
     return MaterialApp(
       navigatorKey: _navigatorKey,
       navigatorObservers: <NavigatorObserver>[_routeObserver],
@@ -369,7 +591,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       themeMode: ThemeMode.system,
       themeAnimationDuration: Duration.zero,
       scrollBehavior: const HerdrScrollBehavior(),
-      initialRoute: initialRoute,
+      initialRoute: '/',
       onGenerateInitialRoutes: (String resolvedInitialRoute) =>
           <Route<dynamic>>[
             _onGenerateRoute(RouteSettings(name: resolvedInitialRoute)),
@@ -383,15 +605,25 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     required WidgetBuilder builder,
     bool zeroTransition = false,
   }) {
-    if (zeroTransition) {
-      return PageRouteBuilder<T>(
-        settings: settings,
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (context, _, _) => builder(context),
-      );
-    }
-    return MaterialPageRoute<T>(settings: settings, builder: builder);
+    return HerdrPageRoute<T>(
+      settings: settings,
+      builder: builder,
+      instant: zeroTransition,
+    );
+  }
+
+  static bool _isKeyRoute(Uri uri) => switch (uri.pathSegments) {
+    ['keys'] || ['keys', _] => true,
+    _ => false,
+  };
+
+  static String? _hostIdFromRoute(Uri uri) {
+    if (!uri.hasAbsolutePath) return null;
+    return switch (uri.pathSegments) {
+      ['hosts', final id] ||
+      ['hosts', final id, 'edit'] when isUuidV4(id) => id,
+      _ => null,
+    };
   }
 
   Route<dynamic> _onGenerateRoute(
@@ -400,6 +632,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }) {
     final name = settings.name ?? '/';
     final uri = Uri.tryParse(name);
+    final path = uri?.path;
 
     if (name == '/') {
       return _buildRoute<void>(
@@ -408,6 +641,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         builder: (_) => ValueListenableBuilder<int>(
           valueListenable: _bootstrapVersion,
           builder: (context, _, _) => _buildBootstrapPlaceholder(),
+        ),
+      );
+    }
+
+    if (name == '/hosts') {
+      return _buildRoute<void>(
+        settings: settings,
+        zeroTransition: zeroTransition,
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _bootstrapVersion,
+          builder: (context, _, _) => _buildHostsHome(),
         ),
       );
     }
@@ -425,21 +669,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       );
     }
 
-    if (name == '/machines') {
-      return _buildRoute<void>(
-        settings: const RouteSettings(name: '/machines'),
-        zeroTransition: zeroTransition,
-        builder: (_) => ValueListenableBuilder<int>(
-          valueListenable: _bootstrapVersion,
-          builder: (context, _, _) => _buildMachinesHome(),
-        ),
-      );
-    }
-
-    if (uri != null &&
-        uri.pathSegments.isNotEmpty &&
-        uri.pathSegments.first == 'keys' &&
-        uri.pathSegments.length <= 2) {
+    if (uri != null && _isKeyRoute(uri)) {
       return _buildRoute<void>(
         settings: settings,
         zeroTransition: zeroTransition,
@@ -460,6 +690,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 controller: controller,
                 keyId: id,
                 justGenerated: settings.arguments == true,
+                onDone: _openKeys,
+                onManageHosts: _openManageHosts,
               ),
               _ => _buildBootstrapPlaceholder(),
             };
@@ -468,10 +700,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       );
     }
 
+    if (path == _manageHostsPath) {
+      return _buildMachinesRoute(instant: zeroTransition);
+    }
+
     final controller = _controller;
-    if (controller != null) {
-      if (name == '/machines/new') {
-        return MaterialPageRoute<bool>(
+    if (controller != null && uri != null) {
+      if (path == _newHostPath) {
+        return HerdrPageRoute<bool>(
           settings: settings,
           builder: (_) => MachineFormScreen(
             controller: controller,
@@ -484,40 +720,64 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ),
         );
       }
-      final editMatch = RegExp(r'^/machines/([^/]+)/edit$').firstMatch(name);
-      if (editMatch != null) {
-        final machineId = Uri.decodeComponent(editMatch.group(1)!);
-        return MaterialPageRoute<bool>(
-          settings: settings,
-          builder: (_) => MachineFormScreen(
-            controller: controller,
-            existingProfile: controller.machineById(machineId),
-            onOpenFeedForHost: _openFeedForHost,
-            onResetToMachines: _resetToMachinesRoot,
-          ),
-        );
-      }
-      final diagMatch = RegExp(r'^/machines/([^/]+)/diagnostics$')
-          .firstMatch(name);
-      if (diagMatch != null) {
-        final machineId = Uri.decodeComponent(diagMatch.group(1)!);
-        return MaterialPageRoute<void>(
+      final machineId = _hostIdFromRoute(uri);
+      if (machineId != null) {
+        if (uri.pathSegments.length == 3) {
+          MachineProfile? existingProfile;
+          return HerdrPageRoute<bool>(
+            settings: settings,
+            builder: (_) => ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) {
+                // Retry a blocked read, then keep the mounted draft through
+                // later storage changes.
+                final profile = existingProfile ??= controller.machineById(
+                  machineId,
+                );
+                if (profile == null) {
+                  return MachineUnavailableScreen(
+                    controller: controller,
+                    title: 'EDIT',
+                    showNotFound: true,
+                  );
+                }
+                return MachineFormScreen(
+                  controller: controller,
+                  existingProfile: profile,
+                  onOpenFeedForHost: _openFeedForHost,
+                  onResetToMachines: _resetToMachinesRoot,
+                );
+              },
+            ),
+          );
+        }
+        return HerdrPageRoute<void>(
           settings: settings,
           builder: (_) => MachineDiagnosticsScreen(
             controller: controller,
             machineId: machineId,
+            onOpenFeedForHost: controller.onOpenConnectedMachine,
             onResetToMachines: _resetToMachinesRoot,
           ),
         );
       }
     }
 
-    return _buildRoute<void>(
-      settings: const RouteSettings(name: '/machines'),
-      zeroTransition: zeroTransition,
+    return _buildMachinesRoute(instant: zeroTransition);
+  }
+
+  _MachinesRoute _buildMachinesRoute({
+    PageStorageBucket? storage,
+    bool instant = false,
+    bool instantForward = false,
+  }) {
+    return _MachinesRoute(
+      storage: storage ?? PageStorageBucket(),
+      instant: instant,
+      instantForward: instantForward,
       builder: (_) => ValueListenableBuilder<int>(
         valueListenable: _bootstrapVersion,
-        builder: (context, _, _) => _buildMachinesHome(),
+        builder: (context, _, _) => _buildMachinesHome(context),
       ),
     );
   }
@@ -526,27 +786,31 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_initError != null) {
       return _buildInitErrorScaffold(_initError!);
     }
-    return const HerdrScaffold(
-      appBar: HerdrTopBar(
-        leading: <Widget>[HerdrTopBarCellButton(label: 'HERDR', active: true)],
+    return Builder(
+      builder: (context) => HerdrScaffold(
+        appBar: HerdrTopBar(
+          compact: isHerdrLandscape(context),
+          title: const HerdrBarTitle('HOSTS'),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
       ),
-      body: Center(child: CircularProgressIndicator()),
     );
   }
 
   Widget _buildInitErrorScaffold(Object error) {
-    return HerdrScaffold(
-      appBar: const HerdrAppBar(
-        title: 'Hosts',
-        subtitle: 'Initialization error',
-        automaticallyImplyLeading: false,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(HerdrSpacing.space16),
-        child: HerdrBanner(
-          tone: HerdrTone.danger,
-          title: 'Failed to initialize host storage',
-          message: '$error',
+    return Builder(
+      builder: (context) => HerdrScaffold(
+        appBar: HerdrTopBar(
+          compact: isHerdrLandscape(context),
+          title: const HerdrBarTitle('HOSTS'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(HerdrSpacing.space16),
+          child: HerdrBanner(
+            tone: HerdrTone.danger,
+            title: 'Failed to initialize host storage',
+            message: '$error',
+          ),
         ),
       ),
     );
@@ -566,62 +830,116 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       machineController: controller,
       paneStreamCoordinator: _paneStreamCoordinator,
       initialHostScope: hostScope,
-      onOpenHosts: _openHostsFromFeed,
+      intents: _feedIntents,
+      onOpenHosts: _openManageHosts,
       onOpenDiagnostics: _openDiagnosticsFromFeed,
       paneBodyBuilder: widget.paneBodyBuilder,
       terminalHeaderActionsBuilder: widget.paneHeaderActionsBuilder,
-      pluginRegistry: widget.pluginRegistry,
     );
   }
 
-  Widget _buildMachinesHome() {
+  Widget _buildHostsHome() {
+    final controller = _controller;
+    final sessionStore = _sessionStore;
+    if (_initError != null || controller == null || sessionStore == null) {
+      return _buildBootstrapPlaceholder();
+    }
+    return HostsScreen(
+      sessionStore: sessionStore,
+      machineController: controller,
+      pluginRegistry: widget.pluginRegistry,
+      onOpenFeed: (host) => _openFeed(host: host, allHosts: host == null),
+      onManageHosts: _openManageHosts,
+      onTriage: _openTriage,
+    );
+  }
+
+  Widget _buildMachinesHome(BuildContext context) {
     if (_initError != null) {
       return _buildInitErrorScaffold(_initError!);
     }
     final controller = _controller;
     if (controller == null) {
-      return const HerdrScaffold(
-        appBar: HerdrAppBar(
-          title: 'Hosts',
-          subtitle: 'Tailscale SSH • Protocol 22',
-          automaticallyImplyLeading: false,
-        ),
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return _buildBootstrapPlaceholder();
     }
 
     return MachinesScreen(
       controller: controller,
       sessionStore: _sessionStore,
-      onOpenFeed: _openFeedRoot,
+      onOpenFeed: ModalRoute.of(context)?.isFirst == true
+          ? null
+          : () => _navigatorKey.currentState?.maybePop(),
+      onOpenTriage: _openTriageFromMachines,
       onOpenFeedForHost: _openFeedForHost,
       onResetToMachines: _resetToMachinesRoot,
     );
   }
 }
 
+class _MachinesRoute extends HerdrPageRoute<void> {
+  _MachinesRoute({
+    required this.storage,
+    required WidgetBuilder builder,
+    required super.instant,
+    required super.instantForward,
+  }) : super(
+         settings: const RouteSettings(name: _manageHostsPath),
+         builder: (context) =>
+             PageStorage(bucket: storage, child: builder(context)),
+       );
+
+  final PageStorageBucket storage;
+}
+
 class _RouteTrackerObserver extends NavigatorObserver {
   _RouteTrackerObserver(this.onRouteChanged);
 
-  final void Function(String? name) onRouteChanged;
+  final VoidCallback onRouteChanged;
+  final List<Route<dynamic>> routes = [];
+  Route<dynamic>? departingFeed;
+
+  static String? pathOf(Route<dynamic>? route) =>
+      Uri.tryParse(route?.settings.name ?? '')?.path;
+
+  String? get rootPath => routes.isEmpty ? null : pathOf(routes.first);
+  Route<dynamic>? get topPage =>
+      routes.whereType<PageRoute<dynamic>>().lastOrNull;
+  Route<dynamic>? get feed =>
+      routes.where((route) => pathOf(route) == '/feed').firstOrNull;
+  FeedTerminalRoute? get terminal =>
+      routes.whereType<FeedTerminalRoute>().lastOrNull;
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    onRouteChanged(route.settings.name);
+    routes.add(route);
+    onRouteChanged();
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    onRouteChanged(previousRoute?.settings.name);
+    if (pathOf(route) == '/feed' && route is TransitionRoute<dynamic>) {
+      departingFeed = route;
+      unawaited(
+        route.completed.then((_) {
+          departingFeed = null;
+          onRouteChanged();
+        }),
+      );
+    }
+    routes.remove(route);
+    onRouteChanged();
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    onRouteChanged(newRoute?.settings.name);
+    final index = routes.indexOf(oldRoute!);
+    routes[index] = newRoute!;
+    onRouteChanged();
   }
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    onRouteChanged(previousRoute?.settings.name);
+    routes.remove(route);
+    onRouteChanged();
   }
 }

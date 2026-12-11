@@ -3,6 +3,7 @@ import 'dart:ui' show clampDouble;
 import 'package:material_ui/material_ui.dart';
 
 import 'chip_layout_metrics.dart';
+import 'herdr_icons.dart';
 import 'herdr_theme.dart';
 
 /// Borderless two-tone `KEY value` CLI chip (`height: 18`, `0px` geometry)
@@ -151,10 +152,9 @@ class HerdrStatusPill extends StatelessWidget {
             child: Text(
               label,
               softWrap: true,
-              style: tokens.monoBody.copyWith(
+              style: tokens.monoS.copyWith(
                 color: palette.foreground,
-                fontSize: 10,
-                height: 1.2,
+                height: herdrChipLineHeight,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.4,
               ),
@@ -166,7 +166,59 @@ class HerdrStatusPill extends StatelessWidget {
   }
 }
 
-/// Bordered `0px` CLI notice banner (`1px` semantic border + subtle fill).
+/// Subtle borderless monospace action cue (`DETAILS`, `RESYNC`, `RETRY`) used
+/// inside clickable banners and recovery rows (`NAV.md` §3 & §4.0). An optional
+/// trailing [icon] is a filled `caret-*` (an arrow inside a text label).
+class HerdrActionCue extends StatelessWidget {
+  const HerdrActionCue({
+    super.key,
+    required this.label,
+    this.accent = false,
+    this.icon,
+  }) : assert(
+         icon == null ||
+             icon == HerdrIconName.caretRight ||
+             icon == HerdrIconName.caretDown ||
+             icon == HerdrIconName.caretUp,
+         'an arrow inside a text label is a filled caret',
+       );
+
+  final String label;
+  final bool accent;
+  final HerdrIconName? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final color = accent ? tokens.accent : tokens.fg;
+    final text = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: tokens.monoS.copyWith(
+        color: color,
+        height: 1.0,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.44,
+      ),
+    );
+    if (icon == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: text),
+        const SizedBox(width: HerdrSpacing.space4),
+        IconTheme.merge(
+          data: IconThemeData(color: color),
+          child: HerdrIcon(icon!),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bordered `0px` CLI notice banner (`3px` semantic left border + `1px` bottom
+/// border) supporting actionable `onTap` + horizontal trailing slot.
 class HerdrBanner extends StatelessWidget {
   const HerdrBanner({
     super.key,
@@ -175,60 +227,119 @@ class HerdrBanner extends StatelessWidget {
     this.message,
     this.body,
     this.actions = const <Widget>[],
-  });
+    this.trailing,
+    this.onTap,
+    this.semanticLabel,
+    this.inset = 0,
+  }) : assert(
+         inset == 0 || inset == 8 || inset == 12,
+         'a banner inset is 0 (none), 12 (content screens) or 8 (feed)',
+       );
+
+  /// Margin on every side: `12` (screen gutter of content screens), `8` (the
+  /// feed's gutter) or `0` (none). A banner is never full-bleed: outside a
+  /// padded parent or a modal it carries an inset, and its neighbour drops its
+  /// own padding on that side.
+  final double inset;
 
   final HerdrTone tone;
   final String title;
   final String? message;
   final Widget? body;
   final List<Widget> actions;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
     final palette = tokens.tonePalette(tone);
 
-    return Container(
-      padding: const EdgeInsets.all(HerdrSpacing.space12),
+    final mainColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: tokens.monoM.copyWith(
+            color: palette.foreground,
+            height: 1.25,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (message != null && message!.isNotEmpty) ...[
+          const SizedBox(height: HerdrSpacing.space4),
+          Text(
+            message!,
+            style: tokens.textM.copyWith(color: tokens.fg, height: 1.35),
+          ),
+        ],
+        if (body != null) ...[
+          const SizedBox(height: HerdrSpacing.space8),
+          body!,
+        ],
+        if (actions.isNotEmpty) ...[
+          const SizedBox(height: HerdrSpacing.space8),
+          Wrap(
+            spacing: HerdrSpacing.space8,
+            runSpacing: HerdrSpacing.space8,
+            children: actions,
+          ),
+        ],
+      ],
+    );
+
+    final innerContent = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: HerdrSpacing.space10,
+        vertical: HerdrSpacing.space8,
+      ),
+      child: trailing == null
+          ? mainColumn
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: mainColumn),
+                const SizedBox(width: HerdrSpacing.space10),
+                trailing!,
+              ],
+            ),
+    );
+
+    final interactive = onTap == null
+        ? innerContent
+        : Material(
+            color: Colors.transparent,
+            child: InkWell(
+              excludeFromSemantics: semanticLabel != null,
+              onTap: onTap,
+              child: innerContent,
+            ),
+          );
+
+    final box = Container(
       decoration: BoxDecoration(
         color: palette.background,
-        border: Border.all(color: palette.border),
-        borderRadius: BorderRadius.circular(tokens.radiusCard),
+        border: Border(
+          left: BorderSide(color: palette.border, width: 3),
+          bottom: BorderSide(color: tokens.border),
+        ),
+        borderRadius: BorderRadius.circular(tokens.radiusBanner),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: tokens.monoBody.copyWith(
-              color: palette.foreground,
-              fontSize: 12.5,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (message != null && message!.isNotEmpty) ...[
-            const SizedBox(height: HerdrSpacing.space6),
-            Text(
-              message!,
-              style: TextStyle(color: tokens.fg, fontSize: 12.5, height: 1.4),
-            ),
-          ],
-          if (body != null) ...[
-            const SizedBox(height: HerdrSpacing.space8),
-            body!,
-          ],
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: HerdrSpacing.space10),
-            Wrap(
-              spacing: HerdrSpacing.space8,
-              runSpacing: HerdrSpacing.space8,
-              children: actions,
-            ),
-          ],
-        ],
-      ),
+      child: interactive,
     );
+
+    final Widget result = semanticLabel == null
+        ? box
+        : Semantics(
+            container: true,
+            button: onTap != null,
+            label: semanticLabel,
+            onTap: onTap,
+            child: ExcludeSemantics(child: box),
+          );
+    if (inset == 0) return result;
+    return Padding(padding: EdgeInsets.all(inset), child: result);
   }
 }

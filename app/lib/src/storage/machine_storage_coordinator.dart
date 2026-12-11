@@ -54,6 +54,11 @@ final class SaveMachineResult {
   final bool connectionFieldsChanged;
 }
 
+/// An edit attempted to save a host that is no longer in the machines store.
+final class MachineNotFoundException implements Exception {
+  const MachineNotFoundException();
+}
+
 /// Outcome of [MachineStorageCoordinator.deleteMachine].
 final class DeleteMachineResult {
   const DeleteMachineResult({
@@ -152,6 +157,7 @@ final class MachineStorageCoordinator {
   /// key (§5, §7.2).
   Future<SaveMachineResult> saveMachine(
     MachineProfile profile, {
+    bool requireExisting = false,
     TestConnectionResult? stagedTestResult,
     String? pendingPassword,
     bool clearStoredPassword = false,
@@ -171,6 +177,10 @@ final class MachineStorageCoordinator {
           previous = existing;
           break;
         }
+      }
+      // Check under the same lock as deletion, before any cross-store writes.
+      if (requireExisting && previous == null) {
+        throw const MachineNotFoundException();
       }
 
       final hostChanged =

@@ -86,49 +86,67 @@ class _KeyGenerateScreenState extends State<KeyGenerateScreen> {
   @override
   Widget build(BuildContext context) => KeyVaultPage(
     title: 'GENERATE ED25519',
-    children: [
-      if (_error case final error?) KeyVaultError(error),
-      HerdrTextField(
-        label: 'Key Name',
-        controller: _name,
-        errorText: _nameError,
-        enabled: !_busy,
+    banners: [if (_error case final error?) KeyVaultError(error)],
+    footerActions: [
+      HerdrPrimaryButton(
+        label: 'GENERATE KEY',
+        expanded: true,
+        onPressed: _busy ? null : _generate,
       ),
-      const HerdrKeyValueList(
-        rows: [
-          HerdrKeyValueRow(
-            label: 'Algorithm',
-            value: 'ssh-ed25519',
-            valueWidget: HerdrChip(label: 'CSPRNG'),
+    ],
+    children: [
+      HerdrFormSection(
+        title: 'KEY',
+        spacing: HerdrSpacing.space12,
+        children: [
+          HerdrTextField(
+            label: 'Key Name',
+            required: true,
+            hintText: '1–64 chars, case-insensitive unique across saved keys.',
+            controller: _name,
+            errorText: _nameError,
+            enabled: !_busy,
+          ),
+          const HerdrReadOnlyBadge(
+            fieldLabel: 'Algorithm',
+            label: 'ssh-ed25519',
+            badgeText: 'CSPRNG',
+            badgeTone: HerdrTone.accent,
+          ),
+          HerdrTextField(
+            label: 'Comment',
+            controller: _comment,
+            enabled: !_busy,
           ),
         ],
       ),
-      HerdrTextField(
-        label: 'Passphrase',
-        hintText: 'Optional',
-        controller: _passphrase,
-        enabled: !_busy,
-        allowVisibilityToggle: true,
-        onChanged: (_) => setState(() {}),
-      ),
-      HerdrTextField(
-        label: 'Confirm Passphrase',
-        controller: _confirm,
-        enabled: !_busy,
-        allowVisibilityToggle: true,
-        errorText: _confirmError,
-      ),
-      HerdrSwitch(
-        title: 'Remember passphrase in Keychain/Keystore',
-        value: _remember,
-        onChanged: _busy || _passphrase.text.isEmpty
-            ? null
-            : (value) => setState(() => _remember = value),
-      ),
-      HerdrTextField(label: 'Comment', controller: _comment, enabled: !_busy),
-      HerdrPrimaryButton(
-        label: 'GENERATE KEY',
-        onPressed: _busy ? null : _generate,
+      HerdrFormSection(
+        title: 'PASSPHRASE',
+        spacing: HerdrSpacing.space12,
+        children: [
+          HerdrTextField(
+            label: 'Passphrase',
+            hintText: 'Optional',
+            controller: _passphrase,
+            enabled: !_busy,
+            allowVisibilityToggle: true,
+            onChanged: (_) => setState(() {}),
+          ),
+          HerdrTextField(
+            label: 'Confirm Passphrase',
+            controller: _confirm,
+            enabled: !_busy,
+            allowVisibilityToggle: true,
+            errorText: _confirmError,
+          ),
+          HerdrSwitch(
+            title: 'Remember passphrase in Keychain/Keystore',
+            value: _remember,
+            onChanged: _busy || _passphrase.text.isEmpty
+                ? null
+                : (value) => setState(() => _remember = value),
+          ),
+        ],
       ),
     ],
   );

@@ -4,6 +4,7 @@ export 'herdr_dialog.dart';
 export 'herdr_feedback.dart';
 export 'herdr_icons.dart';
 export 'herdr_inputs.dart';
+export 'herdr_motion.dart';
 export 'herdr_scaffold.dart';
 export 'herdr_surfaces.dart';
 export 'herdr_theme.dart';

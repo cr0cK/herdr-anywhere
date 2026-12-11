@@ -1,11 +1,12 @@
-/// Reactive Machine Diagnostics screen (`/machines/:id/diagnostics`)
-/// per `SSH.md` §7.4.
+/// Reactive Host Details screen (`/hosts/:id`) per `SSH.md`
+/// §7.4 and `NAV.md` §4.0.
 library;
 
 import 'dart:async';
 
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/navigation/herdr_page_route.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,19 +14,22 @@ import 'package:material_ui/material_ui.dart';
 import 'machine_form_screen.dart';
 import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
+import 'machine_unavailable_screen.dart';
 import 'security_modals.dart';
 
-/// Displays live transport, protocol, pin, and error diagnostics for a machine.
+/// Displays live transport, protocol, pin, and error details for a machine.
 class MachineDiagnosticsScreen extends StatefulWidget {
   const MachineDiagnosticsScreen({
     super.key,
     required this.controller,
     required this.machineId,
+    this.onOpenFeedForHost,
     this.onResetToMachines,
   });
 
   final MachineShellController controller;
   final String machineId;
+  final FutureOr<void> Function(MachineProfile machine)? onOpenFeedForHost;
   final VoidCallback? onResetToMachines;
 
   @override
@@ -34,29 +38,95 @@ class MachineDiagnosticsScreen extends StatefulWidget {
 }
 
 class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
+  bool _hasShownMachine = false;
   bool _isPinging = false;
+  bool _isOpeningFeed = false;
+  String? _openFeedErrorMessage;
   int _pingSeq = 0;
   Duration? _lastPingRttOverride;
   String? _pingErrorMessage;
   String? _actionErrorMessage;
   bool _modalOpen = false;
+  bool _allowAutoSecurityModal = false;
   int? _lastPromptedHandshakeId;
+  ModalRoute<dynamic>? _observedRoute;
+  NavigatorState? _navigator;
   Timer? _countdownTimer;
+  StreamSubscription<MachineTransportState>? _transportStateSub;
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    _transportStateSub = widget.controller.transportPool.stateChanges.listen((
+      state,
+    ) {
+      if (!mounted || state.machineId != widget.machineId) return;
+      if (_isSettledOrFailedState(state)) {
+        _allowAutoSecurityModal = false;
+      }
+    });
     _syncCountdownTimer();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    if (_navigator != navigator) {
+      _navigator?.userGestureInProgressNotifier.removeListener(_schedulePrompt);
+      _navigator = navigator;
+      navigator.userGestureInProgressNotifier.addListener(_schedulePrompt);
+    }
+    if (route != null && route != _observedRoute) {
+      _observedRoute = route;
+      unawaited(
+        route.popped.then((_) {
+          if (_allowAutoSecurityModal &&
+              widget.controller.focusedMachineId == widget.machineId) {
+            widget.controller.clearFocus();
+          }
+        }),
+      );
+    }
+    _schedulePrompt();
+  }
+
+  void _schedulePrompt() {
+    if (!_allowAutoSecurityModal || _navigator?.userGestureInProgress == true) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final machine = widget.controller.machineById(widget.machineId);
+      if (machine != null) {
+        _maybeOpenFocusedModal(
+          machine,
+          widget.controller.stateFor(widget.machineId),
+        );
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
   void dispose() {
+    _navigator?.userGestureInProgressNotifier.removeListener(_schedulePrompt);
     _countdownTimer?.cancel();
     _countdownTimer = null;
+    unawaited(_transportStateSub?.cancel());
+    _transportStateSub = null;
     widget.controller.removeListener(_onControllerChanged);
     super.dispose();
   }
+
+  bool _isSettledOrFailedState(MachineTransportState state) =>
+      state.phase == ConnectionPhase.connected ||
+      (state.phase == ConnectionPhase.disconnected &&
+          state.intent != ConnectionIntent.manualActive) ||
+      state.phase == ConnectionPhase.error ||
+      state.phase == ConnectionPhase.reconnecting;
 
   void _syncCountdownTimer() {
     final state = widget.controller.stateFor(widget.machineId);
@@ -80,9 +150,12 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     final isCurrent = route == null || route.isCurrent;
     final machine = widget.controller.machineById(widget.machineId);
     if (machine == null) {
-      // Only auto-pop when Diagnostics is current AND storage confirmed
+      _allowAutoSecurityModal = false;
+      // Only auto-pop when Host Details is current AND storage confirmed
       // removal (not when Edit owns its pop or store read is transiently blocked).
-      if (isCurrent && !widget.controller.machineLoad.isBlocked) {
+      if (_hasShownMachine &&
+          isCurrent &&
+          !widget.controller.machineLoad.isBlocked) {
         Navigator.of(context).maybePop();
       } else {
         setState(() {});
@@ -105,7 +178,11 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     MachineProfile machine,
     MachineTransportState state,
   ) {
-    if (_modalOpen) return;
+    if (_modalOpen ||
+        !_allowAutoSecurityModal ||
+        _navigator?.userGestureInProgress == true) {
+      return;
+    }
     if (widget.controller.focusedMachineId != machine.id) return;
 
     final route = ModalRoute.of(context);
@@ -119,6 +196,30 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     if (handshakeId == null || _lastPromptedHandshakeId == handshakeId) return;
     _lastPromptedHandshakeId = handshakeId;
     unawaited(_openSecurityModal(machine, openedFromMismatchError: false));
+  }
+
+  void _connectFromDetails(MachineProfile machine) {
+    if (widget.controller.isConnectionBlocked(machine) ||
+        !widget.controller.transportPool.isActive) {
+      return;
+    }
+    _allowAutoSecurityModal = true;
+    widget.controller.connectInteractive(machine);
+  }
+
+  void _retryFromDetails(
+    MachineProfile machine, {
+    bool bypassStoredPassphrase = false,
+  }) {
+    if (widget.controller.isConnectionBlocked(machine) ||
+        !widget.controller.transportPool.isActive) {
+      return;
+    }
+    _allowAutoSecurityModal = true;
+    widget.controller.retryInteractive(
+      machine,
+      bypassStoredPassphrase: bypassStoredPassphrase,
+    );
   }
 
   SshKeyEntry? _selectedKey(MachineProfile machine) => widget
@@ -139,6 +240,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   }) async {
     if (_modalOpen || !mounted) return;
     _modalOpen = true;
+    final openingHandshakeId = interactiveSecurityHandshakeId(
+      widget.controller.stateFor(machine.id),
+    );
     try {
       await showMachineSecurityModal(
         context: context,
@@ -149,6 +253,11 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     } finally {
       _modalOpen = false;
       _lastPromptedHandshakeId = null;
+      final afterState = widget.controller.stateFor(machine.id);
+      if (_isSettledOrFailedState(afterState) ||
+          interactiveSecurityHandshakeId(afterState) == openingHandshakeId) {
+        _allowAutoSecurityModal = false;
+      }
     }
   }
 
@@ -205,8 +314,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
 
   Future<void> _openEdit(MachineProfile machine) async {
     final deleted = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        settings: RouteSettings(name: '/machines/${machine.id}/edit'),
+      HerdrPageRoute<bool>(
+        settings: RouteSettings(name: '/hosts/${machine.id}/edit'),
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
           existingProfile: machine,
@@ -277,178 +386,427 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Subscribe to route focus transitions so returning from Edit/Key Vault
+    // triggers didChangeDependencies when this route becomes current again.
+    final route = ModalRoute.of(context);
     final viewportSize = MediaQuery.sizeOf(context);
     final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
     final machine = widget.controller.machineById(widget.machineId);
     if (machine == null) {
-      final fallbackTopBar = HerdrTopBar(
-        compact: isLandscape,
-        leading: [
-          HerdrTopBarCellButton(
-            label: '‹ HOSTS',
-            semanticLabel: 'Back',
-            compact: isLandscape,
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-        ],
-        middle: Align(
-          alignment: Alignment.centerLeft,
-          child: HerdrTopBarCellButton(
-            label: 'DIAGNOSTICS',
-            active: true,
-            compact: isLandscape,
-          ),
-        ),
-      );
-      if (widget.controller.machineLoad.status == MachineStoreStatus.locked) {
-        return HerdrScaffold(
-          appBar: fallbackTopBar,
-          body: Padding(
-            padding: const EdgeInsets.all(HerdrSpacing.space12),
-            child: HerdrBanner(
-              tone: HerdrTone.warn,
-              title: 'Secure storage temporarily unavailable',
-              message: widget.controller.machineLoad.errorMessage,
-              actions: [
-                HerdrPrimaryButton(
-                  label: 'Retry Read',
-                  compact: true,
-                  onPressed: () => widget.controller.retryBlockedRead(),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
-      if (widget.controller.machineLoad.isBlocked) {
-        return HerdrScaffold(
-          appBar: fallbackTopBar,
-          body: Padding(
-            padding: const EdgeInsets.all(HerdrSpacing.space12),
-            child: HerdrBanner(
-              tone: HerdrTone.danger,
-              title: 'Saved machine store corrupted',
-              message: widget.controller.machineLoad.errorMessage,
-            ),
-          ),
-        );
-      }
-      return HerdrScaffold(
-        appBar: fallbackTopBar,
-        body: const Center(child: CircularProgressIndicator()),
+      return MachineUnavailableScreen(
+        controller: widget.controller,
+        title: 'HOST DETAILS',
+        // A delete can briefly expose the departing Details route as Edit
+        // animates out. Only show the banner if Details is staying open.
+        showNotFound: !_hasShownMachine || route?.isCurrent != false,
       );
     }
 
+    _hasShownMachine = true;
     final state = widget.controller.stateFor(machine.id);
-    final pill = statusPillForState(state);
     final pin = widget.controller.pinForHostPortKey(machine.hostPortKey);
     final isQuarantined = widget.controller.isHostPortKeyQuarantined(
       machine.hostPortKey,
     );
     final hasPinOrQuarantined = pin != null || isQuarantined;
+    final knownHostsBlocked =
+        widget.controller.areAllConnectionsBlockedByKnownHosts;
     final connectionsBlocked = widget.controller.isConnectionBlocked(machine);
+    final openFeedHook =
+        widget.onOpenFeedForHost ?? widget.controller.onOpenConnectedMachine;
+    final canOpenFeed =
+        openFeedHook != null &&
+        widget.controller.isFeedAvailable &&
+        !connectionsBlocked;
+    final footerActions = _buildFooterActions(
+      context,
+      machine: machine,
+      state: state,
+      knownHostsBlocked: knownHostsBlocked,
+      connectionsBlocked: connectionsBlocked,
+      canOpenFeed: canOpenFeed,
+      openFeedHook: openFeedHook,
+    );
 
     return HerdrScaffold(
       appBar: HerdrTopBar(
         compact: isLandscape,
         leading: [
-          HerdrTopBarCellButton(
-            label: '‹ HOSTS',
-            semanticLabel: 'Back',
+          HerdrBackButton(
             compact: isLandscape,
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ],
-        middle: Align(
-          alignment: Alignment.centerLeft,
-          child: HerdrTopBarCellButton(
-            label: 'DIAG: ${machine.name}',
-            active: true,
-            compact: isLandscape,
-          ),
-        ),
-        trailing: [
-          if (_selectedKey(machine) case final SshKeyEntry key
-              when state.phase == ConnectionPhase.connected)
-            HerdrTopBarCellButton(
-              label: 'KEY VAULT',
-              compact: isLandscape,
-              onPressed: () =>
-                  Navigator.of(context).pushNamed('/keys/${key.id}'),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HerdrSpacing.space8,
-              ),
-              child: Center(
-                child: HerdrStatusPill(
-                  tone: pill.tone,
-                  label: pill.label,
-                  showDot: true,
+        title: HerdrBarTitle(machine.name),
+      ),
+      body: LayoutBuilder(
+        builder: (context, box) {
+          // The failure banner is pinned above the footer while the scroll body
+          // keeps a usable height; in a short window it joins the scroll body so
+          // the footer (and its retry) stays reachable.
+          final pinOpenFeedBanner = box.maxHeight >= 320;
+          final Widget? openFeedBanner = _openFeedErrorMessage == null
+              ? null
+              : HerdrBanner(
+                  tone: HerdrTone.danger,
+                  title: 'Open feed failed',
+                  message: _openFeedErrorMessage,
+                  inset: 12,
+                  actions: [
+                    HerdrSecondaryButton(
+                      label: 'Dismiss',
+                      compact: true,
+                      onPressed: () =>
+                          setState(() => _openFeedErrorMessage = null),
+                    ),
+                  ],
+                );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      HerdrSpacing.space12,
+                      HerdrSpacing.space12,
+                      HerdrSpacing.space12,
+                      HerdrSpacing.space20,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (openFeedBanner != null && !pinOpenFeedBanner)
+                              openFeedBanner,
+                            if (_actionErrorMessage != null) ...[
+                              HerdrBanner(
+                                tone: HerdrTone.danger,
+                                title: 'Action failed',
+                                message: _actionErrorMessage,
+                                actions: [
+                                  HerdrSecondaryButton(
+                                    label: 'Dismiss',
+                                    compact: true,
+                                    onPressed: () => setState(
+                                      () => _actionErrorMessage = null,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: HerdrSpacing.space12),
+                            ],
+                            if (state.phase == ConnectionPhase.connected)
+                              ..._buildConnectedContent(
+                                context,
+                                machine: machine,
+                                state: state,
+                                pin: pin,
+                                isQuarantined: isQuarantined,
+                                hasPinOrQuarantined: hasPinOrQuarantined,
+                                knownHostsBlocked: knownHostsBlocked,
+                              )
+                            else if (state.phase == ConnectionPhase.error ||
+                                state.phase == ConnectionPhase.reconnecting)
+                              ..._buildErrorOrReconnectingContent(
+                                context,
+                                machine: machine,
+                                state: state,
+                                pin: pin,
+                                isQuarantined: isQuarantined,
+                                hasPinOrQuarantined: hasPinOrQuarantined,
+                                knownHostsBlocked: knownHostsBlocked,
+                              )
+                            else
+                              ..._buildDisconnectedOrPendingContent(
+                                context,
+                                machine: machine,
+                                state: state,
+                                pin: pin,
+                                isQuarantined: isQuarantined,
+                                hasPinOrQuarantined: hasPinOrQuarantined,
+                                knownHostsBlocked: knownHostsBlocked,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          HerdrSpacing.space12,
-          HerdrSpacing.space12,
-          HerdrSpacing.space12,
-          HerdrSpacing.space20,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_actionErrorMessage != null) ...[
-              HerdrBanner(
-                tone: HerdrTone.danger,
-                title: 'Action failed',
-                message: _actionErrorMessage,
-                actions: [
-                  HerdrSecondaryButton(
-                    label: 'Dismiss',
-                    compact: true,
-                    onPressed: () => setState(() => _actionErrorMessage = null),
-                  ),
-                ],
+              if (_openFeedErrorMessage != null && pinOpenFeedBanner)
+                openFeedBanner!,
+              HerdrFooterBar(
+                maxContentWidth: 532,
+                compact: isLandscape,
+                actions: footerActions,
               ),
-              const SizedBox(height: HerdrSpacing.space12),
             ],
-            if (state.phase == ConnectionPhase.connected)
-              ..._buildConnectedContent(
-                context,
-                machine: machine,
-                state: state,
-                pin: pin,
-                isQuarantined: isQuarantined,
-                hasPinOrQuarantined: hasPinOrQuarantined,
-              )
-            else if (state.phase == ConnectionPhase.error ||
-                state.phase == ConnectionPhase.reconnecting)
-              ..._buildErrorOrReconnectingContent(
-                context,
-                machine: machine,
-                state: state,
-                pin: pin,
-                isQuarantined: isQuarantined,
-                hasPinOrQuarantined: hasPinOrQuarantined,
-                connectionsBlocked: connectionsBlocked,
-              )
-            else
-              ..._buildDisconnectedOrPendingContent(
-                context,
-                machine: machine,
-                state: state,
-                pin: pin,
-                isQuarantined: isQuarantined,
-                hasPinOrQuarantined: hasPinOrQuarantined,
-                connectionsBlocked: connectionsBlocked,
-              ),
-          ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// First line, capped (about three lines of banner text).
+  static String _boundedError(String text) {
+    final line = text.split('\n').first.trim();
+    return line.length <= 140 ? line : '${line.substring(0, 139)}…';
+  }
+
+  /// `OPEN FEED`: disabled while the hook runs; a failure is shown, not thrown.
+  Future<void> _openFeed(
+    MachineProfile machine,
+    FutureOr<void> Function(MachineProfile machine) hook,
+  ) async {
+    // Synchronous guard: a second activation before the rebuild is ignored,
+    // so only this call ever clears the flag.
+    if (_isOpeningFeed) return;
+    _isOpeningFeed = true;
+    setState(() => _openFeedErrorMessage = null);
+    try {
+      await Future<void>.sync(() => hook(machine));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _openFeedErrorMessage =
+            'Failed to open feed: ${_boundedError(redactAuthCheckUrls('$e'))}';
+      });
+    } finally {
+      if (mounted) setState(() => _isOpeningFeed = false);
+    }
+  }
+
+  List<Widget> _buildFooterActions(
+    BuildContext context, {
+    required MachineProfile machine,
+    required MachineTransportState state,
+    required bool knownHostsBlocked,
+    required bool connectionsBlocked,
+    required bool canOpenFeed,
+    required FutureOr<void> Function(MachineProfile machine)? openFeedHook,
+  }) {
+    final editBtn = HerdrSecondaryButton(
+      label: 'EDIT PROFILE',
+      expanded: true,
+      onPressed: () => _openEdit(machine),
+    );
+    final cancelBtn = HerdrSecondaryButton(
+      label: 'CANCEL',
+      expanded: true,
+      onPressed: () => widget.controller.disconnectMachine(machine.id),
+    );
+
+    switch (state.phase) {
+      case ConnectionPhase.connected:
+        return [
+          HerdrDangerOutlineButton(
+            label: 'DISCONNECT',
+            expanded: true,
+            onPressed: () => widget.controller.disconnectMachine(machine.id),
+          ),
+          HerdrSecondaryButton(
+            label: _isPinging ? 'PINGING…' : 'PING NOW',
+            expanded: true,
+            onPressed: _isPinging ? null : () => _pingNow(machine),
+          ),
+          editBtn,
+          if (canOpenFeed)
+            HerdrPrimaryButton(
+              label: 'OPEN FEED',
+              expanded: true,
+              onPressed: _isOpeningFeed
+                  ? null
+                  : () => unawaited(_openFeed(machine, openFeedHook!)),
+            ),
+        ];
+      case ConnectionPhase.disconnected:
+        return [
+          editBtn,
+          HerdrPrimaryButton(
+            label: 'CONNECT',
+            expanded: true,
+            onPressed: (connectionsBlocked || knownHostsBlocked)
+                ? null
+                : () => _connectFromDetails(machine),
+          ),
+        ];
+      case ConnectionPhase.connecting:
+        return [cancelBtn, editBtn];
+      case ConnectionPhase.reconnecting:
+        return [
+          cancelBtn,
+          editBtn,
+          HerdrPrimaryButton(
+            label: 'RETRY NOW',
+            expanded: true,
+            onPressed: (connectionsBlocked || knownHostsBlocked)
+                ? null
+                : () => _retryFromDetails(machine),
+          ),
+        ];
+      case ConnectionPhase.awaitingHostKey:
+        final isMismatch = state.hostKeyChallenge?.isMismatch == true;
+        return [
+          if (isMismatch)
+            HerdrDangerButton(
+              label: 'REVIEW KEY CHANGE',
+              expanded: true,
+              onPressed: knownHostsBlocked
+                  ? null
+                  : () => _openSecurityModal(
+                      machine,
+                      openedFromMismatchError: false,
+                    ),
+            ),
+          cancelBtn,
+          editBtn,
+          if (!isMismatch)
+            HerdrPrimaryButton(
+              label: 'VERIFY',
+              expanded: true,
+              onPressed: knownHostsBlocked
+                  ? null
+                  : () => _openSecurityModal(
+                      machine,
+                      openedFromMismatchError: false,
+                    ),
+            ),
+        ];
+      case ConnectionPhase.awaitingAuthCheck:
+        return [
+          cancelBtn,
+          editBtn,
+          HerdrPrimaryButton(
+            label: 'OPEN TAILSCALE CHECK',
+            expanded: true,
+            onPressed: () =>
+                _openSecurityModal(machine, openedFromMismatchError: false),
+          ),
+        ];
+      case ConnectionPhase.awaitingCredential:
+        return [
+          cancelBtn,
+          editBtn,
+          HerdrPrimaryButton(
+            label: 'UNLOCK',
+            expanded: true,
+            onPressed: connectionsBlocked
+                ? null
+                : () => _openSecurityModal(
+                    machine,
+                    openedFromMismatchError: false,
+                  ),
+          ),
+        ];
+      case ConnectionPhase.error:
+        final isMismatch =
+            state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch;
+        if (isMismatch) {
+          return [
+            HerdrDangerButton(
+              label: 'REVIEW KEY CHANGE',
+              expanded: true,
+              onPressed: knownHostsBlocked
+                  ? null
+                  : () => _openSecurityModal(
+                      machine,
+                      openedFromMismatchError: true,
+                    ),
+            ),
+            editBtn,
+            HerdrPrimaryButton(
+              label: 'RETRY',
+              expanded: true,
+              onPressed: (connectionsBlocked || knownHostsBlocked)
+                  ? null
+                  : () => _retryFromDetails(machine),
+            ),
+          ];
+        }
+        final isWrongStoredPassphrase = needsStoredPassphraseBypass(state);
+        final isKeyError =
+            state.error?.kind == HerdrTransportErrorKind.missingKey ||
+            state.error?.kind == HerdrTransportErrorKind.keyDecryptFailed;
+        return [
+          if (machine.authMode == AuthMode.privateKey && isKeyError)
+            HerdrSecondaryButton(
+              label: 'OPEN KEY VAULT',
+              expanded: true,
+              onPressed: () => Navigator.of(context).pushNamed('/keys'),
+            ),
+          editBtn,
+          if (isWrongStoredPassphrase)
+            HerdrPrimaryButton(
+              label: 'UNLOCK',
+              expanded: true,
+              onPressed: connectionsBlocked
+                  ? null
+                  : () => _retryFromDetails(
+                      machine,
+                      bypassStoredPassphrase: true,
+                    ),
+            )
+          else
+            HerdrPrimaryButton(
+              label: 'RETRY',
+              expanded: true,
+              onPressed: (connectionsBlocked || knownHostsBlocked)
+                  ? null
+                  : () => _retryFromDetails(machine),
+            ),
+        ];
+    }
+  }
+
+  /// `Status` row (`NAV.md` §4.0): the transport phase the header no longer
+  /// carries as a pill.
+  HerdrKeyValueRow _statusRow(MachineTransportState state) {
+    final pill = statusPillForState(state);
+    return HerdrKeyValueRow(
+      label: 'Status',
+      value: pill.label,
+      valueWidget: Align(
+        alignment: Alignment.centerLeft,
+        child: HerdrStatusPill(
+          tone: pill.tone,
+          label: pill.label,
+          showDot: true,
         ),
       ),
+    );
+  }
+
+  /// `Auth Mode` value of a connected key host: the label and the inline
+  /// accent `KEY VAULT ›` link (`NAV.md` §4.0).
+  Widget _buildAuthModeWithKeyVault(
+    BuildContext context,
+    MachineProfile machine,
+  ) {
+    final tokens = context.herdrTheme;
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            _authModeLabel(machine),
+            style: tokens.textM.copyWith(
+              color: tokens.fg,
+              height: 1.3,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(width: HerdrSpacing.space8),
+        HerdrInlineCliButton(
+          label: 'KEY VAULT',
+          variant: HerdrInlineCliButtonVariant.accent,
+          icon: HerdrIconName.caretRight,
+          minHeight: 24,
+          onPressed: () => Navigator.of(context).pushNamed('/keys'),
+        ),
+      ],
     );
   }
 
@@ -459,6 +817,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     required KnownHostPin? pin,
     required bool isQuarantined,
     required bool hasPinOrQuarantined,
+    required bool knownHostsBlocked,
   }) {
     final tokens = context.herdrTheme;
     final rtt = _lastPingRttOverride ?? state.lastPingRtt;
@@ -467,129 +826,102 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         state.bridgeTool != null && state.resolvedSocketPath != null
         ? '${state.bridgeTool!.wireValue} -> ${state.resolvedSocketPath}'
         : (state.resolvedSocketPath ?? 'default socket bridge');
-    final rpcSummary =
-        '${state.activeRpcCount == 0 && state.queuedRpcCount == 0 ? 'Idle' : 'Active'} • ${state.activeRpcCount}/6 in-flight'
-        '${state.queuedRpcCount > 0 ? ' (${state.queuedRpcCount} queued)' : ''}';
+    // `Channels` (kit.js `SSH-DIAG-OK`): one mono row. `Pane n/2` is not shown:
+    // the pane-stream count lives in `PaneStreamCoordinator`, not on
+    // `MachineTransportState`, which this screen reads.
+    final channelsSummary =
+        '1 SSH │ RPC ${state.activeRpcCount}/6'
+        '${state.queuedRpcCount > 0 ? ' (${state.queuedRpcCount} queued)' : ''}'
+        ' │ CH2 24 kinds';
+    final isKey = machine.authMode == AuthMode.privateKey;
 
     return [
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Protocol & Server',
-                    style: TextStyle(
-                      color: tokens.fg,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const HerdrStatusPill(tone: HerdrTone.ok, label: 'Protocol 22'),
-              ],
+      HerdrKeyValueList(
+        rows: [
+          const HerdrKeyValueRow(
+            label: 'Status',
+            value: 'CONNECTED',
+            valueWidget: Align(
+              alignment: Alignment.centerLeft,
+              child: HerdrChip(label: 'CONNECTED', tone: HerdrTone.ok),
             ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                HerdrKeyValueRow(
-                  label: 'Herdr Version',
-                  value: state.serverVersion ?? '0.9.0',
-                ),
-                HerdrKeyValueRow(
-                  label: 'Capabilities',
-                  value: formatServerCapabilities(state.capabilities),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Auth Mode',
-                  value: _authModeLabel(machine),
-                ),
-                HerdrKeyValueRow(
-                  label: 'Endpoint',
-                  value: formatMachineEndpoint(machine),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Last Ping RTT',
-                  value: rttLabel,
-                  valueWidget: Column(
+          ),
+          HerdrKeyValueRow(
+            label: isKey ? 'Endpoint' : 'Target',
+            value: '${machine.username}@${formatMachineEndpoint(machine)}',
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
+            label: 'Server',
+            value: state.serverVersion == null
+                ? 'herdr (proto 22)'
+                : 'herdr ${state.serverVersion} (proto 22)',
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(
+            label: 'Capabilities',
+            value: formatServerCapabilities(state.capabilities),
+            monospaceValue: true,
+          ),
+          if (isKey)
+            HerdrKeyValueRow(
+              label: 'Auth Mode',
+              value: _authModeLabel(machine),
+              valueWidget: _buildAuthModeWithKeyVault(context, machine),
+            )
+          else
+            HerdrKeyValueRow(label: 'Auth', value: _authModeLabel(machine)),
+          HerdrKeyValueRow(
+            label: 'Ping RTT',
+            value: rttLabel,
+            valueWidget: _pingErrorMessage == null
+                ? null
+                : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         rttLabel,
-                        style: TextStyle(
+                        style: tokens.textM.copyWith(
                           color: tokens.fg,
-                          fontSize: 12.5,
+                          height: 1.3,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      if (_pingErrorMessage != null) ...[
-                        const SizedBox(height: HerdrSpacing.space4),
-                        Text(
-                          _pingErrorMessage!,
-                          style: TextStyle(
-                            color: tokens.danger,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
+                      const SizedBox(height: HerdrSpacing.space4),
+                      Text(
+                        _pingErrorMessage!,
+                        style: tokens.textM.copyWith(
+                          color: tokens.danger,
+                          height: 1.3,
+                          fontWeight: FontWeight.w500,
                         ),
-                      ],
+                      ),
                     ],
                   ),
-                ),
-              ],
+          ),
+          HerdrKeyValueRow(
+            label: 'Channels',
+            value: channelsSummary,
+            monospaceValue: true,
+          ),
+          const HerdrKeyValueRow(
+            label: 'Keepalive',
+            value: '15 s interval (3 misses max)',
+          ),
+          HerdrKeyValueRow(
+            label: 'Bridge',
+            value: bridgeSummary,
+            monospaceValue: true,
+          ),
+          if (pin != null)
+            HerdrKeyValueRow(
+              label: 'Host Pin',
+              value:
+                  '${shortFingerprint(pin.fingerprintSha256)} (v${pin.version})',
+              monospaceValue: true,
             ),
-          ],
-        ),
-      ),
-      const SizedBox(height: HerdrSpacing.space12),
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Multiplexed Channels',
-                    style: TextStyle(
-                      color: tokens.fg,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  '1 SSH TCP',
-                  style: TextStyle(color: tokens.muted, fontSize: 12),
-                ),
-              ],
-            ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                HerdrKeyValueRow(label: 'RPC Exec Pool', value: rpcSummary),
-                const HerdrKeyValueRow(
-                  label: 'Channel 2 (Events)',
-                  value: 'Subscribed • 24 global kinds',
-                ),
-                const HerdrKeyValueRow(
-                  label: 'Keepalive',
-                  value: '15 s interval (3 misses max)',
-                ),
-                HerdrKeyValueRow(
-                  label: 'Socket Bridge',
-                  value: bridgeSummary,
-                  monospaceValue: true,
-                ),
-              ],
-            ),
-          ],
-        ),
+        ],
       ),
       const SizedBox(height: HerdrSpacing.space12),
       _buildHostKeyPinCard(
@@ -598,32 +930,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         pin: pin,
         isQuarantined: isQuarantined,
         hasPinOrQuarantined: hasPinOrQuarantined,
-      ),
-      const SizedBox(height: HerdrSpacing.space12),
-      Row(
-        children: [
-          Expanded(
-            child: HerdrPrimaryButton(
-              label: _isPinging ? 'Pinging…' : 'Ping Now',
-              expanded: true,
-              onPressed: _isPinging ? null : () => _pingNow(machine),
-            ),
-          ),
-          const SizedBox(width: HerdrSpacing.space8),
-          Expanded(
-            child: HerdrSecondaryButton(
-              label: 'Edit Profile',
-              expanded: true,
-              onPressed: () => _openEdit(machine),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: HerdrSpacing.space10),
-      HerdrDangerOutlineButton(
-        label: 'Disconnect',
-        expanded: true,
-        onPressed: () => widget.controller.disconnectMachine(machine.id),
+        knownHostsBlocked: knownHostsBlocked,
       ),
     ];
   }
@@ -635,17 +942,11 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     required KnownHostPin? pin,
     required bool isQuarantined,
     required bool hasPinOrQuarantined,
-    required bool connectionsBlocked,
+    required bool knownHostsBlocked,
   }) {
     final tokens = context.herdrTheme;
     final isReconnecting = state.phase == ConnectionPhase.reconnecting;
-    final isMismatch =
-        state.error?.kind == HerdrTransportErrorKind.hostKeyMismatch;
-    final isKeyError =
-        state.error?.kind == HerdrTransportErrorKind.missingKey ||
-        state.error?.kind == HerdrTransportErrorKind.keyDecryptFailed;
     final key = _selectedKey(machine);
-    final bypassStoredPassphrase = needsStoredPassphraseBypass(state);
     final countdown = isReconnecting
         ? formatRetryCountdown(state.nextRetryAt, widget.controller.now())
         : '';
@@ -666,72 +967,53 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         message: bannerMessage,
       ),
       const SizedBox(height: HerdrSpacing.space12),
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Failure Details',
-              style: TextStyle(
-                color: tokens.fg,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+      HerdrKeyValueList(
+        rows: [
+          _statusRow(state),
+          HerdrKeyValueRow(
+            label: 'Endpoint',
+            value: formatMachineEndpoint(machine),
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(label: 'Auth Mode', value: _authModeLabel(machine)),
+          if (key != null)
+            HerdrKeyValueRow(
+              label: 'Key FP',
+              value: key.fingerprintSha256,
+              monospaceValue: true,
             ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                HerdrKeyValueRow(
-                  label: 'Endpoint',
-                  value: formatMachineEndpoint(machine),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Auth Mode',
-                  value: _authModeLabel(machine),
-                ),
-                if (key != null)
-                  HerdrKeyValueRow(
-                    label: 'Key FP',
-                    value: key.fingerprintSha256,
-                    monospaceValue: true,
-                  ),
-                if (machine.sessionName != null &&
-                    machine.sessionName!.isNotEmpty)
-                  HerdrKeyValueRow(
-                    label: 'Session',
-                    value: machine.sessionName!,
-                    monospaceValue: true,
-                  ),
-                if (machine.customSocketPath != null &&
-                    machine.customSocketPath!.isNotEmpty)
-                  HerdrKeyValueRow(
-                    label: 'Socket Path',
-                    value: machine.customSocketPath!,
-                    monospaceValue: true,
-                  ),
-                HerdrKeyValueRow(
-                  label: 'Error Code',
-                  value: state.error?.kind.name ?? 'reconnecting',
-                  monospaceValue: true,
-                ),
-                if (state.error?.diagnostics != null &&
-                    state.error!.diagnostics!.isNotEmpty)
-                  HerdrKeyValueRow(
-                    label: 'Details',
-                    value: redactAuthCheckUrls(state.error!.diagnostics!),
-                    monospaceValue: true,
-                  ),
-                HerdrKeyValueRow(
-                  label: 'Auto-retry',
-                  value: isReconnecting
-                      ? 'Attempt #${state.attempt}$countdown'
-                      : 'Disabled (fatal error)',
-                ),
-              ],
+          if (machine.sessionName != null && machine.sessionName!.isNotEmpty)
+            HerdrKeyValueRow(
+              label: 'Session',
+              value: machine.sessionName!,
+              monospaceValue: true,
             ),
-          ],
-        ),
+          if (machine.customSocketPath != null &&
+              machine.customSocketPath!.isNotEmpty)
+            HerdrKeyValueRow(
+              label: 'Socket Path',
+              value: machine.customSocketPath!,
+              monospaceValue: true,
+            ),
+          HerdrKeyValueRow(
+            label: 'Error Code',
+            value: state.error?.kind.name ?? 'reconnecting',
+            monospaceValue: true,
+          ),
+          if (state.error?.diagnostics != null &&
+              state.error!.diagnostics!.isNotEmpty)
+            HerdrKeyValueRow(
+              label: 'Details',
+              value: redactAuthCheckUrls(state.error!.diagnostics!),
+              monospaceValue: true,
+            ),
+          HerdrKeyValueRow(
+            label: 'Auto-retry',
+            value: isReconnecting
+                ? 'Attempt #${state.attempt}$countdown'
+                : 'Disabled (fatal error)',
+          ),
+        ],
       ),
       const SizedBox(height: HerdrSpacing.space12),
       HerdrCard(
@@ -741,9 +1023,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           children: [
             Text(
               'Troubleshooting',
-              style: TextStyle(
+              style: tokens.textL.copyWith(
                 color: tokens.fg,
-                fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -752,11 +1033,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               if (i > 0) const SizedBox(height: HerdrSpacing.space6),
               Text(
                 '• ${hints[i]}',
-                style: TextStyle(
-                  color: tokens.muted,
-                  fontSize: 12.5,
-                  height: 1.4,
-                ),
+                style: tokens.textS.copyWith(color: tokens.muted, height: 1.4),
               ),
             ],
           ],
@@ -770,86 +1047,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           pin: pin,
           isQuarantined: isQuarantined,
           hasPinOrQuarantined: hasPinOrQuarantined,
+          knownHostsBlocked: knownHostsBlocked,
         ),
       ],
-      const SizedBox(height: HerdrSpacing.space12),
-      if (isKeyError) ...[
-        Wrap(
-          spacing: HerdrSpacing.space8,
-          runSpacing: HerdrSpacing.space8,
-          children: [
-            if (bypassStoredPassphrase)
-              HerdrPrimaryButton(
-                label: 'Unlock',
-                onPressed: connectionsBlocked
-                    ? null
-                    : () => widget.controller.retryInteractive(
-                        machine,
-                        bypassStoredPassphrase: true,
-                      ),
-              ),
-            HerdrSecondaryButton(
-              label: 'Open Key Vault',
-              onPressed: () => Navigator.of(context).pushNamed('/keys'),
-            ),
-          ],
-        ),
-        const SizedBox(height: HerdrSpacing.space8),
-      ],
-      if (isMismatch) ...[
-        Row(
-          children: [
-            Expanded(
-              child: HerdrDangerButton(
-                label: 'Review Key Change',
-                expanded: true,
-                onPressed: () =>
-                    _openSecurityModal(machine, openedFromMismatchError: true),
-              ),
-            ),
-            const SizedBox(width: HerdrSpacing.space8),
-            Expanded(
-              child: HerdrSecondaryButton(
-                label: 'Edit Profile',
-                expanded: true,
-                onPressed: () => _openEdit(machine),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: HerdrSpacing.space8),
-        HerdrPrimaryButton(
-          label: 'RETRY',
-          expanded: true,
-          onPressed: connectionsBlocked
-              ? null
-              : () => widget.controller.retryInteractive(machine),
-        ),
-      ] else
-        Row(
-          children: [
-            Expanded(
-              child: HerdrPrimaryButton(
-                label: isReconnecting ? 'Retry Now' : 'RETRY',
-                expanded: true,
-                onPressed: connectionsBlocked
-                    ? null
-                    : () => widget.controller.retryInteractive(
-                        machine,
-                        bypassStoredPassphrase: bypassStoredPassphrase,
-                      ),
-              ),
-            ),
-            const SizedBox(width: HerdrSpacing.space8),
-            Expanded(
-              child: HerdrSecondaryButton(
-                label: 'Edit Profile',
-                expanded: true,
-                onPressed: () => _openEdit(machine),
-              ),
-            ),
-          ],
-        ),
     ];
   }
 
@@ -860,9 +1060,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     required KnownHostPin? pin,
     required bool isQuarantined,
     required bool hasPinOrQuarantined,
-    required bool connectionsBlocked,
+    required bool knownHostsBlocked,
   }) {
-    final tokens = context.herdrTheme;
     final intentText = switch (state.intent) {
       ConnectionIntent.userDisconnected =>
         'userDisconnected (manual connect required)',
@@ -876,45 +1075,27 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
         : 'Not pinned (will prompt TOFU on connect)';
 
     return [
-      HerdrCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Target Summary',
-              style: TextStyle(
-                color: tokens.fg,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+      HerdrKeyValueList(
+        rows: [
+          _statusRow(state),
+          HerdrKeyValueRow(
+            label: 'Endpoint',
+            value: formatMachineEndpoint(machine),
+            monospaceValue: true,
+          ),
+          HerdrKeyValueRow(label: 'Auth Mode', value: _authModeLabel(machine)),
+          HerdrKeyValueRow(label: 'Intent', value: intentText),
+          if (state.phase == ConnectionPhase.connecting)
+            HerdrKeyValueRow(
+              label: 'Stage',
+              value: formatSubStage(state.subStage),
             ),
-            const SizedBox(height: HerdrSpacing.space10),
-            HerdrKeyValueList(
-              rows: [
-                HerdrKeyValueRow(
-                  label: 'Endpoint',
-                  value: formatMachineEndpoint(machine),
-                  monospaceValue: true,
-                ),
-                HerdrKeyValueRow(
-                  label: 'Auth Mode',
-                  value: _authModeLabel(machine),
-                ),
-                HerdrKeyValueRow(label: 'Intent', value: intentText),
-                if (state.phase == ConnectionPhase.connecting)
-                  HerdrKeyValueRow(
-                    label: 'Stage',
-                    value: formatSubStage(state.subStage),
-                  ),
-                HerdrKeyValueRow(
-                  label: 'Host Key Pin',
-                  value: pinSummary,
-                  monospaceValue: pin != null,
-                ),
-              ],
-            ),
-          ],
-        ),
+          HerdrKeyValueRow(
+            label: 'Host Key Pin',
+            value: pinSummary,
+            monospaceValue: pin != null,
+          ),
+        ],
       ),
       if (hasPinOrQuarantined) ...[
         const SizedBox(height: HerdrSpacing.space12),
@@ -924,65 +1105,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
           pin: pin,
           isQuarantined: isQuarantined,
           hasPinOrQuarantined: hasPinOrQuarantined,
+          knownHostsBlocked: knownHostsBlocked,
         ),
       ],
-      const SizedBox(height: HerdrSpacing.space12),
-      Row(
-        children: [
-          Expanded(
-            child: switch (state.phase) {
-              ConnectionPhase.disconnected => HerdrPrimaryButton(
-                label: 'Connect',
-                expanded: true,
-                onPressed: connectionsBlocked
-                    ? null
-                    : () => widget.controller.connectInteractive(machine),
-              ),
-              ConnectionPhase.connecting => HerdrSecondaryButton(
-                label: 'Cancel',
-                expanded: true,
-                onPressed: () =>
-                    widget.controller.disconnectMachine(machine.id),
-              ),
-              ConnectionPhase.awaitingCredential => HerdrPrimaryButton(
-                label: 'Unlock',
-                expanded: true,
-                onPressed: connectionsBlocked
-                    ? null
-                    : () => _openSecurityModal(
-                        machine,
-                        openedFromMismatchError: false,
-                      ),
-              ),
-              ConnectionPhase.awaitingHostKey => HerdrPrimaryButton(
-                label: state.hostKeyChallenge?.isMismatch == true
-                    ? 'Inspect Mismatch'
-                    : 'Verify Host Key',
-                expanded: true,
-                onPressed: () =>
-                    _openSecurityModal(machine, openedFromMismatchError: false),
-              ),
-              ConnectionPhase.awaitingAuthCheck => HerdrPrimaryButton(
-                label: 'Tailscale Check',
-                expanded: true,
-                onPressed: () =>
-                    _openSecurityModal(machine, openedFromMismatchError: false),
-              ),
-              ConnectionPhase.connected ||
-              ConnectionPhase.reconnecting ||
-              ConnectionPhase.error => const SizedBox.shrink(),
-            },
-          ),
-          const SizedBox(width: HerdrSpacing.space8),
-          Expanded(
-            child: HerdrSecondaryButton(
-              label: 'Edit Profile',
-              expanded: true,
-              onPressed: () => _openEdit(machine),
-            ),
-          ),
-        ],
-      ),
     ];
   }
 
@@ -992,6 +1117,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
     required KnownHostPin? pin,
     required bool isQuarantined,
     required bool hasPinOrQuarantined,
+    required bool knownHostsBlocked,
   }) {
     final tokens = context.herdrTheme;
     final pillTone = isQuarantined
@@ -1019,9 +1145,8 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
               Expanded(
                 child: Text(
                   'Host Key Pin (TOFU)',
-                  style: TextStyle(
+                  style: tokens.textL.copyWith(
                     color: tokens.fg,
-                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1034,11 +1159,10 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
             detailText,
             style: tokens.monoBody.copyWith(color: tokens.muted),
           ),
-          if (hasPinOrQuarantined) ...[
+          if (hasPinOrQuarantined && !knownHostsBlocked) ...[
             const SizedBox(height: HerdrSpacing.space10),
-            HerdrSecondaryButton(
-              label: 'Forget Host Key',
-              compact: true,
+            HerdrDangerOutlineButton(
+              label: 'FORGET KEY',
               expanded: true,
               onPressed: () => _confirmForgetHostKey(machine),
             ),

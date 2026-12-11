@@ -6,21 +6,23 @@ import 'herdr_theme.dart';
 
 /// Measures intrinsic key-only and key+value pixel widths for `HerdrChip`
 /// without requiring lower-level `flutter/rendering.dart` mixins.
+/// Line-height shared by a chip's label and value (and a status pill's text), so
+/// both parts centered in the chip sit on one baseline.
+const double herdrChipLineHeight = 1.5;
+
 TextStyle chipLabelTextStyle(HerdrThemeTokens tokens, Color foreground) {
-  return tokens.monoBody.copyWith(
+  return tokens.monoS.copyWith(
     color: foreground,
-    fontSize: 9.5,
-    height: 18 / 9.5,
+    height: herdrChipLineHeight,
     fontWeight: FontWeight.w700,
     letterSpacing: 0.38,
   );
 }
 
 TextStyle chipValueTextStyle(HerdrThemeTokens tokens) {
-  return tokens.monoBody.copyWith(
+  return tokens.monoS.copyWith(
     color: tokens.fg,
-    fontSize: 11,
-    height: 18 / 11,
+    height: herdrChipLineHeight,
     fontWeight: FontWeight.w500,
   );
 }
@@ -29,8 +31,7 @@ TextStyle herdrButtonTextStyle(
   HerdrThemeTokens tokens, {
   required bool compact,
 }) {
-  return tokens.monoBody.copyWith(
-    fontSize: compact ? 11 : 12.5,
+  return (compact ? tokens.monoS : tokens.monoM).copyWith(
     height: 1.15,
     fontWeight: FontWeight.w600,
   );
@@ -40,11 +41,11 @@ EdgeInsets herdrButtonPadding({required bool compact}) {
   return compact
       ? const EdgeInsets.symmetric(
           horizontal: HerdrSpacing.space12,
-          vertical: HerdrSpacing.space8,
+          vertical: HerdrSpacing.space6,
         )
       : const EdgeInsets.symmetric(
           horizontal: HerdrSpacing.space14,
-          vertical: HerdrSpacing.space10,
+          vertical: HerdrSpacing.space8,
         );
 }
 

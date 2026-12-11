@@ -112,6 +112,8 @@ final class SessionStoreController {
   final List<void Function()> _listeners = <void Function()>[];
   final List<void Function(PaneKey from, PaneKey to)> _paneMoveListeners =
       <void Function(PaneKey from, PaneKey to)>[];
+  final List<void Function(PaneKey from, PaneKey to)> _paneIdChangeListeners =
+      <void Function(PaneKey from, PaneKey to)>[];
   bool _disposed = false;
 
   final Map<String, MachineSessionState> _machineStates = {};
@@ -137,9 +139,13 @@ final class SessionStoreController {
 
   // Strictly local navigation state (`NAV.md` §2.5).
   String? _activeHostScope;
-  bool _hostScopeExplicitlySelected = false;
   FeedEntityView _activeEntityView = FeedEntityView.agents;
   WorkspaceKey? _scopedWorkspaceKey;
+
+  /// Host scope remembered by [scopeWorkspace] (`null` = `ALL HOSTS`); only
+  /// meaningful while [_scopedWorkspaceKey] is set (cleared with it).
+  String? _rememberedHostScope;
+  bool _hasRememberedHostScope = false;
   AgentStatusFilter _agentStatusFilter = AgentStatusFilter.all;
   final List<PaneKey> _expandedPaneKeys = <PaneKey>[];
   PaneKey? _fullscreenPaneKey;
@@ -175,6 +181,12 @@ final class SessionStoreController {
 
   void _notify() {
     if (_disposed) return;
+    if (_scopedWorkspaceKey == null && _hasRememberedHostScope) {
+      // The remembered host scope lives only while the workspace scope is set,
+      // whichever path cleared it (`NAV.md` §4.2 *WS-DETAIL*).
+      _rememberedHostScope = null;
+      _hasRememberedHostScope = false;
+    }
     for (final listener in List<void Function()>.from(_listeners)) {
       try {
         listener();
@@ -194,67 +206,94 @@ final class SessionStoreController {
   }
 
   void _normalizeHostScope() {
-    final machines = machineSource.machines;
-    if (machines.isEmpty) {
-      _activeHostScope = null;
-      _hostScopeExplicitlySelected = false;
-      return;
-    }
     if (_activeHostScope != null &&
         machineSource.machineById(_activeHostScope!) == null) {
-      _activeHostScope = null;
-      _hostScopeExplicitlySelected = false;
-    }
-    if (machines.length == 1) {
-      _activeHostScope = machines.single.id;
-    } else if (!_hostScopeExplicitlySelected) {
       _activeHostScope = null;
     }
   }
 
-  /// Total live `blocked` agent count across connected `live` hosts only
-  /// (stale/offline/syncError hosts excluded per `NAV.md` §2.4).
+  /// Whether [machineId]'s Agents are live (`NAV.md` §4.1 *Feed popover tabs*):
+  /// the host is connected and its `syncPhase` is `live` or `syncing` (a
+  /// resyncing host keeps its retained snapshot and still counts), while a
+  /// stale, offline or `syncError` host does not. One predicate drives
+  /// `!N` and the live rows of triage.
+  bool hasLiveAgents(String machineId) {
+    final state = _machineStates[machineId];
+    if (state == null || state.snapshot == null) return false;
+    if (transportPool.stateFor(machineId).phase != ConnectionPhase.connected) {
+      return false;
+    }
+    return state.syncPhase == SessionSyncPhase.live ||
+        state.syncPhase == SessionSyncPhase.syncing;
+  }
+
+  /// Total live `blocked` agent count across hosts with live Agents (stale,
+  /// offline and `syncError` hosts excluded per `NAV.md` §2.4).
   int get liveBlockedCount => liveBlockedAgents.length;
 
-  /// Live `blocked` agents across connected `live` hosts in desktop order.
-  List<BlockedAgentItem> get liveBlockedAgents =>
-      _collectBlockedAgents(liveOnly: true);
+  /// Live `blocked` agents across hosts with live Agents in desktop order.
+  List<BlockedAgentItem> get liveBlockedAgents => [
+    for (final item in liveAgents())
+      if (item.pane.agentStatus == AgentStatus.blocked) item,
+  ];
 
-  /// Offline/stale cached `blocked` agents shown muted in `NAV-TRIAGE` (`NAV.md` §2.4).
-  List<BlockedAgentItem> get staleBlockedAgents =>
-      _collectBlockedAgents(liveOnly: false);
-
-  List<BlockedAgentItem> _collectBlockedAgents({required bool liveOnly}) {
+  /// Live Agents (strictly detected Agents, never bare Shells) of hosts that
+  /// pass [hasLiveAgents], in desktop host -> workspace -> agent order, over
+  /// `(hostScope, workspaceScope)` (ignoring `agentStatusFilter`).
+  List<BlockedAgentItem> liveAgents({
+    String? hostScope,
+    WorkspaceKey? workspaceScope,
+  }) {
     final result = <BlockedAgentItem>[];
     for (final machine in machineSource.machines) {
-      final state = _machineStates[machine.id];
-      if (state == null || state.snapshot == null) continue;
-      final isLive =
-          state.freshness == SessionFreshness.live &&
-          state.syncPhase == SessionSyncPhase.live;
-      if (liveOnly != isLive) continue;
+      if (hostScope != null && hostScope != machine.id) continue;
+      if (!hasLiveAgents(machine.id)) continue;
+      final state = _machineStates[machine.id]!;
       final graph = state.snapshot!;
       for (final ws in graph.workspaces) {
+        if (workspaceScope != null &&
+            workspaceScope != WorkspaceKey(machine.id, ws.workspaceId)) {
+          continue;
+        }
         for (final pane in graph.panesForWorkspace(ws.workspaceId)) {
           final agent = graph.agentForPane(pane.paneId);
-          // Strictly detected Agents only; bare Shells never enter !N/triage (`NAV.md` §2.4).
-          if (agent != null && pane.agentStatus == AgentStatus.blocked) {
-            result.add(
-              BlockedAgentItem(
-                machine: machine,
-                sessionState: state,
-                workspace: ws,
-                pane: pane,
-                agent: agent,
-                tab: graph.tabById(pane.tabId),
-              ),
-            );
-          }
+          if (agent == null) continue;
+          result.add(
+            BlockedAgentItem(
+              machine: machine,
+              sessionState: state,
+              workspace: ws,
+              pane: pane,
+              agent: agent,
+              tab: graph.tabById(pane.tabId),
+              cachedBranch: graph.worktreeBranchesByWorkspaceId[ws.workspaceId],
+            ),
+          );
         }
       }
     }
     return List<BlockedAgentItem>.unmodifiable(result);
   }
+
+  /// `AGENTS (n)`: the live Agents over `(activeHostScope, scopedWorkspaceKey)`
+  /// (`NAV.md` §4.1), ignoring `agentStatusFilter`; shown at `(0)` too.
+  int get liveAgentsCount => liveAgents(
+    hostScope: _activeHostScope,
+    workspaceScope: _scopedWorkspaceKey,
+  ).length;
+
+  /// Hosts that lost their connection and still hold a cached snapshot (stale
+  /// or offline), whatever their Agents: the `OFFLINE / STALE` rows of
+  /// `NAV-TRIAGE` (`NAV.md` §2.4).
+  List<OfflineHostItem> get staleHosts => [
+    for (final machine in machineSource.machines)
+      if (_machineStates[machine.id]?.snapshot != null &&
+          transportPool.stateFor(machine.id).phase != ConnectionPhase.connected)
+        OfflineHostItem(
+          machine: machine,
+          sessionState: _machineStates[machine.id]!,
+        ),
+  ];
 
   /// Counts detected Agents and non-agent Shells strictly over
   /// `(activeHostScope, scopedWorkspaceKey)`, ignoring `agentStatusFilter`
@@ -368,21 +407,54 @@ final class SessionStoreController {
   // Local navigation mutators (`NAV.md` §2.5)
   // ---------------------------------------------------------------------------
 
+  /// Scopes the feed to [machineId] (`null` = `ALL HOSTS`). Choosing another
+  /// host, or `ALL HOSTS`, clears the workspace scope and the remembered host
+  /// scope (`NAV.md` §2.5); re-choosing the workspace's own host keeps it.
   void setHostScope(String? machineId) {
     if (machineId != null && machineSource.machineById(machineId) == null) {
       return;
     }
-    _hostScopeExplicitlySelected = machineId != null;
-    _activeHostScope =
-        machineId ??
-        (machineSource.machines.length == 1
-            ? machineSource.machines.single.id
-            : null);
-    if (_scopedWorkspaceKey != null &&
-        _activeHostScope != null &&
-        _scopedWorkspaceKey!.machineId != _activeHostScope) {
+    _activeHostScope = machineId;
+    if (machineId == null ||
+        (_scopedWorkspaceKey != null &&
+            _scopedWorkspaceKey!.machineId != machineId)) {
       _scopedWorkspaceKey = null;
+      _rememberedHostScope = null;
+      _hasRememberedHostScope = false;
       _agentStatusFilter = AgentStatusFilter.all;
+    }
+    _notify();
+  }
+
+  /// `WS-DETAIL` **`SCOPE WORKSPACE`**: scopes the feed to [key] (host scope =
+  /// its host), remembering the host scope that was active (`null` for
+  /// `ALL HOSTS`) for [clearWorkspaceScope].
+  void scopeWorkspace(WorkspaceKey key) {
+    if (machineSource.machineById(key.machineId) == null) return;
+    if (_scopedWorkspaceKey == null) {
+      _rememberedHostScope = _activeHostScope;
+      _hasRememberedHostScope = true;
+    }
+    _activeHostScope = key.machineId;
+    _scopedWorkspaceKey = key;
+    _agentStatusFilter = AgentStatusFilter.all;
+    _notify();
+  }
+
+  /// The `FEED-SCOPED-WS` bar `×`: clears the workspace scope and restores the
+  /// host scope remembered by [scopeWorkspace] (the current host scope when that
+  /// host is gone, or when none was remembered).
+  void clearWorkspaceScope() {
+    if (_scopedWorkspaceKey == null) return;
+    final hadRemembered = _hasRememberedHostScope;
+    final remembered = _rememberedHostScope;
+    _scopedWorkspaceKey = null;
+    _agentStatusFilter = AgentStatusFilter.all;
+    _rememberedHostScope = null;
+    _hasRememberedHostScope = false;
+    if (hadRemembered &&
+        (remembered == null || machineSource.machineById(remembered) != null)) {
+      _activeHostScope = remembered;
     }
     _notify();
   }
@@ -486,7 +558,6 @@ final class SessionStoreController {
       if (clearConflictingScopes) {
         if (_activeHostScope != null && _activeHostScope != key.machineId) {
           _activeHostScope = null;
-          _hostScopeExplicitlySelected = false;
         }
         if (_scopedWorkspaceKey != null &&
             _scopedWorkspaceKey !=
@@ -589,6 +660,26 @@ final class SessionStoreController {
   // Manual Resync (`NAV.md` §2.1)
   // ---------------------------------------------------------------------------
 
+  /// Hosts of [hostScope] (`null` = every host) a manual Resync applies to:
+  /// connected with a `live` or `syncError` session (`NAV.md` §2.1).
+  List<String> resyncEligibleMachineIds({String? hostScope}) => [
+    for (final machine in machineSource.machines)
+      if ((hostScope == null || hostScope == machine.id) &&
+          transportPool.stateFor(machine.id).phase ==
+              ConnectionPhase.connected &&
+          (_machineStates[machine.id]?.syncPhase == SessionSyncPhase.live ||
+              _machineStates[machine.id]?.syncPhase ==
+                  SessionSyncPhase.syncError))
+        machine.id,
+  ];
+
+  /// Manual Resync of every eligible host in [hostScope] (pull-to-refresh,
+  /// `Ctrl/Cmd+R`); keeps SSH and Channel 2 (`NAV.md` §2.1).
+  Future<void> resyncScope({String? hostScope}) => Future.wait(<Future<void>>[
+    for (final id in resyncEligibleMachineIds(hostScope: hostScope))
+      resyncMachine(id),
+  ]);
+
   Future<void> resyncMachine(String machineId) async {
     if (_disposed) return;
     final machine = machineSource.machineById(machineId);
@@ -602,7 +693,12 @@ final class SessionStoreController {
       return;
     }
     final gen = transportState.connectionGeneration;
-    transportPool.resetSessionSyncBuffer(machineId, gen);
+    // A stopped transport isolate must not surface as an unhandled async error.
+    try {
+      transportPool.resetSessionSyncBuffer(machineId, gen);
+    } catch (_) {
+      return;
+    }
     await _runSyncSequence(
       SessionSyncBoundary(
         machineId: machineId,
@@ -1489,6 +1585,33 @@ final class SessionStoreController {
     _paneMoveListeners.remove(listener);
   }
 
+  /// Like [addPaneMoveListener] but told of EVERY pane ID change, also for a
+  /// pane no navigation slot holds (the Fullscreen switcher keeps filtered-out
+  /// panes it passed through).
+  void addPaneIdChangeListener(
+    void Function(PaneKey from, PaneKey to) listener,
+  ) {
+    if (_disposed) return;
+    _paneIdChangeListeners.add(listener);
+  }
+
+  void removePaneIdChangeListener(
+    void Function(PaneKey from, PaneKey to) listener,
+  ) {
+    _paneIdChangeListeners.remove(listener);
+  }
+
+  void _notifyPaneIdChange(PaneKey from, PaneKey to) {
+    if (from == to) return;
+    for (final listener in List<void Function(PaneKey from, PaneKey to)>.from(
+      _paneIdChangeListeners,
+    )) {
+      try {
+        listener(from, to);
+      } catch (_) {}
+    }
+  }
+
   bool isOpenNavigationSlot(PaneKey key) => _isOpenNavigationSlot(key);
 
   bool _isOpenNavigationSlot(PaneKey key) {
@@ -2043,6 +2166,7 @@ final class SessionStoreController {
       final toKey = PaneKey(machineId, move.toPaneId);
       final fromLive = _isLiveOpenNavigationSlot(fromKey);
       final toLive = _isLiveOpenNavigationSlot(toKey);
+      _notifyPaneIdChange(fromKey, toKey);
       if (fromKey != toKey && fromLive) {
         _retargetPaneKey(fromKey, toKey);
       }
@@ -2089,6 +2213,7 @@ final class SessionStoreController {
       final fromKey = PaneKey(machineId, signals.movedFromPaneId!);
       final toKey = PaneKey(machineId, signals.movedToPaneId!);
       final wasInspected = _isLiveOpenNavigationSlot(fromKey);
+      _notifyPaneIdChange(fromKey, toKey);
       if (fromKey != toKey && wasInspected) {
         _retargetPaneKey(fromKey, toKey);
       }
@@ -2311,5 +2436,6 @@ final class SessionStoreController {
     }
     _listeners.clear();
     _paneMoveListeners.clear();
+    _paneIdChangeListeners.clear();
   }
 }

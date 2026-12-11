@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'chip_layout_metrics.dart';
+import 'herdr_icons.dart';
+import 'herdr_motion.dart';
 import 'herdr_theme.dart';
 
 ButtonStyle _sharedButtonStyle({
@@ -9,15 +11,16 @@ ButtonStyle _sharedButtonStyle({
   required Color foregroundColor,
   Color? borderColor,
   required bool compact,
-  Size minimumSize = const Size(48, 48),
-  MaterialTapTargetSize tapTargetSize = MaterialTapTargetSize.padded,
+  Size? minimumSize,
+  MaterialTapTargetSize tapTargetSize = MaterialTapTargetSize.shrinkWrap,
   EdgeInsetsGeometry? paddingOverride,
 }) {
   final radius = compact ? tokens.radiusControlCompact : tokens.radiusControl;
   final padding = paddingOverride ?? herdrButtonPadding(compact: compact);
+  final resolvedMinSize = minimumSize ?? Size(48, compact ? 32 : 40);
 
   return ButtonStyle(
-    minimumSize: WidgetStatePropertyAll<Size>(minimumSize),
+    minimumSize: WidgetStatePropertyAll<Size>(resolvedMinSize),
     tapTargetSize: tapTargetSize,
     visualDensity: VisualDensity.standard,
     padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(padding),
@@ -62,7 +65,7 @@ ButtonStyle _sharedButtonStyle({
   );
 }
 
-Widget _buttonChild(String label, IconData? icon) {
+Widget _buttonChild(String label, HerdrIconName? icon) {
   if (icon == null) {
     return Text(label, textAlign: TextAlign.center);
   }
@@ -70,7 +73,7 @@ Widget _buttonChild(String label, IconData? icon) {
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Icon(icon, size: 16),
+      HerdrIcon(icon),
       const SizedBox(width: HerdrSpacing.space6),
       Flexible(child: Text(label, textAlign: TextAlign.center)),
     ],
@@ -81,7 +84,8 @@ Widget _maybeExpand(bool expanded, Widget child) {
   return expanded ? SizedBox(width: double.infinity, child: child) : child;
 }
 
-/// Primary CTA filled button (`accent` / `accentFg`) with `>= 48x48dp` target.
+/// Primary CTA filled button (`accent` / `accentFg`) with `40dp` Portrait/Tablet
+/// and `32dp` Landscape height.
 class HerdrPrimaryButton extends StatelessWidget {
   const HerdrPrimaryButton({
     super.key,
@@ -90,26 +94,30 @@ class HerdrPrimaryButton extends StatelessWidget {
     this.icon,
     this.compact = false,
     this.expanded = false,
+    this.autofocus = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final IconData? icon;
+  final HerdrIconName? icon;
   final bool compact;
   final bool expanded;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final effectiveCompact = compact || isHerdrLandscape(context);
     return _maybeExpand(
       expanded,
       FilledButton(
         onPressed: onPressed,
+        autofocus: autofocus,
         style: _sharedButtonStyle(
           tokens: tokens,
           backgroundColor: tokens.accent,
           foregroundColor: tokens.accentFg,
-          compact: compact,
+          compact: effectiveCompact,
         ),
         child: _buttonChild(label, icon),
       ),
@@ -117,7 +125,8 @@ class HerdrPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Secondary bordered button (`surfaceElevated` / `fg` / `borderStrong`) with `>= 48x48dp` target.
+/// Secondary bordered button (`surfaceElevated` / `fg` / `accent` border) with
+/// `40dp` Portrait/Tablet and `32dp` Landscape height.
 class HerdrSecondaryButton extends StatelessWidget {
   const HerdrSecondaryButton({
     super.key,
@@ -130,13 +139,14 @@ class HerdrSecondaryButton extends StatelessWidget {
 
   final String label;
   final VoidCallback? onPressed;
-  final IconData? icon;
+  final HerdrIconName? icon;
   final bool compact;
   final bool expanded;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final effectiveCompact = compact || isHerdrLandscape(context);
     return _maybeExpand(
       expanded,
       OutlinedButton(
@@ -146,7 +156,7 @@ class HerdrSecondaryButton extends StatelessWidget {
           backgroundColor: tokens.surfaceElevated,
           foregroundColor: tokens.fg,
           borderColor: tokens.accent,
-          compact: compact,
+          compact: effectiveCompact,
         ),
         child: _buttonChild(label, icon),
       ),
@@ -154,7 +164,8 @@ class HerdrSecondaryButton extends StatelessWidget {
   }
 }
 
-/// Filled destructive action button (`danger` / `dangerFg`) with `>= 48x48dp` target.
+/// Filled destructive action button (`danger` / `dangerFg`) with `40dp`
+/// Portrait/Tablet and `32dp` Landscape height.
 class HerdrDangerButton extends StatelessWidget {
   const HerdrDangerButton({
     super.key,
@@ -167,13 +178,14 @@ class HerdrDangerButton extends StatelessWidget {
 
   final String label;
   final VoidCallback? onPressed;
-  final IconData? icon;
+  final HerdrIconName? icon;
   final bool compact;
   final bool expanded;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final effectiveCompact = compact || isHerdrLandscape(context);
     return _maybeExpand(
       expanded,
       FilledButton(
@@ -182,7 +194,7 @@ class HerdrDangerButton extends StatelessWidget {
           tokens: tokens,
           backgroundColor: tokens.danger,
           foregroundColor: tokens.dangerFg,
-          compact: compact,
+          compact: effectiveCompact,
         ),
         child: _buttonChild(label, icon),
       ),
@@ -190,7 +202,8 @@ class HerdrDangerButton extends StatelessWidget {
   }
 }
 
-/// Outlined destructive action button (`danger` border/fg) with `>= 48x48dp` target.
+/// Outlined destructive action button (`danger` border/fg) with `40dp`
+/// Portrait/Tablet and `32dp` Landscape height.
 class HerdrDangerOutlineButton extends StatelessWidget {
   const HerdrDangerOutlineButton({
     super.key,
@@ -203,13 +216,14 @@ class HerdrDangerOutlineButton extends StatelessWidget {
 
   final String label;
   final VoidCallback? onPressed;
-  final IconData? icon;
+  final HerdrIconName? icon;
   final bool compact;
   final bool expanded;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final effectiveCompact = compact || isHerdrLandscape(context);
     return _maybeExpand(
       expanded,
       OutlinedButton(
@@ -219,7 +233,7 @@ class HerdrDangerOutlineButton extends StatelessWidget {
           backgroundColor: Colors.transparent,
           foregroundColor: tokens.danger,
           borderColor: tokens.danger,
-          compact: compact,
+          compact: effectiveCompact,
         ),
         child: _buttonChild(label, icon),
       ),
@@ -247,16 +261,17 @@ class HerdrDisabledButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final resolvedMinHeight = minHeight ?? 48;
+    final effectiveCompact = compact || isHerdrLandscape(context);
+    final resolvedMinHeight = minHeight ?? (effectiveCompact ? 32 : 40);
     final resolvedMinWidth = minWidth ?? 48;
-    final padding = compact
+    final padding = effectiveCompact
         ? const EdgeInsets.symmetric(
             horizontal: HerdrSpacing.space10,
             vertical: HerdrSpacing.space6,
           )
         : const EdgeInsets.symmetric(
             horizontal: HerdrSpacing.space12,
-            vertical: HerdrSpacing.space10,
+            vertical: HerdrSpacing.space8,
           );
 
     final widget = Semantics(
@@ -278,14 +293,12 @@ class HerdrDisabledButton extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tokens.monoBody.copyWith(
-                    color: tokens.muted,
-                    fontSize: compact ? 11 : 12,
-                    height: 1.15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: (effectiveCompact ? tokens.monoS : tokens.monoM)
+                      .copyWith(
+                        color: tokens.muted,
+                        height: 1.15,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
             ),
@@ -359,7 +372,16 @@ class HerdrInlineCliButton extends StatelessWidget {
       vertical: HerdrSpacing.space4,
     ),
     this.semanticLabel,
-  });
+    this.icon,
+  }) : assert(
+         icon == null ||
+             icon == HerdrIconName.caretRight ||
+             icon == HerdrIconName.caretDown ||
+             icon == HerdrIconName.caretUp ||
+             icon == HerdrIconName.close ||
+             icon == HerdrIconName.openInFull,
+         'an arrow inside a text label is a filled caret',
+       );
 
   final String label;
   final VoidCallback? onPressed;
@@ -369,17 +391,32 @@ class HerdrInlineCliButton extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final String? semanticLabel;
 
+  /// Optional icon after the label (`caret-*` for an arrow, `close`,
+  /// `open-in-full`); a button never shows an icon alone.
+  final HerdrIconName? icon;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final text = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+    );
     final child = ExcludeSemantics(
       excluding: semanticLabel != null,
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-      ),
+      child: icon == null
+          ? text
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(child: text),
+                const SizedBox(width: HerdrSpacing.space4),
+                HerdrIcon(icon!),
+              ],
+            ),
     );
 
     final Widget button = switch (variant) {
@@ -446,7 +483,10 @@ class HerdrInlineCliButton extends StatelessWidget {
   }
 }
 
-/// Topbar cell trigger designed for `HerdrTopBar` (`38dp` / `32dp` compact chrome).
+/// Topbar cell trigger designed for `HerdrTopBar` (`40dp` / `32dp` compact chrome).
+///
+/// Selection changes colour and background only: every cell carries the same
+/// `border-width-accent` bottom border (transparent unless [active]).
 class HerdrTopBarCellButton extends StatelessWidget {
   const HerdrTopBarCellButton({
     super.key,
@@ -496,7 +536,7 @@ class HerdrTopBarCellButton extends StatelessWidget {
     }
 
     final resolvedFg = isDisabled ? tokens.muted : fgColor;
-    final height = compact ? 32.0 : 38.0;
+    final height = compact ? 32.0 : 40.0;
 
     final content = Container(
       height: height,
@@ -513,9 +553,10 @@ class HerdrTopBarCellButton extends StatelessWidget {
           right: showRightBorder
               ? BorderSide(color: tokens.border)
               : BorderSide.none,
-          bottom: active
-              ? BorderSide(color: tokens.accent, width: 2)
-              : BorderSide.none,
+          bottom: BorderSide(
+            color: active ? tokens.accent : Colors.transparent,
+            width: HerdrSizes.accentRule,
+          ),
         ),
       ),
       child: Row(
@@ -535,8 +576,7 @@ class HerdrTopBarCellButton extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: tokens.monoBody.copyWith(
-                fontSize: 11,
+              style: tokens.monoS.copyWith(
                 height: 1.0,
                 fontWeight: FontWeight.w600,
                 color: resolvedFg,
@@ -569,95 +609,203 @@ class HerdrTopBarCellButton extends StatelessWidget {
   }
 }
 
-/// Compact inset host path trigger (`all/` or `<shortName>/`) for `HerdrTopBar`
-/// (`24dp` Portrait/Tablet, `22dp` Landscape) with **no status dot** and
-/// pinned `tokens.accent` `/` (`NAV.md` §4.1).
-class HerdrHostPathButton extends StatelessWidget {
-  const HerdrHostPathButton({
+/// Top bar back cell, always the first one: a `chevron-left` [HerdrIcon] (`size
+/// l`, 20dp) centered in a square `w-back-button` cell (`40dp`, `32dp`
+/// Landscape) with a right rule; no label (`NAV.md` §4.0 *Header cells*).
+class HerdrBackButton extends StatelessWidget {
+  const HerdrBackButton({
     super.key,
-    required this.hostName,
-    this.active = false,
-    this.compact = false,
-    this.onPressed,
-    this.semanticLabel,
+    required this.onPressed,
+    this.compact,
+    this.semanticLabel = 'Back',
   });
 
-  final String hostName;
-  final bool active;
-  final bool compact;
   final VoidCallback? onPressed;
+  final bool? compact;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final isCompact = compact ?? isHerdrLandscape(context);
+    final side = isCompact
+        ? HerdrSizes.backButtonLandscape
+        : HerdrSizes.backButton;
+    final cell = Container(
+      width: side,
+      height: side,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        border: Border(right: BorderSide(color: tokens.border)),
+      ),
+      child: const HerdrIcon(
+        HerdrIconName.chevronLeft,
+        size: HerdrIconSize.l,
+        tone: HerdrIconTone.fg,
+      ),
+    );
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: semanticLabel,
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(onTap: onPressed, child: cell),
+        ),
+      ),
+    );
+  }
+}
+
+/// Borderless square icon cell of a bar (`w-back-button` wide, Tier 1 high): one
+/// `size s` [HerdrIcon] centered, e.g. `more-vert`, `close`, `open-in-full`. The
+/// only form of an icon-only button (`NAV.md` §4.0).
+class HerdrTopBarIconCell extends StatelessWidget {
+  const HerdrTopBarIconCell({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.semanticLabel,
+    this.compact,
+    this.tone = HerdrIconTone.fg,
+  });
+
+  final HerdrIconName icon;
+  final VoidCallback? onPressed;
+  final String semanticLabel;
+  final bool? compact;
+  final HerdrIconTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCompact = compact ?? isHerdrLandscape(context);
+    final side = isCompact
+        ? HerdrSizes.backButtonLandscape
+        : HerdrSizes.backButton;
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: semanticLabel,
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              width: side,
+              height: side,
+              child: Center(child: HerdrIcon(icon, tone: tone)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Popover trigger of a bar (`ALL HOSTS`, `AGENTS (4)`, `!2`): mono label, **no
+/// caret**. Closed = a plain cell on the bar surface; [open] = a tab joined to
+/// its sheet (`surfaceElevated`, `borderStrong` side rules, and a bottom border
+/// of the same width as the closed cell's that takes the sheet's surface colour,
+/// so no rule or underline shows and the label never moves). `tone: danger`
+/// tints the cell (`!N` with live blocked Agents). Widest `w-popover-max`.
+class HerdrPopoverButton extends StatelessWidget {
+  const HerdrPopoverButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.open = false,
+    this.tone,
+    this.compact,
+    this.showRightBorder = true,
+    this.semanticLabel,
+  }) : assert(tone == null || tone == HerdrTone.danger);
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool open;
+
+  /// `null` (plain) or [HerdrTone.danger].
+  final HerdrTone? tone;
+  final bool? compact;
+
+  /// Right rule of a leading cell; trailing cells pass `false`.
+  final bool showRightBorder;
   final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final height = compact ? 22.0 : 24.0;
-    final bgColor = active
-        ? Color.alphaBlend(tokens.accBg, tokens.surfaceElevated)
-        : tokens.surfaceElevated;
-    final borderColor = active ? tokens.accent : tokens.borderStrong;
-    final labelStyle = tokens.monoBody.copyWith(
-      fontSize: 11,
-      height: 1.0,
-      fontWeight: FontWeight.w600,
-      color: tokens.fg,
-    );
+    final isCompact = compact ?? isHerdrLandscape(context);
+    final height = isCompact ? HerdrSizes.tier1Landscape : HerdrSizes.tier1;
+    final isDanger = tone == HerdrTone.danger;
+    final bg = open
+        ? tokens.surfaceElevated
+        : (isDanger ? tokens.dangerBg : Colors.transparent);
+    final fg = isDanger ? tokens.danger : tokens.fg;
+    final sideColor = open ? tokens.borderStrong : Colors.transparent;
 
-    final box = Container(
+    final cell = Container(
       height: height,
-      padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 7),
-      decoration: BoxDecoration(border: Border.all(color: borderColor)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 76),
-            child: Text(
-              hostName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-              style: labelStyle,
-            ),
+      constraints: const BoxConstraints(
+        minWidth: HerdrSizes.backButton,
+        maxWidth: HerdrSizes.popoverMax,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? HerdrSpacing.space8 : HerdrSpacing.space10,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(
+          left: BorderSide(color: sideColor),
+          right: BorderSide(
+            color: open
+                ? tokens.borderStrong
+                : (showRightBorder ? tokens.border : Colors.transparent),
           ),
-          Text(
-            '/',
-            maxLines: 1,
-            softWrap: false,
-            style: labelStyle.copyWith(
-              color: tokens.accent,
-              fontWeight: FontWeight.w700,
-            ),
+          bottom: BorderSide(
+            color: open ? tokens.surfaceElevated : Colors.transparent,
+            width: HerdrSizes.accentRule,
           ),
-        ],
+        ),
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          softWrap: false,
+          style: tokens.monoS.copyWith(
+            color: fg,
+            height: 1.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
 
-    final interactive = Material(
-      color: bgColor,
-      child: onPressed == null
-          ? box
-          : InkWell(
-              onTap: onPressed,
-              borderRadius: BorderRadius.circular(tokens.radiusControlCompact),
-              child: box,
-            ),
-    );
-
     return Semantics(
-      button: onPressed != null,
+      button: true,
       enabled: onPressed != null,
-      selected: active,
-      label: semanticLabel ?? 'Switch host, current $hostName/',
+      selected: open,
+      label: semanticLabel ?? label,
       onTap: onPressed,
-      child: ExcludeSemantics(child: interactive),
+      child: ExcludeSemantics(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(onTap: onPressed, child: cell),
+        ),
+      ),
     );
   }
 }
 
 /// Option A two-segment entity switcher bar (`AGENTS (N)` | `SHELLS (M)`)
-/// (`32dp` Portrait/Landscape, `36dp` Tablet) per `NAV.md` §4.1.
+/// (`40dp` Portrait/Tablet, `32dp` Landscape) per `NAV.md` §4.1.
 class HerdrEntitySwitchBar extends StatelessWidget {
   const HerdrEntitySwitchBar({
     super.key,
@@ -666,7 +814,8 @@ class HerdrEntitySwitchBar extends StatelessWidget {
     required this.leftActive,
     required this.onSelectLeft,
     required this.onSelectRight,
-    this.height = 32,
+    this.height,
+    this.compact,
     this.leftSemanticLabel,
     this.rightSemanticLabel,
   });
@@ -676,38 +825,71 @@ class HerdrEntitySwitchBar extends StatelessWidget {
   final bool leftActive;
   final VoidCallback onSelectLeft;
   final VoidCallback onSelectRight;
-  final double height;
+  final double? height;
+  final bool? compact;
   final String? leftSemanticLabel;
   final String? rightSemanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
+    final isCompact = compact ?? isHerdrLandscape(context);
+    final resolvedHeight = height ?? (isCompact ? 32.0 : 40.0);
+    final underlineAlignment = leftActive
+        ? AlignmentDirectional.centerStart
+        : AlignmentDirectional.centerEnd;
+    final underline = FractionallySizedBox(
+      widthFactor: 0.5,
+      child: SizedBox(
+        height: HerdrSizes.accentRule,
+        child: ColoredBox(color: tokens.accent),
+      ),
+    );
     return Container(
-      height: height,
+      height: resolvedHeight,
       decoration: BoxDecoration(
         color: tokens.surface,
         border: Border(bottom: BorderSide(color: tokens.border)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          Expanded(
-            child: _EntitySwitchSegment(
-              label: leftLabel,
-              active: leftActive,
-              showRightBorder: true,
-              semanticLabel: leftSemanticLabel ?? leftLabel,
-              onPressed: onSelectLeft,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _EntitySwitchSegment(
+                  label: leftLabel,
+                  active: leftActive,
+                  showRightBorder: true,
+                  semanticLabel: leftSemanticLabel ?? leftLabel,
+                  onPressed: onSelectLeft,
+                ),
+              ),
+              Expanded(
+                child: _EntitySwitchSegment(
+                  label: rightLabel,
+                  active: !leftActive,
+                  showRightBorder: false,
+                  semanticLabel: rightSemanticLabel ?? rightLabel,
+                  onPressed: onSelectRight,
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: _EntitySwitchSegment(
-              label: rightLabel,
-              active: !leftActive,
-              showRightBorder: false,
-              semanticLabel: rightSemanticLabel ?? rightLabel,
-              onPressed: onSelectRight,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              // A static alignment also settles a running slide when motion is disabled.
+              child: reduceMotionOf(context)
+                  ? Align(alignment: underlineAlignment, child: underline)
+                  : AnimatedAlign(
+                      alignment: underlineAlignment,
+                      duration: herdrEntitySwitchDuration,
+                      curve: herdrEntitySwitchCurve,
+                      child: underline,
+                    ),
             ),
           ),
         ],
@@ -744,9 +926,10 @@ class _EntitySwitchSegment extends StatelessWidget {
           right: showRightBorder
               ? BorderSide(color: tokens.border)
               : BorderSide.none,
-          bottom: active
-              ? BorderSide(color: tokens.accent, width: 2)
-              : BorderSide.none,
+          bottom: const BorderSide(
+            color: Colors.transparent,
+            width: HerdrSizes.accentRule,
+          ),
         ),
       ),
       alignment: Alignment.center,
@@ -754,8 +937,7 @@ class _EntitySwitchSegment extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: tokens.monoBody.copyWith(
-          fontSize: 11,
+        style: tokens.monoS.copyWith(
           height: 1.0,
           fontWeight: FontWeight.w600,
           color: fgColor,
@@ -783,39 +965,96 @@ class _EntitySwitchSegment extends StatelessWidget {
   }
 }
 
-/// Bordered icon button guaranteed `>= 48x48dp` hit target.
-class HerdrIconButton extends StatelessWidget {
-  const HerdrIconButton({
-    super.key,
-    required this.icon,
-    required this.onPressed,
-    this.tooltip,
-    this.semanticLabel,
-  });
+/// Whether an action row keeps its primary on the trailing side (the kit rule
+/// in `docs/specs/mockups/kit.js`, "primary action ... is its trailing
+/// button"): the accent
+/// [HerdrPrimaryButton], when present, is the last button, so no sibling
+/// follows it (a second primary included). A row without one has no primary.
+bool herdrPrimaryActionIsLast(List<Widget> actions) {
+  final i = actions.indexWhere((a) => a is HerdrPrimaryButton);
+  return i < 0 || i == actions.length - 1;
+}
 
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final String? tooltip;
-  final String? semanticLabel;
+/// Shared `0px` CLI footer action grid (`12×14dp` Portrait/Tablet, `10×14dp`
+/// Landscape) rendering up to 4 buttons in a 2-column grid where an odd
+/// trailing button spans full width (`NAV.md` §4.0).
+class HerdrFooterBar extends StatelessWidget {
+  const HerdrFooterBar({
+    super.key,
+    required this.actions,
+    this.maxContentWidth,
+    this.topBorder = true,
+    this.safeAreaBottom = true,
+    this.compact,
+  }) : assert(actions.length <= 4);
+
+  final List<Widget> actions;
+  final double? maxContentWidth;
+  final bool topBorder;
+  final bool safeAreaBottom;
+  final bool? compact;
 
   @override
   Widget build(BuildContext context) {
+    if (actions.isEmpty) return const SizedBox.shrink();
+    assert(
+      herdrPrimaryActionIsLast(actions),
+      'HerdrFooterBar: the primary action must be the last button',
+    );
     final tokens = context.herdrTheme;
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      icon: Icon(icon, size: 20, semanticLabel: semanticLabel),
-      style: IconButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        tapTargetSize: MaterialTapTargetSize.padded,
-        visualDensity: VisualDensity.standard,
-        backgroundColor: tokens.surfaceElevated,
-        foregroundColor: tokens.fg,
-        disabledBackgroundColor: tokens.surfaceElevated,
-        disabledForegroundColor: tokens.muted,
-        side: BorderSide(color: tokens.borderStrong),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tokens.radiusControl),
+    final isCompact = compact ?? isHerdrLandscape(context);
+
+    final rows = <Widget>[];
+    for (var i = 0; i < actions.length; i += 2) {
+      final hasSecond = i + 1 < actions.length;
+      if (i > 0) {
+        rows.add(const SizedBox(height: HerdrSpacing.space8));
+      }
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: actions[i]),
+            if (hasSecond) ...[
+              const SizedBox(width: HerdrSpacing.space8),
+              Expanded(child: actions[i + 1]),
+            ],
+          ],
+        ),
+      );
+    }
+
+    Widget grid = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
+
+    if (maxContentWidth != null) {
+      grid = Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxContentWidth!),
+          child: grid,
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        border: topBorder
+            ? Border(top: BorderSide(color: tokens.border))
+            : null,
+      ),
+      child: SafeArea(
+        top: false,
+        bottom: safeAreaBottom,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: HerdrSpacing.space14,
+            vertical: isCompact ? HerdrSpacing.space10 : HerdrSpacing.space12,
+          ),
+          child: grid,
         ),
       ),
     );

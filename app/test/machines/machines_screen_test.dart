@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/machines/machine_unavailable_screen.dart';
+import 'package:herdr_anywhere/src/machines/machines.dart'
+    show MachineDiagnosticsScreen, MachineFormScreen, MachinesScreen;
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -16,6 +19,7 @@ import 'test_harness.dart';
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
+const String _missingHostId = '44444444-4444-4444-8444-444444444444';
 
 MachineProfile _machine({
   required String id,
@@ -63,21 +67,378 @@ String _encodeKnownHosts({
   });
 }
 
-Finder _addHostTopBarButton() => find.byWidgetPredicate(
-  (w) => w is HerdrTopBarCellButton && w.semanticLabel == 'Add Host',
-);
+Finder _addHostButton() => find.widgetWithText(FilledButton, '+ ADD HOST');
 
-Finder _reconnectTopBarButton() => find.byWidgetPredicate(
-  (w) => w is HerdrTopBarCellButton && w.semanticLabel == 'Reconnect All',
-);
+Finder _reconnectButton() => find.widgetWithText(OutlinedButton, 'RECONNECT');
 
 void main() {
   for (final brightness in Brightness.values) {
     final themeLabel = brightness.name;
 
+    group('Named host routes ($themeLabel theme)', () {
+      final host = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Routed Host',
+        host: 'routed.tail91a.ts.net',
+        username: 'operator',
+      );
+      final savedHostStore = {
+        machinesStorageKey: _encodeMachines([host]),
+      };
+
+      Future<void> pumpRoute(WidgetTester tester, Widget app) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await tester.pumpWidget(app);
+      }
+
+      testWidgets('missing initial edit route returns to the resolved root', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+
+        await pumpRoute(
+          tester,
+          harness.buildApp(initialRoute: '/hosts/$_missingHostId/edit'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MachineFormScreen), findsNothing);
+        expect(find.text('EDIT'), findsOneWidget);
+        expect(find.text('Host not found'), findsOneWidget);
+        await tester.tap(find.byType(HerdrBackButton));
+        await tester.pumpAndSettle();
+
+        expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
+        expect(
+          tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
+          isFalse,
+        );
+      });
+
+      testWidgets('missing named edit push returns to its caller', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness(initialKv: savedHostStore);
+        addTearDown(harness.dispose);
+
+        await pumpRoute(tester, harness.buildApp());
+        await tester.pumpAndSettle();
+        final nav = tester.state<NavigatorState>(find.byType(Navigator));
+        final edit = nav.pushNamed<bool>('/hosts/$_missingHostId/edit');
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MachineFormScreen), findsNothing);
+        expect(find.text('Host not found'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(await edit, isNull);
+        expect(find.text('MANAGE HOSTS (1)'), findsOneWidget);
+        expect(find.text(host.name), findsOneWidget);
+      });
+
+      testWidgets('initial edit waits for the saved profile and prefills it', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness(initialKv: savedHostStore);
+        addTearDown(harness.dispose);
+        final releaseStore = Completer<void>();
+        final lock = harness.storeLock.run(() => releaseStore.future);
+        try {
+          await pumpRoute(
+            tester,
+            harness.buildApp(initialRoute: '/hosts/${host.id}/edit'),
+          );
+          await tester.pump();
+
+          expect(find.byType(CircularProgressIndicator), findsOneWidget);
+          expect(find.byType(MachineFormScreen), findsNothing);
+          expect(find.text('Host not found'), findsNothing);
+        } finally {
+          releaseStore.complete();
+          await lock;
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.text('EDIT: ${host.name}'), findsOneWidget);
+        expect(find.text(host.host), findsOneWidget);
+        expect(find.text(host.username), findsOneWidget);
+        expect(find.text('SAVE'), findsOneWidget);
+      });
+
+      for (final isEdit in [true, false]) {
+        testWidgets(
+          '${isEdit ? 'Edit' : 'Details'} named push shows loading while '
+          'the startup store read is pending',
+          (tester) async {
+            final harness = MachineUiHarness(initialKv: savedHostStore);
+            addTearDown(harness.dispose);
+            final path = '/hosts/${host.id}${isEdit ? '/edit' : ''}';
+            final releaseStore = Completer<void>();
+            final lock = harness.storeLock.run(() => releaseStore.future);
+            try {
+              await pumpRoute(tester, harness.buildApp(initialRoute: path));
+              final nav = tester.state<NavigatorState>(find.byType(Navigator));
+              unawaited(nav.pushNamed<void>(path));
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 400));
+
+              final unavailable = find.byType(MachineUnavailableScreen);
+              expect(unavailable, findsOneWidget);
+              expect(
+                tester
+                    .widget<MachineUnavailableScreen>(unavailable)
+                    .controller
+                    .isLoading,
+                isTrue,
+              );
+              expect(
+                find.descendant(
+                  of: unavailable,
+                  matching: find.byType(CircularProgressIndicator),
+                ),
+                findsOneWidget,
+              );
+              expect(find.text('Host not found'), findsNothing);
+            } finally {
+              releaseStore.complete();
+              await lock;
+            }
+            await tester.pumpAndSettle();
+
+            expect(find.byType(MachineUnavailableScreen), findsNothing);
+            if (isEdit) {
+              expect(find.text('EDIT: ${host.name}'), findsOneWidget);
+              expect(find.text(host.host), findsOneWidget);
+            } else {
+              expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+              expect(find.text(host.name), findsOneWidget);
+              expect(find.text('Intent'), findsOneWidget);
+            }
+          },
+        );
+      }
+
+      testWidgets('locked store Retry opens the saved edit on the same route', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness(initialKv: savedHostStore);
+        addTearDown(harness.dispose);
+        harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+
+        await pumpRoute(
+          tester,
+          harness.buildApp(initialRoute: '/hosts/${host.id}/edit'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Secure storage temporarily unavailable'),
+          findsOneWidget,
+        );
+        expect(find.text('Host not found'), findsNothing);
+        expect(find.byType(MachineFormScreen), findsNothing);
+
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        await tester.tap(find.widgetWithText(FilledButton, 'RETRY'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('EDIT: ${host.name}'), findsOneWidget);
+        expect(find.text(host.host), findsOneWidget);
+      });
+
+      testWidgets('missing Host Details shows a banner and preserves Back', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+        await pumpRoute(tester, harness.buildApp());
+        await tester.pumpAndSettle();
+        final nav = tester.state<NavigatorState>(find.byType(Navigator));
+        unawaited(nav.pushNamed('/hosts/$_missingHostId'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+
+        final details = find.byType(MachineDiagnosticsScreen);
+        expect(details, findsOneWidget);
+        expect(find.text('HOST DETAILS'), findsOneWidget);
+        expect(find.text('Host not found'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byType(MachineFormScreen), findsNothing);
+
+        await tester
+            .widget<MachineDiagnosticsScreen>(details)
+            .controller
+            .reloadStores();
+        await tester.pumpAndSettle();
+        expect(find.text('Host not found'), findsOneWidget);
+
+        await tester.tap(find.byType(HerdrBackButton));
+        await tester.pumpAndSettle();
+        expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
+      });
+
+      testWidgets('saving a deleted host keeps its profile and password gone', (
+        tester,
+      ) async {
+        final passwordHost = host.copyWith(
+          authMode: AuthMode.password,
+          rememberPassword: true,
+        );
+        final other = _machine(
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Other Host',
+          host: 'other.tail91a.ts.net',
+        );
+        final harness = MachineUiHarness(
+          initialKv: {
+            machinesStorageKey: _encodeMachines([passwordHost, other]),
+          },
+        );
+        addTearDown(harness.dispose);
+        final credentials = SecureCredentialRepository(store: harness.kvStore);
+        await credentials.setPassword(host.id, 'original-test-password');
+
+        await pumpRoute(tester, harness.buildApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(host.name));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('EDIT PROFILE'));
+        await tester.pumpAndSettle();
+        final form = find.byType(MachineFormScreen);
+        final controller = tester.widget<MachineFormScreen>(form).controller;
+        final changePassword = find.text('CHANGE PASSWORD');
+        await tester.ensureVisible(changePassword);
+        await tester.tap(changePassword);
+        await tester.pumpAndSettle();
+        final passwordInput = find.descendant(
+          of: find.widgetWithText(HerdrTextField, 'SSH Password'),
+          matching: find.byType(EditableText),
+        );
+        await tester.ensureVisible(passwordInput);
+        await tester.enterText(passwordInput, 'replacement-test-password');
+
+        await controller.deleteMachine(host.id);
+        await tester.pumpAndSettle();
+        expect(await harness.machineRepo.getMachine(host.id), isNull);
+        expect(
+          (await credentials.getPassword(host.id)).kind,
+          CredentialLookupKind.missing,
+        );
+
+        await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+        await tester.pumpAndSettle();
+
+        expect(await harness.machineRepo.getMachine(host.id), isNull);
+        expect(await harness.machineRepo.getMachine(other.id), isNotNull);
+        expect(
+          (await credentials.getPassword(host.id)).kind,
+          CredentialLookupKind.missing,
+        );
+        expect(form, findsOneWidget);
+        expect(find.text('Unable to save host'), findsOneWidget);
+        expect(find.text('This host was deleted.'), findsOneWidget);
+
+        await tester.tap(find.byType(HerdrBackButton));
+        await tester.pumpAndSettle();
+        expect(find.text('MANAGE HOSTS (1)'), findsOneWidget);
+        expect(find.text(other.name), findsOneWidget);
+      });
+
+      testWidgets(
+        'saving an existing host updates its profile and returns to Details',
+        (tester) async {
+          final harness = MachineUiHarness(initialKv: savedHostStore);
+          addTearDown(harness.dispose);
+          await pumpRoute(tester, harness.buildApp());
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(host.name));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('EDIT PROFILE'));
+          await tester.pumpAndSettle();
+
+          const newName = 'Renamed Host';
+          await tester.enterText(
+            find.descendant(
+              of: find.widgetWithText(HerdrTextField, 'Display Name'),
+              matching: find.byType(EditableText),
+            ),
+            newName,
+          );
+          await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+          await tester.pumpAndSettle();
+
+          final persisted = await harness.machineRepo.listMachines();
+          expect(persisted.single.id, host.id);
+          expect(persisted.single.name, newName);
+          expect(find.byType(MachineFormScreen), findsNothing);
+          expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+          expect(find.text('Host not found'), findsNothing);
+        },
+      );
+
+      for (final keepOtherHost in [true, false]) {
+        testWidgets('deleting from Host Details exits without a missing banner '
+            '(${keepOtherHost ? 'another host remains' : 'last host'})', (
+          tester,
+        ) async {
+          final other = _machine(
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Other Host',
+            host: 'other.tail91a.ts.net',
+          );
+          final harness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([
+                host,
+                if (keepOtherHost) other,
+              ]),
+            },
+          );
+          addTearDown(harness.dispose);
+          await pumpRoute(tester, harness.buildApp());
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(host.name));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('EDIT PROFILE'));
+          await tester.pumpAndSettle();
+          final delete = find.widgetWithText(OutlinedButton, 'DELETE MACHINE');
+          await tester.ensureVisible(delete);
+          await tester.tap(delete);
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+
+          for (var frame = 0; frame < 60; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(find.text('Host not found'), findsNothing);
+            if (!tester.binding.hasScheduledFrame) break;
+          }
+          expect(find.byType(MachineDiagnosticsScreen), findsNothing);
+          expect(
+            find.text('MANAGE HOSTS (${keepOtherHost ? 1 : 0})'),
+            findsOneWidget,
+          );
+          if (keepOtherHost) {
+            expect(find.text(other.name), findsOneWidget);
+          } else {
+            expect(
+              tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
+              isFalse,
+            );
+          }
+        });
+      }
+    });
+
     group('MachinesScreen ($themeLabel theme)', () {
       testWidgets(
-        'renders SSH-EMPTY with 0px CLI chrome, Hosts vocabulary, >=48dp CTA, and navigates to NEW HOST',
+        'renders SSH-EMPTY with the MANAGE HOSTS (0) title only, pinned SSH KEYS + + ADD HOST footer, 40dp CTA, and navigates to NEW HOST',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -87,27 +448,34 @@ void main() {
 
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
 
-          expect(find.text('HOSTS (0)'), findsOneWidget);
+          expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
+          expect(find.text('KEYS'), findsNothing);
+          expect(find.text('SSH KEYS'), findsOneWidget);
+          expect(find.byType(HerdrBackButton), findsNothing);
+          expect(find.byType(HerdrPopoverButton), findsNothing);
+          expect(
+            find.text('TAILSCALE SSH · PASSWORD · KEY │ PROTOCOL 22'),
+            findsNothing,
+          );
+          expect(find.text('MULTI-AUTH'), findsNothing);
           expect(find.text('NO HOSTS'), findsOneWidget);
           expect(find.text('Connect a Herdr host'), findsOneWidget);
-          expect(find.text('+ ADD TAILSCALE HOST'), findsOneWidget);
+          expect(find.text('+ ADD HOST'), findsOneWidget);
           expect(find.text('RECONNECT'), findsNothing);
 
-          expect(tester.getSize(find.byType(HerdrTopBar)).height, 38);
-          final addBtn = find.widgetWithText(
-            FilledButton,
-            '+ ADD TAILSCALE HOST',
-          );
-          expectAtLeast48DpHitBox(tester, addBtn);
+          expect(tester.getSize(find.byType(HerdrTopBar)).height, 40);
+          final addBtn = find.widgetWithText(FilledButton, '+ ADD HOST');
+          expect(tester.getSize(addBtn).height, 40);
 
-          await tapBottomRightEdge(tester, _addHostTopBarButton());
+          await tester.tap(addBtn);
+          await tester.pumpAndSettle();
           expect(find.text('NEW HOST'), findsOneWidget);
           expect(find.text('Display Name'), findsOneWidget);
         },
       );
 
       testWidgets(
-        'renders SSH-MACHINES with CLI inline button pairs, >=56dp rows, >=36x44dp edge taps, and onOpenConnectedMachine hook',
+        'renders SSH-MACHINES with 0 inline row buttons, >=48dp rows, chevron, and row tap opens Host Details -> FEED',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -184,39 +552,37 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('HOSTS (3)'), findsOneWidget);
+          expect(find.text('MANAGE HOSTS (3)'), findsOneWidget);
           expect(find.text('MacBook Pro M3'), findsOneWidget);
           expect(find.text('LIVE'), findsOneWidget);
           expect(find.text('14ms'), findsOneWidget);
-          expect(find.text('DIAG'), findsOneWidget);
           expect(find.text('Workstation Linux'), findsOneWidget);
           expect(find.text('AUTH'), findsOneWidget);
-          expect(find.text('VERIFY'), findsOneWidget);
           expect(find.text('Build Rig'), findsOneWidget);
           expect(find.text('ERR'), findsOneWidget);
-          expect(find.text('KEY'), findsOneWidget);
-          expect(find.text('EDIT'), findsNWidgets(3));
+
+          // Pure direct-tap list: zero inline row buttons; trailing chevron only.
+          expect(find.byType(HerdrInlineCliButton), findsNothing);
+          expect(find.text('DIAG'), findsNothing);
+          expect(find.text('EDIT'), findsNothing);
+          expect(find.text('VERIFY'), findsNothing);
+          expect(find.byType(HerdrRowChevron), findsNWidgets(3));
+          expect(find.text('▸'), findsNothing);
 
           for (final row in tester.widgetList<HerdrCliRow>(
             find.byType(HerdrCliRow),
           )) {
             final rowSize = tester.getSize(find.byWidget(row));
-            expect(rowSize.height, greaterThanOrEqualTo(56));
+            expect(rowSize.height, greaterThanOrEqualTo(48));
           }
 
-          final diagSize = tester.getSize(
-            find.widgetWithText(OutlinedButton, 'DIAG'),
-          );
-          expect(diagSize.height, greaterThanOrEqualTo(36));
-          expect(diagSize.width, greaterThanOrEqualTo(44));
-          final editSize = tester.getSize(
-            find.widgetWithText(OutlinedButton, 'EDIT').first,
-          );
-          expect(editSize.height, greaterThanOrEqualTo(36));
-          expect(editSize.width, greaterThanOrEqualTo(44));
-
-          // Tapping connected machine row invokes custom onOpenConnectedMachine hook.
+          // Tapping row opens Host Details (no auto-pop modal, no direct jump);
+          // tapping OPEN FEED invokes onOpenConnectedMachine hook.
           await tester.tap(find.text('MacBook Pro M3'));
+          await tester.pumpAndSettle();
+          expect(openedConnected, isNull);
+          expect(find.text('Server'), findsOneWidget);
+          await tester.tap(find.text('OPEN FEED'));
           await tester.pumpAndSettle();
           expect(openedConnected?.id, m1.id);
         },
@@ -379,12 +745,9 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          expect(find.byType(HerdrInlineCliButton), findsNothing);
 
-          Future<void> expectRowPair(
-            String hostName,
-            String chipLabel,
-            String primaryButtonLabel,
-          ) async {
+          Future<void> expectRowChip(String hostName, String chipLabel) async {
             final titleFinder = find.text(hostName);
             await tester.scrollUntilVisible(
               titleFinder,
@@ -406,40 +769,20 @@ void main() {
               ),
               findsOneWidget,
             );
-            expect(
-              find.descendant(
-                of: rowFinder,
-                matching: find.byWidgetPredicate(
-                  (w) =>
-                      w is HerdrInlineCliButton &&
-                      w.label == primaryButtonLabel,
-                ),
-              ),
-              findsOneWidget,
-            );
-            expect(
-              find.descendant(
-                of: rowFinder,
-                matching: find.byWidgetPredicate(
-                  (w) => w is HerdrInlineCliButton && w.label == 'EDIT',
-                ),
-              ),
-              findsOneWidget,
-            );
           }
 
-          await expectRowPair('Host Connected', 'LIVE', 'DIAG');
-          await expectRowPair('Host Disconnected', 'OFF', 'CONN');
-          await expectRowPair('Host Connecting', 'CONN', 'STOP');
-          await expectRowPair('Host Reconnecting', 'RETRY', 'RETRY');
-          await expectRowPair('Host TofuFirst', 'TOFU', 'VERIFY');
-          await expectRowPair('Host TofuMismatch', 'KEY', 'KEY');
-          await expectRowPair('Host AuthCheck', 'AUTH', 'VERIFY');
-          await expectRowPair('Host KeyMismatchError', 'ERR', 'KEY');
-          await expectRowPair('Host OtherError', 'ERR', 'RETRY');
+          await expectRowChip('Host Connected', 'LIVE');
+          await expectRowChip('Host Disconnected', 'OFF');
+          await expectRowChip('Host Connecting', 'CONN');
+          await expectRowChip('Host Reconnecting', 'RETRY');
+          await expectRowChip('Host TofuFirst', 'TOFU');
+          await expectRowChip('Host TofuMismatch', 'KEY');
+          await expectRowChip('Host AuthCheck', 'AUTH');
+          await expectRowChip('Host KeyMismatchError', 'ERR');
+          await expectRowChip('Host OtherError', 'ERR');
 
-          // Exercise KEY & EDIT handlers on both mismatch rows (awaitingHostKey mismatch
-          // and retained error(hostKeyMismatch)) using production state shapes.
+          // Tapping mismatch rows opens Host Details without auto-popping modal;
+          // REVIEW KEY CHANGE opens TOFU-MISMATCH, and EDIT PROFILE opens FORM-EDIT.
           for (final mismatchHostName in const [
             'Host TofuMismatch',
             'Host KeyMismatchError',
@@ -450,17 +793,28 @@ void main() {
               scrollable: find.byType(Scrollable).first,
             );
             await tester.pumpAndSettle();
-            final mismatchRow = find.ancestor(
-              of: find.text(mismatchHostName),
-              matching: find.byType(HerdrCliRow),
+            await tester.tap(find.text(mismatchHostName));
+            await tester.pumpAndSettle();
+            expect(find.byType(HerdrModalDialog), findsNothing);
+            expect(find.byType(HerdrBackButton), findsOneWidget);
+            if (mismatchHostName == 'Host TofuMismatch') {
+              expect(
+                tester
+                    .widgetList<Text>(
+                      find.descendant(
+                        of: find.byType(HerdrFooterBar),
+                        matching: find.byType(Text),
+                      ),
+                    )
+                    .map((text) => text.data),
+                ['REVIEW KEY CHANGE', 'CANCEL', 'EDIT PROFILE'],
+              );
+            }
+
+            await tester.tap(
+              find.widgetWithText(FilledButton, 'REVIEW KEY CHANGE'),
             );
-            await tapBottomRightEdge(
-              tester,
-              find.descendant(
-                of: mismatchRow,
-                matching: find.widgetWithText(OutlinedButton, 'KEY'),
-              ),
-            );
+            await tester.pumpAndSettle();
             expect(find.byType(HerdrModalDialog), findsOneWidget);
             expect(
               find.widgetWithText(OutlinedButton, 'Replace & Trust New Key'),
@@ -478,64 +832,34 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(HerdrModalDialog), findsNothing);
 
-            await tapBottomRightEdge(
-              tester,
-              find.descendant(
-                of: find.ancestor(
-                  of: find.text(mismatchHostName),
-                  matching: find.byType(HerdrCliRow),
-                ),
-                matching: find.widgetWithText(OutlinedButton, 'EDIT'),
-              ),
+            await tester.tap(
+              find.widgetWithText(OutlinedButton, 'EDIT PROFILE'),
             );
+            await tester.pumpAndSettle();
             expect(find.textContaining('EDIT: '), findsOneWidget);
+            await tester.tap(find.bySemanticsLabel('Back'));
+            await tester.pumpAndSettle();
             await tester.tap(find.bySemanticsLabel('Back'));
             await tester.pumpAndSettle();
           }
 
-          // Scroll back to top and edge-tap both inline buttons on Host Connected
-          // without triggering the row's onTap callback.
+          // Scroll back to top and tap Host Connected row -> opens Details cleanly
+          // without triggering onOpenConnectedMachine prematurely.
           await tester.scrollUntilVisible(
             find.text('Host Connected'),
             -150,
             scrollable: find.byType(Scrollable).first,
           );
           await tester.pumpAndSettle();
-          final connectedRow = find.ancestor(
-            of: find.text('Host Connected'),
-            matching: find.byType(HerdrCliRow),
-          );
-
-          await tapBottomRightEdge(
-            tester,
-            find.descendant(
-              of: connectedRow,
-              matching: find.widgetWithText(OutlinedButton, 'DIAG'),
-            ),
-          );
-          expect(openedConnectedTap, isFalse);
-          expect(find.text('DIAG: Host Connected'), findsOneWidget);
-
-          await tester.tap(find.bySemanticsLabel('Back'));
+          await tester.tap(find.text('Host Connected'));
           await tester.pumpAndSettle();
-
-          await tapBottomRightEdge(
-            tester,
-            find.descendant(
-              of: find.ancestor(
-                of: find.text('Host Connected'),
-                matching: find.byType(HerdrCliRow),
-              ),
-              matching: find.widgetWithText(OutlinedButton, 'EDIT'),
-            ),
-          );
           expect(openedConnectedTap, isFalse);
-          expect(find.textContaining('EDIT: '), findsOneWidget);
+          expect(find.text('Server'), findsOneWidget);
         },
       );
 
       testWidgets(
-        'uses 32dp topbar in 844x390 landscape and exposes HerdrCliRow SemanticsAction.tap with subtitle separately from EDIT',
+        'uses 32dp topbar and >=44dp rows in 844x390 landscape and exposes HerdrCliRow SemanticsAction.tap',
         (WidgetTester tester) async {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -579,6 +903,14 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(tester.getSize(find.byType(HerdrTopBar)).height, 32.0);
+          for (final row in tester.widgetList<HerdrCliRow>(
+            find.byType(HerdrCliRow),
+          )) {
+            expect(
+              tester.getSize(find.byWidget(row)).height,
+              greaterThanOrEqualTo(44.0),
+            );
+          }
           final semHandle = tester.ensureSemantics();
           try {
             // Disconnected row does not duplicate "Disconnected" in semantics label.
@@ -598,14 +930,7 @@ void main() {
               ),
               findsOneWidget,
             );
-            final editNode = tester.getSemantics(
-              find.bySemanticsLabel('Edit Landscape Host'),
-            );
-            expect(editNode.id, isNot(rowNode.id));
-            expect(
-              editNode.getSemanticsData().hasAction(SemanticsAction.tap),
-              isTrue,
-            );
+            expect(find.bySemanticsLabel('Edit Landscape Host'), findsNothing);
           } finally {
             semHandle.dispose();
           }
@@ -664,12 +989,10 @@ void main() {
           await pumpAppWithBrightness(tester, harness.buildApp(), brightness);
 
           expect(find.text('Saved machine store is corrupted'), findsOneWidget);
-          final plusBtn = tester.widget<HerdrTopBarCellButton>(
-            _addHostTopBarButton(),
-          );
+          final plusBtn = tester.widget<FilledButton>(_addHostButton());
           expect(plusBtn.onPressed, isNull);
-          final reconnectAllBtn = tester.widget<HerdrTopBarCellButton>(
-            _reconnectTopBarButton(),
+          final reconnectAllBtn = tester.widget<OutlinedButton>(
+            _reconnectButton(),
           );
           expect(reconnectAllBtn.onPressed, isNull);
 
@@ -728,15 +1051,11 @@ void main() {
           );
           expect(find.text('Reset Corrupted Store'), findsNothing);
           expect(
-            tester
-                .widget<HerdrTopBarCellButton>(_addHostTopBarButton())
-                .onPressed,
+            tester.widget<FilledButton>(_addHostButton()).onPressed,
             isNull,
           );
           expect(
-            tester
-                .widget<HerdrTopBarCellButton>(_reconnectTopBarButton())
-                .onPressed,
+            tester.widget<OutlinedButton>(_reconnectButton()).onPressed,
             isNull,
           );
 
@@ -832,17 +1151,21 @@ void main() {
 
           expect(find.text('Known hosts store is corrupted'), findsOneWidget);
           expect(
-            tester
-                .widget<FilledButton>(find.widgetWithText(FilledButton, 'CONN'))
-                .onPressed,
+            tester.widget<OutlinedButton>(_reconnectButton()).onPressed,
             isNull,
           );
+          await tester.tap(find.text('Valid Host'));
+          await tester.pumpAndSettle();
           expect(
             tester
-                .widget<HerdrTopBarCellButton>(_reconnectTopBarButton())
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'CONNECT'),
+                )
                 .onPressed,
             isNull,
           );
+          await tester.tap(find.bySemanticsLabel('Back'));
+          await tester.pumpAndSettle();
 
           await tester.tap(
             find.widgetWithText(FilledButton, 'Reset Known Hosts'),
@@ -855,12 +1178,18 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('Known hosts store is corrupted'), findsNothing);
+          await tester.tap(find.text('Valid Host'));
+          await tester.pumpAndSettle();
           expect(
             tester
-                .widget<FilledButton>(find.widgetWithText(FilledButton, 'CONN'))
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'CONNECT'),
+                )
                 .onPressed,
             isNotNull,
           );
+          await tester.tap(find.bySemanticsLabel('Back'));
+          await tester.pumpAndSettle();
 
           // 3. Locked known_hosts disables connections + exposes Retry Read
           final lockedKhHarness = MachineUiHarness(
@@ -885,12 +1214,18 @@ void main() {
             find.text('Known hosts storage temporarily unavailable'),
             findsOneWidget,
           );
+          await tester.tap(find.text('Valid Host'));
+          await tester.pumpAndSettle();
           expect(
             tester
-                .widget<FilledButton>(find.widgetWithText(FilledButton, 'CONN'))
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'CONNECT'),
+                )
                 .onPressed,
             isNull,
           );
+          await tester.tap(find.bySemanticsLabel('Back'));
+          await tester.pumpAndSettle();
 
           lockedKhHarness.kvStore.simulatedKeyReadErrors.clear();
           await tester.tap(find.widgetWithText(FilledButton, 'Retry Read'));
@@ -899,9 +1234,13 @@ void main() {
             find.text('Known hosts storage temporarily unavailable'),
             findsNothing,
           );
+          await tester.tap(find.text('Valid Host'));
+          await tester.pumpAndSettle();
           expect(
             tester
-                .widget<FilledButton>(find.widgetWithText(FilledButton, 'CONN'))
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'CONNECT'),
+                )
                 .onPressed,
             isNotNull,
           );
@@ -1030,7 +1369,7 @@ void main() {
         await tester.pumpAndSettle();
 
         harness.gateway.sentCommands.clear();
-        await tester.tap(_reconnectTopBarButton());
+        await tester.tap(_reconnectButton());
         await tester.pumpAndSettle();
 
         final retriedIds = harness.gateway.sentCommands
@@ -1106,7 +1445,7 @@ void main() {
           TransportAppLifecycle.resumed,
         ]);
 
-        // Connected machine tap opens /feed?host=<id> by default when hook is omitted.
+        // Connected machine tap opens Host Details -> OPEN FEED opens /feed?host=<id>.
         harness.gateway.emitState(
           MachineTransportState(
             machineId: m1.id,
@@ -1118,28 +1457,27 @@ void main() {
 
         await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
-        expect(
-          find.descendant(
-            of: find.byType(HerdrHostPathButton),
-            matching: find.text('Primary Mac'),
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('Server'), findsOneWidget);
+        expect(find.text('Channels'), findsOneWidget);
 
-        // Switch back to Hosts and verify DIAG still opens Diagnostics.
-        await tester.tap(find.byType(HerdrHostPathButton));
+        await tester.tap(find.text('OPEN FEED'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(HerdrTopBar, 'Primary Mac'), findsOneWidget);
+
+        // Visit Host Details again through host management.
+        await tester.tap(find.byType(HerdrBackButton));
         await tester.pumpAndSettle();
         await tester.tap(find.text('MANAGE HOSTS'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(OutlinedButton, 'DIAG'));
+        await tester.tap(find.text('Primary Mac'));
         await tester.pumpAndSettle();
-        expect(find.text('Protocol & Server'), findsOneWidget);
-        expect(find.text('Multiplexed Channels'), findsOneWidget);
+        expect(find.text('Server'), findsOneWidget);
+        expect(find.text('Channels'), findsOneWidget);
       },
     );
 
     testWidgets(
-      '360px narrow phone connected card with 64-char sessionName does not overflow and supports bottom-right edge taps',
+      '360px narrow phone connected card with 64-char sessionName does not overflow and supports row edge tap to Host Details',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(360, 760);
         tester.view.devicePixelRatio = 1.0;
@@ -1180,37 +1518,20 @@ void main() {
         );
         final rowRect = tester.getRect(rowFinder);
         final titleRect = tester.getRect(find.text('Narrow Phone Host'));
-        final diagRect = tester.getRect(
-          find.widgetWithText(OutlinedButton, 'DIAG'),
-        );
-        final editRect = tester.getRect(
-          find.widgetWithText(OutlinedButton, 'EDIT'),
-        );
         final rowEdgePoint = Offset(rowRect.left + 8, rowRect.bottom - 4);
         expect(rowRect.contains(rowEdgePoint), isTrue);
         expect(titleRect.contains(rowEdgePoint), isFalse);
-        expect(diagRect.contains(rowEdgePoint), isFalse);
-        expect(editRect.contains(rowEdgePoint), isFalse);
 
         await tester.tapAt(rowEdgePoint);
         await tester.pumpAndSettle();
+        expect(find.text('Server'), findsOneWidget);
+
+        await tester.tap(find.text('OPEN FEED'));
+        await tester.pumpAndSettle();
         expect(
-          find.descendant(
-            of: find.byType(HerdrHostPathButton),
-            matching: find.text('Narrow Phone Host'),
-          ),
+          find.widgetWithText(HerdrTopBar, 'Narrow Phone Host'),
           findsOneWidget,
         );
-        await tester.tap(find.byType(HerdrHostPathButton));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('MANAGE HOSTS'));
-        await tester.pumpAndSettle();
-
-        await tapBottomRightEdge(
-          tester,
-          find.widgetWithText(OutlinedButton, 'DIAG'),
-        );
-        expect(find.text('Protocol & Server'), findsOneWidget);
       },
     );
 
@@ -1439,7 +1760,9 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT'));
+        await tester.tap(find.text('Reconnecting Host'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
 
         final testButton = tester.widget<OutlinedButton>(
@@ -1450,7 +1773,7 @@ void main() {
     );
 
     testWidgets(
-      'focused challenge arriving while Edit is open surfaces on return to MachinesScreen',
+      'focused challenge arriving while Edit is open surfaces on return to Host Details',
       (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
@@ -1479,9 +1802,11 @@ void main() {
         await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
 
-        await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+        await tester.tap(find.text('Mac Alpha'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
         await tester.pump();
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT'));
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
 
         // Focused challenge arrives while Edit route is on top.
@@ -1503,7 +1828,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Trust "Mac Alpha"?'), findsNothing);
 
-        // Returning Back surfaces the pending focused TOFU modal immediately.
+        // Returning Back to Host Details surfaces the pending focused TOFU modal immediately.
         await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
         expect(find.text('Trust "Mac Alpha"?'), findsOneWidget);
@@ -1608,7 +1933,7 @@ void main() {
     );
 
     testWidgets(
-      'Connect on disconnected machine preserves focus across active intent until TOFU prompt',
+      'Connect on Host Details opens TOFU prompt while SSH-MACHINES never steals modal focus',
       (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
@@ -1624,7 +1949,6 @@ void main() {
 
         harness.gateway.onCommand = (cmd, gw) {
           if (cmd is ConnectMachine) {
-            // Even if an active-intent disconnected snapshot is emitted before connecting, focus remains.
             gw.emitState(
               MachineTransportState(
                 machineId: m1.id,
@@ -1660,14 +1984,16 @@ void main() {
         await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
 
-        await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
+        await tester.tap(find.text('Focus Host'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'CONNECT'));
         await tester.pumpAndSettle();
         expect(find.text('Trust "Focus Host"?'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'focused TOFU challenge arriving during Clear Corrupt Pin confirmation surfaces on close',
+      'SSH-MACHINES keeps Clear Corrupt Pin confirmation uninterrupted by TOFU challenges until user opens Host Details and taps VERIFY',
       (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
@@ -1689,23 +2015,9 @@ void main() {
         );
         addTearDown(harness.dispose);
 
-        harness.gateway.onCommand = (cmd, gw) {
-          if (cmd is ConnectMachine) {
-            gw.emitState(
-              MachineTransportState(
-                machineId: m1.id,
-                phase: ConnectionPhase.connecting,
-                intent: ConnectionIntent.manualActive,
-              ),
-            );
-          }
-        };
-
         await tester.pumpWidget(harness.buildApp());
         await tester.pumpAndSettle();
 
-        await tester.tap(find.widgetWithText(FilledButton, 'CONN'));
-        await tester.pump();
         await tester.tap(
           find.widgetWithText(FilledButton, 'Clear Corrupt Pin'),
         );
@@ -1729,13 +2041,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Trust "Focus Under Confirm"?'), findsNothing);
 
-        // Cancelling Clear Corrupt Pin surfaces the focused TOFU modal immediately.
+        // Cancelling Clear Corrupt Pin stays quietly on SSH-MACHINES (no auto-pop).
         await tester.tap(
           find.descendant(
             of: find.byType(Dialog),
             matching: find.widgetWithText(OutlinedButton, 'Cancel'),
           ),
         );
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Focus Under Confirm"?'), findsNothing);
+
+        // Opening Host Details does not auto-pop; tapping VERIFY opens TOFU.
+        await tester.tap(find.text('Focus Under Confirm'));
+        await tester.pumpAndSettle();
+        expect(find.text('Trust "Focus Under Confirm"?'), findsNothing);
+        await tester.tap(find.widgetWithText(FilledButton, 'VERIFY'));
         await tester.pumpAndSettle();
         expect(find.text('Trust "Focus Under Confirm"?'), findsOneWidget);
       },
@@ -1792,11 +2112,15 @@ void main() {
 
         // Edit existing username while locked -> updateProfile must NOT trigger reconnect yet.
         harness.gateway.sentCommands.clear();
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT'));
+        await tester.tap(find.text('Existing Active'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextFormField).at(2), 'bob');
         await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
 
         final updatesWhileLocked = harness.gateway.sentCommands
@@ -1810,7 +2134,7 @@ void main() {
 
         // Also save a brand-new autoConnect profile while known_hosts is locked,
         // then rename only Display Name while still locked -> must stay queued.
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final addFields = find.byType(TextFormField);
         await tester.enterText(addFields.at(0), 'New Auto Locked');
@@ -1823,15 +2147,21 @@ void main() {
         await tester.pumpAndSettle();
 
         // Edit Existing Active username a SECOND time while still locked.
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').first);
+        await tester.tap(find.text('Existing Active'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextFormField).at(2), 'bob2');
         await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
         await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Back'));
+        await tester.pumpAndSettle();
 
         // Rename Display Name AND edit username on New Auto Locked while still locked.
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').last);
+        await tester.tap(find.text('New Auto Locked'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byType(TextFormField).first,
@@ -1840,6 +2170,8 @@ void main() {
         await tester.enterText(find.byType(TextFormField).at(2), 'carol');
         await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
 
         // Unlock storage and tap Retry Read -> BOTH deferred machines connect with latest edits!
@@ -1869,7 +2201,7 @@ void main() {
     );
 
     testWidgets(
-      'MyApp registers documented named routes /machines/new, /machines/:id/edit, and /machines/:id/diagnostics without duplicate initial stack',
+      'MyApp registers documented named routes /hosts/new, /hosts/:id/edit, and /hosts/:id without duplicate initial stack',
       (WidgetTester tester) async {
         final m1 = _machine(
           id: '11111111-1111-4111-8111-111111111111',
@@ -1887,24 +2219,32 @@ void main() {
         await tester.pumpAndSettle();
 
         final nav = tester.state<NavigatorState>(find.byType(Navigator));
-        // Only a single initial /machines route is on the navigator stack.
-        expect(nav.canPop(), isFalse);
+        // The explicit /hosts/manage route has /hosts beneath it.
+        expect(nav.canPop(), isTrue);
+        expect(find.byType(MachinesScreen), findsOneWidget);
 
-        unawaited(nav.pushNamed('/machines/new'));
+        unawaited(nav.pushNamed('/hosts/new'));
         await tester.pumpAndSettle();
         expect(find.text('NEW HOST'), findsOneWidget);
         nav.pop();
         await tester.pumpAndSettle();
 
-        unawaited(nav.pushNamed('/machines/${m1.id}/edit'));
+        unawaited(nav.pushNamed('/hosts/${m1.id}/edit'));
         await tester.pumpAndSettle();
         expect(find.textContaining('EDIT: '), findsOneWidget);
+        expect(
+          tester
+              .widget<MachineFormScreen>(find.byType(MachineFormScreen))
+              .onOpenFeedForHost,
+          isNotNull,
+        );
         nav.pop();
         await tester.pumpAndSettle();
 
-        unawaited(nav.pushNamed('/machines/${m1.id}/diagnostics'));
+        unawaited(nav.pushNamed('/hosts/${m1.id}'));
         await tester.pumpAndSettle();
-        expect(find.text('DIAG: Routed Host'), findsOneWidget);
+        expect(find.text('Routed Host'), findsOneWidget);
+        expect(find.text('Intent'), findsOneWidget);
       },
     );
 
@@ -1948,7 +2288,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Add a new autoConnect machine while locked -> deferred.
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'Deferred New');
@@ -1963,11 +2303,15 @@ void main() {
         // Case A: Unlock store -> edit username on Deferred New BEFORE Retry Read -> starts ConnectMachine immediately!
         harness.kvStore.simulatedKeyReadErrors.clear();
         harness.gateway.sentCommands.clear();
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').last);
+        await tester.tap(find.text('Deferred New'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextFormField).at(2), 'dave');
         await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
         expect(
           harness.gateway.sentCommands.whereType<ConnectMachine>().any(
@@ -2001,7 +2345,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final f2 = find.byType(TextFormField);
         await tester.enterText(f2.at(0), 'Deferred Bg Flush');
@@ -2072,7 +2416,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Add a new autoConnect machine while locked -> deferred.
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'Deferred Display');
@@ -2086,7 +2430,9 @@ void main() {
 
         // Display-Name-only edit while known_hosts is STILL locked must NOT emit ConnectMachine prematurely.
         harness.gateway.sentCommands.clear();
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').last);
+        await tester.tap(find.text('Deferred Display'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byType(TextFormField).at(0),
@@ -2106,17 +2452,19 @@ void main() {
               code: 'errSecInteractionNotAllowed',
               details: -25308,
             );
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').last);
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(
-          find.widgetWithText(OutlinedButton, 'Delete Machine'),
+          find.widgetWithText(OutlinedButton, 'DELETE MACHINE'),
         );
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete Machine'));
+        await tester.tap(find.widgetWithText(OutlinedButton, 'DELETE MACHINE'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
         await tester.pumpAndSettle();
 
         // Failed delete stayed on Edit screen; return to Machines, unlock, and tap Retry Read -> connects!
+        await tester.tap(find.bySemanticsLabel('Back'));
+        await tester.pumpAndSettle();
         await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
         harness.kvStore.simulatedKeyWriteErrors.clear();
@@ -2162,7 +2510,7 @@ void main() {
             knownHostRepository: knownHostRepo,
             transportPoolFactory: () async => pool,
             storeLock: storeLock,
-            initialRoute: '/machines',
+            initialRoute: '/hosts/manage',
           ),
         );
         await tester.pumpAndSettle();
@@ -2178,7 +2526,7 @@ void main() {
         kv.machinesWriteGate = writeGate;
         kv.machinesWriteEntered = writeEntered;
 
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'Deferred Race');
@@ -2190,6 +2538,13 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'SAVE & CONNECT'));
         await tester.pump();
         await writeEntered.future;
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(
+          find.widgetWithText(FilledButton, 'SAVE & CONNECT'),
+          findsOneWidget,
+        );
 
         // Unlock known_hosts and queue refreshKnownHostsOnly while coordinator.saveMachine still holds storeLock.
         kv.readErrorForKnownHosts = null;
@@ -2246,7 +2601,7 @@ void main() {
             knownHostRepository: knownHostRepo,
             transportPoolFactory: () async => pool,
             storeLock: storeLock,
-            initialRoute: '/machines',
+            initialRoute: '/hosts/manage',
           ),
         );
         await tester.pumpAndSettle();
@@ -2256,7 +2611,7 @@ void main() {
           code: 'errSecInteractionNotAllowed',
           details: -25308,
         );
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fAdd = find.byType(TextFormField);
         await tester.enterText(fAdd.at(0), 'Deferred Edit Fresh');
@@ -2275,7 +2630,9 @@ void main() {
         kv.machinesWriteGate = writeGate;
         kv.machinesWriteEntered = writeEntered;
 
-        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT').last);
+        await tester.tap(find.text('Deferred Edit Fresh'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'EDIT PROFILE'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextFormField).at(2), 'updated-bob');
         await tester.ensureVisible(find.widgetWithText(FilledButton, 'SAVE'));
@@ -2332,7 +2689,7 @@ void main() {
               code: 'errSecInteractionNotAllowed',
               details: -25308,
             );
-        await tester.tap(_addHostTopBarButton());
+        await tester.tap(_addHostButton());
         await tester.pumpAndSettle();
         final fAdd = find.byType(TextFormField);
         await tester.enterText(fAdd.at(0), 'Deferred Locked Reload');

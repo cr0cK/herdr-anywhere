@@ -27,7 +27,7 @@ docs/
 
 ## Development
 
-Requires Flutter stable (`>= 3.47.0`, Dart `^3.14.0`) and [pre-commit](https://pre-commit.com) installed locally.
+Requires Flutter stable (`>= 3.50.0`, Dart `^3.14.0`) and [pre-commit](https://pre-commit.com) installed locally.
 
 ```bash
 cd app && flutter pub get && cd ..

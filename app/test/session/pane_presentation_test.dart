@@ -231,8 +231,11 @@ void main() {
           cachedBranch: 'feat/nav',
         ),
         [
-          (label: 'Repo', value: 'herdr-anywhere (Linked worktree · feat/nav)'),
-          (label: 'Checkout', value: '~/workspace/herdr-anywhere-nav'),
+          (label: 'Repo', value: 'herdr-anywhere (Linked worktree)'),
+          (
+            label: 'Checkout',
+            value: '~/workspace/herdr-anywhere-nav (feat/nav)',
+          ),
           (label: 'Session', value: 'work · 2 agents · 1 shell'),
         ],
       );
@@ -247,6 +250,94 @@ void main() {
         ),
       );
       expect(PanePresentation.workspaceSubtitle(wsSubdir), 'monorepo · mobile');
+
+      // Framed workspace header context & FEED-SCOPED-WS telemetry label (NAV-P6)
+      final wsMain = wsLinked.copyWith(
+        worktree: () => const WorkspaceWorktreeInfo(
+          repoKey: 'rk',
+          repoName: 'herdr',
+          repoRoot: '/Users/alexis/workspace/herdr',
+          checkoutPath: '/Users/alexis/workspace/herdr',
+          isLinkedWorktree: false,
+        ),
+      );
+      expect(PanePresentation.workspaceBranchOrCheckout(wsPlain), isNull);
+      expect(
+        PanePresentation.workspaceHeaderContext(
+          wsPlain,
+          allScope: true,
+          hostShort: 'mbp-m3',
+        ),
+        'mbp-m3',
+      );
+      expect(
+        PanePresentation.workspaceHeaderContext(
+          wsPlain,
+          allScope: false,
+          hostShort: 'mbp-m3',
+        ),
+        isNull,
+      );
+      expect(PanePresentation.scopedWorkspaceTelemetryLabel(wsPlain), '#1 api');
+
+      expect(
+        PanePresentation.workspaceHeaderContext(
+          wsMain,
+          allScope: true,
+          hostShort: 'mbp-m3',
+        ),
+        'mbp-m3 · herdr',
+      );
+      expect(
+        PanePresentation.workspaceHeaderContext(
+          wsMain,
+          allScope: false,
+          hostShort: 'mbp-m3',
+        ),
+        'herdr',
+      );
+      expect(
+        PanePresentation.workspaceHeaderContext(
+          wsMain,
+          allScope: false,
+          cachedBranch: 'main',
+        ),
+        'main',
+      );
+      expect(
+        PanePresentation.scopedWorkspaceTelemetryLabel(wsMain),
+        'herdr · main checkout',
+      );
+      expect(
+        PanePresentation.scopedWorkspaceTelemetryLabel(
+          wsMain,
+          cachedBranch: 'main',
+        ),
+        'herdr · main checkout (main)',
+      );
+      expect(
+        PanePresentation.scopedWorkspaceTelemetryLabel(wsSubdir),
+        'monorepo · main checkout (mobile)',
+      );
+      expect(
+        PanePresentation.workspaceHeaderContext(
+          wsLinked,
+          allScope: true,
+          hostShort: 'mbp-m3',
+        ),
+        'mbp-m3 · herdr-anywhere-nav',
+      );
+      expect(
+        PanePresentation.scopedWorkspaceTelemetryLabel(wsLinked),
+        'herdr-anywhere · linked worktree (herdr-anywhere-nav)',
+      );
+      expect(
+        PanePresentation.scopedWorkspaceTelemetryLabel(
+          wsLinked,
+          cachedBranch: 'feat/nav-p6',
+        ),
+        'herdr-anywhere · linked worktree (feat/nav-p6)',
+      );
 
       expect(
         PanePresentation.compactPath('/Users/alexis/dev/app'),
