@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'machine_form_screen.dart';
 import 'machine_formatting.dart';
 import 'machine_shell_controller.dart';
+import 'machine_unavailable_screen.dart';
 import 'security_modals.dart';
 
 /// Displays live transport, protocol, pin, and error details for a machine.
@@ -36,6 +37,7 @@ class MachineDiagnosticsScreen extends StatefulWidget {
 }
 
 class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
+  bool _hasShownMachine = false;
   bool _isPinging = false;
   bool _isOpeningFeed = false;
   String? _openFeedErrorMessage;
@@ -150,7 +152,9 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
       _allowAutoSecurityModal = false;
       // Only auto-pop when Host Details is current AND storage confirmed
       // removal (not when Edit owns its pop or store read is transiently blocked).
-      if (isCurrent && !widget.controller.machineLoad.isBlocked) {
+      if (_hasShownMachine &&
+          isCurrent &&
+          !widget.controller.machineLoad.isBlocked) {
         Navigator.of(context).maybePop();
       } else {
         setState(() {});
@@ -383,61 +387,21 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
   Widget build(BuildContext context) {
     // Subscribe to route focus transitions so returning from Edit/Key Vault
     // triggers didChangeDependencies when this route becomes current again.
-    ModalRoute.of(context);
+    final route = ModalRoute.of(context);
     final viewportSize = MediaQuery.sizeOf(context);
     final isLandscape = viewportSize.width >= 600 && viewportSize.height < 500;
     final machine = widget.controller.machineById(widget.machineId);
     if (machine == null) {
-      final fallbackTopBar = HerdrTopBar(
-        compact: isLandscape,
-        leading: [
-          HerdrBackButton(
-            compact: isLandscape,
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-        ],
-        title: const HerdrBarTitle('HOST DETAILS'),
-      );
-      if (widget.controller.machineLoad.status == MachineStoreStatus.locked) {
-        return HerdrScaffold(
-          appBar: fallbackTopBar,
-          body: Align(
-            alignment: Alignment.topCenter,
-            child: HerdrBanner(
-              inset: 12,
-              tone: HerdrTone.warn,
-              title: 'Secure storage temporarily unavailable',
-              message: widget.controller.machineLoad.errorMessage,
-              actions: [
-                HerdrPrimaryButton(
-                  label: 'RETRY',
-                  onPressed: () => widget.controller.retryBlockedRead(),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
-      if (widget.controller.machineLoad.isBlocked) {
-        return HerdrScaffold(
-          appBar: fallbackTopBar,
-          body: Align(
-            alignment: Alignment.topCenter,
-            child: HerdrBanner(
-              inset: 12,
-              tone: HerdrTone.danger,
-              title: 'Saved machine store corrupted',
-              message: widget.controller.machineLoad.errorMessage,
-            ),
-          ),
-        );
-      }
-      return HerdrScaffold(
-        appBar: fallbackTopBar,
-        body: const Center(child: CircularProgressIndicator()),
+      return MachineUnavailableScreen(
+        controller: widget.controller,
+        title: 'HOST DETAILS',
+        // A delete can briefly expose the departing Details route as Edit
+        // animates out. Only show the banner if Details is staying open.
+        showNotFound: !_hasShownMachine || route?.isCurrent != false,
       );
     }
 
+    _hasShownMachine = true;
     final state = widget.controller.stateFor(machine.id);
     final pin = widget.controller.pinForHostPortKey(machine.hostPortKey);
     final isQuarantined = widget.controller.isHostPortKeyQuarantined(
