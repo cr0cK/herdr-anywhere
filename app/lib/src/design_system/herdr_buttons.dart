@@ -886,8 +886,8 @@ class HerdrEntitySwitchBar extends StatelessWidget {
                   ? Align(alignment: underlineAlignment, child: underline)
                   : AnimatedAlign(
                       alignment: underlineAlignment,
-                      duration: const Duration(milliseconds: 140),
-                      curve: Curves.easeOut,
+                      duration: herdrEntitySwitchDuration,
+                      curve: herdrEntitySwitchCurve,
                       child: underline,
                     ),
             ),
