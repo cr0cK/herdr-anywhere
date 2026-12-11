@@ -72,11 +72,8 @@ is needed.
 - `lines` (Readable only) starts at `400` and grows when the user scrolls to the top of what is
   loaded: `400` → `1200` → `3000`, the cap. The host counts `lines` in rendered rows before
   unwrapping, so the logical line count is lower; that is expected.
-- Reaching the top loads the next step, until the cap. History is exhausted when a deeper read
-  returns no more lines than the shallower one did: no further step is requested. The check can
-  only err by asking one step too many (new output adding lines), never by stopping early.
-  `TRM-P1`'s prototype checks it on the wire with a pane filled with known numbered lines,
-  soft-wrapped ones included. A refresh at the same depth that returns the same text updates only `revision`
+- Reaching the top loads the next step, until the cap; there is no exhaustion check (the
+  protocol gives no reliable signal, and the cap bounds the cost to two extra reads). A refresh at the same depth that returns the same text updates only `revision`
   and `truncated` (and the `EARLIER OUTPUT NOT LOADED` line with it). At the cap,
   when the result has `truncated: true`, the top of the document shows one muted line
   `EARLIER OUTPUT NOT LOADED`. `TRM-P1`'s prototype records what `truncated` means on the host,
@@ -111,7 +108,9 @@ is needed.
 - A read starts when the pane becomes visible and live (`NAV`'s visible-pane calculation, the
   same one its preview uses, sheets over the feed included), when the pane's `revision` grows,
   when `NAV`'s targeted `pane.scroll_changed` or `pane.agent_status_changed` arrives for it (a
-  desktop scroll changes `visible` without a new revision), when the mode or depth changes, and
+  desktop scroll changes `visible` without a new revision), when the pane's targeted stream
+  returns to `active` (its replacement acknowledged after `STREAM DEGRADED`), when the mode or
+  depth changes, and
   right after an input is sent (§6.4).
 - Reads are single-flight per pane, source and format: a read never shares its result with a
   read of another source or format (`NAV`'s plain-text read, for one), and a trigger during a
@@ -309,10 +308,11 @@ is needed.
   (a wrapped choice), and any other line ends the block. A block whose numbers skip or repeat is
   ambiguous and gives the `ENTER`/`ESC` fallback. The detected prompt is the last numbered block
   or yes/no line in the scan.
-- Its **signature** is the text of the nearest non-empty line above it (the question) and of its
-  choices, each normalized: frame borders (`│ ┃ ║`), the selector (`❯`, `>`), and leading and
-  trailing spaces removed, so moving the selector does not change it. For the `ENTER`/`ESC`
-  fallback, it is the last 3 scanned lines, normalized the same way.
+- Its **signature** is the text of every scanned line up to and including the prompt (the
+  command or action shown above it, the question, the choices, the whole yes/no line), each
+  normalized: frame borders (`│ ┃ ║`), the selector (`❯`, `>`), and leading and trailing spaces
+  removed, so moving the selector does not change it while a different action does. For the
+  `ENTER`/`ESC` fallback, it is the last 3 scanned lines, normalized the same way.
 - A quick-reply tap never waits: it is accepted only when no input of that pane is in flight or
   waiting, and only if both the render on screen and the latest read received (which can differ
   while a selection holds results, §4.3) show a prompt with that signature. It is then handed to
@@ -389,11 +389,12 @@ is needed.
 - No speech recognized (an empty final, Android's `ERROR_SPEECH_TIMEOUT` or `ERROR_NO_MATCH`, an
   iOS no-speech error): nothing is added, hint `NO SPEECH`. Any other recognizer error: nothing
   is added, hint `VOICE UNAVAILABLE`.
-- After a `3s` finalizing reset, the mic stays disabled until the shared recognizer (the plugin's
-  `SpeechToText()` is a singleton) is ready again: `cancel()`, then its status callback reporting
-  `notListening` or `done`, for at most `2s`, after which it is initialized again. A start not
-  followed by a `listening` status within `1s` counts as rejected: nothing is added, hint
-  `VOICE UNAVAILABLE`, and the same recovery runs.
+- After a `3s` finalizing reset, the app calls `cancel()` on the shared recognizer (the plugin's
+  `SpeechToText()` is a singleton) and the mic is enabled again once its status reports
+  `notListening` or `done`, or after `2s`. A hold whose start fails (an error callback, Android's
+  `ERROR_RECOGNIZER_BUSY` included, before or after `listening`) adds nothing and shows
+  `VOICE UNAVAILABLE`; the next hold simply tries again. Whether the recognizer is usable again
+  after these paths is what `TRM-P4`'s prototype checks on both phones.
 - **Permissions**: the first hold asks for the microphone (and, on iOS, speech recognition); that
   hold does not dictate, the next one does. The permission status is read with
   `permission_handler` (MIT), on its own; recognizer availability is read from `speech_to_text`'s
@@ -403,10 +404,11 @@ is needed.
   `restricted` status, makes the mic **blocked**: it shows disabled, and a tap on it shows a `warn`
   banner `MICROPHONE OFF` with `SETTINGS ›`, which opens the app's system settings (on iOS
   `restricted`, without `SETTINGS ›`, which cannot lift it).
-- Permissions are read again when the app resumes: a `granted` status clears the blocked state;
-  any other status keeps the last request's outcome (on Android, `denied` on resume cannot tell a
-  permanent denial from a reset, so a blocked mic stays blocked until `granted`, and an enabled
-  one stays enabled).
+- Permissions are read again when the app resumes. On iOS the mic state is recomputed from the
+  current microphone and speech statuses (any `permanentlyDenied` or `restricted` blocks it, both
+  `granted` clear it, otherwise enabled). On Android, `granted` clears the blocked state, and a
+  `denied` status keeps the last request's outcome (it cannot tell a permanent denial from a
+  reset).
 - Denied permission and a missing recognizer are told apart (the permission status is read on
   its own, not inferred from a failed initialization). When permission is denied, the denied
   state wins. A device with no recognizer shows no mic; the composer works as a text field.
@@ -453,10 +455,10 @@ is needed.
   parses with no escape byte left, and the known sample's styles and link survive in the runs (if
   a source drops OSC 8, §4.3 links fall back to literal URLs for that source). Recorded, not
   pass criteria: whether every key name is accepted, whether each quick-reply key acts on its
-  prompt without `enter`, the history-exhaustion signal of §2.1, and what `truncated` means. Baseline: the `herdr`
+  prompt without `enter`, and what `truncated` means. Baseline: the `herdr`
   version the owner runs and the current Claude Code and Codex releases, named in the PR. A
   recorded result that differs from the spec (a key name spelled otherwise, a prompt that needs
-  `enter`, `truncated`, the exhaustion signal or an omitted `lines` meaning something else) is
+  `enter`, `truncated` or an omitted `lines` meaning something else) is
   posted as an outbox entry by `TRM-P1`, before `TRM-P2` or `TRM-P3` relies on it; the plan
   follows what the host does, and a prompt that needs `enter` gets the `ENTER`/`ESC` fallback
   row. The captures, with any hostname or path scrubbed, become test fixtures under
@@ -486,7 +488,7 @@ is needed.
 - **Acceptance**: widget tests, Light and Dark: Readable shaping on the corpus at 360dp and
   412dp; `RAW` pan and no wrap; toggle defaults (Agent, Shell), per-pane memory, shared across
   inline and Fullscreen; tail lock (bottom follows, scrolled-up stays, chip, chip tap); history
-  growth `400 → 1200 → 3000`, exhaustion on a deeper read with no more lines (soft-wrapped fixture included, repeated banner lines not stopping it early), `EARLIER OUTPUT NOT LOADED`, anchor
+  growth `400 → 1200 → 3000`, no step past the cap, `EARLIER OUTPUT NOT LOADED`, anchor
   kept by line overlap (repeated lines, no overlap, anchor dropped and clamped); refresh
   triggers (scroll and status included), single-flight per source and format (a `NAV` plain read
   in flight is never returned to the terminal), coalescing, stale-result drop, same-text
@@ -497,7 +499,7 @@ is needed.
   alignment; PUA blanking; no pinch inline; `NAV`'s meta line and banners around the terminal,
   the inline meta line without sync status; with the builder installed, a parse failure, a
   transient read error with its `RETRY` re-reading, the `STREAM DEGRADED` tap calling
-  `retryStream`, and pane closure reaching `NAV`'s banner and `TERM-PANE-CLOSED`. Goldens of the corpus in both modes. Manual, recorded in the
+  `retryStream` and a read once the replacement stream is acknowledged, and pane closure reaching `NAV`'s banner and `TERM-PANE-CLOSED`. Goldens of the corpus in both modes. Manual, recorded in the
   PR: on the owner's Android phone in profile mode, a scripted sequence on the `3000`-line
   fixture (load, fling to the top, fling to the bottom, pinch `11 → 15 → 11`, 10 refreshes)
   recorded with `FrameTiming`: the 90th percentile of build and of raster time each under
@@ -529,7 +531,8 @@ is needed.
   the inline `NOT SENT` banner above them and staying when the row hides; a quick reply refused
   with every RPC slot busy, and zero dispatches after a slot frees; a quick reply refused when
   the latest read shows another prompt during a selection; a moved selector keeping the
-  signature, a skipped number falling back; the row kept disabled after `MAYBE SENT`; numbered-block grouping and
+  signature, a changed command above the same choices or a changed yes/no line refusing a stale
+  tap, a skipped number falling back; the row kept disabled after `MAYBE SENT`; numbered-block grouping and
   fallback signature;
   composer send (`text` + `enter`, line breaks to spaces), draft memory per pane, empty draft,
   read-only field during a send (`SEND` and the keyboard action together send once); ordered
@@ -552,17 +555,18 @@ is needed.
   partial transcript shows while speaking, the final lands after release exactly once, a hold
   started as soon as the finalizing state ends dictates again, a release while the recognizer is
   still starting adds nothing and leaves the mic usable, and a silent hold ends with `NO SPEECH`
-  within the `3s` bound, a rejected start (a hold right after a reset) recovers within the `2s`
-  bound, and a hold after recovery dictates. Fail: a final that never arrives or arrives twice,
+  within the `3s` bound, and after a `VOICE UNAVAILABLE` (force one by holding again during the
+  finalizing reset, or with another app holding the microphone) the next hold dictates. Fail: a final that never arrives or arrives twice,
   or a recognizer that stays unusable after recovery, on either phone.
 - **Acceptance**: widget tests with a fake recognizer: hold, partial, release, finalizing state
   gating the next hold, the `3s` finalizing bound and reset, one dictation app-wide (the other
   pane's mic disabled), `SEND` disabled while held or finalizing, single append to the originating
   pane's draft, late results discarded
   (cancel, pane switch, background), slide-off cancels, short press hint, auto-stop, no speech,
-  error, `NO SPEECH` for the platform no-speech errors, the mic gated on recognizer readiness
-  after a reset and a rejected start recreating it, first hold only asking permission, Android
+  error, `NO SPEECH` for the platform no-speech errors, the mic re-enabled after a reset on
+  `notListening`/`done` or after `2s` when no callback comes, a failed start showing
+  `VOICE UNAVAILABLE`, first hold only asking permission, Android
   `denied` asking again on the next hold, `permanentlyDenied` banner with `SETTINGS ›`, iOS
-  `restricted` banner without it, resume clearing the block only on `granted`,
+  `restricted` banner without it, resume recomputing iOS from both statuses and keeping Android's last outcome on `denied`,
   no recognizer hides the mic, denied winning over unavailable, no mic on desktop, never sends; manual check on both phones recorded in
   the PR.
