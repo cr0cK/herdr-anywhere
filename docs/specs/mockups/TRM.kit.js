@@ -108,15 +108,16 @@
       // ---- NAV's meta line, kept as chrome above the terminal body (TRM.md 1) ----
       'x-terminal-meta-line': {
         name: 'TerminalMetaLine',
-        summary: 'The meta line of the pane body (cwd, chips, rev) ending with the sync state · LIVE / · STALE / · STREAM DEGRADED: NAV chrome above the dark terminal body, in the app theme',
-        attrs: { host: ['live', 'stale', 'degraded', 'none'] }, props: ['meta'], sample: '',
+        summary: 'The meta line of the pane body (cwd, chips, rev) ending with the sync state · LIVE / · SYNCING… / · STALE / · STREAM DEGRADED: NAV chrome above the dark terminal body, in the app theme',
+        attrs: { host: ['live', 'syncing', 'stale', 'degraded', 'none'] }, props: ['meta'], sample: '',
         html: '<span class="t">{{meta}}</span><span class="s"></span>',
         css: RESET + `:host { display: flex; flex: none; gap: var(--space-6); padding: var(--space-6) var(--space-10); background: var(--color-bg); border-bottom: 1px solid var(--color-border); ${F('terminal-meta')} color: var(--color-muted); }
           .t { flex: 0 1 auto; ${ELL} }
           .s { flex: none; color: var(--color-ok); }
           .s::before { content: "· LIVE"; }
-          :host([host="stale"]) .s, :host([host="degraded"]) .s { color: var(--color-warn); }
-                    :host([host="none"]) .s { display: none; }
+          :host([host="syncing"]) .s, :host([host="stale"]) .s, :host([host="degraded"]) .s { color: var(--color-warn); }
+          :host([host="none"]) .s { display: none; }
+          :host([host="syncing"]) .s::before { content: "· SYNCING…"; }
           :host([host="stale"]) .s::before { content: "· STALE"; }
           :host([host="degraded"]) .s::before { content: "· STREAM DEGRADED"; }`,
       },
