@@ -945,7 +945,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
           HerdrTextField(
             key: _passwordFieldKey,
             label: 'SSH Password',
-            required: !_hasStoredPassword,
+            required: _changingPassword,
             controller: _passwordController,
             allowVisibilityToggle: true,
             enabled: !_isSaving,
