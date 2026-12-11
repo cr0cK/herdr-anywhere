@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
+import 'package:herdr_anywhere/src/machines/machine_unavailable_screen.dart';
 import 'package:herdr_anywhere/src/machines/machines.dart'
     show MachineDiagnosticsScreen, MachineFormScreen, MachinesScreen;
 import 'package:herdr_anywhere/src/models/models.dart';
@@ -166,6 +167,59 @@ void main() {
         expect(find.text(host.username), findsOneWidget);
         expect(find.text('SAVE'), findsOneWidget);
       });
+
+      for (final isEdit in [true, false]) {
+        testWidgets(
+          '${isEdit ? 'Edit' : 'Details'} named push shows loading while '
+          'the startup store read is pending',
+          (tester) async {
+            final harness = MachineUiHarness(initialKv: savedHostStore);
+            addTearDown(harness.dispose);
+            final path = '/hosts/${host.id}${isEdit ? '/edit' : ''}';
+            final releaseStore = Completer<void>();
+            final lock = harness.storeLock.run(() => releaseStore.future);
+            try {
+              await pumpRoute(tester, harness.buildApp(initialRoute: path));
+              final nav = tester.state<NavigatorState>(find.byType(Navigator));
+              unawaited(nav.pushNamed<void>(path));
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 400));
+
+              final unavailable = find.byType(MachineUnavailableScreen);
+              expect(unavailable, findsOneWidget);
+              expect(
+                tester
+                    .widget<MachineUnavailableScreen>(unavailable)
+                    .controller
+                    .isLoading,
+                isTrue,
+              );
+              expect(
+                find.descendant(
+                  of: unavailable,
+                  matching: find.byType(CircularProgressIndicator),
+                ),
+                findsOneWidget,
+              );
+              expect(find.text('Host not found'), findsNothing);
+            } finally {
+              releaseStore.complete();
+              await lock;
+            }
+            await tester.pumpAndSettle();
+
+            expect(find.byType(MachineUnavailableScreen), findsNothing);
+            if (isEdit) {
+              expect(find.text('EDIT: ${host.name}'), findsOneWidget);
+              expect(find.text(host.host), findsOneWidget);
+            } else {
+              expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+              expect(find.text(host.name), findsOneWidget);
+              expect(find.text('Intent'), findsOneWidget);
+            }
+          },
+        );
+      }
 
       testWidgets('locked store Retry opens the saved edit on the same route', (
         tester,
