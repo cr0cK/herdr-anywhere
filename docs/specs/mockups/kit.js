@@ -1122,7 +1122,7 @@
     :host([variant="bar-title"]) { ${F('bar-title')} letter-spacing: var(--ls-bar-title); color: var(--color-fg); position: absolute; top: 0; left: var(--w-bar-title-inset); right: var(--w-bar-title-inset); display: block; text-align: center; line-height: var(--h-tier1-portrait); pointer-events: none; ${ELL} }`;
 
   // Header model (NAV.md 4.1): [back] [popover tabs...] [trailing], with the screen title centered on the bar's full width
-  // (not a cell). A popover trigger is the only tab: closed = plain cell, open = joined to its sheet (sheet header
+  // (not a cell; the workspace title shifts only as far as uneven cells require). A popover trigger is the only tab: closed = plain cell, open = joined to its sheet (sheet header
   // background, no bottom rule). No caret on any cell. The back cell is a chevron only.
   Object.assign(K.tokens, { 'w-back-button': '40px', 'w-back-button-landscape': '32px' });
 
@@ -1614,7 +1614,7 @@
       enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.hasAttribute('icon') && !!el.getAttribute('label') && !/^(none|caret-(right|down|up))$/.test(el.getAttribute('icon')))
         || (/^x-(herdr-action-cue|herdr-inline-cli-button)$/.test(el.localName) && (comp(el).attrs?.icon || []).some((v) => !/^(none|caret-(right|down|up)|close|open-in-full)$/.test(v))) },
-    { rule: 'The top bar: back, only when the screen has a parent, is the first cell and a chevron without label; the title is centered on the bar; popover triggers carry no caret, and an open one is a tab joined to its sheet; a modal\'s backdrop shows its opener\'s header.',
+    { rule: 'The top bar: back, only when the screen has a parent, is the first cell and a chevron without label; the title is centered on the bar (the workspace title shifts only as far as uneven cells require); popover triggers carry no caret, and an open one is a tab joined to its sheet; a modal\'s backdrop shows its opener\'s header.',
       enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => (el.localName === 'x-herdr-back-button' && (el.hasAttribute('label') || !!el.textContent.trim() || !!el.previousElementSibling))
         || (el.localName === 'x-herdr-popover-button' && (el.hasAttribute('icon') || /caret|[▸▾▴]/.test(el.getAttribute('label') || ''))) },
