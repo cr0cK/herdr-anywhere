@@ -1399,7 +1399,7 @@ void main() {
       expect(store.staleHosts.single.machine.id, m2.id);
 
       // Scope to ws-1 and expand p-1, then move p-1 -> p-1-moved in ws-2!
-      store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       store.expandPane(PaneKey(m1.id, 'p-1'));
       store.openFullscreenPane(PaneKey(m1.id, 'p-1'));
       store.expandPane(PaneKey(m1.id, 'p-2'));
@@ -1431,7 +1431,7 @@ void main() {
       await _pumpMicrotasks();
       expect(store.fullscreenPaneKey, PaneKey(m1.id, 'p-1-moved'));
       expect(store.expandedPaneKeys, contains(PaneKey(m1.id, 'p-1-moved')));
-      expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
+      expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-1'));
 
       // Close tab t-2 -> p-2 transitions to ClosedPaneTombstone
       gateway.emit(
@@ -1454,7 +1454,7 @@ void main() {
         '#1 api',
       );
 
-      // Close workspace ws-2 -> p-1-moved transitions to ClosedPaneTombstone & scopedWorkspaceKey clears
+      // Close workspace ws-2 -> p-1-moved becomes a tombstone; ws-1 was cleared when its last entry closed
       gateway.emit(
         EventReceived(
           machineId: m1.id,
@@ -1786,13 +1786,13 @@ void main() {
       );
       await _pumpMicrotasks();
 
-      store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       store.openFullscreenPane(PaneKey(m1.id, 'p-1'));
 
       await store.resyncMachine(m1.id);
       await _pumpMicrotasks();
       expect(store.fullscreenPaneKey, PaneKey(m1.id, 'p-new'));
-      expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
+      expect(store.scopedWorkspaceKey, isNull);
       expect(store.closedPaneTombstones, isEmpty);
 
       await store.resyncMachine(m1.id);
@@ -2200,7 +2200,7 @@ void main() {
       );
       await _pumpMicrotasks();
 
-      store1.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store1.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       store1.setFullscreenPane(PaneKey(m1.id, 'p-1'));
 
       // Gen 2 resync: older buffered move p-1 -> ws-2 rev 5 arrives during sync while
@@ -2316,7 +2316,7 @@ void main() {
       );
       await _pumpMicrotasks();
       expect(store1.fullscreenPaneKey, PaneKey(m1.id, 'p-3'));
-      expect(store1.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-3'));
+      expect(store1.scopedWorkspaceKey, isNull);
       expect(store1.closedPaneTombstones, isEmpty);
 
       // 2) Host rename & reorder notifies listeners and updates buildHostGroups while preserving live snapshot
@@ -2645,7 +2645,7 @@ void main() {
           ),
         );
         await _pumpMicrotasks();
-        store.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+        store.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
         store.openFullscreenPane(PaneKey(m1.id, 'p-1'));
         await store.resyncMachine(m1.id);
         await _pumpMicrotasks();
@@ -2657,14 +2657,14 @@ void main() {
           );
         } else {
           expect(store.fullscreenPaneKey, PaneKey(m1.id, 'p-2'));
-          expect(store.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-3'));
+          expect(store.scopedWorkspaceKey, isNull);
           expect(store.closedPaneTombstones, isEmpty);
         }
         await store.dispose();
         await pool.dispose();
       }
 
-      // 3) Live reconcile preserves newer user setScopedWorkspace(ws-1) after in-flight pane_moved
+      // 3) Live reconcile preserves newer user scopeWorkspace(ws-1) after in-flight pane_moved
       final gateway3 = FakeTransportGateway();
       final pool3 = TransportPoolController(
         knownHostStore: knownHostRepo,
@@ -2737,7 +2737,7 @@ void main() {
         ),
       );
       await _pumpMicrotasks();
-      store3.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store3.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       store3.openFullscreenPane(PaneKey(m1.id, 'p-1'));
 
       void emit3(EventData event) => gateway3.emit(
@@ -2765,9 +2765,9 @@ void main() {
         ),
       );
       await _pumpMicrotasks();
-      expect(store3.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-2'));
+      expect(store3.scopedWorkspaceKey, WorkspaceKey(m1.id, 'ws-1'));
       expect(store3.fullscreenPaneKey, PaneKey(m1.id, 'p-2'));
-      store3.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store3.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
       gateway3.emit(
         SessionSnapshotResponse(
           callId: pending3!.callId,
@@ -2990,7 +2990,7 @@ void main() {
       );
       await _pumpMicrotasks();
       store2.setFocusedDetailPane(PaneKey(m1.id, 'p-1'));
-      store2.setScopedWorkspace(WorkspaceKey(m1.id, 'ws-1'));
+      store2.scopeWorkspace(WorkspaceKey(m1.id, 'ws-1'));
 
       // Edit endpoint -> isolates retained tombstone independently of replacement pane IDs.
       source2.setMachines([m1.copyWith(host: '100.64.0.99')]);
@@ -4336,8 +4336,7 @@ void main() {
       );
       await _pumpMicrotasks();
 
-      // Counts ignore agentStatusFilter and respect scopes cleanly.
-      store.setAgentStatusFilter(AgentStatusFilter.done);
+      // Counts respect scopes.
       expect(store.agentsCount, 1);
       expect(store.shellsCount, 2);
       expect(store.liveBlockedCount, 0);

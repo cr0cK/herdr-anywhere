@@ -13,8 +13,6 @@ enum SessionSyncPhase { disconnected, syncing, live, stale, syncError }
 enum SessionFreshness { none, live, stale }
 
 /// Client-side status filter for scoped workspace mode (`FEED-SCOPED-WS`).
-enum AgentStatusFilter { all, blocked, working, done }
-
 /// Active entity projection mode for the unified feed (`NAV.md` §2.5).
 enum FeedEntityView { agents, shells }
 

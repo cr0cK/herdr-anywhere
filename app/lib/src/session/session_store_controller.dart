@@ -43,12 +43,7 @@ final class _PendingTargetedEvent extends _PendingEvent {
   final SubscriptionEventData data;
 }
 
-typedef _ReplayedPaneMove = ({
-  String fromPaneId,
-  String toPaneId,
-  String fromWorkspaceId,
-  String toWorkspaceId,
-});
+typedef _ReplayedPaneMove = ({String fromPaneId, String toPaneId});
 
 typedef _RemovedReplayPaneMeta = ({
   PaneInfo pane,
@@ -145,8 +140,6 @@ final class SessionStoreController {
   /// Host scope remembered by [scopeWorkspace] (`null` = `ALL HOSTS`); only
   /// meaningful while [_scopedWorkspaceKey] is set (cleared with it).
   String? _rememberedHostScope;
-  bool _hasRememberedHostScope = false;
-  AgentStatusFilter _agentStatusFilter = AgentStatusFilter.all;
   final List<PaneKey> _expandedPaneKeys = <PaneKey>[];
   PaneKey? _fullscreenPaneKey;
   PaneKey? _focusedDetailPaneKey;
@@ -161,7 +154,6 @@ final class SessionStoreController {
   String? get activeHostScope => _activeHostScope;
   FeedEntityView get activeEntityView => _activeEntityView;
   WorkspaceKey? get scopedWorkspaceKey => _scopedWorkspaceKey;
-  AgentStatusFilter get agentStatusFilter => _agentStatusFilter;
   List<PaneKey> get expandedPaneKeys =>
       List<PaneKey>.unmodifiable(_expandedPaneKeys);
   PaneKey? get fullscreenPaneKey => _fullscreenPaneKey;
@@ -181,12 +173,6 @@ final class SessionStoreController {
 
   void _notify() {
     if (_disposed) return;
-    if (_scopedWorkspaceKey == null && _hasRememberedHostScope) {
-      // The remembered host scope lives only while the workspace scope is set,
-      // whichever path cleared it (`NAV.md` §4.2 *WS-DETAIL*).
-      _rememberedHostScope = null;
-      _hasRememberedHostScope = false;
-    }
     for (final listener in List<void Function()>.from(_listeners)) {
       try {
         listener();
@@ -239,7 +225,7 @@ final class SessionStoreController {
 
   /// Live Agents (strictly detected Agents, never bare Shells) of hosts that
   /// pass [hasLiveAgents], in desktop host -> workspace -> agent order, over
-  /// `(hostScope, workspaceScope)` (ignoring `agentStatusFilter`).
+  /// `(hostScope, workspaceScope)`.
   List<BlockedAgentItem> liveAgents({
     String? hostScope,
     WorkspaceKey? workspaceScope,
@@ -276,7 +262,7 @@ final class SessionStoreController {
   }
 
   /// `AGENTS (n)`: the live Agents over `(activeHostScope, scopedWorkspaceKey)`
-  /// (`NAV.md` §4.1), ignoring `agentStatusFilter`; shown at `(0)` too.
+  /// (`NAV.md` §4.1); shown at `(0)` too.
   int get liveAgentsCount => liveAgents(
     hostScope: _activeHostScope,
     workspaceScope: _scopedWorkspaceKey,
@@ -296,7 +282,7 @@ final class SessionStoreController {
   ];
 
   /// Counts detected Agents and non-agent Shells strictly over
-  /// `(activeHostScope, scopedWorkspaceKey)`, ignoring `agentStatusFilter`
+  /// `(activeHostScope, scopedWorkspaceKey)`
   /// (`NAV.md` §2.5, §4.1).
   ({int agents, int shells}) entityCounts({
     String? hostScope,
@@ -314,6 +300,11 @@ final class SessionStoreController {
           continue;
         }
         for (final pane in graph.panesForWorkspace(ws.workspaceId)) {
+          if (_closedPaneTombstones.containsKey(
+            PaneKey(machine.id, pane.paneId),
+          )) {
+            continue;
+          }
           if (graph.agentForPane(pane.paneId) != null) {
             agents++;
           } else {
@@ -407,97 +398,62 @@ final class SessionStoreController {
   // Local navigation mutators (`NAV.md` §2.5)
   // ---------------------------------------------------------------------------
 
-  /// Scopes the feed to [machineId] (`null` = `ALL HOSTS`). Choosing another
-  /// host, or `ALL HOSTS`, clears the workspace scope and the remembered host
-  /// scope (`NAV.md` §2.5); re-choosing the workspace's own host keeps it.
-  void setHostScope(String? machineId) {
+  /// An explicit host choice replaces the return scope. Host navigation can
+  /// keep a workspace on the chosen host, while triage and JUMP always clear it.
+  void setHostScope(String? machineId, {bool keepWorkspace = true}) {
     if (machineId != null && machineSource.machineById(machineId) == null) {
       return;
     }
-    _activeHostScope = machineId;
-    if (machineId == null ||
-        (_scopedWorkspaceKey != null &&
-            _scopedWorkspaceKey!.machineId != machineId)) {
-      _scopedWorkspaceKey = null;
-      _rememberedHostScope = null;
-      _hasRememberedHostScope = false;
-      _agentStatusFilter = AgentStatusFilter.all;
+    if (keepWorkspace &&
+        machineId != null &&
+        _scopedWorkspaceKey?.machineId == machineId) {
+      _rememberedHostScope = machineId;
+    } else {
+      _resetWorkspaceScope(restoreHost: false);
     }
+    _activeHostScope = machineId;
     _notify();
   }
 
-  /// `WS-DETAIL` **`SCOPE WORKSPACE`**: scopes the feed to [key] (host scope =
-  /// its host), remembering the host scope that was active (`null` for
-  /// `ALL HOSTS`) for [clearWorkspaceScope].
+  /// Scopes the feed to a workspace, remembering the previous host selection.
   void scopeWorkspace(WorkspaceKey key) {
-    if (machineSource.machineById(key.machineId) == null) return;
+    final graph = _machineStates[key.machineId]?.snapshot;
+    if (graph?.workspaceById(key.workspaceId) == null) return;
     if (_scopedWorkspaceKey == null) {
       _rememberedHostScope = _activeHostScope;
-      _hasRememberedHostScope = true;
     }
     _activeHostScope = key.machineId;
     _scopedWorkspaceKey = key;
-    _agentStatusFilter = AgentStatusFilter.all;
     _notify();
   }
 
-  /// The `FEED-SCOPED-WS` bar `×`: clears the workspace scope and restores the
-  /// host scope remembered by [scopeWorkspace] (the current host scope when that
-  /// host is gone, or when none was remembered).
   void clearWorkspaceScope() {
-    if (_scopedWorkspaceKey == null) return;
-    final hadRemembered = _hasRememberedHostScope;
+    if (_resetWorkspaceScope()) _notify();
+  }
+
+  bool _resetWorkspaceScope({bool restoreHost = true}) {
+    if (_scopedWorkspaceKey == null) return false;
     final remembered = _rememberedHostScope;
-    _scopedWorkspaceKey = null;
-    _agentStatusFilter = AgentStatusFilter.all;
-    _rememberedHostScope = null;
-    _hasRememberedHostScope = false;
-    if (hadRemembered &&
+    if (restoreHost &&
         (remembered == null || machineSource.machineById(remembered) != null)) {
       _activeHostScope = remembered;
     }
-    _notify();
+    _scopedWorkspaceKey = null;
+    _rememberedHostScope = null;
+    return true;
   }
 
   void setEntityView(FeedEntityView view) {
     final viewChanged = _activeEntityView != view;
-    var scopeCleared = false;
     _activeEntityView = view;
-    if (_scopedWorkspaceKey != null) {
-      final counts = entityCounts(
-        hostScope: _activeHostScope,
-        workspaceScope: _scopedWorkspaceKey,
-      );
-      final countInView = view == FeedEntityView.agents
-          ? counts.agents
-          : counts.shells;
-      if (countInView == 0) {
-        _scopedWorkspaceKey = null;
-        _agentStatusFilter = AgentStatusFilter.all;
-        scopeCleared = true;
-      }
-    }
-    if (view == FeedEntityView.shells &&
-        _agentStatusFilter != AgentStatusFilter.all) {
-      _agentStatusFilter = AgentStatusFilter.all;
-      scopeCleared = true;
-    }
-    if (viewChanged || scopeCleared) {
-      _notify();
-    }
-  }
-
-  void setScopedWorkspace(WorkspaceKey? key) {
-    if (_scopedWorkspaceKey == key) return;
-    _scopedWorkspaceKey = key;
-    _agentStatusFilter = AgentStatusFilter.all;
-    _notify();
-  }
-
-  void setAgentStatusFilter(AgentStatusFilter filter) {
-    if (_agentStatusFilter == filter) return;
-    _agentStatusFilter = filter;
-    _notify();
+    final scope = _scopedWorkspaceKey;
+    final graph = _machineStates[scope?.machineId]?.snapshot;
+    final scopeCleared =
+        scope != null &&
+        (graph == null
+            ? _resetWorkspaceScope()
+            : _clearEmptyScopedWorkspaceIfNeeded(scope.machineId, graph));
+    if (viewChanged || scopeCleared) _notify();
   }
 
   void expandPane(PaneKey key) {
@@ -542,37 +498,17 @@ final class SessionStoreController {
     _notify();
   }
 
-  void openFullscreenPane(
-    PaneKey key, {
-    bool clearConflictingScopes = false,
-    bool preserveStatusFilter = false,
-  }) {
+  void openFullscreenPane(PaneKey key, {bool clearConflictingScopes = false}) {
     _fullscreenPaneKey = key;
     final graph = _machineStates[key.machineId]?.snapshot;
     final pane = graph?.paneById(key.paneId);
     if (pane != null) {
-      final isAgent = graph!.agentForPane(pane.paneId) != null;
-      _activeEntityView = isAgent
+      _activeEntityView = graph!.agentForPane(pane.paneId) != null
           ? FeedEntityView.agents
           : FeedEntityView.shells;
       if (clearConflictingScopes) {
-        if (_activeHostScope != null && _activeHostScope != key.machineId) {
-          _activeHostScope = null;
-        }
-        if (_scopedWorkspaceKey != null &&
-            _scopedWorkspaceKey !=
-                WorkspaceKey(key.machineId, pane.workspaceId)) {
-          _scopedWorkspaceKey = null;
-          _agentStatusFilter = AgentStatusFilter.all;
-        }
-      }
-      if (!isAgent) {
-        _agentStatusFilter = AgentStatusFilter.all;
-      } else if (!preserveStatusFilter &&
-          _scopedWorkspaceKey != null &&
-          _agentStatusFilter != AgentStatusFilter.all &&
-          !matchesStatusFilter(pane.agentStatus, _agentStatusFilter)) {
-        _agentStatusFilter = AgentStatusFilter.all;
+        _resetWorkspaceScope(restoreHost: false);
+        _activeHostScope = key.machineId;
       }
     }
     _notify();
@@ -582,18 +518,6 @@ final class SessionStoreController {
     if (_fullscreenPaneKey == key) return;
     _fullscreenPaneKey = key;
     _notify();
-  }
-
-  static bool matchesStatusFilter(
-    AgentStatus status,
-    AgentStatusFilter filter,
-  ) {
-    return switch (filter) {
-      AgentStatusFilter.all => true,
-      AgentStatusFilter.blocked => status == AgentStatus.blocked,
-      AgentStatusFilter.working => status == AgentStatus.working,
-      AgentStatusFilter.done => status == AgentStatus.done,
-    };
   }
 
   void setFocusedDetailPane(PaneKey? key) {
@@ -653,6 +577,7 @@ final class SessionStoreController {
       agentKind: agentKind,
       closedAt: _now(),
     );
+    if (graph != null) _clearEmptyScopedWorkspaceIfNeeded(key.machineId, graph);
     _notify();
   }
 
@@ -1490,7 +1415,7 @@ final class SessionStoreController {
     _machineStates[machineId] = latest.copyWith(snapshot: () => nextGraph);
     // Do NOT re-apply _applyReplayedMoves during live reconcile: every event in
     // pendingEvents was already processed live by _onEventReceived -> _reconcileNavigationAfterSignals,
-    // so replaying navigation side-effects here could overwrite newer user actions (e.g. setScopedWorkspace).
+    // so replaying navigation side-effects here could overwrite newer user actions (e.g. scopeWorkspace).
     final currentHostName =
         machineSource.machineById(machineId)?.name ?? machine.name;
     _reconcileNavigationAfterSnapshotReplace(
@@ -1768,8 +1693,6 @@ final class SessionStoreController {
         appliedMoves.add((
           fromPaneId: step.previousPaneId,
           toPaneId: step.pane.paneId,
-          fromWorkspaceId: step.previousWorkspaceId,
-          toWorkspaceId: step.pane.workspaceId,
         ));
       }
     }
@@ -1808,8 +1731,6 @@ final class SessionStoreController {
         appliedMoves.add((
           fromPaneId: matched.previousPaneId,
           toPaneId: matched.pane.paneId,
-          fromWorkspaceId: matched.previousWorkspaceId,
-          toWorkspaceId: matched.pane.workspaceId,
         ));
         recordDeferredCloseMeta(
           matched.pane.paneId,
@@ -2050,9 +1971,6 @@ final class SessionStoreController {
                 appliedMoves.add((
                   fromPaneId: signals.movedFromPaneId!,
                   toPaneId: signals.movedToPaneId!,
-                  fromWorkspaceId:
-                      signals.movedFromWorkspaceId ?? data.previousWorkspaceId,
-                  toWorkspaceId: signals.movedToWorkspaceId ?? pane.workspaceId,
                 ));
               } else {
                 final existingDest = graph.paneById(pane.paneId);
@@ -2070,8 +1988,6 @@ final class SessionStoreController {
                   appliedMoves.add((
                     fromPaneId: previousPaneId,
                     toPaneId: pane.paneId,
-                    fromWorkspaceId: data.previousWorkspaceId,
-                    toWorkspaceId: pane.workspaceId,
                   ));
                 } else if ((existingPrev == null && existingDest == null) ||
                     (existingDest != null &&
@@ -2123,8 +2039,6 @@ final class SessionStoreController {
         appliedMoves.add((
           fromPaneId: step.previousPaneId,
           toPaneId: step.pane.paneId,
-          fromWorkspaceId: step.previousWorkspaceId,
-          toWorkspaceId: finalDest.workspaceId,
         ));
       }
     }
@@ -2165,41 +2079,27 @@ final class SessionStoreController {
       final fromKey = PaneKey(machineId, move.fromPaneId);
       final toKey = PaneKey(machineId, move.toPaneId);
       final fromLive = _isLiveOpenNavigationSlot(fromKey);
-      final toLive = _isLiveOpenNavigationSlot(toKey);
       _notifyPaneIdChange(fromKey, toKey);
       if (fromKey != toKey && fromLive) {
         _retargetPaneKey(fromKey, toKey);
       }
-      if ((fromLive || toLive) &&
-          _scopedWorkspaceKey ==
-              WorkspaceKey(machineId, move.fromWorkspaceId)) {
-        _scopedWorkspaceKey = WorkspaceKey(machineId, move.toWorkspaceId);
-      }
     }
   }
 
-  void _clearEmptyScopedWorkspaceIfNeeded(
+  bool _clearEmptyScopedWorkspaceIfNeeded(
     String machineId,
     SessionGraph nextGraph,
   ) {
-    if (_scopedWorkspaceKey == null ||
-        _scopedWorkspaceKey!.machineId != machineId) {
-      return;
-    }
-    final wsId = _scopedWorkspaceKey!.workspaceId;
-    if (nextGraph.workspaceById(wsId) == null) {
-      _scopedWorkspaceKey = null;
-      _agentStatusFilter = AgentStatusFilter.all;
-      return;
-    }
-    final hasMatching = nextGraph.panesForWorkspace(wsId).any((p) {
+    final scope = _scopedWorkspaceKey;
+    if (scope == null || scope.machineId != machineId) return false;
+    final hasMatching = nextGraph.panesForWorkspace(scope.workspaceId).any((p) {
+      if (_closedPaneTombstones.containsKey(PaneKey(machineId, p.paneId))) {
+        return false;
+      }
       final isAgent = nextGraph.agentForPane(p.paneId) != null;
       return _activeEntityView == FeedEntityView.agents ? isAgent : !isAgent;
     });
-    if (!hasMatching) {
-      _scopedWorkspaceKey = null;
-      _agentStatusFilter = AgentStatusFilter.all;
-    }
+    return !hasMatching && _resetWorkspaceScope();
   }
 
   void _reconcileNavigationAfterSignals({
@@ -2217,19 +2117,6 @@ final class SessionStoreController {
       if (fromKey != toKey && wasInspected) {
         _retargetPaneKey(fromKey, toKey);
       }
-      final movedSecondaryOnly =
-          _dualRightPaneKey == toKey && _focusedDetailPaneKey != toKey;
-      if (wasInspected &&
-          !movedSecondaryOnly &&
-          signals.movedFromWorkspaceId != null &&
-          signals.movedToWorkspaceId != null &&
-          _scopedWorkspaceKey ==
-              WorkspaceKey(machineId, signals.movedFromWorkspaceId!)) {
-        _scopedWorkspaceKey = WorkspaceKey(
-          machineId,
-          signals.movedToWorkspaceId!,
-        );
-      }
     }
 
     if (signals.detectedAgentPaneId != null) {
@@ -2238,16 +2125,6 @@ final class SessionStoreController {
         _activeEntityView = signals.detectedAgentReleased
             ? FeedEntityView.shells
             : FeedEntityView.agents;
-        if (_activeEntityView == FeedEntityView.shells) {
-          _agentStatusFilter = AgentStatusFilter.all;
-        }
-      }
-    }
-
-    for (final closedWsId in signals.closedWorkspaceIds) {
-      if (_scopedWorkspaceKey == WorkspaceKey(machineId, closedWsId)) {
-        _scopedWorkspaceKey = null;
-        _agentStatusFilter = AgentStatusFilter.all;
       }
     }
 
@@ -2279,9 +2156,6 @@ final class SessionStoreController {
         _activeEntityView = isAgent
             ? FeedEntityView.agents
             : FeedEntityView.shells;
-        if (!isAgent) {
-          _agentStatusFilter = AgentStatusFilter.all;
-        }
       }
     }
 
@@ -2354,8 +2228,7 @@ final class SessionStoreController {
       }
     }
     if (_scopedWorkspaceKey?.machineId == machineId) {
-      _scopedWorkspaceKey = null;
-      _agentStatusFilter = AgentStatusFilter.all;
+      _resetWorkspaceScope();
     }
   }
 
@@ -2411,8 +2284,7 @@ final class SessionStoreController {
 
   void _purgeNavigationForDeletedMachine(String machineId) {
     if (_scopedWorkspaceKey?.machineId == machineId) {
-      _scopedWorkspaceKey = null;
-      _agentStatusFilter = AgentStatusFilter.all;
+      _resetWorkspaceScope();
     }
     _expandedPaneKeys.removeWhere((k) => k.machineId == machineId);
     if (_fullscreenPaneKey?.machineId == machineId) _fullscreenPaneKey = null;
