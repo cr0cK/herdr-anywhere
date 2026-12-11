@@ -1026,7 +1026,7 @@ class _MachineFormScreenState extends State<MachineFormScreen> {
       label: 'SSH Username',
       required: true,
       controller: _usernameController,
-      hintText: 'alexis',
+      hintText: 'user',
       errorText: _usernameError,
       onChanged: (_) {
         _usernameError = null;
