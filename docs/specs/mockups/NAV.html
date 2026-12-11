@@ -75,7 +75,7 @@
 
 <!-- 1 · Hosts, Form & Auth -->
 
-<template data-state id="SSH-EMPTY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Zero hosts onboarding (minimal header)" data-label="SSH — empty state (CLI)" data-route="/machines" data-rules="SSH 7.1, AUT 4.2, NAV 4.0 0px CLI design system, 0 hosts shows this onboarding instead of the HOSTS page, no !0" data-kind="edge">
+<template data-state id="SSH-EMPTY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Zero hosts onboarding (minimal header)" data-label="SSH — empty state (CLI)" data-route="/hosts/manage" data-rules="SSH 7.1, AUT 4.2, NAV 4.0 0px CLI design system, 0 hosts shows this onboarding instead of the HOSTS page, no !0" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -94,7 +94,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-MACHINES" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Multi-auth host list (back + centered title header, rows min 48dp, pinned footer)" data-label="Hosts — multi-auth list (CLI)" data-route="/machines" data-rules="NAV 4.0 back chevron (returns to the HOSTS page) + centered title + !N triage trigger, rows min 48dp (44dp landscape), footer actions: CLEAR SECRETS, RECONNECT, SSH KEYS, + ADD HOST" data-kind="happy">
+<template data-state id="SSH-MACHINES" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Multi-auth host list (back + centered title header, rows min 48dp, pinned footer)" data-label="Hosts — multi-auth list (CLI)" data-route="/hosts/manage" data-rules="NAV 4.0 back chevron (returns to the HOSTS page) + centered title + !N triage trigger, rows min 48dp (44dp landscape), footer actions: CLEAR SECRETS, RECONNECT, SSH KEYS, + ADD HOST" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -150,7 +150,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-FORM" data-screen="1 · Hosts, Form &amp; Auth" data-summary="New Host — Tailscale SSH (no port or method field)" data-label="Host Form — Tailscale SSH (New Host)" data-route="/machines/new" data-rules="SSH 7.2, AUT 4.1, NAV 4.0 HerdrFormSection + HerdrFooterBar" data-kind="happy">
+<template data-state id="SSH-FORM" data-screen="1 · Hosts, Form &amp; Auth" data-summary="New Host — Tailscale SSH (no port or method field)" data-label="Host Form — Tailscale SSH (New Host)" data-route="/hosts/new" data-rules="SSH 7.2, AUT 4.1, NAV 4.0 HerdrFormSection + HerdrFooterBar" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -184,7 +184,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-FORM-KEY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Private Key mode, editable port + key picker" data-label="Host Form — Private Key Auth" data-route="/machines/new?auth=privateKey" data-rules="AUT 2.1, 4.1–4.2, NAV 4.0" data-kind="happy">
+<template data-state id="AUT-FORM-KEY" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Private Key mode, editable port + key picker" data-label="Host Form — Private Key Auth" data-route="/hosts/new?auth=privateKey" data-rules="AUT 2.1, 4.1–4.2, NAV 4.0" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -225,7 +225,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-FORM-PASSWORD" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Password mode, port 2222, SHOW/HIDE + Remember" data-label="Host Form — Password Auth" data-route="/machines/new?auth=password" data-rules="AUT 2.1, 3.2, 4.1–4.2, NAV 4.0" data-kind="happy">
+<template data-state id="AUT-FORM-PASSWORD" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Password mode, port 2222, SHOW/HIDE + Remember" data-label="Host Form — Password Auth" data-route="/hosts/new?auth=password" data-rules="AUT 2.1, 3.2, 4.1–4.2, NAV 4.0" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -265,7 +265,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-FORM-PASSWORD-EDIT" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Edit mode — saved password never echoed in cleartext" data-label="Host Form — Edit Host (Non-Echoing Password)" data-route="/machines/:id/edit" data-rules="AUT 3.4, 4.2, NAV 4.0 Pinned Host Key + Delete Machine" data-kind="edge">
+<template data-state id="AUT-FORM-PASSWORD-EDIT" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Edit mode — saved password never echoed in cleartext" data-label="Host Form — Edit Host (Non-Echoing Password)" data-route="/hosts/:id/edit" data-rules="AUT 3.4, 4.2, NAV 4.0 Pinned Host Key + Delete Machine" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -324,7 +324,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-FORM-TEST-OK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Probe passed — staged trust, TEST CONNECTION hidden" data-label="Host Form — Test Connection Passed" data-route="/machines/new#ok" data-rules="SSH 7.2, AUT 3.3, NAV 4.0 TEST OK banner + single SAVE footer" data-kind="happy">
+<template data-state id="SSH-FORM-TEST-OK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Probe passed — staged trust, TEST CONNECTION hidden" data-label="Host Form — Test Connection Passed" data-route="/hosts/new#ok" data-rules="SSH 7.2, AUT 3.3, NAV 4.0 TEST OK banner + single SAVE footer" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -358,7 +358,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-FORM-TEST-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Probe failed — authDenied banner + editable form" data-label="Host Form — Test Connection Failed" data-route="/machines/new#test-error" data-rules="AUT 3.2–3.3, 4.2, NAV 4.0" data-kind="error">
+<template data-state id="AUT-FORM-TEST-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Probe failed — authDenied banner + editable form" data-label="Host Form — Test Connection Failed" data-route="/hosts/new#test-error" data-rules="AUT 3.2–3.3, 4.2, NAV 4.0" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -399,7 +399,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-TOFU-FIRST" data-screen="1 · Hosts, Form &amp; Auth" data-summary="TOFU first-use host key modal, opened by TEST CONNECTION on the New Host form (backdrop = that form header)" data-label="Modal — TOFU First Use" data-route="/machines#tofu" data-rules="SSH 5 & 7.3 TOFU returns to caller" data-kind="edge">
+<template data-state id="SSH-TOFU-FIRST" data-screen="1 · Hosts, Form &amp; Auth" data-summary="TOFU first-use host key modal, opened by TEST CONNECTION on the New Host form (backdrop = that form header)" data-label="Modal — TOFU First Use" data-route="/hosts/manage#tofu" data-rules="SSH 5 & 7.3 TOFU returns to caller" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -424,7 +424,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-TOFU-MISMATCH" data-screen="1 · Hosts, Form &amp; Auth" data-summary="TOFU key mismatch warning, opened by REVIEW KEY CHANGE on the homelab Host Details (backdrop = that header)" data-label="Modal — TOFU Host Key Changed" data-route="/machines#mismatch" data-rules="SSH 5 & 7.3 Key Mismatch returns to caller" data-kind="error">
+<template data-state id="SSH-TOFU-MISMATCH" data-screen="1 · Hosts, Form &amp; Auth" data-summary="TOFU key mismatch warning, opened by REVIEW KEY CHANGE on the homelab Host Details (backdrop = that header)" data-label="Modal — TOFU Host Key Changed" data-route="/hosts/manage#mismatch" data-rules="SSH 5 & 7.3 Key Mismatch returns to caller" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -448,7 +448,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-AUTH-CHECK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Tailscale check approval, opened by CONNECT on the mbp-m3 Host Details (backdrop = that header)" data-label="Modal — Tailscale SSH Check" data-route="/machines#auth" data-rules="SSH 3.2 & 7.3 Auth Check" data-kind="edge">
+<template data-state id="SSH-AUTH-CHECK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Tailscale check approval, opened by CONNECT on the mbp-m3 Host Details (backdrop = that header)" data-label="Modal — Tailscale SSH Check" data-route="/hosts/manage#auth" data-rules="SSH 3.2 & 7.3 Auth Check" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -471,7 +471,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-AUTH-VERIFYING" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Held Tailscale check verifying, opened by I'VE AUTHENTICATED on the approval prompt (backdrop = the mbp-m3 Host Details header)" data-label="Modal — Tailscale Check Verifying" data-route="/machines#auth-verifying" data-rules="SSH 3.2 & 7.3 Verifying held handshake" data-kind="edge">
+<template data-state id="SSH-AUTH-VERIFYING" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Held Tailscale check verifying, opened by I'VE AUTHENTICATED on the approval prompt (backdrop = the mbp-m3 Host Details header)" data-label="Modal — Tailscale Check Verifying" data-route="/hosts/manage#auth-verifying" data-rules="SSH 3.2 & 7.3 Verifying held handshake" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -490,7 +490,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-CRED-PASSWORD" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Non-dismissible SSH password modal, opened by UNLOCK on the Staging Box Host Details (backdrop = that header)" data-label="Modal — SSH Password Required" data-route="/machines#cred-pwd" data-rules="AUT 3.1–3.2, 4.1–4.2, NAV 4.0" data-kind="edge">
+<template data-state id="AUT-CRED-PASSWORD" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Non-dismissible SSH password modal, opened by UNLOCK on the Staging Box Host Details (backdrop = that header)" data-label="Modal — SSH Password Required" data-route="/hosts/manage#cred-pwd" data-rules="AUT 3.1–3.2, 4.1–4.2, NAV 4.0" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -515,7 +515,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-CRED-PASSPHRASE" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Non-dismissible key passphrase modal, opened by UNLOCK on the Bastion EU Host Details (backdrop = that header)" data-label="Modal — Key Passphrase Required" data-route="/machines#cred-key" data-rules="AUT 3.1–3.2, 4.1–4.2, NAV 4.0" data-kind="edge">
+<template data-state id="AUT-CRED-PASSPHRASE" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Non-dismissible key passphrase modal, opened by UNLOCK on the Bastion EU Host Details (backdrop = that header)" data-label="Modal — Key Passphrase Required" data-route="/hosts/manage#cred-key" data-rules="AUT 3.1–3.2, 4.1–4.2, NAV 4.0" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -540,7 +540,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-CRED-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Wrong passphrase inline error staying open for retry, over the Bastion EU Host Details header" data-label="Modal — Key Passphrase Error (Retry)" data-route="/machines#cred-err" data-rules="AUT 3.2, 4.2, NAV 4.0" data-kind="error">
+<template data-state id="AUT-CRED-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Wrong passphrase inline error staying open for retry, over the Bastion EU Host Details header" data-label="Modal — Key Passphrase Error (Retry)" data-route="/hosts/manage#cred-err" data-rules="AUT 3.2, 4.2, NAV 4.0" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -566,7 +566,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-DIAG-OK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Connected transport details (Tailscale)" data-label="Host Details — Connected (Tailscale)" data-route="/machines/:id/diagnostics" data-rules="SSH 7.4, NAV 4.0 Sub-screen nav-only topbar, pinned 4-btn footer" data-kind="happy">
+<template data-state id="SSH-DIAG-OK" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Connected transport details (Tailscale)" data-label="Host Details — Connected (Tailscale)" data-route="/hosts/:id" data-rules="SSH 7.4, NAV 4.0 Sub-screen nav-only topbar, pinned 4-btn footer" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -607,7 +607,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-DIAG-DISC" data-screen="1 · Hosts, Form &amp; Auth" data-summary="In-place disconnected / awaiting challenge details" data-label="Host Details — Disconnected" data-route="/machines/:id/diagnostics#disconnected" data-rules="SSH 7.4, NAV 4.0" data-kind="edge">
+<template data-state id="SSH-DIAG-DISC" data-screen="1 · Hosts, Form &amp; Auth" data-summary="In-place disconnected / awaiting challenge details" data-label="Host Details — Disconnected" data-route="/hosts/:id#disconnected" data-rules="SSH 7.4, NAV 4.0" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -632,7 +632,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-DIAG-CRED" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Staging Box details from its row: credentials required, UNLOCK opens the password prompt" data-label="Host Details — Credentials Required" data-route="/machines/:id/diagnostics#cred" data-rules="SSH 7.4, AUT 3.1, NAV 4.0 a host row opens Host Details first; UNLOCK raises the credential prompt over this screen" data-kind="edge">
+<template data-state id="SSH-DIAG-CRED" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Staging Box details from its row: credentials required, UNLOCK opens the password prompt" data-label="Host Details — Credentials Required" data-route="/hosts/:id#cred" data-rules="SSH 7.4, AUT 3.1, NAV 4.0 a host row opens Host Details first; UNLOCK raises the credential prompt over this screen" data-kind="edge">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -658,7 +658,7 @@
   </x-device>
 </template>
 
-<template data-state id="SSH-DIAG-ERR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Fatal hostKeyMismatch details" data-label="Host Details — Host Key Mismatch" data-route="/machines/:id/diagnostics#err" data-rules="SSH 7.4, NAV 4.0" data-kind="error">
+<template data-state id="SSH-DIAG-ERR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Fatal hostKeyMismatch details" data-label="Host Details — Host Key Mismatch" data-route="/hosts/:id#err" data-rules="SSH 7.4, NAV 4.0" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -692,7 +692,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-DIAG-CONNECTED" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Classic SSH connected details (custom :2222, Auth Key Vault link, 4-btn footer)" data-label="Host Details — Connected (Public Key)" data-route="/machines/:id/diagnostics#key" data-rules="AUT 1, 4.2, NAV 4.0 Sub-screen nav-only topbar + 4-btn footer" data-kind="happy">
+<template data-state id="AUT-DIAG-CONNECTED" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Classic SSH connected details (custom :2222, Auth Key Vault link, 4-btn footer)" data-label="Host Details — Connected (Public Key)" data-route="/hosts/:id#key" data-rules="AUT 1, 4.2, NAV 4.0 Sub-screen nav-only topbar + 4-btn footer" data-kind="happy">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">
@@ -738,7 +738,7 @@
   </x-device>
 </template>
 
-<template data-state id="AUT-DIAG-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Classic SSH keyDecryptFailed details with UNLOCK + OPEN KEY VAULT" data-label="Host Details — Key Decrypt Error" data-route="/machines/:id/diagnostics#error" data-rules="AUT 3.1–3.2, 4.2, NAV 4.0 7-Phase Footer Table" data-kind="error">
+<template data-state id="AUT-DIAG-ERROR" data-screen="1 · Hosts, Form &amp; Auth" data-summary="Classic SSH keyDecryptFailed details with UNLOCK + OPEN KEY VAULT" data-label="Host Details — Key Decrypt Error" data-route="/hosts/:id#error" data-rules="AUT 3.1–3.2, 4.2, NAV 4.0 7-Phase Footer Table" data-kind="error">
   <x-device>
     <x-herdr-scaffold>
       <x-herdr-top-bar slot="appbar">

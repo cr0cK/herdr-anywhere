@@ -1,6 +1,7 @@
 ---
 code: SSH
 status: done
+amended: [v0.2]
 version: v0.1
 created: 2026-11-22
 tracking: "#3"
@@ -191,10 +192,10 @@ owner: cr0cK
        - On `known_hosts`: if an invalid pin has a parseable `hostPortKey`, quarantine it, block only that `host:port` with fatal `knownHostStoreCorrupt` (letting other valid hosts connect), surface a per-record `known_hosts` warning banner offering **Clear Corrupt Pin** (confirmation-gated, naming the affected `host:port`) + **Dismiss**, and keep **Forget Host Key** enabled in Diagnostics for that host; if `hostPortKey` is unparseable, classify `known_hosts` as whole-blob corrupt.
     2. *Whole-blob JSON corruption / unsupported `schemaVersion` / `N > 0` records with `0` valid / permanent crypto `PlatformException` (`BadPaddingException`, `AEADBadTagException`, `KeyPermanentlyInvalidatedException`, `InvalidKeyException`)*:
        - On `machines` (`MACHINES-CORRUPT`): blocks writes (`StorageCorruptException`) and disables `+` / `Reconnect All` until confirmed **Reset Corrupted Store** (`resetCorruptedStore()`).
-       - On `known_hosts`: **fails closed** (never downgrades to `TOFU-FIRST-USE`) with fatal `knownHostStoreCorrupt`, disabling connections and exposing confirmation-gated **Reset Known Hosts** (`resetCorruptedKnownHosts()`) on `/machines`.
+       - On `known_hosts`: **fails closed** (never downgrades to `TOFU-FIRST-USE`) with fatal `knownHostStoreCorrupt`, disabling connections and exposing confirmation-gated **Reset Known Hosts** (`resetCorruptedKnownHosts()`) on `/hosts/manage`.
     3. *Transient secure-storage unavailable / locked (`errSecInteractionNotAllowed` / `-25308` / Keystore temporarily locked)*:
        - On `machines` (`MACHINES-LOCKED`): blocks writes/adds and exposes **Retry Read** (never destructive wipe).
-       - On `known_hosts`: **fails closed** with retryable `storageUnavailable` and exposes **Retry Read** on `/machines` (never downgrades to `TOFU-FIRST-USE`).
+       - On `known_hosts`: **fails closed** with retryable `storageUnavailable` and exposes **Retry Read** on `/hosts/manage` (never downgrades to `TOFU-FIRST-USE`).
 
 ## 7. UI Design System & Screens
 
@@ -237,7 +238,7 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
   - Enforced by an automated Dart AST/type-resolution static guard test (`package:analyzer`) in `app/test/` scanning all `.dart` code ASTs under `app/lib/` outside `app/lib/src/design_system/` (ignoring comments and string literals, proving absence of raw color constructors/palette constants and local `ThemeData` instantiation).
   - Subsequent specs' HTML mockups (`docs/specs/mockups/*.html`) reuse this exact `:root[data-theme="dark"|"light"]` CSS token set.
 
-### 7.1 Machines Screen (`/machines`)
+### 7.1 Machines Screen (`/hosts/manage`)
 - **Empty state (`MACHINES-EMPTY`)**: Shown when 0 machines are configured; explains Tailscale SSH requirement briefly and offers primary **Add Machine** CTA (`-> FORM-NEW`).
 - **List state (`MACHINES-LIST`)**:
   - Displays each saved machine card with: machine `name`, `username@host:22`, optional session/socket subtitle, connection status pill (`Connected` ok, `Connecting` / `Reconnecting` warn, `Action Required` warn for TOFU/auth check, `Disconnected` neutral, `Error` danger), and latency / Herdr version badge when connected.
@@ -248,9 +249,9 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
   - *Per-record warning (`MACHINES-ERROR`)*: Valid machines remain usable below a dismissible warning banner; exposes **Dismiss** only (never offers destructive reset).
   - *Whole-blob JSON corruption (`MACHINES-CORRUPT` -> `RESET-STORE-CONFIRM`)*: Disables `+` and **Reconnect All**; renders danger banner with **Reset Corrupted Store**, which opens `RESET-STORE-CONFIRM` (`HerdrModalDialog`) requiring explicit confirmation before wiping `machines` to `MACHINES-EMPTY` (**Cancel** returns to banner).
   - *Transient storage locked / unavailable (`MACHINES-LOCKED`)*: Disables `+` and **Reconnect All**; exposes **Retry Read** without any destructive wipe option.
-  - *`known_hosts` store failures*: Uses the same 3-mode banner pattern on `/machines` (per-record warning with **Clear Corrupt Pin** [confirmed, naming `host:port`] + **Dismiss**; locked with **Retry Read**; whole-blob corrupt with confirmation-gated **Reset Known Hosts** disabling connections until resolved so TOFU never falls back silently).
+  - *`known_hosts` store failures*: Uses the same 3-mode banner pattern on `/hosts/manage` (per-record warning with **Clear Corrupt Pin** [confirmed, naming `host:port`] + **Dismiss**; locked with **Retry Read**; whole-blob corrupt with confirmation-gated **Reset Known Hosts** disabling connections until resolved so TOFU never falls back silently).
 
-### 7.2 Add / Edit Machine Screen (`/machines/new`, `/machines/:id/edit`)
+### 7.2 Add / Edit Machine Screen (`/hosts/new`, `/hosts/:id/edit`)
 - **Shared field contract (`FORM-NEW`, `FORM-EDIT`)**:
   - Both Add and Edit render the exact same field set: `Display Name` (required), `Tailscale Host` (required), `SSH Username` (required), `Port` (`22` read-only in V1 Tailscale SSH mode), `Authentication Mode` (read-only badge `Tailscale SSH (Keyless)`), `Herdr Session Name` (optional), collapsible **Advanced** section containing `Custom Socket Path` (optional), `Auto-connect on launch` switch (default ON), and **Test Connection** button.
 - **Inline validation (`FORM-VALIDATION`)**: Validates all fields per Section 6 rules on **Test Connection** or **Save**; displays field-level error messages without clearing valid fields.
@@ -275,7 +276,7 @@ All UI uses Flutter's `package:material_ui/material_ui.dart` (`ThemeMode.system`
   - `AUTH-CHECK`: Modal showing the validated `https://login.tailscale.com/...` verification URL (`HerdrMonoBox`) with **Open in Browser** (`url_launcher` with `LaunchMode.externalApplication`; shows inline error directing user to **Copy URL** if launch fails), **Copy URL** (copies to clipboard with confirmation feedback), **I've Authenticated** (`-> AUTH-CHECK-VERIFYING`), and **Cancel**.
   - `AUTH-CHECK-VERIFYING`: Non-dismissible verifying state driven by `ConnectionSubStage` (`sshHandshake`, `protocolPing`, `eventSubscription`) while awaiting completion of the held SSH handshake, Protocol 22 `ping`, and Channel 2 `subscription_started` (with **Cancel** fallback). Auto-advances on `AppLifecycleState.resumed` if auth finished in the background, returns to `AUTH-CHECK` with an updated URL/hint if check approval is still pending after `2s` or a fresh `AuthCheckRequired` arrives, and dismisses to the caller view only after `connected` or terminal error.
 
-### 7.4 Machine Diagnostics Screen (`/machines/:id/diagnostics`)
+### 7.4 Machine Diagnostics Screen (`/hosts/:id`)
 - **Reactive across all 7 `ConnectionPhase` states**:
   - **Connected (`DIAG-CONNECTED`)**: Shows protocol & server health (`0.9.0`, `Protocol 22`, capabilities, Tailscale SSH `none` auth, last ping RTT), transport channels (1 persistent SSH TCP session, bounded per-RPC exec pool stats, Channel 2 Events `Subscribed • 24 global kinds`, SSH keepalive `15s`, resolved bridge tool & socket path from `HERDR_BRIDGE_OK`), pinned TOFU host key fingerprint, plus actions: **Ping Now** (live RTT check; failure displays an inline error next to `Last Ping RTT` without tearing down Channel 2/SSH), **Disconnect** (stays on Diagnostics in `disconnected` state), **Forget Host Key** (opens confirmation modal, stays in place once cleared), and **Edit Profile**.
   - **Error / Reconnecting (`DIAG-ERROR`)**: Shows structured failure category, attempt number & next retry countdown (if transient), sanitized diagnostic details (redacting any auth check URL tokens), error-specific troubleshooting hints (referencing `tailscale status` / Tailscale admin console for `hostKeyMismatch` since Tailscale SSH manages its own host key rather than `/etc/ssh`), and **Retry Now** / **Review Key Change** (for `hostKeyMismatch`) / **Edit Profile** / **Forget Host Key** (shown whenever a stored pin exists for `host:port`).
