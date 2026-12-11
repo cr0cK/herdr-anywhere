@@ -936,7 +936,7 @@ void _navP9Tests() {
           for (final row in tester.widgetList<HerdrAgentRow>(
             find.byType(HerdrAgentRow),
           )) {
-            expect(row.monospaceSubtitle, !rail);
+            expect(row.monospaceSubtitle, isFalse);
           }
           final firstRow = tester.getRect(find.byType(HerdrAgentRow).first);
           expect(firstRow.left, rail ? (tablet ? 8 : 6) : 0);
@@ -958,6 +958,14 @@ void _navP9Tests() {
 
           await _tapNav(tester, triage);
           expect(find.byType(HerdrTopSheet), findsOneWidget);
+          final triageRow = tester.widget<HerdrAgentRow>(
+            find.descendant(
+              of: find.byType(HerdrTopSheet),
+              matching: find.widgetWithText(HerdrAgentRow, 'claude-1'),
+            ),
+          );
+          expect(triageRow.monospaceSubtitle, isTrue);
+          expect(triageRow.subtitle, startsWith('#1 api'));
           await _backNav(tester, system: true);
           expect(store.scopedWorkspaceKey, workspace);
           expect(find.byType(HerdrTopSheet), findsNothing);
@@ -1022,6 +1030,35 @@ void _navP9Tests() {
   }
 
   for (final brightness in Brightness.values) {
+    testWidgets(
+      'NAV-P9 scoping and back keep the Portrait viewport mounted in ${brightness.name}',
+      (tester) async {
+        await _setViewport(tester, layouts.first);
+        await _launchNavP8(
+          tester,
+          initialRoute: '/feed',
+          brightness: brightness,
+        );
+        final store = _mountedFeed(tester).sessionStore;
+        final owner = find.byKey(const ValueKey<String>('vp_list_agents'));
+        final list = find.byKey(
+          const ValueKey<String>('feed_list_agents_view'),
+        );
+        final ownerState = tester.state(owner);
+        final listElement = tester.element(list);
+
+        await _scopeWsViaUi(tester, '1:api');
+        expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+        expect(tester.state(owner), same(ownerState));
+        expect(tester.element(list), same(listElement));
+
+        await _backNav(tester, system: false);
+        expect(store.scopedWorkspaceKey, isNull);
+        expect(tester.state(owner), same(ownerState));
+        expect(tester.element(list), same(listElement));
+      },
+    );
+
     for (final size in layouts.skip(1)) {
       testWidgets(
         'NAV-P9 scoping and back keep the stage mounted at $size in ${brightness.name}',
@@ -1044,17 +1081,61 @@ void _navP9Tests() {
           final element = tester.element(pane);
           final state = tester.state(pane);
 
+          for (final system in [false, true]) {
+            await _scopeWsViaUi(tester, '1:api');
+            expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+            expect(store.focusedDetailPaneKey, focused);
+            expect(tester.element(pane), same(element));
+            expect(tester.state(pane), same(state));
+
+            await _backNav(tester, system: system);
+            expect(store.scopedWorkspaceKey, isNull);
+            expect(store.focusedDetailPaneKey, focused);
+            expect(tester.element(pane), same(element));
+            expect(tester.state(pane), same(state));
+          }
+        },
+      );
+
+      testWidgets(
+        'NAV-P9 a new scoped rail opens on the desktop focus at $size in ${brightness.name}',
+        (tester) async {
+          await _setViewport(tester, layouts.first);
+          final harness = await _launchNavP8(
+            tester,
+            initialRoute: '/feed',
+            brightness: brightness,
+          );
+          final store = _mountedFeed(tester).sessionStore;
+          final desktopFocus = PaneKey(_m1.id, 'pane-2');
+          harness.gateway.emit(
+            EventReceived(
+              machineId: _m1.id,
+              connectionGeneration: store
+                  .stateFor(_m1.id)!
+                  .connectionGeneration,
+              envelope: const EventEnvelope(
+                event: EventKind.paneFocused,
+                data: PaneFocusedEvent(paneId: 'pane-2', workspaceId: 'ws-1'),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(store.stateFor(_m1.id)!.snapshot!.focusedPaneId, 'pane-2');
           await _scopeWsViaUi(tester, '1:api');
           expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
-          expect(store.focusedDetailPaneKey, focused);
-          expect(tester.element(pane), same(element));
-          expect(tester.state(pane), same(state));
+          expect(store.focusedDetailPaneKey, isNull);
 
-          await _backNav(tester, system: false);
-          expect(store.scopedWorkspaceKey, isNull);
-          expect(store.focusedDetailPaneKey, focused);
-          expect(tester.element(pane), same(element));
-          expect(tester.state(pane), same(state));
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          expect(store.focusedDetailPaneKey, desktopFocus);
+          expect(
+            find.descendant(
+              of: find.byType(FeedStageHeader),
+              matching: find.text('codex-review'),
+            ),
+            findsOneWidget,
+          );
         },
       );
 
@@ -1150,8 +1231,18 @@ void _navP9Tests() {
         await _tapNav(tester, jump);
         expect(store.focusedDetailPaneKey, PaneKey(_m1.id, 'pane-1'));
         expect(store.scopedWorkspaceKey, isNull);
-        store.clearWorkspaceScope();
         expect(store.activeHostScope, _m1.id);
+        expect(
+          ModalRoute.of(tester.element(find.byType(FeedShellScreen)))
+              ?.popDisposition,
+          RoutePopDisposition.pop,
+        );
+        await _scopeWsViaUi(tester, '1:api');
+        expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+        await _backNav(tester, system: false);
+        expect(store.scopedWorkspaceKey, isNull);
+        expect(store.activeHostScope, _m1.id);
+        _expectAppPages(tester, ['/hosts', '/feed']);
         await _backNav(tester, system: false);
         _expectAppPages(tester, ['/hosts']);
       },
@@ -1202,12 +1293,66 @@ void _navP9Tests() {
         _expectAppPages(tester, ['/hosts', '/feed']);
         expect(store.fullscreenPaneKey, isNull);
         expect(store.scopedWorkspaceKey, isNull);
-        store.clearWorkspaceScope();
         expect(store.activeHostScope, _m1.id);
-        await _backNav(tester, system: false);
+        expect(
+          ModalRoute.of(tester.element(find.byType(FeedShellScreen)))
+              ?.popDisposition,
+          RoutePopDisposition.pop,
+        );
+        await _scopeWsViaUi(tester, '1:api');
+        expect(store.scopedWorkspaceKey, workspace);
+        await _backNav(tester, system: true);
+        expect(store.scopedWorkspaceKey, isNull);
+        expect(store.activeHostScope, _m1.id);
+        _expectAppPages(tester, ['/hosts', '/feed']);
+        await _backNav(tester, system: true);
         _expectAppPages(tester, ['/hosts']);
       },
     );
+  }
+
+  for (final focusSyncPending in [false, true]) {
+    testWidgets('NAV-P9 clamps a scoped rail before rotation sync catches up '
+        '(focus sync pending: $focusSyncPending)', (tester) async {
+      await _setViewport(tester, layouts[1]);
+      await _launchNavP8(tester, initialRoute: '/feed');
+      final store = _mountedFeed(tester).sessionStore;
+      final stage = find.byType(FeedStageHeader);
+      final outsidePane = PaneKey(_m1.id, 'pane-4');
+      store.setFocusedDetailPane(outsidePane);
+      await tester.pumpAndSettle();
+      expect(stage, findsOneWidget);
+
+      final binding = tester.binding;
+      void buildWithoutPostFrame() =>
+          binding.buildOwner!.buildScope(binding.rootElement!);
+      if (focusSyncPending) {
+        // Queue a post-frame focus update for a different host.
+        store.setHostScope(_m2.id);
+        buildWithoutPostFrame();
+        expect(store.focusedDetailPaneKey, outsidePane);
+        store.setHostScope(null);
+      }
+
+      // Build both orientations before the first rotation's post-frame sync.
+      tester.view.physicalSize = layouts.first;
+      buildWithoutPostFrame();
+      expect(stage, findsNothing);
+      final workspace = WorkspaceKey(_m1.id, 'ws-1');
+      store.scopeWorkspace(workspace);
+      tester.view.physicalSize = layouts[1];
+      buildWithoutPostFrame();
+      expect(stage, findsOneWidget);
+      expect(store.focusedDetailPaneKey, outsidePane);
+
+      await tester.pumpAndSettle();
+      expect(store.scopedWorkspaceKey, workspace);
+      expect(store.focusedDetailPaneKey, PaneKey(_m1.id, 'pane-1'));
+      expect(
+        find.descendant(of: stage, matching: find.text('claude-1')),
+        findsOneWidget,
+      );
+    });
   }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {

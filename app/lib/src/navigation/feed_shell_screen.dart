@@ -95,6 +95,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   bool _layoutDeferred = false;
   bool _terminalDisconnected = false;
   Set<PaneKey> _connectedTerminalPanes = const {};
+  bool _railEntryFocusPending = false;
+  PaneKey? _nextDetailPaneKey;
   bool _initialPaneSyncScheduled = false;
   bool _modalCheckScheduled = false;
   bool _dualExitScheduled = false;
@@ -636,7 +638,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (store.scopedWorkspaceKey != key ||
         mode == FeedLayoutMode.singleColumn ||
         _visibleFocusedTombstone() != null ||
-        (focused?.machineId == key.machineId &&
+        focused == null ||
+        focusedWorkspace == null ||
+        (focused.machineId == key.machineId &&
             focusedWorkspace == key.workspaceId)) {
       return;
     }
@@ -749,7 +753,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     List<HostAgentGroup> hostScopeEntityGroups,
     List<ResolvedFeedAgent> activeCandidates,
     List<ResolvedFeedAgent> allCrossEntity, {
-    required bool enteringRail,
     required ClosedPaneTombstone? focusedTombstone,
   }) {
     final activeHostScope = widget.sessionStore.activeHostScope;
@@ -762,10 +765,22 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       if (fsAgent != null) return fsAgent;
     }
     if (focusedTombstone != null) return null;
-    final workspaceOnRailEntry = enteringRail
+    final workspaceOnRailEntry = _railEntryFocusPending
         ? widget.sessionStore.scopedWorkspaceKey
         : null;
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
+    final inspected = allCrossEntity
+        .where((entry) => entry.key == focusedKey)
+        .firstOrNull;
+    if (workspaceOnRailEntry != null &&
+        inspected != null &&
+        workspaceOnRailEntry !=
+            WorkspaceKey(
+              inspected.machine.id,
+              inspected.workspace.workspaceId,
+            )) {
+      return activeCandidates.firstOrNull;
+    }
     if (focusedKey != null &&
         (_tabletDualMode ||
             activeHostScope == null ||
@@ -774,17 +789,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         if (a.key == focusedKey) return a;
       }
       // Keep an inspected pane mounted through live moves or entity changes.
-      // A newly mounted rail starts inside the workspace scope.
-      for (final a in allCrossEntity) {
-        if (a.key == focusedKey &&
-            (workspaceOnRailEntry == null ||
-                workspaceOnRailEntry ==
-                    WorkspaceKey(a.machine.id, a.workspace.workspaceId))) {
-          return a;
-        }
-      }
+      if (inspected != null) return inspected;
     }
-    if (workspaceOnRailEntry != null) return activeCandidates.firstOrNull;
     if (mode != FeedLayoutMode.singleColumn) {
       final fsAgent = _findPendingWideFullscreenAgent(
         allCrossEntity,
@@ -813,28 +819,36 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     ResolvedFeedAgent? resolved,
     ClosedPaneTombstone? focusedTombstone,
   ) {
-    if (mode == FeedLayoutMode.singleColumn) return;
-    if (focusedTombstone != null) return;
-    if (_rotationSyncScheduled ||
+    if (mode == FeedLayoutMode.singleColumn ||
+        focusedTombstone != null ||
         widget.sessionStore.fullscreenPaneKey != null) {
+      _railEntryFocusPending = false;
       return;
     }
-    final targetKey = resolved?.key;
-    if (widget.sessionStore.focusedDetailPaneKey == targetKey) return;
+    _nextDetailPaneKey = resolved?.key;
+    if (widget.sessionStore.focusedDetailPaneKey == _nextDetailPaneKey) {
+      _railEntryFocusPending = false;
+      return;
+    }
+    if (_rotationSyncScheduled && !_railEntryFocusPending) return;
     if (_initialPaneSyncScheduled) return;
     _initialPaneSyncScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initialPaneSyncScheduled = false;
-      if (!mounted) return;
-      if (_rotationSyncScheduled ||
+      if (!mounted ||
+          _lastLayoutMode == FeedLayoutMode.singleColumn ||
           widget.sessionStore.fullscreenPaneKey != null) {
         return;
       }
       if (_visibleFocusedTombstone() != null) return;
-      final currentFocused = widget.sessionStore.focusedDetailPaneKey;
-      if (currentFocused != targetKey) {
-        widget.sessionStore.setFocusedDetailPane(targetKey);
+      if (_rotationSyncScheduled) {
+        // Rotation can queue its callback after the focus sync. Keep the
+        // entry clamp until a build can commit focus in the settled layout.
+        if (_railEntryFocusPending) setState(() {});
+        return;
       }
+      _railEntryFocusPending = false;
+      widget.sessionStore.setFocusedDetailPane(_nextDetailPaneKey);
     });
   }
 
@@ -904,6 +918,12 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       if (_layoutDeferred) return;
     }
     _lastLayoutMode = mode;
+    if (mode != FeedLayoutMode.singleColumn &&
+        (previousMode == null || previousMode == FeedLayoutMode.singleColumn)) {
+      _railEntryFocusPending =
+          widget.sessionStore.scopedWorkspaceKey != null &&
+          widget.sessionStore.fullscreenPaneKey == null;
+    }
     if (previousMode == null) {
       if (mode != FeedLayoutMode.singleColumn &&
           widget.sessionStore.fullscreenPaneKey != null &&
@@ -996,7 +1016,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final requestedMode = resolveFeedLayoutMode(size);
-    final previousMode = _lastLayoutMode;
     _handleLayoutModeTransition(requestedMode);
     final mode = _lastLayoutMode ?? requestedMode;
 
@@ -1055,11 +1074,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       hostScopeEntityGroups,
       activeCandidates,
       allCrossEntity,
-      enteringRail:
-          (previousMode == null ||
-              previousMode == FeedLayoutMode.singleColumn) &&
-          mode != FeedLayoutMode.singleColumn &&
-          widget.sessionStore.fullscreenPaneKey == null,
       focusedTombstone: focusedTombstone,
     );
     _syncFocusedDetailPane(mode, focusedAgent, focusedTombstone);
@@ -2834,8 +2848,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       );
       return AnimatedSwitcher(
         // Reset an in-flight folded list or rail fade on a motion change.
+        // Keep the Portrait viewport owner across scope changes. The scroll
+        // view below has its own PageStorageKey for each scope's offset.
         key: ValueKey((
-          scopedWorkspaceKey,
+          isPortrait ? null : scopedWorkspaceKey,
           !isPortrait || fadeSlivers ? reduceMotion : null,
         )),
         duration: reduceMotion ? Duration.zero : herdrEntitySwitchDuration,
@@ -3820,8 +3836,6 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               leadingGlyph: glyph,
               chips: buildAgentRowChips(entry.pane, entry.agent, isHostStale),
               subtitle: subtitle,
-              monospaceSubtitle:
-                  isScopedWs && mode == FeedLayoutMode.singleColumn,
               selected: isSelected,
               showChevron: mode == FeedLayoutMode.singleColumn,
               chevron: HerdrIconName.chevronDown,
