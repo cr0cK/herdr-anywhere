@@ -12,7 +12,6 @@ enum SessionSyncPhase { disconnected, syncing, live, stale, syncError }
 /// Data freshness indicator for a machine's cached [SessionGraph] (`NAV.md` §2.1).
 enum SessionFreshness { none, live, stale }
 
-/// Client-side status filter for scoped workspace mode (`FEED-SCOPED-WS`).
 /// Active entity projection mode for the unified feed (`NAV.md` §2.5).
 enum FeedEntityView { agents, shells }
 

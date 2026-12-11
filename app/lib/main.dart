@@ -422,7 +422,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         return;
       }
       _removeTerminal(nav);
-      if (allHosts || host != null) _sessionStore?.setHostScope(host);
+      if (allHosts || host != null) {
+        _sessionStore?.setHostScope(host, keepWorkspace: intent == null);
+      }
       if (feed != null) {
         nav.popUntil((route) => route == feed);
       } else {

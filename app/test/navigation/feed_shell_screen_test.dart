@@ -761,7 +761,13 @@ Future<_FeedTestHarness> _launchNavP8(
   List<MachineProfile>? machines,
   String? initialRoute,
   bool locked = false,
+  Brightness? brightness,
+  PaneTerminalBuilder? paneBodyBuilder,
 }) async {
+  if (brightness != null) {
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  }
   final harness = _FeedTestHarness(machines: machines ?? [_m1, _m2]);
   if (locked) {
     harness.kvStore.simulatedKeyReadErrors[knownHostsStorageKey] =
@@ -775,6 +781,7 @@ Future<_FeedTestHarness> _launchNavP8(
       knownHostRepository: harness.knownHostRepo,
       transportPool: harness.pool,
       now: harness.nowFn,
+      paneBodyBuilder: paneBodyBuilder,
     ),
   );
   await tester.pumpAndSettle();
@@ -879,11 +886,7 @@ void _navP9Tests() {
         'NAV-P9 direct scope and two back actions $size $brightness',
         (tester) async {
           await _setViewport(tester, size);
-          tester.platformDispatcher.platformBrightnessTestValue = brightness;
-          addTearDown(
-            tester.platformDispatcher.clearPlatformBrightnessTestValue,
-          );
-          await _launchNavP8(tester);
+          await _launchNavP8(tester, brightness: brightness);
           final workspace = WorkspaceKey(_m1.id, 'ws-1');
           final scoped = find.byType(HerdrWorkspaceTitle);
           final topBar = find.byType(HerdrTopBar);
@@ -930,6 +933,11 @@ void _navP9Tests() {
           );
           expect(find.byType(HerdrWorkspaceHeader), findsNothing);
           expect(find.byType(HerdrTopSheet), findsNothing);
+          for (final row in tester.widgetList<HerdrAgentRow>(
+            find.byType(HerdrAgentRow),
+          )) {
+            expect(row.monospaceSubtitle, !rail);
+          }
           final firstRow = tester.getRect(find.byType(HerdrAgentRow).first);
           expect(firstRow.left, rail ? (tablet ? 8 : 6) : 0);
           if (!rail) {
@@ -1011,6 +1019,195 @@ void _navP9Tests() {
         },
       );
     }
+  }
+
+  for (final brightness in Brightness.values) {
+    for (final size in layouts.skip(1)) {
+      testWidgets(
+        'NAV-P9 scoping and back keep the stage mounted at $size in ${brightness.name}',
+        (tester) async {
+          await _setViewport(tester, size);
+          final pane = find.byKey(const ValueKey('stage pane body'));
+          await _launchNavP8(
+            tester,
+            initialRoute: '/feed',
+            brightness: brightness,
+            paneBodyBuilder: (context, args) => StatefulBuilder(
+              key: const ValueKey('stage pane body'),
+              builder: (context, setState) => Text(args.pane.paneId),
+            ),
+          );
+          final store = _mountedFeed(tester).sessionStore;
+          final focused = PaneKey(_m1.id, 'pane-2');
+          store.setFocusedDetailPane(focused);
+          await tester.pumpAndSettle();
+          final element = tester.element(pane);
+          final state = tester.state(pane);
+
+          await _scopeWsViaUi(tester, '1:api');
+          expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+          expect(store.focusedDetailPaneKey, focused);
+          expect(tester.element(pane), same(element));
+          expect(tester.state(pane), same(state));
+
+          await _backNav(tester, system: false);
+          expect(store.scopedWorkspaceKey, isNull);
+          expect(store.focusedDetailPaneKey, focused);
+          expect(tester.element(pane), same(element));
+          expect(tester.state(pane), same(state));
+        },
+      );
+
+      testWidgets(
+        'NAV-P9 rail clamps after scoping in Portrait at $size in ${brightness.name}',
+        (tester) async {
+          await _setViewport(tester, size);
+          await _launchNavP8(
+            tester,
+            initialRoute: '/feed',
+            brightness: brightness,
+          );
+          final store = _mountedFeed(tester).sessionStore;
+          final stage = find.byType(FeedStageHeader);
+          store.setFocusedDetailPane(PaneKey(_m1.id, 'pane-4'));
+          await tester.pumpAndSettle();
+          expect(
+            find.descendant(of: stage, matching: find.text('claude-ui')),
+            findsOneWidget,
+          );
+
+          tester.view.physicalSize = layouts.first;
+          await tester.pumpAndSettle();
+          expect(stage, findsNothing);
+          await _scopeWsViaUi(tester, '1:api');
+
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          expect(store.scopedWorkspaceKey, WorkspaceKey(_m1.id, 'ws-1'));
+          expect(store.focusedDetailPaneKey, PaneKey(_m1.id, 'pane-1'));
+          expect(
+            find.descendant(of: stage, matching: find.text('claude-1')),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        'NAV-P9 rail scope retains a closed stage at $size in ${brightness.name}',
+        (tester) async {
+          await _setViewport(tester, size);
+          await _launchNavP8(
+            tester,
+            initialRoute: '/feed',
+            brightness: brightness,
+          );
+          final store = _mountedFeed(tester).sessionStore;
+          final closed = PaneKey(_m1.id, 'pane-1');
+          store.setFocusedDetailPane(closed);
+          store.markPaneClosed(closed);
+          await tester.pumpAndSettle();
+          final warning = find.text('PANE CLOSED ON HOST');
+          final closedStage = tester.element(warning);
+
+          await _scopeWsViaUi(tester, '1:prod');
+          expect(store.scopedWorkspaceKey, WorkspaceKey(_m2.id, 'ws-m2-1'));
+          expect(store.focusedDetailPaneKey, closed);
+          expect(tester.element(warning), same(closedStage));
+          await _tapNav(tester, find.text('DISMISS'));
+          expect(warning, findsNothing);
+          expect(store.focusedDetailPaneKey, PaneKey(_m2.id, 'pane-m2-1'));
+          expect(store.scopedWorkspaceKey, WorkspaceKey(_m2.id, 'ws-m2-1'));
+        },
+      );
+    }
+
+    testWidgets(
+      'NAV-P9 JUMP clears scope when it picks the workspace host in ${brightness.name}',
+      (tester) async {
+        await _setViewport(tester, layouts.last);
+        await _launchNavP8(
+          tester,
+          initialRoute: '/feed',
+          brightness: brightness,
+        );
+        final store = _mountedFeed(tester).sessionStore;
+        expect(store.activeHostScope, isNull);
+        await _scopeWsViaUi(tester, '1:api');
+        store.setFocusedDetailPane(PaneKey(_m1.id, 'pane-2'));
+        await tester.pumpAndSettle();
+
+        final jump = find.byType(HerdrPeekBar);
+        expect(
+          find.descendant(
+            of: jump,
+            matching: find.textContaining(
+              'next blocked: claude-1',
+              findRichText: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+        await _tapNav(tester, jump);
+        expect(store.focusedDetailPaneKey, PaneKey(_m1.id, 'pane-1'));
+        expect(store.scopedWorkspaceKey, isNull);
+        store.clearWorkspaceScope();
+        expect(store.activeHostScope, _m1.id);
+        await _backNav(tester, system: false);
+        _expectAppPages(tester, ['/hosts']);
+      },
+    );
+
+    testWidgets(
+      'NAV-P9 host triage clears scope when its intent is rejected in ${brightness.name}',
+      (tester) async {
+        await _setViewport(tester, layouts.first);
+        final harness = await _launchNavP8(
+          tester,
+          initialRoute: '/feed',
+          brightness: brightness,
+        );
+        final store = _mountedFeed(tester).sessionStore;
+        final workspace = WorkspaceKey(_m1.id, 'ws-1');
+        expect(store.activeHostScope, isNull);
+        await _scopeWsViaUi(tester, '1:api');
+        await _openHostsFromFeed(tester);
+        _expectAppPages(tester, ['/hosts', '/hosts/manage']);
+        await _tapNav(tester, find.byType(HerdrPopoverButton));
+        final row = find.descendant(
+          of: find.byType(HerdrTopSheet),
+          matching: find.text('claude-1'),
+        );
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        // Let the picker accept the blocked row, then unblock it before the
+        // scheduled navigation dispatches the intent.
+        await tester.idle();
+        expect(store.scopedWorkspaceKey, workspace);
+        harness.gateway.emit(
+          EventReceived(
+            machineId: _m1.id,
+            connectionGeneration: store.stateFor(_m1.id)!.connectionGeneration,
+            envelope: EventEnvelope(
+              event: EventKind.paneAgentStatusChanged,
+              data: PaneAgentStatusChangedEventData(
+                paneId: 'pane-1',
+                workspaceId: 'ws-1',
+                agentStatus: AgentStatus.done,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        _expectAppPages(tester, ['/hosts', '/feed']);
+        expect(store.fullscreenPaneKey, isNull);
+        expect(store.scopedWorkspaceKey, isNull);
+        store.clearWorkspaceScope();
+        expect(store.activeHostScope, _m1.id);
+        await _backNav(tester, system: false);
+        _expectAppPages(tester, ['/hosts']);
+      },
+    );
   }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {

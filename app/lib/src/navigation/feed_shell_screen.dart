@@ -635,6 +635,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     store.scopeWorkspace(key);
     if (store.scopedWorkspaceKey != key ||
         mode == FeedLayoutMode.singleColumn ||
+        _visibleFocusedTombstone() != null ||
         (focused?.machineId == key.machineId &&
             focusedWorkspace == key.workspaceId)) {
       return;
@@ -728,12 +729,29 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     return null;
   }
 
+  ClosedPaneTombstone? _visibleFocusedTombstone() {
+    final store = widget.sessionStore;
+    final key = store.focusedDetailPaneKey;
+    if (key == null) return null;
+    final host = store.activeHostScope;
+    // Scoping the rail must leave a closed pane available for dismissal.
+    if (_tabletDualMode ||
+        store.scopedWorkspaceKey != null ||
+        host == null ||
+        key.machineId == host) {
+      return store.closedPaneTombstones[key];
+    }
+    return null;
+  }
+
   ResolvedFeedAgent? _resolveFocusedAgent(
     FeedLayoutMode mode,
     List<HostAgentGroup> hostScopeEntityGroups,
     List<ResolvedFeedAgent> activeCandidates,
-    List<ResolvedFeedAgent> allCrossEntity,
-  ) {
+    List<ResolvedFeedAgent> allCrossEntity, {
+    required bool enteringRail,
+    required ClosedPaneTombstone? focusedTombstone,
+  }) {
     final activeHostScope = widget.sessionStore.activeHostScope;
     if (mode != FeedLayoutMode.singleColumn &&
         _preferFullscreenOverDetailOnWide) {
@@ -743,22 +761,30 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       );
       if (fsAgent != null) return fsAgent;
     }
+    if (focusedTombstone != null) return null;
+    final workspaceOnRailEntry = enteringRail
+        ? widget.sessionStore.scopedWorkspaceKey
+        : null;
     final focusedKey = widget.sessionStore.focusedDetailPaneKey;
     if (focusedKey != null &&
         (_tabletDualMode ||
             activeHostScope == null ||
             focusedKey.machineId == activeHostScope)) {
-      if (widget.sessionStore.closedPaneTombstones.containsKey(focusedKey)) {
-        return null;
-      }
       for (final a in activeCandidates) {
         if (a.key == focusedKey) return a;
       }
-      // Keep the inspected pane mounted if it changes entity or workspace.
+      // Keep an inspected pane mounted through live moves or entity changes.
+      // A newly mounted rail starts inside the workspace scope.
       for (final a in allCrossEntity) {
-        if (a.key == focusedKey) return a;
+        if (a.key == focusedKey &&
+            (workspaceOnRailEntry == null ||
+                workspaceOnRailEntry ==
+                    WorkspaceKey(a.machine.id, a.workspace.workspaceId))) {
+          return a;
+        }
       }
     }
+    if (workspaceOnRailEntry != null) return activeCandidates.firstOrNull;
     if (mode != FeedLayoutMode.singleColumn) {
       final fsAgent = _findPendingWideFullscreenAgent(
         allCrossEntity,
@@ -804,16 +830,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           widget.sessionStore.fullscreenPaneKey != null) {
         return;
       }
-      final activeHostScope = widget.sessionStore.activeHostScope;
+      if (_visibleFocusedTombstone() != null) return;
       final currentFocused = widget.sessionStore.focusedDetailPaneKey;
-      if (currentFocused != null &&
-          (activeHostScope == null ||
-              currentFocused.machineId == activeHostScope) &&
-          widget.sessionStore.closedPaneTombstones.containsKey(
-            currentFocused,
-          )) {
-        return;
-      }
       if (currentFocused != targetKey) {
         widget.sessionStore.setFocusedDetailPane(targetKey);
       }
@@ -978,6 +996,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final requestedMode = resolveFeedLayoutMode(size);
+    final previousMode = _lastLayoutMode;
     _handleLayoutModeTransition(requestedMode);
     final mode = _lastLayoutMode ?? requestedMode;
 
@@ -1030,20 +1049,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       entityView: otherEntityView,
     );
 
+    final focusedTombstone = _visibleFocusedTombstone();
     final focusedAgent = _resolveFocusedAgent(
       mode,
       hostScopeEntityGroups,
       activeCandidates,
       allCrossEntity,
+      enteringRail:
+          (previousMode == null ||
+              previousMode == FeedLayoutMode.singleColumn) &&
+          mode != FeedLayoutMode.singleColumn &&
+          widget.sessionStore.fullscreenPaneKey == null,
+      focusedTombstone: focusedTombstone,
     );
-    final focusedKeyForTombstone = widget.sessionStore.focusedDetailPaneKey;
-    final focusedTombstone =
-        (focusedKeyForTombstone != null &&
-            (_tabletDualMode ||
-                activeHostScope == null ||
-                focusedKeyForTombstone.machineId == activeHostScope))
-        ? widget.sessionStore.closedPaneTombstones[focusedKeyForTombstone]
-        : null;
     _syncFocusedDetailPane(mode, focusedAgent, focusedTombstone);
     final rightAgent = _tabletDualMode
         ? _resolveDualRightAgent(
@@ -1194,16 +1212,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           : null;
       if (_terminalRoute != null || needsTerminal) _scheduleTerminalSync();
     }
-    final feed = screen(context, terminal: false);
-    if (widget.sessionStore.scopedWorkspaceKey == null) return feed;
     return PopScope(
-      canPop: false,
+      canPop: widget.sessionStore.scopedWorkspaceKey == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _observedRoute?.isCurrent == true) {
+        if (!didPop &&
+            _observedRoute?.isCurrent == true &&
+            widget.sessionStore.scopedWorkspaceKey != null) {
           widget.sessionStore.clearWorkspaceScope();
         }
       },
-      child: feed,
+      child: screen(context, terminal: false),
     );
   }
 
@@ -3802,6 +3820,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               leadingGlyph: glyph,
               chips: buildAgentRowChips(entry.pane, entry.agent, isHostStale),
               subtitle: subtitle,
+              monospaceSubtitle:
+                  isScopedWs && mode == FeedLayoutMode.singleColumn,
               selected: isSelected,
               showChevron: mode == FeedLayoutMode.singleColumn,
               chevron: HerdrIconName.chevronDown,

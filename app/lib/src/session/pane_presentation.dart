@@ -178,29 +178,6 @@ abstract final class PanePresentation {
     return contextTail;
   }
 
-  /// Derives the deterministic `FEED-SCOPED-WS` telemetry bar label (`NAV.md` §3).
-  static String scopedWorkspaceTelemetryLabel(
-    WorkspaceInfo workspace, {
-    String? cachedBranch,
-  }) {
-    final wt = workspace.worktree;
-    if (wt == null) {
-      return '#${workspace.number} ${workspace.label}';
-    }
-    final branchOrCheckout = workspaceBranchOrCheckout(
-      workspace,
-      cachedBranch: cachedBranch,
-    );
-    if (wt.isLinkedWorktree) {
-      return branchOrCheckout != null
-          ? '${wt.repoName} · linked worktree ($branchOrCheckout)'
-          : '${wt.repoName} · linked worktree';
-    }
-    return branchOrCheckout != null
-        ? '${wt.repoName} · main checkout ($branchOrCheckout)'
-        : '${wt.repoName} · main checkout';
-  }
-
   /// Derives the deterministic `HerdrAgentRow` subtitle strictly from `SessionSnapshot` (`NAV.md` §3):
   /// `terminalTitleStripped` (if distinct from display name) -> `title` (if distinct) ->
   /// compact `foregroundCwd ?? cwd` -> `null`.

@@ -552,73 +552,80 @@ void main() {
         },
       );
 
-      testWidgets('workspace title measures both lines between wide cells', (
-        tester,
-      ) async {
-        const host = 'long-workspace-host.example';
-        const label = '#123 a long workspace label';
-        final title = find.byType(HerdrWorkspaceTitle);
-        final back = find.byType(HerdrBackButton);
-        final triage = find.byType(HerdrPopoverButton);
+      for (final (compact, height) in [(true, 32.0), (false, 40.0)]) {
+        testWidgets(
+          'workspace title measures both lines between wide cells at ${height.toInt()}dp',
+          (tester) async {
+            const host = 'long-workspace-host.example';
+            const label = '#123 a long workspace label';
+            final title = find.byType(HerdrWorkspaceTitle);
+            final back = find.byType(HerdrBackButton);
+            final triage = find.byType(HerdrPopoverButton);
 
-        Future<void> pumpBar(double width) async {
-          await tester.pumpWidget(
-            _wrapWithTheme(
-              theme,
-              Center(
-                child: SizedBox(
-                  width: width,
-                  child: HerdrTopBar(
-                    compact: true,
-                    leading: [HerdrBackButton(onPressed: () {})],
-                    title: const HerdrWorkspaceTitle(
-                      host: host,
-                      workspace: label,
+            Future<void> pumpBar(double width) async {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  Center(
+                    child: SizedBox(
+                      width: width,
+                      child: HerdrTopBar(
+                        compact: compact,
+                        leading: [HerdrBackButton(onPressed: () {})],
+                        title: const HerdrWorkspaceTitle(
+                          host: host,
+                          workspace: label,
+                        ),
+                        trailing: [
+                          HerdrPopoverButton(
+                            label: '!123456789',
+                            onPressed: () {},
+                          ),
+                        ],
+                      ),
                     ),
-                    trailing: [
-                      HerdrPopoverButton(label: '!123456789', onPressed: () {}),
-                    ],
                   ),
                 ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-        }
+              );
+              await tester.pumpAndSettle();
+            }
 
-        bool clipped(String label) => tester
-            .renderObject<RenderParagraph>(find.text(label))
-            .didExceedMaxLines;
-        void expectClearOfCells() {
-          expect(
-            tester.getRect(title).left,
-            greaterThan(tester.getRect(back).right),
-          );
-          expect(
-            tester.getRect(title).right,
-            lessThan(tester.getRect(triage).left),
-          );
-        }
+            bool clipped(String label) => tester
+                .renderObject<RenderParagraph>(find.text(label))
+                .didExceedMaxLines;
+            void expectClearOfCells() {
+              expect(
+                tester.getRect(title).left,
+                greaterThan(tester.getRect(back).right),
+              );
+              expect(
+                tester.getRect(title).right,
+                lessThan(tester.getRect(triage).left),
+              );
+            }
 
-        await pumpBar(460);
-        expect(clipped(host), isFalse);
-        expect(clipped(label), isFalse);
-        expectClearOfCells();
-        expect(
-          tester.getCenter(title).dx,
-          tester.getCenter(find.byType(HerdrTopBar)).dx,
+            await pumpBar(460);
+            expect(tester.getSize(find.byType(HerdrTopBar)).height, height);
+            expect(clipped(host), isFalse);
+            expect(clipped(label), isFalse);
+            expectClearOfCells();
+            expect(
+              tester.getCenter(title).dx,
+              tester.getCenter(find.byType(HerdrTopBar)).dx,
+            );
+            await pumpBar(390);
+            expect(clipped(host), isFalse);
+            expect(clipped(label), isFalse);
+            expectClearOfCells();
+
+            await pumpBar(248);
+            expect(clipped(host), isTrue);
+            expect(clipped(label), isTrue);
+            expectClearOfCells();
+            expect(tester.takeException(), isNull);
+          },
         );
-        await pumpBar(390);
-        expect(clipped(host), isFalse);
-        expect(clipped(label), isFalse);
-        expectClearOfCells();
-
-        await pumpBar(248);
-        expect(clipped(host), isTrue);
-        expect(clipped(label), isTrue);
-        expectClearOfCells();
-        expect(tester.takeException(), isNull);
-      });
+      }
 
       testWidgets(
         'HerdrCard variants use surface/surfaceElevated and >=48x48 tap target',
