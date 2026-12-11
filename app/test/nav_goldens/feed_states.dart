@@ -839,23 +839,21 @@ final feedStates = <NavState>[
     await t.pumpAndSettle();
   }),
   NavState('FEED-SCOPED-WS', portrait, (t, b, sz) async {
-    final fx = await _feed(t, sz, b);
-    fx.sessionStore.setHostScope(_m1id);
-    fx.sessionStore.scopeWorkspace(const WorkspaceKey(_m1id, 'ws-1'));
-    await t.pumpAndSettle();
-  }),
-  NavState('WS-DETAIL', portrait, (t, b, sz) async {
     await _feed(t, sz, b);
     await _tapText(t, '#1 api');
   }),
-  NavState('WS-DETAIL-SCOPED', portrait, (t, b, sz) async {
-    final fx = await _feed(t, sz, b);
-    fx.sessionStore.setHostScope(_m1id);
-    fx.sessionStore.scopeWorkspace(const WorkspaceKey(_m1id, 'ws-1'));
-    await t.pumpAndSettle();
-    final bar = find.byType(HerdrTelemetryBar);
-    await t.tapAt(t.getTopLeft(bar) + const Offset(40, 16));
-    await t.pumpAndSettle();
+  NavState('LAND-SCOPED-WS', landscape, (t, b, sz) async {
+    await _feed(t, sz, b);
+    await _tapText(t, '#1 api');
+  }),
+  NavState('TAB-SCOPED-WS', tablet, (t, b, sz) async {
+    await _feed(t, sz, b);
+    await _tapText(t, '#1 api');
+  }),
+  NavState('TAB-DUAL-TERM-SCOPED', tablet, (t, b, sz) async {
+    await _feed(t, sz, b);
+    await _tapText(t, '#1 api');
+    await _tapText(t, 'SPLIT 2');
   }),
   NavState('FEED-SYNCING', portrait, (t, b, sz) async {
     final fx = await _feed(t, sz, b, ids: [_m1id]);

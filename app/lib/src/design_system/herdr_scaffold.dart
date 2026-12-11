@@ -53,7 +53,8 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   final List<Widget> leading;
 
-  /// Centered title ([HerdrBarTitle], [HerdrTerminalTitle] or [HerdrPaneTitle]).
+  /// Centered title ([HerdrBarTitle], [HerdrWorkspaceTitle],
+  /// [HerdrTerminalTitle] or [HerdrPaneTitle]).
   final Widget? title;
   final List<Widget> trailing;
   final bool compact;
@@ -137,8 +138,10 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
                       )
                     : cells;
                 if (title == null) return cellLayer;
-                if ((title is HerdrTerminalTitle || title is HerdrPaneTitle) &&
-                    titleInset == null) {
+                final workspaceTitle = title is HerdrWorkspaceTitle;
+                if (workspaceTitle ||
+                    ((title is HerdrTerminalTitle || title is HerdrPaneTitle) &&
+                        titleInset == null)) {
                   // The `!N` cell is wider than the back cell (`!123`, scaled
                   // text): reserve the widest side on both sides, so the title
                   // stays centred on the full width and never overlaps a cell.
@@ -152,6 +155,7 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
                           ? 400
                           : null,
                       hasTrailing: trailingWidget != null,
+                      workspaceTitle: workspaceTitle,
                     ),
                     children: [
                       LayoutId(
@@ -171,12 +175,17 @@ class HerdrTopBar extends StatelessWidget implements PreferredSizeWidget {
                         id: _TitleSlot.title,
                         // Under `_minVisibleTitle` the title's fixed dot and
                         // glyph would overflow its slot: it is not shown.
-                        child: LayoutBuilder(
-                          builder: (context, box) =>
-                              box.maxWidth < _CentredTitleLayout.minVisibleTitle
-                              ? const SizedBox.shrink()
-                              : IgnorePointer(child: Center(child: title)),
-                        ),
+                        child: workspaceTitle
+                            ? IgnorePointer(child: title)
+                            : LayoutBuilder(
+                                builder: (context, box) =>
+                                    box.maxWidth <
+                                        _CentredTitleLayout.minVisibleTitle
+                                    ? const SizedBox.shrink()
+                                    : IgnorePointer(
+                                        child: Center(child: title),
+                                      ),
+                              ),
                       ),
                     ],
                   );
@@ -224,12 +233,14 @@ class _CentredTitleLayout extends MultiChildLayoutDelegate {
   _CentredTitleLayout({
     required this.minReserve,
     required this.hasTrailing,
+    required this.workspaceTitle,
     this.minTitleWidth,
   });
 
   final double minReserve;
   final double? minTitleWidth;
   final bool hasTrailing;
+  final bool workspaceTitle;
 
   @override
   void performLayout(Size size) {
@@ -241,6 +252,25 @@ class _CentredTitleLayout extends MultiChildLayoutDelegate {
     if (hasTrailing) {
       trail = layoutChild(_TitleSlot.trailing, tight);
       positionChild(_TitleSlot.trailing, Offset(size.width - trail.width, 0));
+    }
+    if (workspaceTitle) {
+      final start = lead.width + HerdrSpacing.space8;
+      final end = size.width - trail.width - HerdrSpacing.space8;
+      final available = (end - start).clamp(0.0, size.width);
+      final title = layoutChild(
+        _TitleSlot.title,
+        BoxConstraints(maxWidth: available, maxHeight: size.height),
+      );
+      final centered = (size.width - title.width) / 2;
+      // Shift only as far as the side cells require to fit the measured title.
+      positionChild(
+        _TitleSlot.title,
+        Offset(
+          centered.clamp(start, start + (available - title.width)),
+          (size.height - title.height) / 2,
+        ),
+      );
+      return;
     }
     final widest = lead.width > trail.width ? lead.width : trail.width;
     final needed = widest + HerdrSpacing.space8;
@@ -274,6 +304,7 @@ class _CentredTitleLayout extends MultiChildLayoutDelegate {
   bool shouldRelayout(_CentredTitleLayout old) =>
       old.minReserve != minReserve ||
       old.minTitleWidth != minTitleWidth ||
+      old.workspaceTitle != workspaceTitle ||
       old.hasTrailing != hasTrailing;
 }
 
@@ -305,6 +336,59 @@ class HerdrBarTitle extends StatelessWidget {
         strutStyle: herdrStrut(style),
         style: style,
       ),
+    );
+  }
+}
+
+/// Two-line feed title with the scoped host above its workspace.
+class HerdrWorkspaceTitle extends StatelessWidget {
+  const HerdrWorkspaceTitle({
+    super.key,
+    required this.host,
+    required this.workspace,
+  });
+
+  final String host;
+  final String workspace;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.herdrTheme;
+    final hostStyle = tokens.textAppbarSubtitle;
+    final workspaceStyle = tokens.textBarTitle.copyWith(
+      color: tokens.fg,
+      height: 1,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Fit both line boxes in the compact bar at large accessibility sizes.
+        final lineHeight =
+            hostStyle.fontSize! * hostStyle.height! +
+            workspaceStyle.fontSize! * workspaceStyle.height!;
+        final scaleLimit = ((constraints.maxHeight - 1) / lineHeight).clamp(
+          1.0,
+          1.3,
+        );
+        final scaler = MediaQuery.textScalerOf(context)
+            .clamp(maxScaleFactor: scaleLimit);
+        Widget line(String value, TextStyle style) => Text(
+          value,
+          style: style,
+          strutStyle: herdrStrut(style),
+          textScaler: scaler,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        );
+        return Semantics(
+          header: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [line(host, hostStyle), line(workspace, workspaceStyle)],
+          ),
+        );
+      },
     );
   }
 }

@@ -529,16 +529,6 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
           pane.workspaceId != wsScope.workspaceId) {
         return false;
       }
-      if (sessionStore.activeEntityView == FeedEntityView.agents) {
-        final filter = sessionStore.agentStatusFilter;
-        if (filter != AgentStatusFilter.all &&
-            !SessionStoreController.matchesStatusFilter(
-              pane.agentStatus,
-              filter,
-            )) {
-          return false;
-        }
-      }
     }
     return true;
   }
