@@ -1,6 +1,6 @@
 ---
 code: TRM
-status: draft
+status: active
 version: v0.4
 created: 2026-11-30
 builds-on: NAV
