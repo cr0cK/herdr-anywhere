@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/navigation/herdr_page_route.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
@@ -313,7 +314,7 @@ class _MachineDiagnosticsScreenState extends State<MachineDiagnosticsScreen> {
 
   Future<void> _openEdit(MachineProfile machine) async {
     final deleted = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      HerdrPageRoute<bool>(
         settings: RouteSettings(name: '/hosts/${machine.id}/edit'),
         builder: (_) => MachineFormScreen(
           controller: widget.controller,

@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
 import 'package:herdr_anywhere/src/models/models.dart';
+import 'package:herdr_anywhere/src/navigation/herdr_page_route.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/session/session.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -129,7 +130,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
 
   Future<void> _openAddMachine() async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      HerdrPageRoute<bool>(
         settings: const RouteSettings(name: '/hosts/new'),
         builder: (_) => MachineFormScreen(
           controller: widget.controller,
@@ -142,7 +143,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
 
   Future<void> _openDiagnostics(MachineProfile machine) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      HerdrPageRoute<void>(
         settings: RouteSettings(name: '/hosts/${machine.id}'),
         builder: (_) => MachineDiagnosticsScreen(
           controller: widget.controller,
