@@ -1942,10 +1942,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               IgnorePointer(
                 key: child.key != null ? ValueKey<Key?>(child.key) : null,
                 child: ExcludeSemantics(
-                  child: TickerMode(
-                    enabled: !freezeOutgoingScroll,
-                    child: child,
-                  ),
+                  child: freezeOutgoingScroll
+                      ? _RailScrollActivity(active: false, child: child)
+                      : child,
                 ),
               ),
           if (currentChild != null)
@@ -1956,7 +1955,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
               ignoring: false,
               child: ExcludeSemantics(
                 excluding: false,
-                child: TickerMode(enabled: true, child: currentChild),
+                child: freezeOutgoingScroll
+                    ? _RailScrollActivity(active: true, child: currentChild)
+                    : currentChild,
               ),
             ),
         ],
@@ -4357,6 +4358,19 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 }
 
+class _RailScrollActivity extends InheritedWidget {
+  _RailScrollActivity({required this.active, required Widget child})
+    : super(
+        child: TickerMode(enabled: active, child: child),
+      );
+
+  final bool active;
+
+  @override
+  bool updateShouldNotify(_RailScrollActivity oldWidget) =>
+      active != oldWidget.active;
+}
+
 class _RailScrollController extends ScrollController {
   @override
   ScrollPosition createScrollPosition(
@@ -4364,7 +4378,6 @@ class _RailScrollController extends ScrollController {
     ScrollContext context,
     ScrollPosition? oldPosition,
   ) => _RailScrollPosition(
-    controller: this,
     physics: physics,
     context: context,
     oldPosition: oldPosition,
@@ -4373,13 +4386,10 @@ class _RailScrollController extends ScrollController {
 
 class _RailScrollPosition extends ScrollPositionWithSingleContext {
   _RailScrollPosition({
-    required this.controller,
     required super.physics,
     required super.context,
     super.oldPosition,
   });
-
-  final _RailScrollController controller;
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
@@ -4409,8 +4419,11 @@ class _RailScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   void saveScrollOffset() {
-    // AnimatedSwitcher keeps outgoing scroll positions attached until the fade ends.
-    if (identical(controller.positions.lastOrNull, this)) {
+    // Both positions stay mounted during the fade and can reattach in either
+    // order when inherited settings change. Read the current layout's marker.
+    final activity = context.storageContext
+        .getInheritedWidgetOfExactType<_RailScrollActivity>();
+    if (activity?.active ?? true) {
       super.saveScrollOffset();
     }
   }

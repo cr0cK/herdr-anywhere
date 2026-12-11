@@ -2254,6 +2254,81 @@ void _navP8Tests() {
     expect(position().pixels, shellMax);
   });
 
+  testWidgets('NAV-F69 an outgoing rail list cannot move or save its offset', (
+    tester,
+  ) async {
+    await _setViewport(tester, const Size(844, 144));
+    final harness = _FeedTestHarness(machines: [_m1]);
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+    await tester.pumpWidget(
+      _buildThemedApp(
+        brightness: Brightness.light,
+        home: FeedShellScreen(
+          sessionStore: harness.sessionStore,
+          machineController: harness.machineController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    ScrollPosition position(String view) => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(ValueKey('feed_list_${view}_view')),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    final agents = position('agents');
+    agents.jumpTo(agents.maxScrollExtent / 2);
+    unawaited(
+      agents.animateTo(
+        agents.maxScrollExtent,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.linear,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(agents.isScrollingNotifier.value, isTrue);
+
+    await tester.tap(find.text('SHELLS (1)'));
+    await tester.pump();
+    final frozenOffset = position('agents').pixels;
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(
+      position('agents').pixels,
+      frozenOffset,
+      reason: 'The outgoing scroll animation must freeze during the fade.',
+    );
+
+    final oldOutgoing = position('agents');
+    final oldIncoming = position('shells');
+    // Scrollable recreates its positions when the inherited pixel ratio changes.
+    tester.view.devicePixelRatio = 2.0;
+    tester.view.physicalSize = const Size(1688, 288);
+    await tester.pump();
+    final outgoing = position('agents');
+    final incoming = position('shells');
+    expect(outgoing, isNot(same(oldOutgoing)));
+    expect(incoming, isNot(same(oldIncoming)));
+    final shellOffset = incoming.pixels;
+    expect(outgoing.maxScrollExtent, greaterThan(shellOffset));
+    // Simulate a late position update from the still-mounted outgoing list.
+    outgoing.jumpTo(outgoing.maxScrollExtent);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('AGENTS (4)'));
+    await tester.pumpAndSettle();
+    expect(
+      position('agents').pixels,
+      shellOffset,
+      reason: 'The incoming list must own the saved offset during the fade.',
+    );
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('NAV-F55 fullscreen prev/next skips the slide in $brightness', (
       tester,
