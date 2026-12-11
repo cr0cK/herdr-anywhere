@@ -2087,12 +2087,14 @@ void _navP8Tests() {
     'portrait': Size(390, 780),
     'landscape': Size(844, 390),
     'tablet': Size(1024, 768),
+    'folded landscape': Size(844, 140),
   };
   for (final viewport in entitySwitchViewports.entries) {
     for (final brightness in Brightness.values) {
       for (final motion in motionSettings.entries) {
         testWidgets(
-          'NAV-F69 ${viewport.key} entity switch in ${brightness.name} with ${motion.key}',
+          '${viewport.key == 'folded landscape' ? 'NAV-F73' : 'NAV-F69'} '
+          '${viewport.key} entity switch in ${brightness.name} with ${motion.key}',
           (tester) async {
             await _setViewport(tester, viewport.value);
             final dispatcher = tester.platformDispatcher;
@@ -2122,14 +2124,32 @@ void _navP8Tests() {
             );
             final start = tester.getTopLeft(underline).dx;
             final travel = tester.getSize(bar).width / 2;
-            double opacityOf(Finder row) {
-              final fades = find.ancestor(
-                of: row,
-                matching: find.byType(FadeTransition),
+            final folded = viewport.key == 'folded landscape';
+            final barElement = tester.element(bar);
+            if (folded) {
+              expect(
+                find.ancestor(of: bar, matching: find.byType(Scrollable)),
+                findsOneWidget,
               );
-              return fades.evaluate().isEmpty
-                  ? 1.0
-                  : tester.widget<FadeTransition>(fades.first).opacity.value;
+            }
+            double opacityOf(Finder row) {
+              final fade = find
+                  .ancestor(
+                    of: row,
+                    matching: find.byWidgetPredicate(
+                      (widget) =>
+                          widget is FadeTransition ||
+                          widget is SliverFadeTransition,
+                    ),
+                  )
+                  .evaluate()
+                  .firstOrNull
+                  ?.widget;
+              return switch (fade) {
+                FadeTransition(:final opacity) ||
+                SliverFadeTransition(:final opacity) => opacity.value,
+                _ => 1.0,
+              };
             }
 
             expect(agent, findsOneWidget);
@@ -2169,6 +2189,10 @@ void _navP8Tests() {
                 tester.getTopLeft(underline).dx,
                 closeTo(start + travel * progress, 1e-6),
               );
+              if (folded) {
+                expect(tester.element(bar), same(barElement));
+                expect(opacityOf(bar), 1.0);
+              }
               expect(agent.hitTestable(), findsNothing);
               expect(shell.hitTestable(), findsOneWidget);
 
@@ -2252,6 +2276,63 @@ void _navP8Tests() {
     await tester.tap(find.text('AGENTS (4)'));
     await tester.pumpAndSettle();
     expect(position().pixels, shellMax);
+  });
+
+  testWidgets('NAV-F73 folded rail keeps one shared scroll offset', (
+    tester,
+  ) async {
+    await _setViewport(tester, const Size(844, 140));
+    final harness = _FeedTestHarness(machines: [_m1]);
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.syncMachineLive(_m1.id, _sampleM1Snapshot());
+    await tester.pumpWidget(
+      _buildThemedApp(
+        brightness: Brightness.light,
+        home: FeedShellScreen(
+          sessionStore: harness.sessionStore,
+          machineController: harness.machineController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final bar = find.byType(HerdrEntitySwitchBar);
+    final activeScroll = find.ancestor(
+      of: bar,
+      matching: find.byType(Scrollable),
+    );
+    ScrollPosition activePosition() =>
+        tester.state<ScrollableState>(activeScroll).position;
+    final start = tester.getTopLeft(bar).dy;
+    const sharedOffset = 4.0;
+    final outgoing = activePosition();
+    outgoing.jumpTo(sharedOffset);
+    await tester.pump();
+    expect(tester.getTopLeft(bar).dy, start - sharedOffset);
+
+    await tester.tap(find.text('SHELLS (1)'));
+    await tester.pump();
+    final shellMax = activePosition().maxScrollExtent;
+    expect(shellMax, greaterThan(sharedOffset));
+    expect(activePosition().pixels, sharedOffset);
+    expect(tester.getTopLeft(bar).dy, start - sharedOffset);
+
+    // A scroll update from the outgoing view must not overwrite the offset
+    // the incoming view will restore on a quick switch back.
+    outgoing.jumpTo(outgoing.maxScrollExtent);
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.text('AGENTS (4)'));
+    await tester.pump();
+    expect(activePosition().pixels, sharedOffset);
+    await tester.pumpAndSettle();
+
+    activePosition().jumpTo(shellMax + 10);
+    await tester.pump();
+    harness.sessionStore.setEntityView(FeedEntityView.shells);
+    await tester.pump();
+    expect(activePosition().pixels, shellMax);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('NAV-F69 an outgoing rail list cannot move or save its offset', (

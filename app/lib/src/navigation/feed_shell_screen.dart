@@ -136,6 +136,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   late PanePreviewController _previewController;
   _PortraitFeedViewportOwnerState? _activePortraitViewport;
   final _railScrollController = _RailScrollController();
+  final _foldedEntitySwitchKey = GlobalKey();
   final Object _routeActivationToken = Object();
   Set<PaneKey> _lastReportedVisiblePanes = const <PaneKey>{};
   List<PaneKey> _lastSyncedExpandedKeys = const <PaneKey>[];
@@ -2901,27 +2902,29 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       ],
     );
 
-    final pinnedChrome = <Widget>[
-      if (showEntitySwitch)
-        HerdrEntitySwitchBar(
-          leftLabel: 'AGENTS (${widget.sessionStore.liveAgentsCount})',
-          rightLabel: 'SHELLS (${entityCounts.shells})',
-          leftActive: activeView == FeedEntityView.agents,
-          compact: isLandscape,
-          leftSemanticLabel: 'Agents (${widget.sessionStore.liveAgentsCount})',
-          rightSemanticLabel: 'Shells (${entityCounts.shells})',
-          onSelectLeft: () => onSelectEntityView(FeedEntityView.agents),
-          onSelectRight: () => onSelectEntityView(FeedEntityView.shells),
-        ),
-      if (scopedWsHostGroup != null && scopedWsGroup != null)
-        ..._buildScopedWorkspaceHeaderAndStrip(
-          context,
-          mode: mode,
-          hostGroup: scopedWsHostGroup,
-          wsGroup: scopedWsGroup,
-          activeView: activeView,
-        ),
-    ];
+    final entitySwitchBar = showEntitySwitch
+        ? HerdrEntitySwitchBar(
+            leftLabel: 'AGENTS (${widget.sessionStore.liveAgentsCount})',
+            rightLabel: 'SHELLS (${entityCounts.shells})',
+            leftActive: activeView == FeedEntityView.agents,
+            compact: isLandscape,
+            leftSemanticLabel:
+                'Agents (${widget.sessionStore.liveAgentsCount})',
+            rightSemanticLabel: 'Shells (${entityCounts.shells})',
+            onSelectLeft: () => onSelectEntityView(FeedEntityView.agents),
+            onSelectRight: () => onSelectEntityView(FeedEntityView.shells),
+          )
+        : null;
+    final scopedChrome = scopedWsHostGroup != null && scopedWsGroup != null
+        ? _buildScopedWorkspaceHeaderAndStrip(
+            context,
+            mode: mode,
+            hostGroup: scopedWsHostGroup,
+            wsGroup: scopedWsGroup,
+            activeView: activeView,
+          )
+        : const <Widget>[];
+    final pinnedChrome = <Widget>[?entitySwitchBar, ...scopedChrome];
 
     final bannerWidgets = showTopHostBanner
         ? _buildTopNonLiveBanner(
@@ -2980,8 +2983,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
 
     Widget wrapScrollList(
       Widget Function(Key? scrollKey, Map<PaneKey, GlobalKey>? accordionKeys)
-      buildChild,
-    ) {
+      buildChild, {
+      bool fadeSlivers = false,
+    }) {
       if (!showEntitySwitch) {
         return buildChild(null, null);
       }
@@ -3000,8 +3004,9 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           reduceMotion: reduceMotion,
           freezeOutgoingScroll: !isPortrait,
         ),
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
+        transitionBuilder: (child, animation) => fadeSlivers
+            ? _FoldedRailFade(animation: animation, child: child)
+            : FadeTransition(opacity: animation, child: child),
         child: KeyedSubtree(
           key: viewKey,
           child: wrapWithViewportOwner(
@@ -3053,6 +3058,75 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           '${listStorageKey.value}_folded',
         );
         if (foldIntoScroll) {
+          Widget foldedScrollView(List<Widget> slivers) => _pullToRefresh(
+            CustomScrollView(
+              key: foldStorageKey,
+              controller: !isPortrait && showEntitySwitch
+                  ? _railScrollController
+                  : null,
+              primary: isPortrait,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: slivers,
+            ),
+          );
+          List<Widget> foldedListSlivers(
+            Map<PaneKey, GlobalKey>? accordionKeys,
+          ) => [
+            ...buildSliversForOwner(accordionKeys),
+            // A pinned footer would leave no room for the list here.
+            if (showEmptyLive) SliverToBoxAdapter(child: emptyLiveFooter),
+          ];
+
+          if (!isPortrait && entitySwitchBar != null) {
+            return wrapScrollList(
+              (_, _) => Builder(
+                builder: (context) {
+                  final fade = context
+                      .dependOnInheritedWidgetOfExactType<_FoldedRailFade>()!;
+                  final activity = context
+                      .dependOnInheritedWidgetOfExactType<
+                        _RailScrollActivity
+                      >()!;
+                  return foldedScrollView([
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Keep one live switch bar as the scroll views trade
+                          // places, so its underline can keep animating.
+                          if (activity.active)
+                            KeyedSubtree(
+                              key: _foldedEntitySwitchKey,
+                              child: entitySwitchBar,
+                            )
+                          else
+                            SizedBox(height: entitySwitchHeight),
+                          Visibility(
+                            visible: activity.active,
+                            maintainState: true,
+                            maintainAnimation: true,
+                            maintainSize: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [...scopedChrome, ...bannerWidgets],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SliverFadeTransition(
+                      opacity: fade.animation,
+                      sliver: SliverMainAxisGroup(
+                        slivers: foldedListSlivers(null),
+                      ),
+                    ),
+                  ]);
+                },
+              ),
+              fadeSlivers: true,
+            );
+          }
+
           return wrapWithViewportOwner(
             ownerKey: ValueKey<String>(
               activeView == FeedEntityView.agents
@@ -3102,28 +3176,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                       }
                       return false;
                     },
-                    child: _pullToRefresh(
-                      CustomScrollView(
-                        key: foldStorageKey,
-                        primary: mode == FeedLayoutMode.singleColumn,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [...pinnedChrome, ...bannerWidgets],
-                            ),
-                          ),
-                          ...buildSliversForOwner(accordionKeys),
-                          // Under 110dp of feed height the chrome already folds into one
-                          // scroll view: a pinned footer (48dp+) would leave no list at
-                          // all, so RESYNC / HOSTS close the scroll content instead.
-                          if (showEmptyLive)
-                            SliverToBoxAdapter(child: emptyLiveFooter),
-                        ],
+                    child: foldedScrollView([
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [...pinnedChrome, ...bannerWidgets],
+                        ),
                       ),
-                    ),
+                      ...foldedListSlivers(accordionKeys),
+                    ]),
                   ),
                 ),
           );
@@ -4356,6 +4418,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     }
     return 'SSH + Channel 2 open, but session.snapshot failed.';
   }
+}
+
+class _FoldedRailFade extends InheritedWidget {
+  const _FoldedRailFade({required this.animation, required super.child});
+
+  final Animation<double> animation;
+
+  @override
+  bool updateShouldNotify(_FoldedRailFade oldWidget) =>
+      animation != oldWidget.animation;
 }
 
 class _RailScrollActivity extends InheritedWidget {
