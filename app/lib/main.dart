@@ -11,6 +11,7 @@ import 'src/machines/key_file_picker.dart';
 import 'src/machines/key_generate_screen.dart';
 import 'src/machines/key_import_screen.dart';
 import 'src/machines/keys_list_screen.dart';
+import 'src/machines/machine_unavailable_screen.dart';
 import 'src/machines/machines.dart';
 import 'src/models/models.dart';
 import 'src/navigation/navigation.dart';
@@ -722,13 +723,31 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       final machineId = _hostIdFromRoute(uri);
       if (machineId != null) {
         if (uri.pathSegments.length == 3) {
+          MachineProfile? existingProfile;
           return HerdrPageRoute<bool>(
             settings: settings,
-            builder: (_) => MachineFormScreen(
-              controller: controller,
-              existingProfile: controller.machineById(machineId),
-              onOpenFeedForHost: _openFeedForHost,
-              onResetToMachines: _resetToMachinesRoot,
+            builder: (_) => ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) {
+                // Retry a blocked read, then keep the mounted draft through
+                // later storage changes.
+                final profile = existingProfile ??= controller.machineById(
+                  machineId,
+                );
+                if (profile == null) {
+                  return MachineUnavailableScreen(
+                    controller: controller,
+                    title: 'EDIT',
+                    showNotFound: true,
+                  );
+                }
+                return MachineFormScreen(
+                  controller: controller,
+                  existingProfile: profile,
+                  onOpenFeedForHost: _openFeedForHost,
+                  onResetToMachines: _resetToMachinesRoot,
+                );
+              },
             ),
           );
         }

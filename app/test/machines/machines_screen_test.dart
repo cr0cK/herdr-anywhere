@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_anywhere/main.dart';
 import 'package:herdr_anywhere/src/design_system/design_system.dart';
-import 'package:herdr_anywhere/src/machines/machines.dart' show MachinesScreen;
+import 'package:herdr_anywhere/src/machines/machine_unavailable_screen.dart';
+import 'package:herdr_anywhere/src/machines/machines.dart'
+    show MachineDiagnosticsScreen, MachineFormScreen, MachinesScreen;
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
@@ -17,6 +19,7 @@ import 'test_harness.dart';
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
+const String _missingHostId = '44444444-4444-4444-8444-444444444444';
 
 MachineProfile _machine({
   required String id,
@@ -71,6 +74,268 @@ Finder _reconnectButton() => find.widgetWithText(OutlinedButton, 'RECONNECT');
 void main() {
   for (final brightness in Brightness.values) {
     final themeLabel = brightness.name;
+
+    group('Named host routes ($themeLabel theme)', () {
+      final host = _machine(
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Routed Host',
+        host: 'routed.tail91a.ts.net',
+        username: 'operator',
+      );
+      final savedHostStore = {
+        machinesStorageKey: _encodeMachines([host]),
+      };
+
+      Future<void> pumpRoute(WidgetTester tester, Widget app) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await tester.pumpWidget(app);
+      }
+
+      testWidgets('missing initial edit route returns to the resolved root', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+
+        await pumpRoute(
+          tester,
+          harness.buildApp(initialRoute: '/hosts/$_missingHostId/edit'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MachineFormScreen), findsNothing);
+        expect(find.text('EDIT'), findsOneWidget);
+        expect(find.text('Host not found'), findsOneWidget);
+        await tester.tap(find.byType(HerdrBackButton));
+        await tester.pumpAndSettle();
+
+        expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
+        expect(
+          tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
+          isFalse,
+        );
+      });
+
+      testWidgets('missing named edit push returns to its caller', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness(initialKv: savedHostStore);
+        addTearDown(harness.dispose);
+
+        await pumpRoute(tester, harness.buildApp());
+        await tester.pumpAndSettle();
+        final nav = tester.state<NavigatorState>(find.byType(Navigator));
+        final edit = nav.pushNamed<bool>('/hosts/$_missingHostId/edit');
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MachineFormScreen), findsNothing);
+        expect(find.text('Host not found'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(await edit, isNull);
+        expect(find.text('MANAGE HOSTS (1)'), findsOneWidget);
+        expect(find.text(host.name), findsOneWidget);
+      });
+
+      testWidgets('initial edit waits for the saved profile and prefills it', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness(initialKv: savedHostStore);
+        addTearDown(harness.dispose);
+        final releaseStore = Completer<void>();
+        final lock = harness.storeLock.run(() => releaseStore.future);
+        try {
+          await pumpRoute(
+            tester,
+            harness.buildApp(initialRoute: '/hosts/${host.id}/edit'),
+          );
+          await tester.pump();
+
+          expect(find.byType(CircularProgressIndicator), findsOneWidget);
+          expect(find.byType(MachineFormScreen), findsNothing);
+          expect(find.text('Host not found'), findsNothing);
+        } finally {
+          releaseStore.complete();
+          await lock;
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.text('EDIT: ${host.name}'), findsOneWidget);
+        expect(find.text(host.host), findsOneWidget);
+        expect(find.text(host.username), findsOneWidget);
+        expect(find.text('SAVE'), findsOneWidget);
+      });
+
+      for (final isEdit in [true, false]) {
+        testWidgets(
+          '${isEdit ? 'Edit' : 'Details'} named push shows loading while '
+          'the startup store read is pending',
+          (tester) async {
+            final harness = MachineUiHarness(initialKv: savedHostStore);
+            addTearDown(harness.dispose);
+            final path = '/hosts/${host.id}${isEdit ? '/edit' : ''}';
+            final releaseStore = Completer<void>();
+            final lock = harness.storeLock.run(() => releaseStore.future);
+            try {
+              await pumpRoute(tester, harness.buildApp(initialRoute: path));
+              final nav = tester.state<NavigatorState>(find.byType(Navigator));
+              unawaited(nav.pushNamed<void>(path));
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 400));
+
+              final unavailable = find.byType(MachineUnavailableScreen);
+              expect(unavailable, findsOneWidget);
+              expect(
+                tester
+                    .widget<MachineUnavailableScreen>(unavailable)
+                    .controller
+                    .isLoading,
+                isTrue,
+              );
+              expect(
+                find.descendant(
+                  of: unavailable,
+                  matching: find.byType(CircularProgressIndicator),
+                ),
+                findsOneWidget,
+              );
+              expect(find.text('Host not found'), findsNothing);
+            } finally {
+              releaseStore.complete();
+              await lock;
+            }
+            await tester.pumpAndSettle();
+
+            expect(find.byType(MachineUnavailableScreen), findsNothing);
+            if (isEdit) {
+              expect(find.text('EDIT: ${host.name}'), findsOneWidget);
+              expect(find.text(host.host), findsOneWidget);
+            } else {
+              expect(find.byType(MachineDiagnosticsScreen), findsOneWidget);
+              expect(find.text(host.name), findsOneWidget);
+              expect(find.text('Intent'), findsOneWidget);
+            }
+          },
+        );
+      }
+
+      testWidgets('locked store Retry opens the saved edit on the same route', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness(initialKv: savedHostStore);
+        addTearDown(harness.dispose);
+        harness.kvStore.simulatedKeyReadErrors[machinesStorageKey] =
+            PlatformException(
+              code: 'errSecInteractionNotAllowed',
+              details: -25308,
+            );
+
+        await pumpRoute(
+          tester,
+          harness.buildApp(initialRoute: '/hosts/${host.id}/edit'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Secure storage temporarily unavailable'),
+          findsOneWidget,
+        );
+        expect(find.text('Host not found'), findsNothing);
+        expect(find.byType(MachineFormScreen), findsNothing);
+
+        harness.kvStore.simulatedKeyReadErrors.clear();
+        await tester.tap(find.widgetWithText(FilledButton, 'RETRY'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('EDIT: ${host.name}'), findsOneWidget);
+        expect(find.text(host.host), findsOneWidget);
+      });
+
+      testWidgets('missing Host Details shows a banner and preserves Back', (
+        tester,
+      ) async {
+        final harness = MachineUiHarness();
+        addTearDown(harness.dispose);
+        await pumpRoute(tester, harness.buildApp());
+        await tester.pumpAndSettle();
+        final nav = tester.state<NavigatorState>(find.byType(Navigator));
+        unawaited(nav.pushNamed('/hosts/$_missingHostId'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+
+        final details = find.byType(MachineDiagnosticsScreen);
+        expect(details, findsOneWidget);
+        expect(find.text('HOST DETAILS'), findsOneWidget);
+        expect(find.text('Host not found'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byType(MachineFormScreen), findsNothing);
+
+        await tester
+            .widget<MachineDiagnosticsScreen>(details)
+            .controller
+            .reloadStores();
+        await tester.pumpAndSettle();
+        expect(find.text('Host not found'), findsOneWidget);
+
+        await tester.tap(find.byType(HerdrBackButton));
+        await tester.pumpAndSettle();
+        expect(find.text('MANAGE HOSTS (0)'), findsOneWidget);
+      });
+
+      for (final keepOtherHost in [true, false]) {
+        testWidgets('deleting from Host Details exits without a missing banner '
+            '(${keepOtherHost ? 'another host remains' : 'last host'})', (
+          tester,
+        ) async {
+          final other = _machine(
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Other Host',
+            host: 'other.tail91a.ts.net',
+          );
+          final harness = MachineUiHarness(
+            initialKv: {
+              machinesStorageKey: _encodeMachines([
+                host,
+                if (keepOtherHost) other,
+              ]),
+            },
+          );
+          addTearDown(harness.dispose);
+          await pumpRoute(tester, harness.buildApp());
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(host.name));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('EDIT PROFILE'));
+          await tester.pumpAndSettle();
+          final delete = find.widgetWithText(OutlinedButton, 'DELETE MACHINE');
+          await tester.ensureVisible(delete);
+          await tester.tap(delete);
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+
+          for (var frame = 0; frame < 60; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(find.text('Host not found'), findsNothing);
+            if (!tester.binding.hasScheduledFrame) break;
+          }
+          expect(find.byType(MachineDiagnosticsScreen), findsNothing);
+          expect(
+            find.text('MANAGE HOSTS (${keepOtherHost ? 1 : 0})'),
+            findsOneWidget,
+          );
+          if (keepOtherHost) {
+            expect(find.text(other.name), findsOneWidget);
+          } else {
+            expect(
+              tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
+              isFalse,
+            );
+          }
+        });
+      }
+    });
 
     group('MachinesScreen ($themeLabel theme)', () {
       testWidgets(
@@ -1868,6 +2133,12 @@ void main() {
         unawaited(nav.pushNamed('/hosts/${m1.id}/edit'));
         await tester.pumpAndSettle();
         expect(find.textContaining('EDIT: '), findsOneWidget);
+        expect(
+          tester
+              .widget<MachineFormScreen>(find.byType(MachineFormScreen))
+              .onOpenFeedForHost,
+          isNotNull,
+        );
         nav.pop();
         await tester.pumpAndSettle();
 
