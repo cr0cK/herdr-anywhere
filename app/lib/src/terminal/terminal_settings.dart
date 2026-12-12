@@ -2,20 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../session/session.dart';
 import 'terminal_output.dart';
 
 final class TerminalSettings extends ChangeNotifier {
-  TerminalSettings({
-    this.preferences = const MethodChannel('herdr_anywhere/terminal'),
-  }) {
+  TerminalSettings() {
     unawaited(_restoreSize());
   }
 
   static const sizes = [11.0, 13.0, 15.0];
+  static const _textSizeKey = 'terminalTextSize';
 
-  final MethodChannel preferences;
   final _modes = <PaneKey, TerminalMode>{};
   SessionStoreController? _session;
   bool _disposed = false;
@@ -48,7 +47,8 @@ final class TerminalSettings extends ChangeNotifier {
 
   Future<void> _restoreSize() async {
     try {
-      final stored = await preferences.invokeMethod<int>('readSize');
+      final preferences = await SharedPreferences.getInstance();
+      final stored = preferences.getInt(_textSizeKey);
       if (!_disposed &&
           !_sizeChanged &&
           stored != null &&
@@ -76,7 +76,8 @@ final class TerminalSettings extends ChangeNotifier {
 
   Future<void> _saveSize(int size) async {
     try {
-      await preferences.invokeMethod<void>('writeSize', size);
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt(_textSizeKey, size);
     } on MissingPluginException {
       // The active session still uses the selected size.
     } on PlatformException {

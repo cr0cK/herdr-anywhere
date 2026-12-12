@@ -101,6 +101,7 @@ class _PaneTerminalState extends State<PaneTerminal> {
   Widget build(BuildContext context) => TerminalViewport(
     key: ValueKey(widget.args.key),
     document: _output.document,
+    mode: _output.mode,
     textSize: widget.settings.fontSize,
     inline: widget.args.isMultiOpen,
     onFontSizeChanged: widget.settings.finishPinch,

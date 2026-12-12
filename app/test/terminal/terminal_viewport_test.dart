@@ -11,6 +11,7 @@ import 'package:herdr_anywhere/src/terminal/terminal_output.dart';
 import 'package:herdr_anywhere/src/terminal/terminal_settings.dart';
 import 'package:herdr_anywhere/src/terminal/terminal_viewport.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../nav_goldens/shot.dart';
 
@@ -52,6 +53,7 @@ Widget _app(
       child: TerminalViewport(
         key: _view,
         document: document,
+        mode: document.mode,
         textSize: fontSize,
         inline: inline,
         onFontSizeChanged: zoom ?? (_) {},
@@ -87,9 +89,66 @@ ScrollPosition _position(WidgetTester tester, Axis axis) => tester
 String _numbered(int start, int end) =>
     [for (var i = start; i < end; i++) 'TERMINAL LINE $i'].join('\n');
 
+String _corpusGolden(
+  String name,
+  TerminalMode mode,
+  int width,
+  Brightness theme,
+) {
+  // Compare every capture, using one reference for byte-identical images.
+  final names = [
+    name,
+    if (name.endsWith('.visible'))
+      name.replaceFirst('.visible', '.recent_unwrapped'),
+  ];
+  final modes = [
+    mode,
+    if (mode == TerminalMode.readable && width == 412) TerminalMode.raw,
+  ];
+  final themes = [theme, if (theme != Brightness.dark) Brightness.dark];
+  final paths = [
+    for (final candidateMode in modes)
+      for (final candidateName in names)
+        for (final candidateTheme in themes)
+          'goldens/corpus/$candidateName-${candidateMode.name}-$width-${candidateTheme.name}.png',
+  ];
+  return paths.firstWhere(
+    (path) => File('test/terminal/$path').existsSync(),
+    orElse: () => paths.first,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadFonts);
+
+  test(
+    'literal links trim surrounding punctuation and keep balanced suffixes',
+    () async {
+      const text =
+          '(see https://example.com/a).\n'
+          '[x](https://example.com/a)\n'
+          '[https://example.com/a].\n'
+          'https://en.wikipedia.org/wiki/Foo_(bar)).\n'
+          'https://example.com/a[b]].\n'
+          'https://[2001:db8::1]';
+      final lines = await parseTerminalOutput(text);
+      expect(lines.map((line) => line.text).join('\n'), text);
+      expect(
+        lines.map(
+          (line) => line.runs.singleWhere((run) => run.link != null).link,
+        ),
+        [
+          'https://example.com/a',
+          'https://example.com/a',
+          'https://example.com/a',
+          'https://en.wikipedia.org/wiki/Foo_(bar)',
+          'https://example.com/a[b]',
+          'https://[2001:db8::1]',
+        ],
+      );
+    },
+  );
 
   final fixtures =
       Directory('test/terminal/fixtures')
@@ -150,9 +209,7 @@ void main() {
           }
           await expectLater(
             find.byKey(_surface),
-            matchesGoldenFile(
-              'goldens/corpus/$name-${mode.name}-${width.toInt()}-${theme.name}.png',
-            ),
+            matchesGoldenFile(_corpusGolden(name, mode, width.toInt(), theme)),
           );
         });
       }
@@ -361,6 +418,71 @@ void main() {
       },
     );
 
+    for (final throws in [false, true]) {
+      testWidgets(
+        'link remains visible when launcher ${throws ? 'throws' : 'returns false'} (${theme.name})',
+        (tester) async {
+          _size(tester, const Size(360, 180));
+          const text = 'https://example.com/unavailable';
+          final lines = (await tester.runAsync(
+            () => parseTerminalOutput(text),
+          ))!;
+          const channel = MethodChannel('plugins.flutter.io/url_launcher');
+          final messenger = tester.binding.defaultBinaryMessenger;
+          final urls = <String>[];
+          messenger.setMockMethodCallHandler(channel, (call) async {
+            urls.add((call.arguments as Map)['url'] as String);
+            if (throws) throw PlatformException(code: 'unavailable');
+            return false;
+          });
+          addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+          await tester.pumpWidget(_app(theme, _document(text, parsed: lines)));
+          await tester.pumpAndSettle();
+          await tester.tapAt(
+            tester.getTopLeft(_row(text)) + const Offset(8, 6),
+          );
+          await tester.pumpAndSettle();
+          expect(urls, [text]);
+          expect(_row(text), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
+    testWidgets('launcher rejects hostless and non-web URLs (${theme.name})', (
+      tester,
+    ) async {
+      _size(tester, const Size(360, 180));
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final attempted = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        attempted.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      const links = {
+        'Hostless': 'https:///missing',
+        'Non-web': 'ftp://example.com/a',
+      };
+      final lines = [
+        for (final MapEntry(key: label, value: link) in links.entries)
+          ansi.AnsiLine([
+            ansi.AnsiRun(label, style: const ansi.AnsiStyle(), link: link),
+          ]),
+      ];
+      await tester.pumpWidget(
+        _app(theme, _document(links.keys.join('\n'), parsed: lines)),
+      );
+      await tester.pumpAndSettle();
+      for (final label in links.keys) {
+        await tester.tapAt(tester.getTopLeft(_row(label)) + const Offset(8, 6));
+        await tester.pump();
+      }
+      expect(attempted, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'swipe wins a same-event tie, cancellation releases the gesture (${theme.name})',
       (tester) async {
@@ -414,44 +536,93 @@ void main() {
       },
     );
 
-    testWidgets('pinch snaps and persists, inline ignores it (${theme.name})', (
-      tester,
-    ) async {
-      _size(tester, const Size(360, 240));
-      const channel = MethodChannel('herdr_anywhere/terminal');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      int? size;
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'writeSize') size = call.arguments as int;
-        return call.method == 'readSize' ? size : null;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      final settings = TerminalSettings();
-      addTearDown(settings.dispose);
-      final doc = _document(_numbered(0, 40));
-      Future<void> pinch() async {
-        final a = await tester.startGesture(const Offset(60, 170), pointer: 8);
-        final b = await tester.startGesture(const Offset(160, 170), pointer: 9);
-        await b.moveBy(const Offset(24, 0));
-        await tester.pump();
-        await b.up();
-        await a.up();
-        await tester.pumpAndSettle();
-      }
+    testWidgets(
+      'pinch scales around the centre and persists snapped sizes (${theme.name})',
+      (tester) async {
+        _size(tester, const Size(360, 240));
+        SharedPreferences.setMockInitialValues({});
+        final preferences = await SharedPreferences.getInstance();
+        final settings = TerminalSettings();
+        addTearDown(settings.dispose);
+        final doc = _document(_numbered(0, 80));
+        const key = 'terminalTextSize';
+        expect(settings.fontSize, 11);
+        Future<void> pinch(
+          double y,
+          double delta, {
+          VoidCallback? whileHeld,
+        }) async {
+          final a = await tester.startGesture(Offset(100, y), pointer: 8);
+          final b = await tester.startGesture(Offset(220, y), pointer: 9);
+          await a.moveBy(Offset(-delta, 0));
+          await b.moveBy(Offset(delta, 0));
+          await tester.pump();
+          await tester.pump();
+          whileHeld?.call();
+          await b.up();
+          await a.up();
+          await tester.pumpAndSettle();
+        }
 
-      await tester.pumpWidget(
-        _app(theme, doc, inline: true, zoom: settings.finishPinch),
-      );
-      await pinch();
-      expect(size, isNull);
-      await tester.pumpWidget(_app(theme, doc, zoom: settings.finishPinch));
-      await pinch();
-      expect(settings.fontSize, 13);
-      expect(size, 13);
-      final restarted = TerminalSettings();
-      addTearDown(restarted.dispose);
-      await tester.pump();
-      expect(restarted.fontSize, 13);
-    });
+        await tester.pumpWidget(
+          _app(theme, doc, inline: true, zoom: settings.finishPinch),
+        );
+        await pinch(170, 20);
+        expect(settings.fontSize, 11);
+        expect(preferences.getInt(key), isNull);
+        await tester.pumpWidget(
+          ListenableBuilder(
+            listenable: settings,
+            builder: (_, _) => _app(
+              theme,
+              doc,
+              fontSize: settings.fontSize,
+              zoom: settings.finishPinch,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        _position(tester, Axis.vertical).jumpTo(245);
+        await tester.pumpAndSettle();
+        final row = _row('TERMINAL LINE 57');
+        final centre = tester.getCenter(row).dy;
+        await pinch(
+          centre,
+          20,
+          whileHeld: () {
+            expect(settings.fontSize, 11);
+            expect(
+              tester.widget<Text>(row).style!.fontSize,
+              closeTo(44 / 3, 0.01),
+            );
+            expect(tester.getCenter(row).dy, closeTo(centre, 1));
+          },
+        );
+        expect(settings.fontSize, 15);
+        expect(tester.widget<Text>(row).style!.fontSize, closeTo(15, 0.01));
+        expect(tester.getCenter(row).dy, closeTo(centre, 1));
+        expect(preferences.getInt(key), 15);
+        final restarted = TerminalSettings();
+        addTearDown(restarted.dispose);
+        await tester.pump();
+        expect(restarted.fontSize, 15);
+        await pinch(
+          centre,
+          -15,
+          whileHeld: () {
+            expect(settings.fontSize, 15);
+            expect(
+              tester.widget<Text>(row).style!.fontSize,
+              closeTo(11.25, 0.01),
+            );
+            expect(tester.getCenter(row).dy, closeTo(centre, 1));
+          },
+        );
+        expect(settings.fontSize, 11);
+        expect(tester.widget<Text>(row).style!.fontSize, closeTo(11, 0.01));
+        expect(tester.getCenter(row).dy, closeTo(centre, 1));
+        expect(preferences.getInt(key), 11);
+      },
+    );
   }
 }

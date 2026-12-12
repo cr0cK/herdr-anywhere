@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent, SelectedContent;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,10 +18,28 @@ import 'terminal_output.dart';
 
 const terminalHistoryLimitLabel = 'EARLIER OUTPUT NOT LOADED';
 
+Future<void> _openLink(String link) async {
+  final uri = Uri.tryParse(link);
+  if (uri == null ||
+      uri.host.isEmpty ||
+      (uri.scheme != 'http' && uri.scheme != 'https')) {
+    return;
+  }
+  try {
+    // The launcher may decline to open a link. Leave the output as it is.
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on PlatformException {
+    return;
+  } on MissingPluginException {
+    return;
+  }
+}
+
 class TerminalViewport extends StatefulWidget {
   const TerminalViewport({
     super.key,
     required this.document,
+    required this.mode,
     required this.textSize,
     required this.onFontSizeChanged,
     required this.onSelectionChanged,
@@ -31,6 +50,7 @@ class TerminalViewport extends StatefulWidget {
   });
 
   final TerminalDocument? document;
+  final TerminalMode mode;
   final double textSize;
   final ValueChanged<double> onFontSizeChanged;
   final ValueChanged<bool> onSelectionChanged;
@@ -68,6 +88,9 @@ class _TerminalViewportState extends State<TerminalViewport> {
   @override
   void didUpdateWidget(TerminalViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.mode != oldWidget.mode) {
+      _selectionKey.currentState?.selectableRegion.clearSelection();
+    }
     if (widget.inline != oldWidget.inline ||
         widget.document?.mode != oldWidget.document?.mode) {
       _reset = true;
@@ -588,10 +611,8 @@ class _AnsiLineState extends State<AnsiLine> {
         activeLinks.add(link);
         recognizer = _links.putIfAbsent(
           link,
-          () => TapGestureRecognizer()
-            ..onTap = () => unawaited(
-              launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
-            ),
+          () =>
+              TapGestureRecognizer()..onTap = () => unawaited(_openLink(link)),
         );
       }
       final plain = StringBuffer();

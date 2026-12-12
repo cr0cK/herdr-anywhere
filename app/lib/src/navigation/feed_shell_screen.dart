@@ -97,8 +97,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   FeedLayoutMode? _lastLayoutMode;
   bool _rotationSyncScheduled = false;
   bool _layoutDeferred = false;
-  bool _terminalDisconnected = false;
-  Set<PaneKey> _connectedTerminalPanes = const {};
+  bool _dismissTerminal = false;
+  Map<PaneKey, bool> _terminalPaneWasConnected = const {};
   bool _railEntryFocusPending = false;
   PaneKey? _nextDetailPaneKey;
   bool _initialPaneSyncScheduled = false;
@@ -405,9 +405,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   void _onMachineChanged() {
     if (!mounted) return;
     final controller = widget.machineController;
-    // Keep the terminal and its cached output during involuntary interruptions.
-    // An explicit disconnect still dismisses the terminal route.
-    _terminalDisconnected |= _connectedTerminalPanes.any((key) {
+    // Keep cached output during interruptions. Forgetting a host dismisses
+    // its route even if another pane can take focus in the split view.
+    final profilesAvailable =
+        !controller.isLoading && !controller.machineLoad.isBlocked;
+    _dismissTerminal |= _terminalPaneWasConnected.entries.any((entry) {
+      final key = entry.key;
+      if (profilesAvailable && controller.machineById(key.machineId) == null) {
+        return true;
+      }
+      if (!entry.value) return false;
       final transport = controller.stateFor(key.machineId);
       return transport.phase != ConnectionPhase.connected &&
           (widget.paneBodyBuilder == null ||
@@ -1217,14 +1224,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (!_rotationSyncScheduled && !_layoutDeferred) {
       final paneKeys = [
         if (hasActiveFullscreen) fullscreenKey,
-        if (effectiveLandscapeFull || effectiveTabletDual) focusedAgent?.key,
-        if (effectiveTabletDual) rightAgent?.key,
+        if (effectiveLandscapeFull || effectiveTabletDual)
+          focusedAgent?.key ?? focusedTombstone?.key,
+        if (effectiveTabletDual) rightAgent?.key ?? rightTombstone?.key,
       ];
-      _connectedTerminalPanes = {
+      _terminalPaneWasConnected = {
         for (final key in paneKeys.nonNulls)
-          if (widget.machineController.stateFor(key.machineId).phase ==
-              ConnectionPhase.connected)
-            key,
+          key:
+              widget.machineController.stateFor(key.machineId).phase ==
+              ConnectionPhase.connected,
       };
       final needsTerminal =
           hasActiveFullscreen || effectiveLandscapeFull || effectiveTabletDual;
@@ -1274,7 +1282,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       _scheduleTerminalSync();
     });
     if (_terminalDeferred || _rotationSyncScheduled || _layoutDeferred) return;
-    if (_terminalDisconnected) {
+    if (_dismissTerminal) {
       _leaveTerminal();
       if (old?.isActive == true) nav.removeRoute(old!);
       return;
@@ -1329,8 +1337,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   void _leaveTerminal() {
     _terminalRoute = null;
     _terminalBody = null;
-    _terminalDisconnected = false;
-    _connectedTerminalPanes = const {};
+    _dismissTerminal = false;
+    _terminalPaneWasConnected = const {};
     _nextTerminalMode = null;
     _nextTerminalBody = null;
     _replaceTerminal = false;

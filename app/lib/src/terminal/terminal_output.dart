@@ -29,13 +29,44 @@ List<AnsiLine> _parseTerminalOutput(String text) =>
     parseAnsi(text).map(_linkify).toList(growable: false);
 
 final _urlPattern = RegExp(r'https?://[^\s<>"\x27]+', caseSensitive: false);
-final _urlEnd = RegExp(r'[.,;:!?]+$');
+final _urlEnd = RegExp(r'[.,;:!?)\]]+$');
+
+String _trimUrl(String url) {
+  final suffix = _urlEnd.firstMatch(url);
+  if (suffix == null) return url;
+
+  var parens = 0;
+  var brackets = 0;
+  for (var index = 0; index < suffix.start; index++) {
+    switch (url[index]) {
+      case '(':
+        parens++;
+      case ')':
+        if (parens > 0) parens--;
+      case '[':
+        brackets++;
+      case ']':
+        if (brackets > 0) brackets--;
+    }
+  }
+  var end = suffix.start;
+  for (var index = suffix.start; index < url.length; index++) {
+    if (url[index] == ')' && parens > 0) {
+      parens--;
+      end = index + 1;
+    } else if (url[index] == ']' && brackets > 0) {
+      brackets--;
+      end = index + 1;
+    }
+  }
+  return url.substring(0, end);
+}
 
 AnsiLine _linkify(AnsiLine line) {
   final text = line.text;
   final links = <(int, int, String)>[];
   for (final match in _urlPattern.allMatches(text)) {
-    final url = match[0]!.replaceFirst(_urlEnd, '');
+    final url = _trimUrl(match[0]!);
     final uri = Uri.tryParse(url);
     if (uri != null && uri.host.isNotEmpty) {
       links.add((match.start, match.start + url.length, url));
@@ -127,6 +158,7 @@ final class TerminalOutput extends ChangeNotifier {
   Object? error;
   bool selecting = false;
   TerminalDocument? _held;
+  (String, PreviewParseError)? _lastParseFailure;
   int _depth = terminalInitialDepth;
   int _epoch = 0;
   int? _generation;
@@ -173,6 +205,7 @@ final class TerminalOutput extends ChangeNotifier {
     if (mode == nextMode) return;
     mode = nextMode;
     _held = null;
+    selecting = false;
     _invalidate();
     _startRead();
   }
@@ -325,10 +358,18 @@ final class TerminalOutput extends ChangeNotifier {
       if (last != null && result.text == last.text) {
         lines = last.lines;
       } else {
+        if (_lastParseFailure case (final text, final failure)
+            when text == result.text) {
+          throw failure;
+        }
         try {
           lines = await parser(result.text);
         } catch (error) {
-          throw PreviewParseError('Invalid terminal output', error);
+          final failure = PreviewParseError('Invalid terminal output', error);
+          if (_owns(epoch, generation)) {
+            _lastParseFailure = (result.text, failure);
+          }
+          throw failure;
         }
       }
       if (!_owns(epoch, generation)) return;
@@ -361,8 +402,10 @@ final class TerminalOutput extends ChangeNotifier {
         session.markPaneClosed(key);
         return;
       }
-      error = failure;
-      notifyListeners();
+      if (!identical(error, failure)) {
+        error = failure;
+        notifyListeners();
+      }
     } finally {
       if (_epoch == epoch) {
         _inFlight = false;
