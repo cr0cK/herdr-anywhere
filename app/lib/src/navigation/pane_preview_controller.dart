@@ -302,8 +302,8 @@ final class PanePreviewController {
     _scheduleEventDebounce(entry);
   }
 
-  bool _isKeyEligibleAndLive(PaneKey key) {
-    if (!_routeAndLifecycleActive || !_visibleKeys.contains(key)) return false;
+  bool isVisibleTarget(PaneKey key) {
+    if (_disposed || !_routeActive || !_visibleKeys.contains(key)) return false;
     final guard = _pendingOwnedGuard;
     if (guard != null && !guard.contains(key)) return false;
     final activeHostScope = sessionStore.activeHostScope;
@@ -311,14 +311,7 @@ final class PanePreviewController {
       return false;
     }
     if (sessionStore.closedPaneTombstones.containsKey(key)) return false;
-    final session = sessionStore.stateFor(key.machineId);
-    final transport = transportPool.stateFor(key.machineId);
-    if (session == null ||
-        transport.phase != ConnectionPhase.connected ||
-        session.syncPhase != SessionSyncPhase.live) {
-      return false;
-    }
-    final graph = session.snapshot;
+    final graph = sessionStore.stateFor(key.machineId)?.snapshot;
     final pane = graph?.paneById(key.paneId);
     if (graph == null || pane == null) return false;
 
@@ -359,6 +352,13 @@ final class PanePreviewController {
     }
     return true;
   }
+
+  bool _isKeyEligibleAndLive(PaneKey key) =>
+      !_lifecyclePaused &&
+      isVisibleTarget(key) &&
+      transportPool.stateFor(key.machineId).phase ==
+          ConnectionPhase.connected &&
+      sessionStore.stateFor(key.machineId)?.syncPhase == SessionSyncPhase.live;
 
   bool _isEntryActive(_PreviewSlotEntry entry) =>
       _standaloneEnabled && _isKeyEligibleAndLive(entry.key);

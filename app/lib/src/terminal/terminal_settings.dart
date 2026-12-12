@@ -5,23 +5,49 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../session/session.dart';
+import '../transport/transport.dart';
+import 'terminal_input.dart';
 import 'terminal_output.dart';
 
 final class TerminalSettings extends ChangeNotifier {
   TerminalSettings() {
-    unawaited(_restoreSize());
+    unawaited(_restorePreferences());
   }
 
   static const sizes = [11.0, 13.0, 15.0];
   static const _textSizeKey = 'terminalTextSize';
 
+  static const _drawerKey = 'terminalKeyDrawerOpen';
+
+  final _inputs = <PaneKey, PaneTerminalInput>{};
   final _modes = <PaneKey, TerminalMode>{};
   SessionStoreController? _session;
   bool _disposed = false;
   bool _sizeChanged = false;
+  bool _drawerChanged = false;
+  bool _drawerOpen = false;
   double _fontSize = sizes.first;
 
   double get fontSize => _fontSize;
+
+  bool get drawerOpen => _drawerOpen;
+
+  PaneTerminalInput inputFor(
+    PaneKey key,
+    SessionStoreController session,
+    TransportPoolController transport,
+  ) => _inputs.putIfAbsent(
+    key,
+    () => PaneTerminalInput(key, session, transport),
+  );
+
+  void toggleDrawer() {
+    _drawerChanged = true;
+    _drawerOpen = !_drawerOpen;
+    notifyListeners();
+    final open = _drawerOpen;
+    unawaited(_save((preferences) => preferences.setBool(_drawerKey, open)));
+  }
 
   TerminalMode modeFor(PaneKey key, {required bool agent}) => _modes
       .putIfAbsent(key, () => agent ? TerminalMode.readable : TerminalMode.raw);
@@ -43,19 +69,32 @@ final class TerminalSettings extends ChangeNotifier {
   void _move(PaneKey from, PaneKey to) {
     final mode = _modes.remove(from);
     if (mode != null) _modes[to] = mode;
+    final input = _inputs.remove(from);
+    if (input != null) {
+      _inputs.remove(to)?.dispose();
+      _inputs[to] = input;
+      input.moveTo(to);
+    }
   }
 
-  Future<void> _restoreSize() async {
+  Future<void> _restorePreferences() async {
     try {
       final preferences = await SharedPreferences.getInstance();
+      if (_disposed) return;
+      var changed = false;
+      final drawer = preferences.getBool(_drawerKey);
+      if (!_drawerChanged && drawer != null && _drawerOpen != drawer) {
+        _drawerOpen = drawer;
+        changed = true;
+      }
       final stored = preferences.getInt(_textSizeKey);
-      if (!_disposed &&
-          !_sizeChanged &&
+      if (!_sizeChanged &&
           stored != null &&
           sizes.contains(stored.toDouble())) {
         _fontSize = stored.toDouble();
-        notifyListeners();
+        changed = true;
       }
+      if (changed) notifyListeners();
     } on MissingPluginException {
       // The widget can run in a Flutter engine without a platform host.
     } on PlatformException {
@@ -71,13 +110,15 @@ final class TerminalSettings extends ChangeNotifier {
     if (snapped == _fontSize) return;
     _fontSize = snapped;
     notifyListeners();
-    unawaited(_saveSize(snapped.toInt()));
+    unawaited(
+      _save((preferences) => preferences.setInt(_textSizeKey, snapped.toInt())),
+    );
   }
 
-  Future<void> _saveSize(int size) async {
+  Future<void> _save(Future<bool> Function(SharedPreferences) write) async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      await preferences.setInt(_textSizeKey, size);
+      await write(preferences);
     } on MissingPluginException {
       // The active session still uses the selected size.
     } on PlatformException {
@@ -89,6 +130,9 @@ final class TerminalSettings extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _session?.removePaneIdChangeListener(_move);
+    for (final input in _inputs.values) {
+      input.dispose();
+    }
     super.dispose();
   }
 }

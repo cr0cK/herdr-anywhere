@@ -21,11 +21,13 @@ import 'package:herdr_anywhere/src/session/session.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
 import 'package:herdr_anywhere/src/terminal/ansi_parser.dart';
 import 'package:herdr_anywhere/src/terminal/pane_terminal.dart';
+import 'package:herdr_anywhere/src/terminal/terminal_keys.dart';
 import 'package:herdr_anywhere/src/terminal/terminal_output.dart';
 import 'package:herdr_anywhere/src/terminal/terminal_settings.dart';
 import 'package:herdr_anywhere/src/terminal/terminal_viewport.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../machines/test_harness.dart';
 import '../nav_goldens/shot.dart' as shot;
@@ -36,6 +38,7 @@ import 'nav_icon_finders.dart';
 import 'terminal_test_helpers.dart';
 
 part 'trm_terminal_scenarios.dart';
+part 'trm_input_scenarios.dart';
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';

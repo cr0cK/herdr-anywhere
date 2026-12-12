@@ -98,6 +98,16 @@ final class _TerminalScenario {
           if (autoAck) {
             unawaited(Future<void>.delayed(Duration.zero, () => ack(command)));
           }
+        case SendRpc() when command.request.method.startsWith('pane.send_'):
+          inputs.add(command);
+          if (command.tryDispatch && refuseReply) {
+            finishInput(command, capacityRefused: true);
+          } else {
+            if (command.tryDispatch && !holdAdmission) {
+              gateway.emit(RpcDispatched(callId: command.callId));
+            }
+            if (!holdInputs) finishInput(command);
+          }
         case ReadPaneOutput():
           reads.add(command);
           if (!holdReads) complete(command);
@@ -113,6 +123,11 @@ final class _TerminalScenario {
   late final PaneStreamCoordinator coordinator;
   final settings = TerminalSettings();
   final reads = <ReadPaneOutput>[];
+  final inputs = <SendRpc>[];
+  bool holdInputs = false;
+  bool holdAdmission = false;
+  bool refuseReply = false;
+  String? agentVisibleText;
   final parsedTexts = <String>[];
   final streams = <OpenPaneSubscription>[];
   final root = GlobalKey();
@@ -261,9 +276,36 @@ final class _TerminalScenario {
                 format: command.format,
                 text:
                     text ??
-                    (command.paneId == 'shell' ? _trmShellText() : agentText),
+                    (command.paneId == 'shell'
+                        ? _trmShellText()
+                        : command.source == ReadSource.visible
+                        ? agentVisibleText ?? agentText
+                        : agentText),
                 revision: 0,
                 truncated: truncated,
+              ),
+      ),
+    );
+  }
+
+  void finishInput(
+    SendRpc command, {
+    bool capacityRefused = false,
+    HerdrRpcError? rpcError,
+    HerdrTransportError? transportError,
+  }) {
+    harness.gateway.emit(
+      RpcResponse(
+        callId: command.callId,
+        machineId: command.machineId,
+        capacityRefused: capacityRefused,
+        rpcError: rpcError,
+        transportError: transportError,
+        success: capacityRefused || rpcError != null || transportError != null
+            ? null
+            : HerdrSuccessResponse(
+                id: command.request.id,
+                result: {'type': 'sent'},
               ),
       ),
     );
@@ -366,6 +408,7 @@ void terminalScenarios() {
   for (final theme in Brightness.values) {
     group('TRM ${theme.name}', () {
       setUpAll(shot.loadFonts);
+      _terminalInputScenarios(theme);
 
       testWidgets('agent and shell defaults, per-pane mode and inline chrome', (
         tester,
@@ -414,6 +457,8 @@ void terminalScenarios() {
         );
         await scene.settle(tester);
         expect(scene.reads.length, beforeRevision + 1);
+        await tester.enterText(_composer, 'move this draft');
+        await tester.pump();
         scene.graphEvent(
           PaneMovedEvent(
             previousPaneId: 'agent',
@@ -431,6 +476,10 @@ void terminalScenarios() {
         expect(scene.store.fullscreenPaneKey, moved);
         expect(scene.reads.last.paneId, moved.paneId);
         expect(_shownTerminal(tester).mode, TerminalMode.raw);
+        expect(
+          tester.widget<TextField>(_composer).controller!.text,
+          'move this draft',
+        );
         expect(_shownTerminal(tester).revision, 420);
         await tester.tap(find.byType(HerdrBackButton));
         await scene.settle(tester);
@@ -463,6 +512,13 @@ void terminalScenarios() {
         expect(find.byType(TerminalTailChip), findsOneWidget);
         await scene.capture(tester, theme, 'TRM-TAIL');
 
+        final beforeSend = scene.reads.length;
+        await _tapInput(tester, _keyChip('ENTER'));
+        expect(scene.reads.length, beforeSend + 1);
+        await scene.settle(tester);
+        expect(scroll.pixels, 0);
+        expect(find.byType(TerminalTailChip), findsNothing);
+
         final before = scene.reads.length;
         scroll.jumpTo(scroll.maxScrollExtent - 22);
         await tester.pumpAndSettle();
@@ -478,6 +534,8 @@ void terminalScenarios() {
         await tester.pumpAndSettle();
         expect(scene.reads.skip(before).map((cmd) => cmd.lines), [1000]);
 
+        await tester.enterText(_composer, 'keep this draft');
+        await tester.pump();
         scene.harness.holdSnapshotMachines.add(_terminalHost);
         unawaited(scene.store.resyncMachine(_terminalHost));
         await scene.settle(tester);
@@ -493,6 +551,10 @@ void terminalScenarios() {
         expect(find.text('· STALE'), findsOneWidget);
         await tester.tap(find.text('BOTTOM'));
         await scene.settle(tester);
+        expect(
+          tester.widget<TextField>(_composer).controller!.text,
+          'keep this draft',
+        );
         await scene.capture(tester, theme, 'TRM-OFFLINE');
         await tester.pump(const Duration(seconds: 3));
         expect(scene.reads.skip(before).map((cmd) => cmd.lines), [1000]);
@@ -622,7 +684,7 @@ void terminalScenarios() {
         },
       );
 
-      testWidgets('read-only prompt and wide mockup states', (tester) async {
+      testWidgets('prompt replies and wide mockup states', (tester) async {
         final scene = _TerminalScenario(status: AgentStatus.blocked);
         await scene.start();
         scene.store.openFullscreenPane(_terminalAgent);
@@ -642,6 +704,10 @@ void terminalScenarios() {
           await tester.pump(const Duration(seconds: 2));
           await scene.settle(tester);
           expect(_shownTerminal(tester).text, contains(prompt));
+          expect(
+            _replyRow,
+            state == 'TRM-FULL-BLOCKED' ? findsOneWidget : findsNothing,
+          );
           await scene.capture(tester, theme, state);
         }
         await tester.tap(find.byType(HerdrBackButton));
@@ -690,6 +756,27 @@ void terminalScenarios() {
               .map((body) => body.document?.mode)
               .toSet(),
           TerminalMode.values.toSet(),
+        );
+        expect(find.byType(TerminalComposerBar), findsNWidgets(2));
+        final composers = find.byType(TerminalComposerBar);
+        for (var index = 0; index < 2; index++) {
+          final field = find.descendant(
+            of: composers.at(index),
+            matching: find.byType(TextField),
+          );
+          await tester.enterText(field, 'pane ${index + 1}');
+          await tester.pump();
+          await tester.tap(
+            find.descendant(
+              of: composers.at(index),
+              matching: find.text('SEND'),
+            ),
+          );
+          await scene.settle(tester);
+        }
+        expect(
+          scene.inputs.map((input) => input.request.params['pane_id']).toSet(),
+          hasLength(2),
         );
         await scene.capture(tester, theme, 'TRM-TAB-DUAL');
         await tester.tap(_terminalRawCell.first);
@@ -768,7 +855,6 @@ void terminalScenarios() {
           await scene.settle(tester);
           expect(find.byType(TerminalViewport), findsNothing);
           expect(find.byType(FeedTombstoneAccordion), findsOneWidget);
-          await scene.capture(tester, theme, 'TRM-PANE-CLOSED');
           await _leaveTerminal(tester);
         },
       );
@@ -883,13 +969,23 @@ void terminalScenarios() {
       testWidgets('pausing suppresses reads until resume', (tester) async {
         final scene = _TerminalScenario();
         await scene.openLiveTerminal(tester, theme);
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
         scene.scrollChanged();
         await tester.pump(const Duration(seconds: 3));
         expect(scene.reads, hasLength(2));
-        tester.binding.handleAppLifecycleStateChanged(
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
           AppLifecycleState.resumed,
-        );
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
         await scene.settle(tester);
         expect(scene.reads, hasLength(3));
         await _leaveTerminal(tester);
