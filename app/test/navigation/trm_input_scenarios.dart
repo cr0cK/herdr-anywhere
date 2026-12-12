@@ -31,13 +31,18 @@ const _hostRejected = HerdrRpcError(
   code: 'invalid_state',
   message: 'Host error.',
 );
-const _replyLabel = '1. Run';
-String _numberedPrompt([String command = 'run tests', String selector = '❯']) =>
+const _replyLabel = '1 Run';
+String _numberedPrompt([
+  String command = 'run tests',
+  String selector = '❯',
+  String? continuation,
+]) =>
     '╭───────────────────╮\n'
     '│ $command\n'
     '│ Continue?\n'
     '│ $selector 1. Run\n'
     '│   2. Skip\n'
+    '${continuation == null ? '' : '│      $continuation\n'}'
     '╰───────────────────╯';
 
 Future<_TerminalScenario> _inputScene(
@@ -46,11 +51,12 @@ Future<_TerminalScenario> _inputScene(
   bool blocked = false,
   bool inline = false,
   Size size = shot.portrait,
+  String? agentText,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final scene = _TerminalScenario(
     status: blocked ? AgentStatus.blocked : AgentStatus.working,
-    agentText: blocked ? _numberedPrompt() : null,
+    agentText: agentText ?? (blocked ? _numberedPrompt() : null),
   );
   await scene.start();
   if (inline) {
@@ -62,6 +68,25 @@ Future<_TerminalScenario> _inputScene(
   }
   await scene.show(tester, theme, size: size);
   return scene;
+}
+
+Future<void> withTerminalKeyDrawer(
+  WidgetTester tester,
+  Brightness theme,
+  void Function() verify,
+) async {
+  await _inputScene(tester, theme, blocked: true);
+  final keyRow = tester.widget<HerdrKeyRow>(
+    find.byWidgetPredicate(
+      (widget) => widget is HerdrKeyRow && widget.kind == HerdrKeyRowKind.keys,
+    ),
+  );
+  await _tapInput(tester, find.byWidget(keyRow.more!));
+  try {
+    verify();
+  } finally {
+    await _leaveTerminal(tester);
+  }
 }
 
 Future<void> _tapInput(WidgetTester tester, Finder target) async {
@@ -356,6 +381,7 @@ void _terminalInputScenarios(Brightness theme) {
     final scene = await _inputScene(tester, theme, blocked: true);
     scene.holdInputs = true;
     await _tapInput(tester, _keyChip('ESC'));
+    expect(_chipEnabled(tester, _replyLabel), isFalse);
     await _tapInput(tester, _keyChip(_replyLabel));
     expect(scene.inputs, hasLength(1));
     scene.finishInput(scene.inputs.last);
@@ -402,6 +428,154 @@ void _terminalInputScenarios(Brightness theme) {
     _setStatus(scene, AgentStatus.blocked);
     await scene.settle(tester);
     expect(_chipEnabled(tester, _replyLabel), isTrue);
+    await _leaveTerminal(tester);
+  });
+
+  testWidgets('a blocked episode waits for a current read', (tester) async {
+    final scene = await _inputScene(
+      tester,
+      theme,
+      agentText: _numberedPrompt(),
+    );
+    expect(_replyRow, findsNothing);
+    final initialReadCount = scene.reads.length;
+    scene.holdReads = true;
+    _setStatus(scene, AgentStatus.blocked);
+    await scene.settle(tester);
+    expect(scene.reads.length, greaterThan(initialReadCount));
+    expect(_replyRow, findsOneWidget);
+    expect(_chipEnabled(tester, _replyLabel), isFalse);
+    expect(_chipEnabled(tester, '2 Skip'), isFalse);
+    scene.holdReads = false;
+    scene.complete(scene.reads.last);
+    await scene.settle(tester);
+    expect(_chipEnabled(tester, _replyLabel), isTrue);
+    await _leaveTerminal(tester);
+  });
+
+  testWidgets('a draft survives a temporary loss of the machine snapshot', (
+    tester,
+  ) async {
+    final scene = await _inputScene(tester, theme);
+    final harness = scene.harness;
+    await tester.enterText(_composer, 'keep this draft');
+    scene.store.foldPane(_terminalAgent);
+    await scene.settle(tester);
+
+    final machine = harness.machineController.machineById(_terminalHost)!;
+    await harness.machineController.saveMachine(
+      machine.copyWith(host: 'replacement.example'),
+    );
+    await scene.settle(tester);
+    expect(scene.store.stateFor(_terminalHost)!.snapshot, isNull);
+    expect(scene.store.closedPaneTombstones, isEmpty);
+
+    await harness.syncMachineLive(
+      _terminalHost,
+      harness.nextSnapshots[_terminalHost]!,
+    );
+    scene.store.openFullscreenPane(_terminalAgent);
+    await scene.settle(tester);
+    expect(
+      tester.widget<TextField>(_composer).controller!.text,
+      'keep this draft',
+    );
+    await _leaveTerminal(tester);
+  });
+
+  testWidgets('closing a pane evicts its input and a reused ID starts fresh', (
+    tester,
+  ) async {
+    final scene = await _inputScene(tester, theme, blocked: true);
+    final input = scene.settings.inputFor(
+      _terminalAgent,
+      scene.store,
+      scene.harness.pool,
+    );
+    await tester.enterText(_composer, 'old draft');
+    await _tapInput(tester, _keyChip(_replyLabel));
+    await scene.settle(tester);
+    expect(input.draft, 'old draft');
+    expect(_chipEnabled(tester, _replyLabel), isFalse);
+
+    scene.store.markPaneClosed(_terminalAgent);
+    expect(scene.store.closedPaneTombstones, contains(_terminalAgent));
+    expect(() => input.addListener(() {}), throwsFlutterError);
+    await scene.settle(tester);
+    expect(find.byType(FeedTombstoneAccordion), findsOneWidget);
+
+    final shellInput = scene.settings.inputFor(
+      _terminalShell,
+      scene.store,
+      scene.harness.pool,
+    );
+    const graphRemoval = PaneClosedEvent(
+      paneId: 'shell',
+      workspaceId: _terminalWorkspace,
+    );
+    scene.graphEvent(graphRemoval);
+    await scene.settle(tester);
+    expect(scene.store.closedPaneTombstones, isNot(contains(_terminalShell)));
+    expect(
+      scene.store.stateFor(_terminalHost)?.snapshot?.paneById('shell'),
+      isNull,
+    );
+    expect(() => shellInput.addListener(() {}), throwsFlutterError);
+
+    scene.graphEvent(
+      const PaneClosedEvent(paneId: 'agent', workspaceId: _terminalWorkspace),
+    );
+    await scene.settle(tester);
+    scene.store.dismissTombstone(_terminalAgent);
+    scene.graphEvent(
+      PaneCreatedEvent(pane: _terminalAgentPane(AgentStatus.blocked)),
+    );
+    scene.graphEvent(
+      const PaneAgentDetectedEvent(
+        paneId: 'agent',
+        workspaceId: _terminalWorkspace,
+        agent: 'claude',
+        finalStatus: AgentStatus.blocked,
+      ),
+    );
+    await scene.settle(tester);
+    scene.store.openFullscreenPane(_terminalAgent);
+    await scene.settle(tester);
+    expect(input.enabled, isFalse);
+    expect(tester.widget<TextField>(_composer).controller!.text, isEmpty);
+    expect(_chipEnabled(tester, _replyLabel), isTrue);
+    await _tapInput(tester, _keyChip(_replyLabel));
+    expect(scene.inputs, hasLength(2));
+    await _leaveTerminal(tester);
+  });
+
+  testWidgets('a change to the last wrapped choice refuses a stale tap', (
+    tester,
+  ) async {
+    final scene = await _inputScene(
+      tester,
+      theme,
+      blocked: true,
+      agentText: _numberedPrompt('run tests', '❯', 'old detail'),
+    );
+    final staleChip = tester.widget<HerdrKeyChip>(
+      _keyChip('2 Skip old detail'),
+    );
+    final region = _terminalSelection(tester).selectableRegion;
+    region.selectAll();
+    await tester.pump();
+    expect(_selectedTerminalText(tester), isNotNull);
+    scene.agentText = _numberedPrompt('run tests', '❯', 'new detail');
+    scene.scrollChanged();
+    await scene.settle(tester);
+    expect(_chipEnabled(tester, '2 Skip old detail'), isFalse);
+    staleChip.onPressed!();
+    await tester.pump();
+    expect(scene.inputs, isEmpty);
+
+    region.clearSelection();
+    await tester.pump();
+    expect(_chipEnabled(tester, '2 Skip new detail'), isTrue);
     await _leaveTerminal(tester);
   });
 
@@ -465,6 +639,8 @@ void _terminalInputScenarios(Brightness theme) {
     scene.holdInputs = true;
     scene.holdAdmission = true;
     await _tapInput(tester, _keyChip(_replyLabel));
+    expect(_chipEnabled(tester, _replyLabel), isFalse);
+    expect(_chipEnabled(tester, '2 Skip'), isFalse);
     scene.finishInput(scene.inputs.single, transportError: _beforeDispatch);
     await scene.settle(tester);
     expect(find.text('NOT SENT'), findsOneWidget);
@@ -523,6 +699,15 @@ void _terminalInputScenarios(Brightness theme) {
       expect(tester.widget<TextField>(_composer).maxLines, landscape ? 2 : 4);
       expect(_drawer, findsNothing);
       await scene.capture(tester, theme, state);
+      if (landscape) {
+        expect(_chipEnabled(tester, 'MORE'), isTrue);
+        final preferences = await SharedPreferences.getInstance();
+        expect(preferences.getBool('terminalKeyDrawerOpen'), isTrue);
+        await _tapInput(tester, _keyChip('MORE'));
+        expect(_drawer, findsNothing);
+        expect(scene.settings.drawerOpen, isTrue);
+        expect(preferences.getBool('terminalKeyDrawerOpen'), isTrue);
+      }
       final oneLine = tester.getSize(_composer).height;
       await tester.enterText(_composer, 'one\ntwo\nthree\nfour');
       await scene.settle(tester);

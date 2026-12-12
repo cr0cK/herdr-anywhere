@@ -185,8 +185,10 @@ class _PaneTerminalState extends State<PaneTerminal> {
               label: terminalMoreLegend,
               selected: drawerOpen,
               compact: compact,
-              onPressed: enabled && !keyboardLandscape
-                  ? widget.settings.toggleDrawer
+              onPressed: enabled
+                  ? () {
+                      if (!keyboardLandscape) widget.settings.toggleDrawer();
+                    }
                   : null,
             ),
           ),
@@ -234,14 +236,17 @@ class _PaneTerminalState extends State<PaneTerminal> {
   }
 
   Widget _replies(TerminalPrompt prompt, {required bool compact}) {
-    final enabled = _input.enabled && !_input.replyLocked(prompt);
+    final enabled =
+        _input.enabled &&
+        !_input.replyLocked(prompt) &&
+        _output.canReply(prompt);
     return HerdrKeyRow(
       kind: HerdrKeyRowKind.replies,
       compact: compact,
       chips: [
         for (var index = 0; index < prompt.labels.length; index++)
           HerdrKeyChip(
-            label: prompt.labels[index],
+            label: prompt.labels[index].replaceFirst('. ', ' '),
             clip: true,
             compact: compact,
             onPressed: !enabled

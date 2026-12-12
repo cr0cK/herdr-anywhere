@@ -40,7 +40,6 @@ final class PaneTerminalInput extends ChangeNotifier {
   bool _disposed = false;
   bool _blocked = false;
   int _blockedEpisode = 0;
-  bool _replyDispatched = false;
   bool _maybeReplied = false;
   TerminalPrompt? _answered;
   TerminalPrompt? _latestPrompt;
@@ -54,6 +53,7 @@ final class PaneTerminalInput extends ChangeNotifier {
       _active?.draft != null || _waiting.any((input) => input.draft != null);
 
   int? get _currentGeneration {
+    if (_disposed) return null;
     final connection = transport.stateFor(_key.machineId);
     final state = session.stateFor(_key.machineId);
     final snapshot = state?.snapshot;
@@ -69,6 +69,7 @@ final class PaneTerminalInput extends ChangeNotifier {
   }
 
   void _sync() {
+    if (_disposed) return;
     final previous = _liveGeneration;
     final wasBlocked = _blocked;
     final snapshot = session.stateFor(_key.machineId)?.snapshot;
@@ -105,17 +106,23 @@ final class PaneTerminalInput extends ChangeNotifier {
   }
 
   void edit(String text) {
-    if (_draft == text) return;
+    if (_disposed || _draft == text) return;
     _draft = text;
     _draftRevision++;
     notifyListeners();
   }
 
   bool replyLocked(TerminalPrompt prompt) =>
-      _replyDispatched || _maybeReplied || _answered?.text == prompt.text;
+      _active != null ||
+      _waiting.isNotEmpty ||
+      _maybeReplied ||
+      _answered?.text == prompt.text;
 
   void observePrompt(TerminalPrompt? prompt) {
-    if (!_blocked || prompt == null || _latestPrompt?.text == prompt.text) {
+    if (_disposed ||
+        !_blocked ||
+        prompt == null ||
+        _latestPrompt?.text == prompt.text) {
       return;
     }
     _latestPrompt = prompt;
@@ -158,11 +165,7 @@ final class PaneTerminalInput extends ChangeNotifier {
 
   void reply(TerminalPrompt prompt, int number) {
     final generation = _currentGeneration;
-    if (generation == null ||
-        !_blocked ||
-        replyLocked(prompt) ||
-        _active != null ||
-        _waiting.isNotEmpty) {
+    if (generation == null || !_blocked || replyLocked(prompt)) {
       return;
     }
     _latestPrompt = prompt;
@@ -176,6 +179,7 @@ final class PaneTerminalInput extends ChangeNotifier {
         prompt: prompt,
       ),
     );
+    notifyListeners();
   }
 
   bool _accept(
@@ -245,7 +249,6 @@ final class PaneTerminalInput extends ChangeNotifier {
           expectedGeneration: input.generation,
           onDispatched: () {
             if (_disposed) return;
-            _replyDispatched = true;
             _clearFailure();
             unawaited(HapticFeedback.lightImpact());
             notifyListeners();
@@ -291,7 +294,6 @@ final class PaneTerminalInput extends ChangeNotifier {
     } finally {
       if (!_disposed) {
         _active = null;
-        _replyDispatched = false;
         final generation = _currentGeneration;
         if (_waiting.isNotEmpty) {
           if (_waiting.first.generation == generation) {

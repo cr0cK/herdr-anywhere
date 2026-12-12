@@ -49,7 +49,6 @@ TerminalPrompt? detectTerminalPrompt(List<AnsiLine> lines) {
   var ambiguous = false;
   var inBlock = false;
   final labels = <String>[];
-  final continuation = <String>[];
   for (final line in scan.reversed) {
     final match = _numbered.firstMatch(line.text);
     if (match != null) {
@@ -57,12 +56,9 @@ TerminalPrompt? detectTerminalPrompt(List<AnsiLine> lines) {
         start = line.index;
         labels.clear();
         ambiguous = false;
-      } else if (continuation.isNotEmpty) {
-        labels.last = '${labels.last} ${continuation.join(' ')}';
       }
       inBlock = true;
       end = line.index;
-      continuation.clear();
       final number = match[1]!;
       indent = line.text.indexOf('$number.');
       ambiguous |= int.parse(number) != labels.length + 1;
@@ -70,13 +66,12 @@ TerminalPrompt? detectTerminalPrompt(List<AnsiLine> lines) {
     } else if (_yesNo.hasMatch(line.text)) {
       inBlock = false;
       start = -1;
-      continuation.clear();
     } else if (inBlock &&
         line.text.length - line.text.trimLeft().length > indent) {
-      continuation.add(line.text.trim());
+      labels.last = '${labels.last} ${line.text.trim()}';
+      end = line.index;
     } else {
       inBlock = false;
-      continuation.clear();
     }
   }
   if (start < 0 || ambiguous) return null;
@@ -93,16 +88,15 @@ int _contextStart(List<AnsiLine> lines, int start) {
   final width = lines
       .skip(limit)
       .take(start - limit + 1)
-      .map((line) => terminalTextWidth(line.text.trimRight()))
+      .map((line) => terminalTextWidth(_normalize(line.text)))
       .fold(0, math.max);
   int? question;
   int? afterBlank;
   for (var index = start - 1; index >= limit; index--) {
-    final raw = lines[index].text;
-    final text = _normalize(raw);
+    final text = _normalize(lines[index].text);
     if (text.startsWith('╭') ||
         text.startsWith('┌') ||
-        (_solidRule.hasMatch(text) && text.length == width)) {
+        (_solidRule.hasMatch(text) && terminalTextWidth(text) == width)) {
       return index;
     }
     if (text.endsWith('?')) question ??= index;

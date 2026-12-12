@@ -36,10 +36,13 @@ final class TerminalSettings extends ChangeNotifier {
     PaneKey key,
     SessionStoreController session,
     TransportPoolController transport,
-  ) => _inputs.putIfAbsent(
-    key,
-    () => PaneTerminalInput(key, session, transport),
-  );
+  ) {
+    attach(session);
+    return _inputs.putIfAbsent(
+      key,
+      () => PaneTerminalInput(key, session, transport),
+    );
+  }
 
   void toggleDrawer() {
     _drawerChanged = true;
@@ -61,9 +64,34 @@ final class TerminalSettings extends ChangeNotifier {
 
   void attach(SessionStoreController session) {
     if (identical(_session, session)) return;
-    _session?.removePaneIdChangeListener(_move);
+    _detachSession();
     _session = session;
     session.addPaneIdChangeListener(_move);
+    session.addListener(_evictClosedInputs);
+  }
+
+  void _evictClosedInputs() {
+    final session = _session!;
+    final tombstones = session.closedPaneTombstones;
+    _inputs.removeWhere((key, input) {
+      final graph = session.stateFor(key.machineId)?.snapshot;
+      final missingFromSnapshot =
+          graph != null && graph.paneById(key.paneId) == null;
+      if (!tombstones.containsKey(key) && !missingFromSnapshot) {
+        return false;
+      }
+      input.dispose();
+      return true;
+    });
+  }
+
+  void _detachSession() {
+    _session?.removePaneIdChangeListener(_move);
+    _session?.removeListener(_evictClosedInputs);
+    for (final input in _inputs.values) {
+      input.dispose();
+    }
+    _inputs.clear();
   }
 
   void _move(PaneKey from, PaneKey to) {
@@ -129,10 +157,7 @@ final class TerminalSettings extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _session?.removePaneIdChangeListener(_move);
-    for (final input in _inputs.values) {
-      input.dispose();
-    }
+    _detachSession();
     super.dispose();
   }
 }

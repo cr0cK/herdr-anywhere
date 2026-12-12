@@ -38,7 +38,7 @@ void main() {
     }
   });
 
-  test('wraps only indented lines between choices in the latest block', () {
+  test('wraps indented choice continuations in the latest block', () {
     final prompt = _detect('''
 1. Old
 2. Old
@@ -46,13 +46,31 @@ new output
   1. New
      more detail
   2. Another
-     unrelated output after the last choice
+     last detail
+unrelated output after the last choice
 ''')!;
-    expect(prompt.labels, ['1. New more detail', '2. Another']);
-    expect(prompt.text, endsWith('2. Another'));
+    expect(prompt.labels, ['1. New more detail', '2. Another last detail']);
+    expect(prompt.text, endsWith('2. Another\nlast detail'));
+    expect(_detect('1. First\n2. Last\n   final line')!.labels, [
+      '1. First',
+      '2. Last final line',
+    ]);
     expect(_detect('1. First\n3. Third'), isNull);
     expect(_detect('1. First\n1. Again'), isNull);
     expect(_detect('1. Old\n2. Old\n\nContinue (y/n)?'), isNull);
+  });
+
+  test('recognizes a full-width rule inside vertical frame borders', () {
+    const framed = '''
+│───────────────│
+│ Run command?  │
+│ ❯ 1. Yes      │
+│   2. No       │
+''';
+    expect(
+      _detect(framed)!.text,
+      '───────────────\nRun command?\n1. Yes\n2. No',
+    );
   });
 
   test('uses the frame or full rule, then question, then blank line', () {
