@@ -9,8 +9,8 @@ final class ReadableRow {
 }
 
 /// Wraps one logical line into display rows without changing the source runs.
-List<ReadableRow> shapeReadableLine(AnsiLine line, int columns) {
-  if (columns < 1) throw RangeError.range(columns, 1, null, 'columns');
+List<ReadableRow> shapeReadableLine(AnsiLine line, int availableColumns) {
+  final columns = availableColumns < 1 ? 1 : availableColumns;
   final cells = _lineCells(line);
   var end = _trimEnd(cells, 0, cells.length);
   if (end == 0) return [ReadableRow(AnsiLine(const []))];
@@ -23,7 +23,7 @@ List<ReadableRow> shapeReadableLine(AnsiLine line, int columns) {
     final cut = _fittingEnd(cells, 0, end, columns);
     return [ReadableRow(_row(cells, 0, cut))];
   }
-  if (const {'│', '┃', '║'}.contains(cells[end - 1].text)) {
+  if (const {'│', '┃', '║'}.contains(cells[end - 1].grapheme)) {
     end = _trimEnd(cells, 0, end - 1);
   }
 
@@ -61,6 +61,9 @@ List<ReadableRow> shapeReadableLine(AnsiLine line, int columns) {
       }
     }
     rows.add(ReadableRow(_row(cells, start, rowEnd), indent: indent));
+    while (next < end && cells[next].isPadding) {
+      next++;
+    }
     start = next;
   }
   return rows;
@@ -133,7 +136,7 @@ List<_Cell> _lineCells(AnsiLine line) {
     final width = terminalCellWidth(grapheme);
     final available = source.text.length - offset;
     if (available >= grapheme.length) {
-      cells.add(_Cell(display, width, source));
+      cells.add(_Cell(grapheme, display, width, source));
       offset += grapheme.length;
       continue;
     }
@@ -163,6 +166,7 @@ List<_Cell> _lineCells(AnsiLine line) {
     }
     cells.add(
       _Cell(
+        grapheme,
         display,
         width,
         source,
@@ -174,17 +178,18 @@ List<_Cell> _lineCells(AnsiLine line) {
 }
 
 final class _Cell {
-  const _Cell(this.text, this.width, this.source, {this.pieces});
+  const _Cell(this.grapheme, this.text, this.width, this.source, {this.pieces});
 
+  final String grapheme;
   final String text;
   final int width;
   final AnsiRun source;
   final List<AnsiRun>? pieces;
 
-  bool get isSpace => text == ' ';
+  bool get isSpace => grapheme == ' ';
   bool get isPadding => isSpace && source.style.hasDefaultBackground;
   bool get isBox =>
-      text.length == 1 &&
-      text.codeUnitAt(0) >= 0x2500 &&
-      text.codeUnitAt(0) <= 0x257f;
+      grapheme.length == 1 &&
+      grapheme.codeUnitAt(0) >= 0x2500 &&
+      grapheme.codeUnitAt(0) <= 0x257f;
 }

@@ -14,6 +14,18 @@ void main() {
     expect(_text(_shape('ab cde fgh', 6)), ['ab cde', 'fgh']);
   });
 
+  test('skips continuation padding but keeps painted spaces', () {
+    for (final columns in [4, 5]) {
+      expect(_text(_shape('abcd  efgh', columns)), ['abcd', 'efgh']);
+    }
+    final rows = _shape('abcd  \x1b[44m \x1b[49mefgh', 4);
+    expect(_text(rows), ['abcd', ' efg', 'h']);
+    expect(
+      rows[1].line.runs.first.style.background,
+      const AnsiColor.indexed(4),
+    );
+  });
+
   test(
     'hard breaks long words without splitting a grapheme or adding text',
     () {
@@ -97,12 +109,23 @@ void main() {
 
   test('unavailable private-use glyphs blank before layout', () {
     final source = parseAnsi('a\uf09bb\ue0a0c').single;
-    expect(_text(shapeReadableLine(source, 3)), ['a', 'b\ue0a0c']);
+    expect(_text(shapeReadableLine(source, 3)), ['a b', '\ue0a0c']);
     expect(source.text, 'a\uf09bb\ue0a0c');
     expect(_text(_shape('a\uf09bb', 3)), ['a b']);
   });
 
-  test('nonpositive width is rejected', () {
-    expect(() => _shape('text', 0), throwsRangeError);
+  test('blanked private-use glyphs retain their non-space cells', () {
+    expect(_text(_shape('─\uf09b────', 4)), ['─ ──', '──']);
+    expect(_text(_shape('a\uf09b ', 4)), ['a ']);
+
+    final rows = _shape(' \uf09babcd', 5);
+    expect(_text(rows), ['  abc', 'd']);
+    expect(rows.map((row) => row.indent), [0, 1]);
+  });
+
+  test('nonpositive widths use a one-column layout', () {
+    for (final columns in [0, -3]) {
+      expect(_text(_shape('text', columns)), ['t', 'e', 'x', 't']);
+    }
   });
 }

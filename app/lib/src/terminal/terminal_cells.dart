@@ -1,5 +1,3 @@
-// Flutter already supplies this Dart-only package in the app's lockfile.
-// ignore: depend_on_referenced_packages
 import 'package:characters/characters.dart';
 
 import 'east_asian_width.dart';

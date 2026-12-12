@@ -227,6 +227,12 @@ void main() {
     expect(run.style, const AnsiStyle());
   });
 
+  test('replaces lone surrogates and preserves valid surrogate pairs', () {
+    final lines = parseAnsi('a\ud800b\udc00😀\ud800\udc00\udfff\n\udbff\tX');
+    expect(lines[0].runs.single.text, 'a\ufffdb\ufffd😀\u{10000}\ufffd');
+    expect(lines[1].runs.single.text, '\ufffd       X');
+  });
+
   test('LF makes logical lines and CR is invisible on its own or in CRLF', () {
     expect(parseAnsi('a\rb\r\n\nc\n').map((line) => line.text), [
       'ab',

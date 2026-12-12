@@ -89,7 +89,16 @@ final class _AnsiParser {
     while (offset < input.length) {
       final code = input.codeUnitAt(offset);
       if (code >= 0x20 && (code < 0x7f || code > 0x9f)) {
-        offset++;
+        if (code < 0xd800 || code > 0xdfff) {
+          offset++;
+        } else if (code <= 0xdbff && _isInRange(offset + 1, 0xdc00, 0xdfff)) {
+          offset += 2;
+        } else {
+          _appendText(start, offset);
+          _appendVisibleText('\ufffd');
+          offset++;
+          start = offset;
+        }
         continue;
       }
 
@@ -109,7 +118,10 @@ final class _AnsiParser {
 
   void _appendText(int start, int end) {
     if (start == end) return;
-    final text = input.substring(start, end);
+    _appendVisibleText(input.substring(start, end));
+  }
+
+  void _appendVisibleText(String text) {
     _append(text);
     _sinceTab?.write(text);
   }
