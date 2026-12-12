@@ -19,14 +19,23 @@ import 'package:herdr_anywhere/src/navigation/navigation.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/session/session.dart';
 import 'package:herdr_anywhere/src/storage/storage.dart';
+import 'package:herdr_anywhere/src/terminal/ansi_parser.dart';
+import 'package:herdr_anywhere/src/terminal/pane_terminal.dart';
+import 'package:herdr_anywhere/src/terminal/terminal_output.dart';
+import 'package:herdr_anywhere/src/terminal/terminal_settings.dart';
+import 'package:herdr_anywhere/src/terminal/terminal_viewport.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../machines/test_harness.dart';
+import '../nav_goldens/shot.dart' as shot;
 import '../support/mock_ssh_server.dart';
 import '../transport/mock_ssh_integration_test.dart'
     show realShellExecHandler, startMockHerdrSocket;
 import 'nav_icon_finders.dart';
+import 'terminal_test_helpers.dart';
+
+part 'trm_terminal_scenarios.dart';
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 const String _fp2 = 'SHA256:9xR4mN2qV8pL0wT5kY1bF7cZ3hD6gJ8sE4uA2vP1nM0';
@@ -2303,6 +2312,7 @@ void _navP8Tests() {
     await tester.pumpAndSettle();
     final coordinator = feed.paneStreamCoordinator!;
     expect(coordinator.slotStateFor(key).isLive, isTrue);
+    await expectRenderedTerminalText(tester, 'recent output');
     harness.gateway.sentCommands.clear();
     await tester.pump(const Duration(seconds: 3));
     expect(
@@ -2762,19 +2772,16 @@ void _navP8Tests() {
         _mountedFeed(tester).sessionStore.expandPane(PaneKey(_m1.id, 'pane-1'));
         await tester.pumpAndSettle();
         final accordion = find.byType(AnimatedSize);
-        final element = tester.element(accordion);
+        final terminal = find.byType(PaneTerminal);
+        final element = tester.element(terminal);
 
         for (final entry in motionSettings.entries) {
           dispatcher.accessibilityFeaturesTestValue = entry.value;
           await tester.pump();
           final instant =
               entry.value.disableAnimations || entry.value.reduceMotion;
-          expect(tester.element(accordion), same(element));
-          expect(
-            tester.widget<AnimatedSize>(accordion).duration,
-            instant ? Duration.zero : const Duration(milliseconds: 180),
-            reason: entry.key,
-          );
+          expect(tester.element(terminal), same(element));
+          expect(accordion, instant ? findsNothing : findsOneWidget);
         }
 
         dispatcher.accessibilityFeaturesTestValue =

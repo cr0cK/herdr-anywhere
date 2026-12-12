@@ -8,4 +8,5 @@ export 'herdr_inputs.dart';
 export 'herdr_motion.dart';
 export 'herdr_scaffold.dart';
 export 'herdr_surfaces.dart';
+export 'herdr_terminal.dart';
 export 'herdr_theme.dart';

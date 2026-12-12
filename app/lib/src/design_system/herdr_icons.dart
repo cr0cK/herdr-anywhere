@@ -17,6 +17,7 @@ enum HerdrIconName {
   arrowRight(Icons.arrow_forward),
   keyboardReturn(Icons.keyboard_return),
   moreVert(Icons.more_vert),
+  raw(Icons.terminal),
 
   /// Filled label carets: only inside a text label (the triangle's base is the
   /// label's cap height).

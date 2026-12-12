@@ -1193,12 +1193,13 @@
   const mk = (def) => Object.assign({}, def, { css: RESET + def.css });
   const DENS = { density: ['portrait', 'landscape'] };
   const BOOL = (a, b) => [a, b];
+  const IND = ['1', '2', '3', '4', '5', '6', '7', '8'];
   const ANSI = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
     'bright-black', 'bright-red', 'bright-green', 'bright-yellow', 'bright-blue', 'bright-magenta', 'bright-cyan', 'bright-white'];
 
   // ---- tokens (TRM.md 2.2 HerdrAnsiPalette on HerdrThemeTokens, 3.3 / 4.3 / 4.5 sizes) ----------
   const tokens = {
-    'h-terminal-inline-max': '220px', 'h-reply-strip-portrait': '36px', 'h-reply-strip-landscape': '30px',
+    'h-terminal-inline-max': '220px', 'w-term-cell': '1ch', 'h-reply-strip-portrait': '36px', 'h-reply-strip-landscape': '30px',
     'h-keys-drawer-portrait': '36px', 'h-keys-drawer-landscape': '30px',     'w-reply-lead-min': '38px', 'h-composer-portrait': '46px', 'h-composer-landscape': '36px',
     'h-composer-control-portrait': '36px', 'h-composer-control-landscape': '28px', 'w-send-min': '52px', 'h-tail-chip': '26px',
     'w-rail-landscape': '250px', 'w-rail-tablet': '340px',
@@ -1206,64 +1207,60 @@
     'text-composer-input': 'var(--font-weight-regular) var(--font-size-11-5)/1.3 var(--font-mono)',
     'text-terminal-chip': 'var(--font-weight-bold) var(--font-size-10-5)/1 var(--font-mono)',
   };
-  const dark = ['#475569', '#f87171', '#4ade80', '#fbbf24', '#60a5fa', '#c084fc', '#2dd4bf', '#cbd5e1',
-    '#94a3b8', '#fca5a5', '#86efac', '#fde047', '#93c5fd', '#d8b4fe', '#5eead4', '#f8fafc'];
-  const light = ['#1e293b', '#b91c1c', '#15803d', '#854d0e', '#1d4ed8', '#7e22ce', '#0f766e', '#334155',
-    '#475569', '#b91c1c', '#15803d', '#92400e', '#1d4ed8', '#7e22ce', '#115e59', '#0f172a'];
-  const themeDark = { 'color-ansi-ink': '#F8FAFC' }, themeLight = { 'color-ansi-ink': '#F8FAFC' };
-  dark.forEach((c, i) => { themeDark['color-ansi-' + i] = c; });
-  light.forEach((c, i) => { themeLight['color-ansi-' + i] = c; });
   Object.assign(K.tokens, tokens);
-  Object.assign(K.themes.dark, themeDark);
-  Object.assign(K.themes.light, themeLight);
-  K.newTokens = [...(K.newTokens || []), ...Object.keys(tokens), ...Object.keys(themeDark)];
+  K.newTokens = [...(K.newTokens || []), ...Object.keys(tokens)];
 
-  const fgRules = ANSI.map((n, i) => `:host([fg="${n}"]) { color: var(--color-ansi-${i}); }
-        :host([fg="${n}"][dim="true"]) { color: color-mix(in srgb, var(--color-ansi-${i}) 55%, var(--color-muted) 45%); }`).join('\n');
+  const paletteRules = ANSI.map((n, i) => `:host([fg="${n}"]) { --run-fg: var(--color-ansi-pal-${i}); }
+        :host([bg="${n}"]) { --run-bg: var(--color-ansi-pal-${i}); }`).join('\n');
 
   Object.assign(K.components, {
     // ---- the terminal viewport (TRM.md 3.2 / 3.3): SelectionArea + Text.rich in scroll views -----
     'x-terminal-view': mk({
-      name: 'TerminalViewport', source: 'new',
+      name: 'TerminalViewport', source: 'app/lib/src/terminal/terminal_viewport.dart#TerminalViewport',
       summary: 'Pane output: monospace lines in a scroll view, readable (wrapped) or RAW (no wrap, 2D pan); header slot scrolls with the text, overlay slot floats',
-      attrs: { mode: ['readable', 'raw'], height: ['fill', 'inline'] },
+      attrs: { mode: ['readable', 'raw'], height: ['fill', 'inline'], body: ['ansi'], anchor: ['bottom'] },
       sample: '<x-ansi-line><x-ansi-span fg="green">$ cargo test</x-ansi-span></x-ansi-line>',
       html: '<div class="s"><slot name="header"></slot><div class="c"><slot></slot></div></div><slot name="overlay"></slot>',
-      css: `:host { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; position: relative; overflow: hidden; background: var(--color-bg); }
+      css: `:host { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; position: relative; overflow: hidden; background: var(--color-ansi-bg); }
         :host([height="inline"]) { flex: none; max-height: var(--h-terminal-inline-max); border-bottom: 1px solid var(--color-border); }
         .s { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
         ::slotted([slot="header"]) { flex: none; }
-        .c { flex: none; padding: var(--space-8) var(--space-10); ${F('mono-body')} color: var(--color-fg); white-space: normal; }
+        :host([height="inline"]) .s { overflow: hidden; }
+        :host([anchor="bottom"]) .s { justify-content: safe flex-end; }
+        .c { flex: none; padding: var(--space-8) var(--space-10); ${F('term-raw')} color: var(--color-ansi-fg); white-space: normal; }
         ::slotted(x-ansi-line) { white-space: pre-wrap; overflow-wrap: anywhere; }
-        :host([mode="raw"]) .s { overflow-x: auto; }
+        ::slotted(x-ansi-line[wrap="cut"]) { white-space: pre; overflow: hidden; }
+        :host([mode="raw"]:not([height="inline"])) .s { overflow-x: auto; }
         :host([mode="raw"]) .c { ${F('term-raw')} min-width: max-content; }
         :host([mode="raw"]) ::slotted(x-ansi-line) { white-space: pre; overflow-wrap: normal; }`,
     }),
     'x-ansi-line': mk({
-      name: 'AnsiLine', source: 'new',
-      summary: 'One parsed terminal line: a run of AnsiSpans ending in a newline (an empty line keeps its height)',
+      name: 'AnsiLine', source: 'app/lib/src/terminal/terminal_viewport.dart#AnsiLine',
+      summary: 'One visual row of ANSI spans. An empty row keeps its height.',
+      attrs: { indent: ['0', ...IND], wrap: ['soft', 'cut'] },
       sample: '<x-ansi-span fg="cyan">$ cargo test</x-ansi-span>',
       html: '<slot></slot>&#8203;',
-      css: ':host { display: block; }',
+      css: `:host { display: block; }
+        ${IND.map((n) => `:host([indent="${n}"]) { padding-left: calc(var(--w-term-cell) * ${n}); text-indent: calc(var(--w-term-cell) * -${n}); }`).join('\n')}`,
     }),
     'x-ansi-span': mk({
-      name: 'AnsiSpan', source: 'new',
-      summary: 'One styled run of terminal text: 16 palette colors (HerdrAnsiPalette), bold, dim, inverse, a link, or selected text',
-      attrs: { fg: ['default', ...ANSI], bg: ['none', 'black'], bold: BOOL('false', 'true'), dim: BOOL('false', 'true'), inverse: BOOL('false', 'true'), link: BOOL('false', 'true'), selected: BOOL('false', 'true') },
+      name: 'AnsiSpan', source: 'app/lib/src/design_system/herdr_terminal.dart#AnsiSpan',
+      summary: 'An ANSI run with resolved foreground and background, rendition attributes, and optional link.',
+      attrs: { fg: ['default', ...ANSI], bg: ['none', ...ANSI], bold: BOOL('false', 'true'), dim: BOOL('false', 'true'), inverse: BOOL('false', 'true'), link: BOOL('false', 'true'), selected: BOOL('false', 'true') },
       sample: 'text',
       html: '<slot></slot>',
-      css: `:host { display: inline; color: var(--color-fg); }
-        ${fgRules}
-        :host([fg="default"][dim="true"]) { color: color-mix(in srgb, var(--color-fg) 55%, var(--color-muted) 45%); }
+      css: `:host { --run-fg: var(--color-ansi-fg); --run-bg: var(--color-ansi-bg);
+          --effective-fg: var(--run-fg); --effective-bg: var(--run-bg);
+          --text-fg: var(--effective-fg); --display-fg: var(--text-fg); display: inline; color: var(--display-fg); background: var(--effective-bg); }
+        ${paletteRules}
+        :host([inverse="true"]) { --effective-fg: var(--run-bg); --effective-bg: var(--run-fg); }
+        :host([dim="true"]) { --display-fg: color-mix(in srgb, var(--text-fg) 40%, var(--effective-bg) 60%); }
         :host([bold="true"]) { font-weight: var(--font-weight-bold); }
-        :host([bg="black"]) { background: var(--color-ansi-0); color: var(--color-ansi-ink); }
-        :host([inverse="true"]) { background: var(--color-fg); color: var(--color-bg); }
-        :host([link="true"]) { color: var(--color-accent); text-decoration: underline; text-underline-offset: var(--space-2); }
-        :host([selected="true"]) { background: var(--color-sel-bg); }
-        ${ANSI.map((n, i) => `:host([selected="true"][fg="${n}"]) { color: color-mix(in srgb, var(--color-ansi-${i}) 65%, var(--color-fg) 35%); }`).join('\n')}`,
+        :host([link="true"]) { --text-fg: var(--color-ansi-link); text-decoration: underline; text-underline-offset: var(--space-2); }
+        :host([selected="true"]) { background: var(--color-ansi-sel); }`,
     }),
     'x-terminal-tail-chip': mk({
-      name: 'TerminalTailChip', source: 'new',
+      name: 'TerminalTailChip', source: 'app/lib/src/design_system/herdr_terminal.dart#TerminalTailChip',
       summary: 'Floating bottom-right "BOTTOM" chip with a down arrow icon shown while the tail-lock is paused, with a NEW badge when the revision advanced',
       attrs: { 'new-output': BOOL('false', 'true') },
       html: '<x-herdr-icon name="arrow-down"></x-herdr-icon><span>BOTTOM</span><span class="n">NEW</span>',
@@ -1271,6 +1268,23 @@
           height: var(--h-tail-chip); padding: 0 var(--space-9); background: var(--color-surface-elevated); border: 1px solid var(--color-accent); color: var(--color-fg); ${F('terminal-chip')} }
         .n { display: none; padding: 0 var(--space-4); background: var(--color-accent); color: var(--color-accent-fg); font: var(--text-chip-label); line-height: 1; }
         :host([new-output="true"]) .n { display: inline-block; }`,
+    }),
+
+    // ---- NAV's meta line, kept as chrome above the terminal body (TRM.md 1) ----
+    'x-terminal-meta-line': mk({
+      name: 'TerminalMetaLine', source: 'app/lib/src/design_system/herdr_terminal.dart#TerminalMetaLine',
+      summary: 'The meta line of the pane body (cwd, chips, rev) ending with the sync state · LIVE / · SYNCING… / · STALE / · STREAM DEGRADED: NAV chrome above the dark terminal body, in the app theme',
+      attrs: { host: ['live', 'syncing', 'stale', 'degraded', 'none'] }, props: ['meta'], sample: '',
+      html: '<span class="t">{{meta}}</span><span class="s"></span>',
+      css: `:host { display: flex; flex: none; gap: var(--space-6); padding: var(--space-6) var(--space-10); background: var(--color-bg); border-bottom: 1px solid var(--color-border); ${F('terminal-meta')} color: var(--color-muted); }
+        .t { flex: 0 1 auto; ${ELL} }
+        .s { flex: none; color: var(--color-ok); }
+        .s::before { content: "· LIVE"; }
+        :host([host="syncing"]) .s, :host([host="stale"]) .s, :host([host="degraded"]) .s { color: var(--color-warn); }
+        :host([host="none"]) .s { display: none; }
+        :host([host="syncing"]) .s::before { content: "· SYNCING…"; }
+        :host([host="stale"]) .s::before { content: "· STALE"; }
+        :host([host="degraded"]) .s::before { content: "· STREAM DEGRADED"; }`,
     }),
 
     // ---- the input dock (TRM.md 4.2 / 4.3) -------------------------------------------------------
@@ -1433,13 +1447,14 @@
   const SHAPES = { 'chevron-right': 'M7 3.5L13.5 10L7 16.5', 'chevron-left': 'M13 3.5L6.5 10L13 16.5', 'chevron-down': 'M3.5 7L10 13.5L16.5 7', 'chevron-up': 'M3.5 13L10 6.5L16.5 13',
     'open-in-full': 'M12 3H17V8M17 3L11 9M8 17H3V12M3 17L9 11', 'close': 'M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5', 'check': 'M3.5 10.5L8 15L16.5 5.5',
     'arrow-right': 'M3.5 10H16M11 4.5L16.5 10L11 15.5', 'arrow-left': 'M16.5 10H4M9 4.5L3.5 10L9 15.5', 'arrow-up': 'M10 16.5V4M4.5 9L10 3.5L15.5 9', 'arrow-down': 'M10 3.5V16M4.5 11L10 16.5L15.5 11',
+    'raw': 'M3.5 4.5H16.5V15.5H3.5Z M6.5 8L9.5 10.5L6.5 13 M11 13H13.5',
     'keyboard-return': 'M16.5 4V10.5H5M9 6.5L4.5 10.5L9 14.5',
     'more-vert': '<circle cx="10" cy="4.5" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="10" cy="15.5" r="1.8"/>' };
   const TONES = ['inherit', 'fg', 'muted', 'accent', 'danger', 'warn', 'ok'];
   C['x-herdr-icon'] = {
     name: 'HerdrIcon', source: D + 'herdr_icons.dart#HerdrIcon',
     summary: 'The one icon: a drawn 2dp stroked shape (Icon(Icons.x, size:)) in currentColor or a tone. size s = 16dp (every icon, the default), l = 20dp (the back chevron only); both read as a ~1.8dp stroke. Unknown name draws nothing.',
-    attrs: { name: ['chevron-right', 'chevron-left', 'chevron-up', 'chevron-down', 'open-in-full', 'close', 'check', 'arrow-right', 'arrow-left', 'arrow-up', 'arrow-down', 'keyboard-return', 'more-vert'], size: ['s', 'l'], tone: TONES }, sample: '',
+    attrs: { name: ['chevron-right', 'chevron-left', 'chevron-up', 'chevron-down', 'open-in-full', 'close', 'check', 'arrow-right', 'arrow-left', 'arrow-up', 'arrow-down', 'keyboard-return', 'more-vert', 'raw'], size: ['s', 'l'], tone: TONES }, sample: '',
     html: Object.entries(SHAPES).map(([n, d]) => `<svg class="${n}" viewBox="0 0 20 20">${d.startsWith('<') ? d : `<path d="${d}"/>`}</svg>`).join(''),
     css: RESET + `:host { display: inline-flex; flex: none; width: var(--size-icon-s); height: var(--size-icon-s); line-height: 0; color: inherit; }
       :host([size="l"]) { width: var(--size-icon-l); height: var(--size-icon-l); }
@@ -1474,10 +1489,12 @@
   C['x-herdr-top-bar-icon-cell'] = {
     name: 'HerdrTopBarIconCell', source: D + 'herdr_buttons.dart#HerdrTopBarIconCell',
     summary: 'Top bar trailing icon cell, square at Tier 1 height (40dp, 32dp landscape): one S icon centred, e.g. more-vert opening the PANE ACTIONS sheet.',
-    attrs: { density: ['portrait', 'landscape'], icon: ['more-vert', 'chevron-right', 'close', 'open-in-full'] }, sample: '',
+    attrs: { density: ['portrait', 'landscape'], icon: ['more-vert', 'chevron-right', 'close', 'open-in-full', 'raw'], tone: ['fg', 'muted', 'accent'], selected: ['auto', 'false', 'true'] }, sample: '',
     html: '<x-herdr-icon name="{{icon}}"></x-herdr-icon>',
     css: RESET + `:host { display: flex; align-items: center; justify-content: center; align-self: stretch; flex: none; width: var(--w-back-button); color: var(--color-fg); }
-      :host([density="landscape"]) { width: var(--w-back-button-landscape); }`,
+      :host([density="landscape"]) { width: var(--w-back-button-landscape); }
+      :host([tone="muted"]), :host([selected="false"]), :host([icon="raw"]:not([tone="accent"])) { color: var(--color-muted); }
+      :host([tone="accent"]), :host([selected="true"]) { color: var(--color-accent); }`,
   };
   // inline button: optional icon after the label, or alone when the label is empty
   const B = C['x-herdr-inline-cli-button'];

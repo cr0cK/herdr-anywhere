@@ -834,7 +834,7 @@ final class MachineTransportActor {
           'pane_id': command.paneId,
           'source': command.source.wireValue,
           'format': command.format.wireValue,
-          'lines': command.lines,
+          'lines': ?command.lines,
           'strip_ansi': command.stripAnsi,
         },
       ),

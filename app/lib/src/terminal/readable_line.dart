@@ -2,10 +2,12 @@ import 'ansi_parser.dart';
 import 'terminal_cells.dart';
 
 final class ReadableRow {
-  const ReadableRow(this.line, {this.indent = 0});
+  const ReadableRow(this.line, {this.indent = 0, this.start = 0, this.end = 0});
 
   final AnsiLine line;
   final int indent;
+  final int start;
+  final int end;
 }
 
 /// Wraps one logical line into display rows without changing the source runs.
@@ -17,11 +19,11 @@ List<ReadableRow> shapeReadableLine(AnsiLine line, int availableColumns) {
 
   final activeCells = cells.take(end);
   final width = activeCells.fold(0, (total, cell) => total + cell.width);
-  if (width <= columns) return [ReadableRow(_row(cells, 0, end))];
+  if (width <= columns) return [_row(cells, 0, end)];
   if (activeCells.any((cell) => cell.isBox) &&
       activeCells.every((cell) => cell.isBox || cell.isSpace)) {
     final cut = _fittingEnd(cells, 0, end, columns);
-    return [ReadableRow(_row(cells, 0, cut))];
+    return [_row(cells, 0, cut)];
   }
   if (const {'│', '┃', '║'}.contains(cells[end - 1].grapheme)) {
     end = _trimEnd(cells, 0, end - 1);
@@ -60,7 +62,7 @@ List<ReadableRow> shapeReadableLine(AnsiLine line, int availableColumns) {
         next = fit + 1;
       }
     }
-    rows.add(ReadableRow(_row(cells, start, rowEnd), indent: indent));
+    rows.add(_row(cells, start, rowEnd, indent: indent));
     while (next < end && cells[next].isPadding) {
       next++;
     }
@@ -86,7 +88,24 @@ int _trimEnd(List<_Cell> cells, int start, int end) {
   return end;
 }
 
-AnsiLine _row(List<_Cell> cells, int start, int end) {
+ReadableRow shapeRawLine(AnsiLine line) {
+  final cells = _lineCells(line);
+  return _row(cells, 0, cells.length, trim: false);
+}
+
+int terminalCopyLength(AnsiLine line) {
+  final cells = _lineCells(line);
+  final end = _trimEnd(cells, 0, cells.length);
+  return end == 0 ? 0 : cells[end - 1].end;
+}
+
+ReadableRow _row(
+  List<_Cell> cells,
+  int start,
+  int end, {
+  int indent = 0,
+  bool trim = true,
+}) {
   final runs = <AnsiRun>[];
   final text = StringBuffer();
   var style = const AnsiStyle();
@@ -103,7 +122,7 @@ AnsiLine _row(List<_Cell> cells, int start, int end) {
     text.write(piece);
   }
 
-  final trimmedEnd = _trimEnd(cells, start, end);
+  final trimmedEnd = trim ? _trimEnd(cells, start, end) : end;
   for (var index = start; index < trimmedEnd; index++) {
     final cell = cells[index];
     final pieces = cell.pieces;
@@ -118,7 +137,13 @@ AnsiLine _row(List<_Cell> cells, int start, int end) {
   if (text.isNotEmpty) {
     runs.add(AnsiRun(text.toString(), style: style, link: link));
   }
-  return AnsiLine(runs);
+  final sourceStart = start < cells.length ? cells[start].start : 0;
+  return ReadableRow(
+    AnsiLine(runs),
+    indent: indent,
+    start: sourceStart,
+    end: trimmedEnd > start ? cells[trimmedEnd - 1].end : sourceStart,
+  );
 }
 
 List<_Cell> _lineCells(AnsiLine line) {
@@ -126,7 +151,10 @@ List<_Cell> _lineCells(AnsiLine line) {
   final runs = line.runs;
   var index = 0;
   var offset = 0;
+  var sourceOffset = 0;
   for (final grapheme in terminalGraphemes(line.text)) {
+    final start = sourceOffset;
+    sourceOffset += grapheme.length;
     while (offset == runs[index].text.length) {
       index++;
       offset = 0;
@@ -136,7 +164,7 @@ List<_Cell> _lineCells(AnsiLine line) {
     final width = terminalCellWidth(grapheme);
     final available = source.text.length - offset;
     if (available >= grapheme.length) {
-      cells.add(_Cell(grapheme, display, width, source));
+      cells.add(_Cell(grapheme, display, width, source, start));
       offset += grapheme.length;
       continue;
     }
@@ -170,6 +198,7 @@ List<_Cell> _lineCells(AnsiLine line) {
         display,
         width,
         source,
+        start,
         pieces: display == grapheme ? pieces : null,
       ),
     );
@@ -178,12 +207,21 @@ List<_Cell> _lineCells(AnsiLine line) {
 }
 
 final class _Cell {
-  const _Cell(this.grapheme, this.text, this.width, this.source, {this.pieces});
+  const _Cell(
+    this.grapheme,
+    this.text,
+    this.width,
+    this.source,
+    this.start, {
+    this.pieces,
+  });
 
   final String grapheme;
   final String text;
   final int width;
   final AnsiRun source;
+  final int start;
+  int get end => start + grapheme.length;
   final List<AnsiRun>? pieces;
 
   bool get isSpace => grapheme == ' ';
