@@ -28,3 +28,9 @@ JetBrains Mono Font Family (`app/assets/fonts/JetBrainsMonoNL-*.ttf`)
 - Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 - Version: 2.304
 - License: SIL Open Font License, Version 1.1 (`app/assets/fonts/OFL-JetBrainsMono.txt`)
+
+Unicode East Asian Width Data (`app/lib/src/terminal/east_asian_width.dart`)
+- Source: Unicode Character Database 16.0.0, EastAsianWidth.txt
+  (https://www.unicode.org/Public/16.0.0/ucd/EastAsianWidth.txt)
+- The Dart table merges adjacent Wide and Fullwidth ranges from the data file.
+- License: Unicode License V3 (permission notice in the Dart source)

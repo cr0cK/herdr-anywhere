@@ -1,0 +1,641 @@
+{
+ "spec": "TRM@05ae33e",
+ "plan": "TRM-P1",
+ "baseline": {
+  "herdr": "herdr 0.9.5",
+  "herdr_protocol": 22,
+  "claude_code": "2.1.345 (Claude Code)",
+  "codex": "codex-cli 0.175.0",
+  "capture_os": "Linux (Fedora)",
+  "pane_viewport": "180 columns x 58 rows",
+  "notes": "htop is not installed on the capture machine: shell-top-curses uses procps top (color on, alt screen)."
+ },
+ "request_shape": "pane.read {pane_id, source, format:\"ansi\", strip_ansi:false, lines?}; each capture file holds the exact response `text` after scrubbing.",
+ "scrub": "Token replacement only, escape bytes untouched, no padding (rows containing a replaced token are shorter than the 180 host columns): the capture path -> /home/user/proj, the user name -> user, the prompt host -> host.example, three process names in the top capture.",
+ "host_quirks": [
+  "Lines end with CRLF; the last line has no trailing newline.",
+  "The host re-serialises styles: every run starts with ESC[0m; 16 colors become 38;5;n / 48;5;n (0-15); SGR 30-37/90-97/40-47/100-107 never appear; 49/39 become a reset; truecolor with colons becomes semicolons; blink 6 becomes 5; 21 becomes 4:2; underline styles stay as 4:x (colon form); underline color arrives as a separate ESC[58;2;r;g;bm (or 58;5;n).",
+  "The only escape sequences in any capture are SGR (CSI ... m). No OSC (OSC 8 included), DCS, APC, cursor or erase sequence is ever emitted.",
+  "visible without lines returns the whole screen but trailing blank rows are trimmed; recent_unwrapped without lines returns the last 80 rendered rows.",
+  "pane.read revision is always 0 in this build (pane.get revision does move).",
+  "lines is clamped to 1000 rows; lines counts rendered rows before unwrapping and can start in the middle of a wrapped logical line.",
+  "truncated is true when fewer rows were returned than the buffer holds (scrollback plus every screen row, blank ones included), so lines below the screen height give truncated:true even on an almost empty pane."
+ ],
+ "recorded_results": {
+  "key_names": {
+   "accepted": [
+    "up",
+    "down",
+    "left",
+    "right",
+    "enter",
+    "esc",
+    "tab",
+    "ctrl+c",
+    "shift+tab",
+    "ctrl+d",
+    "ctrl+z",
+    "ctrl+l",
+    "ctrl+r",
+    "ctrl+a",
+    "ctrl+e",
+    "ctrl+u",
+    "ctrl+w",
+    "backspace",
+    "space"
+   ],
+   "refused": {
+    "home": "invalid_key: unsupported key home",
+    "end": "invalid_key: unsupported key end",
+    "pageup": "invalid_key: unsupported key pageup",
+    "pagedown": "invalid_key: unsupported key pagedown"
+   },
+   "send_text_workaround": "pane.send_text with ESC[H, ESC[F, ESC[5~, ESC[6~ delivers home, end, pageup, pagedown bytes"
+  },
+  "quick_reply_without_enter": {
+   "claude numbered (bash approval)": "1 approves, 4 declines, no enter",
+   "claude numbered (write approval)": "3 declines, no enter",
+   "codex approval": "y approves, 1 approves, 3 cancels, n cancels, no enter",
+   "codex hooks review": "3 acts, no enter",
+   "claude y/n": "no y/n prompt in this release (approvals are numbered)"
+  }
+ },
+ "captures": [
+  {
+   "file": "claude-idle.recent_unwrapped.ansi",
+   "scenario": "claude-idle",
+   "description": "Claude Code 2.1.345, idle at its prompt",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 1997,
+   "sha256": "e6da4385bc6fa2b4cdc4e6a9b438305cbd1ee038d57a06d34e32f06f9c44ac46"
+  },
+  {
+   "file": "claude-idle.visible.ansi",
+   "scenario": "claude-idle",
+   "description": "Claude Code 2.1.345, idle at its prompt",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 1997,
+   "sha256": "e6da4385bc6fa2b4cdc4e6a9b438305cbd1ee038d57a06d34e32f06f9c44ac46"
+  },
+  {
+   "file": "claude-trust-folder.recent_unwrapped.ansi",
+   "scenario": "claude-trust-folder",
+   "description": "Claude Code trust-folder dialog (selector, no numbers); herdr agent_status blocked",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 18,
+   "bytes": 1340,
+   "sha256": "94c287ac9026a638a83983eedc66b62f2d0ca7a8c8ff4a130d5d66cf276449d1"
+  },
+  {
+   "file": "claude-trust-folder.visible.ansi",
+   "scenario": "claude-trust-folder",
+   "description": "Claude Code trust-folder dialog (selector, no numbers); herdr agent_status blocked",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 18,
+   "bytes": 1340,
+   "sha256": "94c287ac9026a638a83983eedc66b62f2d0ca7a8c8ff4a130d5d66cf276449d1"
+  },
+  {
+   "file": "claude-blocked-choice.recent_unwrapped.ansi",
+   "scenario": "claude-blocked-choice",
+   "description": "Claude Code Bash approval: numbered choice 1-4 (Do you want to proceed?)",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 3199,
+   "sha256": "ad969da75745c197b245233949b168e442ac03e6437aae82c5399c6368a1ee03"
+  },
+  {
+   "file": "claude-blocked-choice.visible.ansi",
+   "scenario": "claude-blocked-choice",
+   "description": "Claude Code Bash approval: numbered choice 1-4 (Do you want to proceed?)",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 3199,
+   "sha256": "ad969da75745c197b245233949b168e442ac03e6437aae82c5399c6368a1ee03"
+  },
+  {
+   "file": "claude-blocked-choice-write.recent_unwrapped.ansi",
+   "scenario": "claude-blocked-choice-write",
+   "description": "Claude Code Write approval: numbered choice 1-3 (Do you want to create z.txt?)",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 4133,
+   "sha256": "9e922d3c71ffe8c33033b7d68b00d263bc1ebc3de8c09c951eb107ce29d8687d"
+  },
+  {
+   "file": "claude-blocked-choice-write.visible.ansi",
+   "scenario": "claude-blocked-choice-write",
+   "description": "Claude Code Write approval: numbered choice 1-3 (Do you want to create z.txt?)",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 4133,
+   "sha256": "9e922d3c71ffe8c33033b7d68b00d263bc1ebc3de8c09c951eb107ce29d8687d"
+  },
+  {
+   "file": "codex-idle.recent_unwrapped.ansi",
+   "scenario": "codex-idle",
+   "description": "Codex 0.175.0 idle at its prompt (update notice frame, warnings footer)",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 27,
+   "bytes": 3631,
+   "sha256": "a5ddd46ff1d3130d0fe77676053ecd92a9b8f4112582f00b601cc1a545549c89"
+  },
+  {
+   "file": "codex-idle.visible.ansi",
+   "scenario": "codex-idle",
+   "description": "Codex 0.175.0 idle at its prompt (update notice frame, warnings footer)",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 25,
+   "bytes": 3414,
+   "sha256": "9ce5d2035aaee7061eb0bcfeb4591924a31f0bd494d67937a7bac7ec780727a1"
+  },
+  {
+   "file": "codex-hooks-review-choice.recent_unwrapped.ansi",
+   "scenario": "codex-hooks-review-choice",
+   "description": "Codex startup \"Hooks need review\" numbered choice 1-3",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 12,
+   "bytes": 2678,
+   "sha256": "ca0958c87903d852eda37fee67a229e478c71ce5c7f0ea18e2683d4d8059145a"
+  },
+  {
+   "file": "codex-hooks-review-choice.visible.ansi",
+   "scenario": "codex-hooks-review-choice",
+   "description": "Codex startup \"Hooks need review\" numbered choice 1-3",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 11,
+   "bytes": 2463,
+   "sha256": "edb9a83eba8526065a4a6f48bfe863c1f7f6617070a4fbe82bc4cf0364d637fd"
+  },
+  {
+   "file": "codex-blocked-approval.recent_unwrapped.ansi",
+   "scenario": "codex-blocked-approval",
+   "description": "Codex command approval: numbered choice 1-3 with y/p/esc shortcuts",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 48,
+   "bytes": 6373,
+   "sha256": "809378356fbe407fff55e58a52310cb9f2a8b0727e639e1a53d8644ee39e5aeb"
+  },
+  {
+   "file": "codex-blocked-approval.visible.ansi",
+   "scenario": "codex-blocked-approval",
+   "description": "Codex command approval: numbered choice 1-3 with y/p/esc shortcuts",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 46,
+   "bytes": 6156,
+   "sha256": "9385f7b218e634b0ac2a41afabd3c7a7b5c877bed491ef920c6ff934055bedfd"
+  },
+  {
+   "file": "shell-sgr-sample.recent_unwrapped.ansi",
+   "scenario": "shell-sgr-sample",
+   "description": "bash running known-sgr-sample.sh (every attribute and color form, OSC 8 sent)",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 14,
+   "bytes": 1839,
+   "sha256": "631b0bca6324ab564d5061735d086660800e9dfc9ce34ec5f3068fc84f722a45"
+  },
+  {
+   "file": "shell-sgr-sample.visible.ansi",
+   "scenario": "shell-sgr-sample",
+   "description": "bash running known-sgr-sample.sh (every attribute and color form, OSC 8 sent)",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 14,
+   "bytes": 1839,
+   "sha256": "631b0bca6324ab564d5061735d086660800e9dfc9ce34ec5f3068fc84f722a45"
+  },
+  {
+   "file": "shell-git-log-graph.recent_unwrapped.ansi",
+   "scenario": "shell-git-log-graph",
+   "description": "git log --color --graph (oneline then full) on a scratch repo with a merge",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 26,
+   "bytes": 1587,
+   "sha256": "46fb4d6e41202033d532448d7fd606aa842fa434438d2cb8198dff9f68e73699"
+  },
+  {
+   "file": "shell-git-log-graph.visible.ansi",
+   "scenario": "shell-git-log-graph",
+   "description": "git log --color --graph (oneline then full) on a scratch repo with a merge",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 26,
+   "bytes": 1587,
+   "sha256": "46fb4d6e41202033d532448d7fd606aa842fa434438d2cb8198dff9f68e73699"
+  },
+  {
+   "file": "shell-ls-color.recent_unwrapped.ansi",
+   "scenario": "shell-ls-color",
+   "description": "ls --color=always -l and -F on a scratch dir",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 9,
+   "bytes": 567,
+   "sha256": "2e83b6772c1eebc41924a10083386f64dc0bf575965c937adfbc984ff78ba716"
+  },
+  {
+   "file": "shell-ls-color.visible.ansi",
+   "scenario": "shell-ls-color",
+   "description": "ls --color=always -l and -F on a scratch dir",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 9,
+   "bytes": 567,
+   "sha256": "2e83b6772c1eebc41924a10083386f64dc0bf575965c937adfbc984ff78ba716"
+  },
+  {
+   "file": "shell-starship-prompt.recent_unwrapped.ansi",
+   "scenario": "shell-starship-prompt",
+   "description": "truecolor powerline-style two-line prompt, Nerd Font PUA glyphs, CJK, emoji, combining mark",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 7,
+   "bytes": 672,
+   "sha256": "495cbffd09d552ffc6c3eaefba7cff0ead69c38a4a1b83b6d968829e079051ce"
+  },
+  {
+   "file": "shell-starship-prompt.visible.ansi",
+   "scenario": "shell-starship-prompt",
+   "description": "truecolor powerline-style two-line prompt, Nerd Font PUA glyphs, CJK, emoji, combining mark",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 7,
+   "bytes": 672,
+   "sha256": "495cbffd09d552ffc6c3eaefba7cff0ead69c38a4a1b83b6d968829e079051ce"
+  },
+  {
+   "file": "shell-top-curses.recent_unwrapped.ansi",
+   "scenario": "shell-top-curses",
+   "description": "procps top, color on, alt screen (htop not installed on the capture machine)",
+   "source": "recent_unwrapped",
+   "request": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "recent_unwrapped",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 10339,
+   "sha256": "2f8a59a71ccebb8c519b0f4297be8dc2a16fef9f93496a362837ded4d777d261"
+  },
+  {
+   "file": "shell-top-curses.visible.ansi",
+   "scenario": "shell-top-curses",
+   "description": "procps top, color on, alt screen (htop not installed on the capture machine)",
+   "source": "visible",
+   "request": {
+    "source": "visible",
+    "format": "ansi",
+    "strip_ansi": false,
+    "lines": null
+   },
+   "response": {
+    "source": "visible",
+    "format": "ansi",
+    "revision": 0,
+    "truncated": false
+   },
+   "rows": 58,
+   "bytes": 10339,
+   "sha256": "2f8a59a71ccebb8c519b0f4297be8dc2a16fef9f93496a362837ded4d777d261"
+  }
+ ],
+ "other_fixtures": [
+  {
+   "file": "edge-c1-8bit.ansi",
+   "description": "8-bit C1 controls (U+0080-U+009F) as UTF-8 text: removed on their own, what follows is ordinary text",
+   "origin": "hand-written",
+   "bytes": 173,
+   "sha256": "6af1fc973754e4f2b30d75dad5aed6ea7590a31139a1b26430fb25907f2c75e9"
+  },
+  {
+   "file": "edge-controls.ansi",
+   "description": "tab stops, CR, BEL, BS, FF, VT, NUL, DEL, SO/SI, wide/combining/emoji/PUA/box-drawing widths",
+   "origin": "hand-written",
+   "bytes": 290,
+   "sha256": "3b2412f128d019767b781259e6e8a651d71136695f834e2b2da82f4f500c31ec"
+  },
+  {
+   "file": "edge-csi-malformed.ansi",
+   "description": "CSI with no final byte, non-SGR CSI, empty SGR params, out-of-range colors, 58 underline colour, colon forms, SGR cut at the end of the text",
+   "origin": "hand-written",
+   "bytes": 607,
+   "sha256": "6fdd07ccc72dd4ad0ff3219a29ff8ecc4917d7b48af054c56b833f4280659f7e"
+  },
+  {
+   "file": "edge-lone-esc.ansi",
+   "description": "lone ESC, two-byte ESC forms, ESC with intermediates, ESC ESC, ESC at the end of the text",
+   "origin": "hand-written",
+   "bytes": 137,
+   "sha256": "bdf9d8ad23ef45abb068c7037f8501a1228b8fb668bf0795cfa42cba167280d2"
+  },
+  {
+   "file": "edge-unterminated-dcs.ansi",
+   "description": "DCS/APC/PM/SOS without ST: dropped to end of line; terminated forms removed; last DCS cut by the end of the text",
+   "origin": "hand-written",
+   "bytes": 290,
+   "sha256": "26292d8d62e857b1e7c3794c69a080b0ada225f68f4e051c7fa53d2660cf4c72"
+  },
+  {
+   "file": "edge-unterminated-osc.ansi",
+   "description": "OSC without BEL/ST: dropped to end of line, parsing resumes on the next line; last OSC cut by the end of the text",
+   "origin": "hand-written",
+   "bytes": 342,
+   "sha256": "c7e1caacd78fc9e80781c502730a6c9d0fdd07627ab3608d3a9ede207fa950ca"
+  },
+  {
+   "file": "known-sgr-sample.printf.ansi",
+   "description": "Direct output of known-sgr-sample.sh (what a program prints, before the host re-serialises it)",
+   "origin": "derived",
+   "bytes": 1603,
+   "sha256": "1757d6bc009d877ae0c2a33d1aa5501dccce58db6560fc6227be6fc4e22f1a3f"
+  },
+  {
+   "file": "known-sgr-sample.sh",
+   "description": "The script that prints the known SGR sample (bash)",
+   "origin": "derived",
+   "bytes": 1497,
+   "sha256": "48619f60ee419e15a2749731f7a5c5c3cbb4951658132f031283eecfc103c3c9"
+  },
+  {
+   "file": "lines3000.recent_unwrapped.ansi",
+   "description": "3000 rows built by repeating real scrubbed captured rows, CRLF joined, no trailing newline (parser benchmark and cap fixture)",
+   "origin": "derived",
+   "bytes": 461595,
+   "sha256": "a16563f85c34ff20fed44032cb4aa1fb25fb2115450be277ca353884ad66854c"
+  },
+  {
+   "file": "osc8-sample.ansi",
+   "description": "OSC 8 hyperlinks as a program prints them. The host drops OSC 8 from pane.read in both sources, so this file is hand-written",
+   "origin": "hand-written",
+   "bytes": 720,
+   "sha256": "b8921a0ce14c59dad056eaad2a86b717880b8922f2c2d1d547c5c83a96129f8d"
+  }
+ ]
+}

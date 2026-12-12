@@ -10,8 +10,11 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: '^app/test/terminal/fixtures/'
       - id: end-of-file-fixer
+        exclude: '^app/test/terminal/fixtures/'
       - id: mixed-line-ending
+        exclude: '^app/test/terminal/fixtures/'
         args: [--fix=lf]
       - id: check-yaml
       - id: check-json
@@ -20,6 +23,11 @@ repos:
       - id: check-case-conflict
       - id: check-added-large-files
         args: [--maxkb=500, --enforce-all]
+        exclude: &benchmark_snapshot '^app/test/terminal/fixtures/lines3000\.recent_unwrapped\.ansi\.runs$'
+      - id: check-added-large-files
+        name: check benchmark snapshot size
+        files: *benchmark_snapshot
+        args: [--maxkb=518, --enforce-all]
       - id: check-executables-have-shebangs
 
   - repo: https://github.com/gitleaks/gitleaks

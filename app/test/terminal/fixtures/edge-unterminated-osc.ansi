@@ -1,0 +1,6 @@
+line1 before ]8;;https://example.com/never-closed this text is dropped to the end of the line
+line2 resumes normally [31mred[0m
+line3 ]0;title-without-terminator
+line4 ]8;;https://e.example/ok\terminated by ST]8;;\ then plain
+line5 ]8;;https://e.example/belterminated by BEL]8;; then plain
+last line ends inside an OSC ]52;c;AAAA

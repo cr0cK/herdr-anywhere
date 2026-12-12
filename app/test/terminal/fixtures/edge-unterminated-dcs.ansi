@@ -1,0 +1,6 @@
+line1 P1$r0;1m never terminated DCS payload
+line2 _Gi=1,a=q;AAAA unterminated APC
+line3 ^private message unterminated PM
+line4 Xstart of string unterminated SOS
+line5 P1$r0m\terminated DCS_x\ terminated APC^y\ terminated PMXz\ terminated SOS ok
+last line ends inside a DCS P1$r

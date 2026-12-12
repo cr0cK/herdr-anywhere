@@ -1,0 +1,5 @@
+esc-then-newline 
+esc-letter M after-RI 7 8 (B =  > tail
+esc-space  F tail
+esc-esc [31mred[0m
+last line ends with a lone ESC 

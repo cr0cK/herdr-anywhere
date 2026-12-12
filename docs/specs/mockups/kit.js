@@ -34,6 +34,12 @@
   const N = 'app/lib/src/navigation/';
 
   const tokens = {
+    // Always-dark terminal palette (TRM.md 3.1, HerdrAnsiPalette).
+    'color-ansi-bg': '#090D12', 'color-ansi-fg': '#E6EDF3', 'color-ansi-muted': '#9FB0C3', 'color-ansi-link': '#14B8A6', 'color-ansi-sel': '#14B8A620',
+    'color-ansi-pal-0': '#475569', 'color-ansi-pal-1': '#f87171', 'color-ansi-pal-2': '#4ade80', 'color-ansi-pal-3': '#fbbf24',
+    'color-ansi-pal-4': '#60a5fa', 'color-ansi-pal-5': '#c084fc', 'color-ansi-pal-6': '#2dd4bf', 'color-ansi-pal-7': '#cbd5e1',
+    'color-ansi-pal-8': '#94a3b8', 'color-ansi-pal-9': '#fca5a5', 'color-ansi-pal-10': '#86efac', 'color-ansi-pal-11': '#fde047',
+    'color-ansi-pal-12': '#93c5fd', 'color-ansi-pal-13': '#d8b4fe', 'color-ansi-pal-14': '#5eead4', 'color-ansi-pal-15': '#f8fafc',
     // spacing: HerdrSpacing + the odd values the widgets hardcode (chip padding 5, dot gap 5, cell padding 9, ...)
     'space-2': '2px', 'space-3': '3px', 'space-4': '4px', 'space-5': '5px', 'space-6': '6px', 'space-7': '7px', 'space-8': '8px',
     'space-9': '9px', 'space-10': '10px', 'space-12': '12px', 'space-14': '14px', 'space-16': '16px', 'space-20': '20px',

@@ -5,15 +5,11 @@
   const ELL = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;';
   const RESET = ':host, *, *::before, *::after { box-sizing: border-box; }\n';
 
-  // ---- always-dark terminal palette (TRM.md 3.1): the body is dark in both app themes, so these are shared tokens ----
-  const PAL = ['#475569', '#f87171', '#4ade80', '#fbbf24', '#60a5fa', '#c084fc', '#2dd4bf', '#cbd5e1',
-    '#94a3b8', '#fca5a5', '#86efac', '#fde047', '#93c5fd', '#d8b4fe', '#5eead4', '#f8fafc'];
-  const palTokens = Object.fromEntries(PAL.map((c, i) => [`color-ansi-pal-${i}`, c]));
   // The palette overrides the view applies to the ANSI lines only: the chrome (meta line, tail chip) keeps the app theme.
   const darkBody = [
     '--color-fg: var(--color-ansi-fg)', '--color-bg: var(--color-ansi-bg)', '--color-muted: var(--color-ansi-muted)',
     '--color-accent: var(--color-ansi-link)', '--color-sel-bg: var(--color-ansi-sel)',
-    ...PAL.map((_, i) => `--color-ansi-${i}: var(--color-ansi-pal-${i})`),
+    ...Array.from({ length: 16 }, (_, i) => `--color-ansi-${i}: var(--color-ansi-pal-${i})`),
   ].join(';\n          ');
 
   // ---- icons drawn from the 20x20 stroked shapes of x-herdr-icon: a data-uri mask kept in one token each ----
@@ -30,8 +26,7 @@
   (window.KIT_ADD = window.KIT_ADD || []).push({
     spec: 'TRM',
     tokens: {
-      'color-ansi-bg': '#090D12', 'color-ansi-fg': '#E6EDF3', 'color-ansi-muted': '#9FB0C3', 'color-ansi-link': '#14B8A6', 'color-ansi-sel': '#14B8A620',
-      ...palTokens, ...iconTokens,
+      ...iconTokens,
       'w-term-cell': '1ch', 'h-composer-lines-2': '29px', 'h-composer-lines-4': '58px',
     },
     themes: {},

@@ -1,0 +1,5 @@
+# Fixtures are real host bytes (CRLF, trailing spaces, no final newline): never normalise them.
+* -text -diff
+
+# Snapshots contain one JSON array of styled runs per logical line.
+*.runs text eol=lf diff

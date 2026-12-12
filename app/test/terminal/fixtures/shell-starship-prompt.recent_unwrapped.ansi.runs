@@ -1,0 +1,7 @@
+[{"text":"  ~/projects/app ","fg":"#1e1e2e","bg":"#89b4fa"},{"text":"  main ","fg":"#1e1e2e","bg":"#a6e3a1"}]
+[{"text":"❯","attributes":["bold"],"fg":2}," export PS1=\"$(cat ps1.txt)\""]
+[{"text":"  ~/projects/app ","fg":"#1e1e2e","bg":"#89b4fa"},{"text":"","fg":"#89b4fa","bg":"#a6e3a1"},{"text":"  main ","fg":"#1e1e2e","bg":"#a6e3a1"},{"text":"","fg":"#a6e3a1"}]
+[{"text":"❯","attributes":["bold"],"fg":2}," cat icons.txt"]
+["  nerd icons:     end 日本語 wide 😀 emoji é combining"]
+[{"text":"  ~/projects/app ","fg":"#1e1e2e","bg":"#89b4fa"},{"text":"","fg":"#89b4fa","bg":"#a6e3a1"},{"text":"  main ","fg":"#1e1e2e","bg":"#a6e3a1"},{"text":"","fg":"#a6e3a1"}]
+[{"text":"❯","attributes":["bold"],"fg":2}," "]
