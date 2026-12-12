@@ -87,6 +87,12 @@ final class PaneTerminalSlotArgs {
     required this.transportPool,
     required this.sessionStore,
     required this.onFold,
+    this.coordinator,
+    this.visibilityChanges,
+    this.isLiveTarget,
+    this.readStatus,
+    this.onSwipePrevious,
+    this.onSwipeNext,
   });
 
   final String machineId;
@@ -100,6 +106,28 @@ final class PaneTerminalSlotArgs {
   final TransportPoolController transportPool;
   final SessionStoreController sessionStore;
   final VoidCallback onFold;
+  final PaneStreamCoordinator? coordinator;
+  final Listenable? visibilityChanges;
+  final bool Function()? isLiveTarget;
+  final PaneTerminalReadStatus? readStatus;
+  final VoidCallback? onSwipePrevious;
+  final VoidCallback? onSwipeNext;
+
+  PaneKey get key => PaneKey(machineId, pane.paneId);
+}
+
+/// Read feedback supplied by a terminal builder and shown in NAV's chrome.
+final class PaneTerminalReadStatus extends ChangeNotifier {
+  VoidCallback? retry;
+  Object? error;
+  bool hasOutput = false;
+
+  void update({required Object? error, required bool hasOutput}) {
+    if (this.error == error && this.hasOutput == hasOutput) return;
+    this.error = error;
+    this.hasOutput = hasOutput;
+    notifyListeners();
+  }
 }
 
 /// Spec 3 (`TRM`) terminal body builder hook injected into `MyApp` /

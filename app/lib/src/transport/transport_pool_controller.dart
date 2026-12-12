@@ -861,7 +861,7 @@ final class TransportPoolController {
     required String paneId,
     ReadSource source = ReadSource.recentUnwrapped,
     ReadFormat format = ReadFormat.text,
-    int lines = 20,
+    int? lines,
     bool stripAnsi = true,
     Duration timeout = const Duration(seconds: 10),
   }) {

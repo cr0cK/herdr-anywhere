@@ -4457,8 +4457,12 @@ void main() {
       ctrl.connectMachine(p1);
       await connectedFuture;
 
-      // 1) Happy typed decode + exact default params
-      final read = await ctrl.readPaneOutput(p1.id, paneId: 'pane-1');
+      // 1) Happy typed decode with the explicit NAV preview depth.
+      final read = await ctrl.readPaneOutput(
+        p1.id,
+        paneId: 'pane-1',
+        lines: 20,
+      );
       expect(read.paneId, 'pane-1');
       expect(read.text, 'line 1\nline 2');
       expect(read.revision, 42);
@@ -4469,6 +4473,9 @@ void main() {
         'lines': 20,
         'strip_ansi': true,
       });
+
+      await ctrl.readPaneOutput(p1.id, paneId: 'pane-1');
+      expect(recordedReadParams.last, isNot(contains('lines')));
 
       // 2) Malformed payload -> PreviewParseError
       returnMalformedRead = true;

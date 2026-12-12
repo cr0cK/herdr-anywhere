@@ -2,6 +2,10 @@ import 'dart:ui' show FontFeature, lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'herdr_ansi_palette.dart';
+
+const terminalLineHeight = 1.32;
+
 /// Semantic status tone shared across pills, chips, rows, banners, and modals.
 enum HerdrTone { ok, warn, danger, accent, neutral }
 
@@ -315,6 +319,14 @@ class HerdrThemeTokens extends ThemeExtension<HerdrThemeTokens> {
     height: 1.3,
     leadingDistribution: TextLeadingDistribution.even,
   );
+
+  TextStyle terminalCells(double size) => _monoS
+      .copyWith(
+        height: terminalLineHeight,
+        letterSpacing: 0,
+        color: HerdrAnsiPalette.fg,
+      )
+      .apply(fontSizeFactor: size / HerdrTypography.sizeS);
 
   /// Composited background for a selected row (`selBg` blended over `surface`).
   Color get selectedRowSurface => Color.alphaBlend(selBg, surface);

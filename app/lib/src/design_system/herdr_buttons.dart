@@ -669,6 +669,7 @@ class HerdrTopBarIconCell extends StatelessWidget {
     required this.onPressed,
     required this.semanticLabel,
     this.compact,
+    this.selected,
     this.tone = HerdrIconTone.fg,
   });
 
@@ -676,6 +677,7 @@ class HerdrTopBarIconCell extends StatelessWidget {
   final VoidCallback? onPressed;
   final String semanticLabel;
   final bool? compact;
+  final bool? selected;
   final HerdrIconTone tone;
 
   @override
@@ -686,6 +688,7 @@ class HerdrTopBarIconCell extends StatelessWidget {
         : HerdrSizes.backButton;
     return Semantics(
       button: true,
+      selected: selected,
       enabled: onPressed != null,
       label: semanticLabel,
       onTap: onPressed,
@@ -697,7 +700,16 @@ class HerdrTopBarIconCell extends StatelessWidget {
             child: SizedBox(
               width: side,
               height: side,
-              child: Center(child: HerdrIcon(icon, tone: tone)),
+              child: Center(
+                child: HerdrIcon(
+                  icon,
+                  tone: switch (selected) {
+                    true => HerdrIconTone.accent,
+                    false => HerdrIconTone.muted,
+                    null => tone,
+                  },
+                ),
+              ),
             ),
           ),
         ),

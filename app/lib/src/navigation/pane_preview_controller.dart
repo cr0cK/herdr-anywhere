@@ -3,6 +3,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:herdr_anywhere/src/models/models.dart';
 import 'package:herdr_anywhere/src/protocol/protocol.dart';
 import 'package:herdr_anywhere/src/session/session.dart';
@@ -147,6 +149,10 @@ final class PanePreviewController {
     }
   }
 
+  final visibilityChanges = ValueNotifier(0);
+
+  bool isLiveTarget(PaneKey key) => _isKeyEligibleAndLive(key);
+
   PanePreviewSlotState stateFor(PaneKey key) {
     final entry = _entries[key];
     if (entry == null) return const PanePreviewSlotState();
@@ -158,8 +164,10 @@ final class PanePreviewController {
     );
   }
 
-  bool get _isGloballyActive =>
-      !_disposed && _standaloneEnabled && !_lifecyclePaused && _routeActive;
+  bool get _isGloballyActive => _standaloneEnabled && _routeAndLifecycleActive;
+
+  bool get _routeAndLifecycleActive =>
+      !_disposed && !_lifecyclePaused && _routeActive;
 
   void setStandaloneEnabled(bool enabled) {
     if (_disposed || _standaloneEnabled == enabled) return;
@@ -295,7 +303,7 @@ final class PanePreviewController {
   }
 
   bool _isKeyEligibleAndLive(PaneKey key) {
-    if (!_isGloballyActive || !_visibleKeys.contains(key)) return false;
+    if (!_routeAndLifecycleActive || !_visibleKeys.contains(key)) return false;
     final guard = _pendingOwnedGuard;
     if (guard != null && !guard.contains(key)) return false;
     final activeHostScope = sessionStore.activeHostScope;
@@ -353,9 +361,11 @@ final class PanePreviewController {
   }
 
   bool _isEntryActive(_PreviewSlotEntry entry) =>
-      _isKeyEligibleAndLive(entry.key);
+      _standaloneEnabled && _isKeyEligibleAndLive(entry.key);
 
   void _syncAllEntries() {
+    visibilityChanges.value++;
+    if (!_standaloneEnabled && _entries.isEmpty) return;
     var changed = false;
 
     // 1. Clean up entries that are no longer visible/open (e.g. folded, closed,
@@ -397,7 +407,7 @@ final class PanePreviewController {
 
     // 2. Ensure entries exist for visible keys and evaluate revision triggers /
     //    initial fetches.
-    for (final key in _visibleKeys) {
+    for (final key in _standaloneEnabled ? _visibleKeys : const <PaneKey>{}) {
       if (sessionStore.closedPaneTombstones.containsKey(key)) continue;
       final session = sessionStore.stateFor(key.machineId);
       final pane = session?.snapshot?.paneById(key.paneId);
@@ -690,6 +700,7 @@ final class PanePreviewController {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    visibilityChanges.dispose();
     sessionStore.removeListener(_onStoreChanged);
     await _paneSub.cancel();
     for (final entry in _entries.values) {

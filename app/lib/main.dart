@@ -17,6 +17,8 @@ import 'src/models/models.dart';
 import 'src/navigation/navigation.dart';
 import 'src/session/session.dart';
 import 'src/storage/storage.dart';
+import 'src/terminal/pane_terminal.dart';
+import 'src/terminal/terminal_settings.dart';
 import 'src/transport/transport.dart';
 
 bool _fontLicensesRegistered = false;
@@ -97,6 +99,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _scheduleNavigation,
   );
 
+  late final _terminalSettings = TerminalSettings();
   MachineShellController? _controller;
   SessionStoreController? _sessionStore;
   PaneStreamCoordinator? _paneStreamCoordinator;
@@ -225,6 +228,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       setState(() {
         _controller = controller;
         _sessionStore = sessionStore;
+        _terminalSettings.attach(sessionStore);
         _paneStreamCoordinator = paneStreamCoordinator;
       });
       _bootstrapVersion.value++;
@@ -575,6 +579,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _controller?.removeListener(_onControllerChanged);
     _bootstrapVersion.dispose();
     _feedIntents.dispose();
+    _terminalSettings.dispose();
     unawaited(_paneStreamCoordinator?.dispose());
     unawaited(_sessionStore?.dispose());
     unawaited(_controller?.dispose());
@@ -835,8 +840,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       intents: _feedIntents,
       onOpenHosts: _openManageHosts,
       onOpenDiagnostics: _openDiagnosticsFromFeed,
-      paneBodyBuilder: widget.paneBodyBuilder,
-      terminalHeaderActionsBuilder: widget.paneHeaderActionsBuilder,
+      paneBodyHandlesGestures: widget.paneBodyBuilder == null,
+      paneBodyBuilder:
+          widget.paneBodyBuilder ??
+          (context, args) =>
+              PaneTerminal(args: args, settings: _terminalSettings),
+      terminalHeaderActionsBuilder:
+          widget.paneHeaderActionsBuilder ??
+          (context, args) => [
+            if (!args.isMultiOpen)
+              PaneTerminalModeCell(args: args, settings: _terminalSettings),
+          ],
     );
   }
 

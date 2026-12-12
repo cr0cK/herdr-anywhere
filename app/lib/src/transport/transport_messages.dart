@@ -543,7 +543,7 @@ final class ReadPaneOutput extends TransportCommand {
     required this.paneId,
     this.source = ReadSource.recentUnwrapped,
     this.format = ReadFormat.text,
-    this.lines = 20,
+    this.lines,
     this.stripAnsi = true,
     this.timeout = const Duration(seconds: 10),
   });
@@ -553,7 +553,7 @@ final class ReadPaneOutput extends TransportCommand {
   final String paneId;
   final ReadSource source;
   final ReadFormat format;
-  final int lines;
+  final int? lines;
   final bool stripAnsi;
   final Duration timeout;
 }

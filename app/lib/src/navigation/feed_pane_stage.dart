@@ -13,6 +13,106 @@ import 'package:material_ui/material_ui.dart';
 import 'feed_presentation.dart';
 import 'pane_preview_controller.dart';
 
+/// NAV owns the chrome and the layout around an injected terminal body.
+class FeedPaneTerminalChrome extends StatefulWidget {
+  const FeedPaneTerminalChrome({
+    super.key,
+    required this.agent,
+    required this.inline,
+    required this.isHostLive,
+    required this.isHostSyncing,
+    required this.streamDegraded,
+    required this.onRetryStream,
+    required this.builder,
+  });
+
+  final ResolvedFeedAgent agent;
+  final bool inline;
+  final bool isHostLive;
+  final bool isHostSyncing;
+  final bool streamDegraded;
+  final VoidCallback onRetryStream;
+  final Widget Function(BuildContext, PaneTerminalReadStatus) builder;
+
+  @override
+  State<FeedPaneTerminalChrome> createState() => _FeedPaneTerminalChromeState();
+}
+
+class _FeedPaneTerminalChromeState extends State<FeedPaneTerminalChrome> {
+  final _status = PaneTerminalReadStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = buildFeedTerminalMeta(
+      widget.agent,
+      isHostLive: widget.isHostLive,
+      isHostSyncing: widget.isHostSyncing,
+      showStatus: !widget.inline,
+      streamDegraded: widget.streamDegraded,
+      onRetryStream: widget.onRetryStream,
+    );
+    return ListenableBuilder(
+      listenable: _status,
+      child: widget.builder(context, _status),
+      builder: (context, body) {
+        final error = _status.error;
+        final banner = error == null
+            ? null
+            : FeedPaneReadBanner(
+                error: error,
+                hasOutput: _status.hasOutput,
+                isHostLive: widget.isHostLive,
+                inline: widget.inline,
+                onRetry: () => _status.retry?.call(),
+              );
+        if (!widget.inline) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              meta,
+              ?banner,
+              Expanded(child: body!),
+            ],
+          );
+        }
+        final tokens = context.herdrTheme;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: tokens.bg,
+            border: Border(bottom: BorderSide(color: tokens.border)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?banner,
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxHeight: HerdrSizes.inlinePreviewMax,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    meta,
+                    Flexible(child: body!),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _status.dispose();
+    super.dispose();
+  }
+}
+
 /// Height variant for [FeedStageHeader] matching `NAV.md` §4.3.
 enum FeedStageHeaderVariant {
   /// Landscape split (`32dp`, aligned with `32dp` Landscape `HerdrEntitySwitchBar`).
@@ -336,21 +436,16 @@ class FeedPanePreviewBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.herdrTheme;
-    final rawDir = agent.pane.foregroundCwd ?? agent.pane.cwd;
-    final compactDir = rawDir != null && rawDir.trim().isNotEmpty
-        ? PanePresentation.compactPath(rawDir)
-        : null;
-    final metadataTokens = PanePresentation.metadataTokens(
-      agent.pane,
-      agent.agent,
-    );
-    final metaParts = <String>[
-      ?compactDir,
-      for (final tok in metadataTokens) '${tok.key.toLowerCase()}:${tok.value}',
-      'rev:${previewState.lastValidResult?.revision ?? agent.pane.revision}',
-    ];
-
-    final errorBanner = _buildErrorBanner();
+    final error = previewState.error;
+    final errorBanner = error == null
+        ? null
+        : FeedPaneReadBanner(
+            error: error,
+            hasOutput: previewState.lastValidResult != null,
+            isHostLive: isHostLive,
+            inline: isMultiOpen,
+            onRetry: onRetry,
+          );
     final readResult = previewState.lastValidResult;
     final outputStyle = tokens.textTerminal.copyWith(color: tokens.fg);
     final dimStyle = tokens.textTerminal.copyWith(color: tokens.muted);
@@ -370,10 +465,17 @@ class FeedPanePreviewBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (metaParts.isNotEmpty || showStatus) ...[
-            _buildMetaLine(tokens, metaParts, showStatus: showStatus),
-            const SizedBox(height: HerdrSpacing.space6),
-          ],
+          buildFeedTerminalMeta(
+            agent,
+            revision: readResult?.revision,
+            isHostLive: isHostLive,
+            isHostSyncing: isHostSyncing || previewState.isRefreshing,
+            showStatus: showStatus,
+            streamDegraded: streamDegraded,
+            onRetryStream: onRetryStream,
+            inset: false,
+          ),
+          const SizedBox(height: HerdrSpacing.space6),
           if (readResult != null)
             SelectableText(
               readResult.text.isEmpty ? '(empty output)' : readResult.text,
@@ -464,77 +566,80 @@ class FeedPanePreviewBody extends StatelessWidget {
       ),
     );
   }
+}
 
-  /// `<cwd> · <chips> · rev:<n>` then, on a standalone body, the sync state:
-  /// `· LIVE` (`ok`), `· SYNCING…` / `· STALE` / `· STREAM DEGRADED` (`warn`).
-  Widget _buildMetaLine(
-    HerdrThemeTokens tokens,
-    List<String> metaParts, {
-    required bool showStatus,
-  }) {
-    final style = tokens.textTerminalMeta.copyWith(color: tokens.muted);
-    final meta = Text(
-      metaParts.join(' · '),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: style,
-    );
-    if (!showStatus) return meta;
+TerminalMetaLine buildFeedTerminalMeta(
+  ResolvedFeedAgent agent, {
+  int? revision,
+  required bool isHostLive,
+  required bool isHostSyncing,
+  required bool showStatus,
+  required bool streamDegraded,
+  VoidCallback? onRetryStream,
+  bool inset = true,
+}) {
+  final rawDir = agent.pane.foregroundCwd ?? agent.pane.cwd;
+  final compactDir = rawDir != null && rawDir.trim().isNotEmpty
+      ? PanePresentation.compactPath(rawDir)
+      : null;
+  final metadata = PanePresentation.metadataTokens(agent.pane, agent.agent);
+  final parts = [
+    ?compactDir,
+    for (final tok in metadata) '${tok.key.toLowerCase()}:${tok.value}',
+    'rev:${revision ?? agent.pane.revision}',
+  ];
+  final status = switch ((
+    showStatus,
+    isHostLive,
+    isHostSyncing,
+    streamDegraded,
+  )) {
+    (false, _, _, _) => null,
+    (true, false, false, _) => TerminalMetaStatus.stale,
+    (true, false, true, _) => TerminalMetaStatus.syncing,
+    (true, true, _, true) => TerminalMetaStatus.degraded,
+    (true, true, true, false) => TerminalMetaStatus.syncing,
+    _ => TerminalMetaStatus.live,
+  };
+  return TerminalMetaLine(
+    metadata: parts.join(' · '),
+    status: status,
+    onRetryStream: onRetryStream,
+    inset: inset,
+  );
+}
 
-    final String label;
-    final Color color;
-    if (!isHostLive) {
-      label = isHostSyncing ? '· SYNCING…' : '· STALE';
-      color = tokens.warn;
-    } else if (streamDegraded) {
-      label = '· STREAM DEGRADED';
-      color = tokens.warn;
-    } else if (previewState.isRefreshing) {
-      label = '· SYNCING…';
-      color = tokens.warn;
-    } else {
-      label = '· LIVE';
-      color = tokens.ok;
-    }
-    final line = Row(
-      children: [
-        Flexible(child: meta),
-        const SizedBox(width: HerdrSpacing.space6),
-        Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          style: style.copyWith(color: color),
-        ),
-      ],
-    );
-    final retry = isHostLive && streamDegraded ? onRetryStream : null;
-    if (retry == null) return line;
-    return Semantics(
-      button: true,
-      label: 'Targeted pane stream degraded, tap to retry',
-      onTap: retry,
-      child: ExcludeSemantics(
-        child: InkWell(onTap: retry, child: line),
-      ),
-    );
-  }
+class FeedPaneReadBanner extends StatelessWidget {
+  const FeedPaneReadBanner({
+    super.key,
+    required this.error,
+    required this.hasOutput,
+    required this.isHostLive,
+    required this.inline,
+    required this.onRetry,
+  });
 
-  Widget? _buildErrorBanner() {
-    final err = previewState.error;
-    if (err == null) return null;
+  final Object error;
+  final bool hasOutput;
+  final bool isHostLive;
+  final bool inline;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final err = error;
     const retryCue = HerdrActionCue(
       label: 'RETRY',
       accent: true,
       icon: HerdrIconName.caretRight,
     );
-    final inset = isMultiOpen ? 8.0 : 12.0;
+    final inset = inline ? 8.0 : 12.0;
     if (err is PreviewParseError) {
       return HerdrBanner(
         inset: inset,
         tone: HerdrTone.danger,
         title: 'PREVIEW PARSE ERROR (FormatException)',
-        message: previewState.lastValidResult != null
+        message: hasOutput
             ? 'Last valid read preserved below. Channel 2 stream remains healthy.'
             : 'Malformed pane.read payload received. Channel 2 stream remains healthy.',
         onTap: isHostLive ? onRetry : null,
@@ -551,7 +656,7 @@ class FeedPanePreviewBody extends StatelessWidget {
       inset: inset,
       tone: HerdrTone.warn,
       title: 'STALE · RETRY',
-      message: previewState.lastValidResult != null
+      message: hasOutput
           ? 'Preview refresh failed ($detail). Retaining last valid read below.'
           : 'Preview refresh failed ($detail).',
       onTap: isHostLive ? onRetry : null,

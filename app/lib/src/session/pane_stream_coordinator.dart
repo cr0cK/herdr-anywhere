@@ -148,8 +148,8 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
   final Map<String, Set<PaneKey>> _openingKeysByMachine =
       <String, Set<PaneKey>>{};
   final Map<PaneKey, _DegradedSlot> _degraded = <PaneKey, _DegradedSlot>{};
-  final Map<PaneKey, Future<PaneReadResult>> _inFlightReadsByKey =
-      <PaneKey, Future<PaneReadResult>>{};
+  final _inFlightReadsByKey =
+      <(PaneKey, ReadSource, ReadFormat), Future<PaneReadResult>>{};
   final Map<PaneKey, int> _slotAttemptTokens = <PaneKey, int>{};
   int _attemptEpochSeq = 0;
   final Set<String> _reconcilingMachines = <String>{};
@@ -174,22 +174,24 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     _slotAttemptTokens[key] = ++_attemptEpochSeq;
   }
 
-  /// Returns an active single-flight `pane.read` future for [key], if any.
-  Future<PaneReadResult>? pendingReadFor(PaneKey key) =>
-      _inFlightReadsByKey[key];
+  /// Returns the active read for this pane and wire representation.
+  Future<PaneReadResult>? pendingReadFor(
+    PaneKey pane, {
+    ReadSource source = ReadSource.recentUnwrapped,
+    ReadFormat format = ReadFormat.text,
+  }) => _inFlightReadsByKey[(pane, source, format)];
 
-  /// Executes [invoke] under a per-(machineId, paneId) single-flight gate.
   Future<PaneReadResult> runSingleFlightRead(
-    PaneKey key,
-    Future<PaneReadResult> Function() invoke,
-  ) {
+    PaneKey pane,
+    Future<PaneReadResult> Function() invoke, {
+    ReadSource source = ReadSource.recentUnwrapped,
+    ReadFormat format = ReadFormat.text,
+  }) {
+    final key = (pane, source, format);
     final existing = _inFlightReadsByKey[key];
     if (existing != null) return existing;
-    late final Future<PaneReadResult> tracked;
-    tracked = invoke().whenComplete(() {
-      if (identical(_inFlightReadsByKey[key], tracked)) {
-        _inFlightReadsByKey.remove(key);
-      }
+    final tracked = Future<PaneReadResult>.sync(invoke).whenComplete(() {
+      _inFlightReadsByKey.remove(key);
     });
     _inFlightReadsByKey[key] = tracked;
     return tracked;
@@ -1106,7 +1108,11 @@ final class PaneStreamCoordinator implements PaneStreamOwnership {
     try {
       await runSingleFlightRead(
         key,
-        () => transportPool.readPaneOutput(key.machineId, paneId: key.paneId),
+        () => transportPool.readPaneOutput(
+          key.machineId,
+          paneId: key.paneId,
+          lines: 20,
+        ),
       );
     } on HerdrRpcError catch (e) {
       if (!isStillValidVerifier()) return;

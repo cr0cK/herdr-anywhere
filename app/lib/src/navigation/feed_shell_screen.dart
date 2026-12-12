@@ -15,6 +15,8 @@ import 'package:herdr_anywhere/src/session/session.dart';
 import 'package:herdr_anywhere/src/transport/transport.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../terminal/terminal_gestures.dart';
+
 import 'feed_agent_switcher.dart';
 import 'feed_pane_stage.dart';
 import 'feed_presentation.dart';
@@ -62,6 +64,7 @@ class FeedShellScreen extends StatefulWidget {
     this.paneSlotBuilder,
     this.paneHeaderActionsBuilder,
     this.paneBodyBuilder,
+    this.paneBodyHandlesGestures = false,
     this.terminalHeaderActionsBuilder,
   });
 
@@ -79,6 +82,7 @@ class FeedShellScreen extends StatefulWidget {
   final FeedPaneSlotBuilder? paneSlotBuilder;
   final FeedPaneHeaderActionsBuilder? paneHeaderActionsBuilder;
   final PaneTerminalBuilder? paneBodyBuilder;
+  final bool paneBodyHandlesGestures;
   final PaneTerminalHeaderActionsBuilder? terminalHeaderActionsBuilder;
 
   @override
@@ -93,8 +97,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   FeedLayoutMode? _lastLayoutMode;
   bool _rotationSyncScheduled = false;
   bool _layoutDeferred = false;
-  bool _terminalDisconnected = false;
-  Set<PaneKey> _connectedTerminalPanes = const {};
+  bool _dismissTerminal = false;
+  Map<PaneKey, bool> _terminalPaneWasConnected = const {};
   bool _railEntryFocusPending = false;
   PaneKey? _nextDetailPaneKey;
   bool _initialPaneSyncScheduled = false;
@@ -401,12 +405,23 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   void _onMachineChanged() {
     if (!mounted) return;
     final controller = widget.machineController;
-    _terminalDisconnected |= _connectedTerminalPanes.any(
-      (key) =>
-          controller.stateFor(key.machineId).phase !=
-              ConnectionPhase.connected &&
-          !widget.sessionStore.closedPaneTombstones.containsKey(key),
-    );
+    // Keep cached output during interruptions. Forgetting a host dismisses
+    // its route even if another pane can take focus in the split view.
+    final profilesAvailable =
+        !controller.isLoading && !controller.machineLoad.isBlocked;
+    _dismissTerminal |= _terminalPaneWasConnected.entries.any((entry) {
+      final key = entry.key;
+      if (profilesAvailable && controller.machineById(key.machineId) == null) {
+        return true;
+      }
+      if (!entry.value) return false;
+      final transport = controller.stateFor(key.machineId);
+      return transport.phase != ConnectionPhase.connected &&
+          (widget.paneBodyBuilder == null ||
+              transport.phase == ConnectionPhase.disconnected &&
+                  transport.intent == ConnectionIntent.userDisconnected) &&
+          !widget.sessionStore.closedPaneTombstones.containsKey(key);
+    });
     final focus = controller.focusedMachineId;
     if (_navigator?.userGestureInProgress == true &&
         _isCurrent &&
@@ -1209,14 +1224,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     if (!_rotationSyncScheduled && !_layoutDeferred) {
       final paneKeys = [
         if (hasActiveFullscreen) fullscreenKey,
-        if (effectiveLandscapeFull || effectiveTabletDual) focusedAgent?.key,
-        if (effectiveTabletDual) rightAgent?.key,
+        if (effectiveLandscapeFull || effectiveTabletDual)
+          focusedAgent?.key ?? focusedTombstone?.key,
+        if (effectiveTabletDual) rightAgent?.key ?? rightTombstone?.key,
       ];
-      _connectedTerminalPanes = {
+      _terminalPaneWasConnected = {
         for (final key in paneKeys.nonNulls)
-          if (widget.machineController.stateFor(key.machineId).phase ==
-              ConnectionPhase.connected)
-            key,
+          key:
+              widget.machineController.stateFor(key.machineId).phase ==
+              ConnectionPhase.connected,
       };
       final needsTerminal =
           hasActiveFullscreen || effectiveLandscapeFull || effectiveTabletDual;
@@ -1266,7 +1282,7 @@ class _FeedShellScreenState extends State<FeedShellScreen>
       _scheduleTerminalSync();
     });
     if (_terminalDeferred || _rotationSyncScheduled || _layoutDeferred) return;
-    if (_terminalDisconnected) {
+    if (_dismissTerminal) {
       _leaveTerminal();
       if (old?.isActive == true) nav.removeRoute(old!);
       return;
@@ -1321,8 +1337,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   void _leaveTerminal() {
     _terminalRoute = null;
     _terminalBody = null;
-    _terminalDisconnected = false;
-    _connectedTerminalPanes = const {};
+    _dismissTerminal = false;
+    _terminalPaneWasConnected = const {};
     _nextTerminalMode = null;
     _nextTerminalBody = null;
     _replaceTerminal = false;
@@ -2347,22 +2363,52 @@ class _FeedShellScreenState extends State<FeedShellScreen>
     required bool isDualPane,
     required bool isMultiOpen,
     required VoidCallback onFold,
+    VoidCallback? onSwipePrevious,
+    VoidCallback? onSwipeNext,
   }) {
-    if (widget.paneBodyBuilder != null) {
-      final termArgs = PaneTerminalSlotArgs(
-        machineId: agent.machine.id,
-        pane: agent.pane,
-        agent: agent.agent,
-        workspace: agent.workspace,
-        freshness: agent.sessionState.freshness,
-        streamState: streamState,
-        isMultiOpen: isMultiOpen,
-        isLandscape: isLandscape,
-        transportPool: widget.machineController.transportPool,
-        sessionStore: widget.sessionStore,
-        onFold: onFold,
+    final builder = widget.paneBodyBuilder;
+    if (builder != null) {
+      final preview = _previewController;
+      final hostTransport = widget.machineController.stateFor(agent.machine.id);
+      final isLive = isHostLive(hostTransport, agent.sessionState);
+      final isSyncing =
+          hostTransport.phase == ConnectionPhase.connected &&
+          agent.sessionState.syncPhase == SessionSyncPhase.syncing;
+      final coordinator = widget.paneStreamCoordinator;
+      return FeedPaneTerminalChrome(
+        key: ValueKey(agent.key),
+        agent: agent,
+        inline: isMultiOpen,
+        isHostLive: isLive,
+        isHostSyncing: isSyncing,
+        streamDegraded: isFullScreen && streamState.isDegraded,
+        onRetryStream: () => coordinator?.retryStream(agent.key),
+        builder: (context, status) => builder(
+          context,
+          PaneTerminalSlotArgs(
+            machineId: agent.machine.id,
+            pane: agent.pane,
+            agent: agent.agent,
+            workspace: agent.workspace,
+            freshness: agent.sessionState.freshness,
+            streamState: streamState,
+            isMultiOpen: isMultiOpen,
+            isLandscape: isLandscape,
+            transportPool: widget.machineController.transportPool,
+            sessionStore: widget.sessionStore,
+            onFold: onFold,
+            coordinator: coordinator,
+            visibilityChanges: preview.visibilityChanges,
+            isLiveTarget: () =>
+                (!isMultiOpen ||
+                    widget.sessionStore.fullscreenPaneKey != agent.key) &&
+                preview.isLiveTarget(agent.key),
+            readStatus: status,
+            onSwipePrevious: onSwipePrevious,
+            onSwipeNext: onSwipeNext,
+          ),
+        ),
       );
-      return widget.paneBodyBuilder!(context, termArgs);
     }
     if (widget.paneSlotBuilder != null) {
       final feedArgs = FeedPaneSlotArgs(
@@ -2484,6 +2530,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         widget.paneStreamCoordinator?.slotStateFor(agent.key) ??
         const PaneStreamSlotState();
 
+    final onPrevious = prevAgent != null ? goPrev : null;
+    final onNext = nextAgent != null ? goNext : null;
     final body = KeyedSubtree(
       key: ValueKey<(PaneKey, int)>((agent.key, _fullscreenSlideDir)),
       child: _buildPaneBody(
@@ -2495,33 +2543,38 @@ class _FeedShellScreenState extends State<FeedShellScreen>
         isDualPane: false,
         isMultiOpen: false,
         onFold: _back,
+        onSwipePrevious: onPrevious,
+        onSwipeNext: onNext,
       ),
+    );
+    final switcher = AnimatedSwitcher(
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      layoutBuilder: _frozenLayoutBuilder(reduceMotion: reduceMotion),
+      transitionBuilder: (child, animation) => SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset(_fullscreenSlideDir * 0.18, 0),
+          end: Offset.zero,
+        ).animate(animation),
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: body,
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: _TwoFingerSwipeHost(
-            onSwipePrevious: prevAgent != null ? goPrev : null,
-            onSwipeNext: nextAgent != null ? goNext : null,
-            child: AnimatedSwitcher(
-              duration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeOutCubic,
-              layoutBuilder: _frozenLayoutBuilder(reduceMotion: reduceMotion),
-              transitionBuilder: (child, animation) => SlideTransition(
-                position: Tween<Offset>(
-                  begin: Offset(_fullscreenSlideDir * 0.18, 0),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: FadeTransition(opacity: animation, child: child),
-              ),
-              child: body,
-            ),
-          ),
+          child: widget.paneBodyHandlesGestures
+              ? switcher
+              : TerminalGestureHost(
+                  onSwipePrevious: onPrevious,
+                  onSwipeNext: onNext,
+                  child: switcher,
+                ),
         ),
         FeedAgentSwitcher(
           label: '${agent.isAgent ? 'AGENT' : 'SHELL'} ${idx + 1}/$totalCount',
@@ -3774,12 +3827,8 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             wsChildren.add(
               KeyedSubtree(
                 key: accKey,
-                child: AnimatedSize(
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
+                child: _FeedAccordionSize(
+                  reduceMotion: reduceMotion,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
@@ -4110,6 +4159,34 @@ class _FeedShellScreenState extends State<FeedShellScreen>
   }
 }
 
+class _FeedAccordionSize extends StatefulWidget {
+  const _FeedAccordionSize({required this.reduceMotion, required this.child});
+
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  State<_FeedAccordionSize> createState() => _FeedAccordionSizeState();
+}
+
+class _FeedAccordionSizeState extends State<_FeedAccordionSize> {
+  final _contentKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final content = KeyedSubtree(key: _contentKey, child: widget.child);
+    // AnimatedSize can mark itself dirty during layout with zero duration.
+    // Move the mounted content directly into place when motion is disabled.
+    if (widget.reduceMotion) return content;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: content,
+    );
+  }
+}
+
 class _FoldedListFade extends InheritedWidget {
   const _FoldedListFade({required this.animation, required super.child});
 
@@ -4233,99 +4310,6 @@ class _PortraitFeedViewportOwnerState
   @override
   Widget build(BuildContext context) =>
       widget.builder(context, scrollKey, accordionKeys);
-}
-
-/// Raw-pointer 2-finger horizontal swipe detector for Portrait Fullscreen
-/// terminal views (`NAV.md` §4.2).
-///
-/// Tracks simultaneous active pointers:
-/// - When 2 pointers become active, locks descendant `Scrollable` physics to
-///   [NeverScrollableScrollPhysics] and resets incremental displacement from
-///   multi-touch engagement so prior 1-finger scroll offset and mid-gesture
-///   3rd-finger taps do not produce false jumps.
-/// - Emits at most one prev/next swipe per gesture cycle (`pointers == 0`
-///   resets the latch) once `|dx| >= 48dp && |dx| > |dy| * 1.3`.
-class _TwoFingerSwipeHost extends StatefulWidget {
-  const _TwoFingerSwipeHost({
-    required this.child,
-    this.onSwipePrevious,
-    this.onSwipeNext,
-  });
-
-  final Widget child;
-  final VoidCallback? onSwipePrevious;
-  final VoidCallback? onSwipeNext;
-
-  @override
-  State<_TwoFingerSwipeHost> createState() => _TwoFingerSwipeHostState();
-}
-
-class _TwoFingerSwipeHostState extends State<_TwoFingerSwipeHost> {
-  final Map<int, Offset> _pointers = <int, Offset>{};
-  Offset _accumulatedDelta = Offset.zero;
-  bool _twoFingerSwitched = false;
-  bool _scrollLocked = false;
-
-  void _handlePointerDown(PointerDownEvent event) {
-    final prevCount = _pointers.length;
-    _pointers[event.pointer] = event.position;
-    if (prevCount < 2 && _pointers.length >= 2) {
-      _accumulatedDelta = Offset.zero;
-      if (!_scrollLocked && mounted) {
-        setState(() => _scrollLocked = true);
-      }
-    }
-  }
-
-  void _handlePointerMove(PointerMoveEvent event) {
-    final prevPos = _pointers[event.pointer];
-    if (prevPos == null) return;
-    _pointers[event.pointer] = event.position;
-    if (!_scrollLocked || _pointers.length < 2 || _twoFingerSwitched) return;
-
-    final step = (event.position - prevPos) / _pointers.length.toDouble();
-    _accumulatedDelta += step;
-    if (_accumulatedDelta.dx.abs() >= 48.0 &&
-        _accumulatedDelta.dx.abs() > _accumulatedDelta.dy.abs() * 1.3) {
-      _twoFingerSwitched = true;
-      if (_accumulatedDelta.dx > 0) {
-        widget.onSwipePrevious?.call();
-      } else {
-        widget.onSwipeNext?.call();
-      }
-    }
-  }
-
-  void _handlePointerEnd(int pointer) {
-    _pointers.remove(pointer);
-    if (_pointers.length < 2) {
-      _accumulatedDelta = Offset.zero;
-    }
-    if (_pointers.isEmpty) {
-      _twoFingerSwitched = false;
-      if (_scrollLocked && mounted) {
-        setState(() => _scrollLocked = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final baseBehavior = ScrollConfiguration.of(context);
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: _handlePointerDown,
-      onPointerMove: _handlePointerMove,
-      onPointerUp: (e) => _handlePointerEnd(e.pointer),
-      onPointerCancel: (e) => _handlePointerEnd(e.pointer),
-      child: ScrollConfiguration(
-        behavior: baseBehavior.copyWith(
-          physics: _scrollLocked ? const NeverScrollableScrollPhysics() : null,
-        ),
-        child: widget.child,
-      ),
-    );
-  }
 }
 
 /// See [_FeedShellScreenState._headerInputs].

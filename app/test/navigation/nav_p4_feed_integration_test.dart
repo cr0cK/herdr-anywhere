@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../machines/test_harness.dart';
 import 'nav_icon_finders.dart';
+import 'terminal_test_helpers.dart';
 
 const String _fp1 = 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU';
 
@@ -1365,7 +1366,7 @@ void main() {
           isTrue,
         );
         expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
-        expect(find.textContaining('hello from p2'), findsOneWidget);
+        await expectRenderedTerminalText(tester, 'hello from p2');
 
         // Folding p2 inline while scoped to Linux Box folds only m2's pane while preserving m1's state.
         await tester.tap(byHerdrIcon(HerdrIconName.chevronUp));
@@ -1379,7 +1380,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.textContaining('All Live Hosts'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('hello from p1'), findsOneWidget);
+        await expectRenderedTerminalText(tester, 'hello from p1');
         expect(feedStore.fullscreenPaneKey, PaneKey(m1.id, 'p1'));
         await tester.tap(find.byType(HerdrBackButton));
         await tester.pumpAndSettle();
@@ -1398,7 +1399,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('PANE CLOSED ON HOST'), findsNothing);
         expect(feedStore.focusedDetailPaneKey, PaneKey(m2.id, 'p2'));
-        expect(find.textContaining('hello from p2'), findsOneWidget);
+        await expectRenderedTerminalText(tester, 'hello from p2');
       },
     );
 
