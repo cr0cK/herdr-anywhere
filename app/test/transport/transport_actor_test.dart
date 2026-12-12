@@ -132,6 +132,39 @@ void main() {
       ctrl.connectMachine(p, bufferUntilSyncComplete: false);
       await connected;
 
+      final generation = ctrl.stateFor(p.id).connectionGeneration;
+      final reply = HerdrRequest(id: 'reply', method: 'pane.send_keys');
+      final stale = throwsA(
+        isA<HerdrTransportError>()
+            .having(
+              (error) => error.kind,
+              'kind',
+              HerdrTransportErrorKind.notConnected,
+            )
+            .having(
+              (error) => error.isOutcomeUnknown,
+              'outcome unknown',
+              isFalse,
+            ),
+      );
+      await expectLater(
+        ctrl.sendRpc(p.id, reply, expectedGeneration: generation - 1),
+        stale,
+      );
+      var replyDispatched = false;
+      void onDispatched() => replyDispatched = true;
+      await expectLater(
+        ctrl.tryDispatchRpc(
+          p.id,
+          reply,
+          expectedGeneration: generation - 1,
+          onDispatched: onDispatched,
+        ),
+        stale,
+      );
+      expect(replyDispatched, isFalse);
+      expect(rpcChannels, isEmpty);
+
       // Launch 7 mutating RPCs; first 6 acquire slots immediately, 7th queues.
       final futures = <Future<HerdrSuccessResponse>>[];
       for (var i = 1; i <= 7; i++) {
@@ -148,6 +181,18 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(rpcChannels.length, 6);
       expect(ctrl.stateFor(p.id).activeRpcCount, 6);
+      expect(ctrl.stateFor(p.id).queuedRpcCount, 1);
+
+      expect(
+        await ctrl.tryDispatchRpc(
+          p.id,
+          reply,
+          expectedGeneration: generation,
+          onDispatched: onDispatched,
+        ),
+        isNull,
+      );
+      expect(replyDispatched, isFalse);
       expect(ctrl.stateFor(p.id).queuedRpcCount, 1);
 
       // 7th was queued (not dispatched), so timeout yields isOutcomeUnknown: false
@@ -174,6 +219,26 @@ void main() {
       rpcChannels[0].completeRemote();
       final r1 = await futures[0];
       expect(r1.result['type'], 'sent');
+
+      expect(rpcChannels, hasLength(6));
+      final admitted = ctrl.tryDispatchRpc(
+        p.id,
+        reply,
+        expectedGeneration: generation,
+        onDispatched: onDispatched,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(replyDispatched, isTrue);
+      expect(rpcChannels, hasLength(7));
+      final wireReply = jsonDecode(
+        rpcChannels.last.stdinLines.single,
+      ) as Map<String, dynamic>;
+      expect(wireReply['method'], 'pane.send_keys');
+      rpcChannels.last.emitStdout(
+        '{"id":"${wireReply['id']}","result":{"type":"sent"}}\n',
+      );
+      rpcChannels.last.completeRemote();
+      expect((await admitted)?.result['type'], 'sent');
 
       factory.clients.single.dropTransport();
       for (var i = 1; i < 6; i++) {

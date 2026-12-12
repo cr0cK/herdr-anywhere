@@ -2375,6 +2375,10 @@ class _FeedShellScreenState extends State<FeedShellScreen>
           hostTransport.phase == ConnectionPhase.connected &&
           agent.sessionState.syncPhase == SessionSyncPhase.syncing;
       final coordinator = widget.paneStreamCoordinator;
+      final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+      bool ownsTerminal() =>
+          !isMultiOpen || widget.sessionStore.fullscreenPaneKey != agent.key;
+
       return FeedPaneTerminalChrome(
         key: ValueKey(agent.key),
         agent: agent,
@@ -2394,15 +2398,16 @@ class _FeedShellScreenState extends State<FeedShellScreen>
             streamState: streamState,
             isMultiOpen: isMultiOpen,
             isLandscape: isLandscape,
+            keyboardOpen: keyboardOpen,
             transportPool: widget.machineController.transportPool,
             sessionStore: widget.sessionStore,
             onFold: onFold,
             coordinator: coordinator,
             visibilityChanges: preview.visibilityChanges,
+            isVisibleTarget: () =>
+                ownsTerminal() && preview.isVisibleTarget(agent.key),
             isLiveTarget: () =>
-                (!isMultiOpen ||
-                    widget.sessionStore.fullscreenPaneKey != agent.key) &&
-                preview.isLiveTarget(agent.key),
+                ownsTerminal() && preview.isLiveTarget(agent.key),
             readStatus: status,
             onSwipePrevious: onSwipePrevious,
             onSwipeNext: onSwipeNext,
@@ -2576,13 +2581,15 @@ class _FeedShellScreenState extends State<FeedShellScreen>
                   child: switcher,
                 ),
         ),
-        FeedAgentSwitcher(
-          label: '${agent.isAgent ? 'AGENT' : 'SHELL'} ${idx + 1}/$totalCount',
-          previousName: prevAgent?.displayName,
-          nextName: nextAgent?.displayName,
-          onPrevious: prevAgent != null ? goPrev : null,
-          onNext: nextAgent != null ? goNext : null,
-        ),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          FeedAgentSwitcher(
+            label:
+                '${agent.isAgent ? 'AGENT' : 'SHELL'} ${idx + 1}/$totalCount',
+            previousName: prevAgent?.displayName,
+            nextName: nextAgent?.displayName,
+            onPrevious: prevAgent != null ? goPrev : null,
+            onNext: nextAgent != null ? goNext : null,
+          ),
       ],
     );
   }

@@ -794,6 +794,37 @@ final class TransportPoolController {
     Duration timeout = const Duration(seconds: 10),
     bool suppressCoupledRecoveryOnStalledOpen = false,
     bool isPassiveNav = false,
+    int? expectedGeneration,
+  }) async => (await _sendRpc(
+    machineId,
+    request,
+    timeout: timeout,
+    suppressCoupledRecoveryOnStalledOpen: suppressCoupledRecoveryOnStalledOpen,
+    isPassiveNav: isPassiveNav,
+    expectedGeneration: expectedGeneration,
+  ))!;
+
+  /// Returns null if the actor has no free RPC slot. This call never queues.
+  Future<HerdrSuccessResponse?> tryDispatchRpc(
+    String machineId,
+    HerdrRequest request, {
+    required int expectedGeneration,
+    required void Function() onDispatched,
+  }) => _sendRpc(
+    machineId,
+    request,
+    expectedGeneration: expectedGeneration,
+    onDispatched: onDispatched,
+  );
+
+  Future<HerdrSuccessResponse?> _sendRpc(
+    String machineId,
+    HerdrRequest request, {
+    Duration timeout = const Duration(seconds: 10),
+    bool suppressCoupledRecoveryOnStalledOpen = false,
+    bool isPassiveNav = false,
+    int? expectedGeneration,
+    void Function()? onDispatched,
   }) {
     _assertNotDisposed();
     if (_isolateTerminated || _gateway.isTerminated) {
@@ -806,10 +837,11 @@ final class TransportPoolController {
       );
     }
     final callId = 'rpc-${++_callSeq}';
-    final completer = Completer<HerdrSuccessResponse>();
+    final completer = Completer<HerdrSuccessResponse?>();
     _pendingRpcs[callId] = _PendingRpcEntry(
       completer: completer,
       isMutating: request.isMutating,
+      onDispatched: onDispatched,
     );
     _gateway.send(
       SendRpc(
@@ -820,6 +852,8 @@ final class TransportPoolController {
         suppressCoupledRecoveryOnStalledOpen:
             suppressCoupledRecoveryOnStalledOpen,
         isPassiveNav: isPassiveNav,
+        expectedGeneration: expectedGeneration,
+        tryDispatch: onDispatched != null,
       ),
     );
     return completer.future;
@@ -1320,12 +1354,15 @@ final class TransportPoolController {
       case SessionSyncCompleted(:final callId, :final result):
         _pendingSyncs.remove(callId)?.complete(result);
 
+      case RpcDispatched(:final callId):
+        _pendingRpcs[callId]?.onDispatched?.call();
+
       case RpcResponse(:final callId):
         final entry = _pendingRpcs.remove(callId);
         if (entry == null || entry.completer.isCompleted) return;
         final completer = entry.completer;
-        if (event.success != null) {
-          completer.complete(event.success!);
+        if (event.capacityRefused || event.success != null) {
+          completer.complete(event.success);
         } else if (event.rpcError != null) {
           completer.completeError(event.rpcError!);
         } else {
@@ -1898,8 +1935,13 @@ final class TransportPoolController {
 }
 
 final class _PendingRpcEntry {
-  const _PendingRpcEntry({required this.completer, required this.isMutating});
+  const _PendingRpcEntry({
+    required this.completer,
+    required this.isMutating,
+    this.onDispatched,
+  });
 
-  final Completer<HerdrSuccessResponse> completer;
+  final Completer<HerdrSuccessResponse?> completer;
+  final void Function()? onDispatched;
   final bool isMutating;
 }

@@ -1199,6 +1199,7 @@
 
   // ---- tokens (TRM.md 2.2 HerdrAnsiPalette on HerdrThemeTokens, 3.3 / 4.3 / 4.5 sizes) ----------
   const tokens = {
+    'h-composer-lines-2': '29px', 'h-composer-lines-4': '58px',
     'h-terminal-inline-max': '220px', 'w-term-cell': '1ch', 'h-reply-strip-portrait': '36px', 'h-reply-strip-landscape': '30px',
     'h-keys-drawer-portrait': '36px', 'h-keys-drawer-landscape': '30px',     'w-reply-lead-min': '38px', 'h-composer-portrait': '46px', 'h-composer-landscape': '36px',
     'h-composer-control-portrait': '36px', 'h-composer-control-landscape': '28px', 'w-send-min': '52px', 'h-tail-chip': '26px',
@@ -1289,9 +1290,9 @@
 
     // ---- the input dock (TRM.md 4.2 / 4.3) -------------------------------------------------------
     'x-terminal-composer': mk({
-      name: 'TerminalComposerBar', source: 'new',
-      summary: 'Composer bar: KEYS toggle, one-line input (draft or placeholder) with the return icon / NO + return icon mode, SEND; 46dp (36dp landscape), disabled = dashed',
-      attrs: { ...DENS, keys: ['closed', 'open'], 'enter-mode': ['send', 'no-enter'], send: ['disabled', 'enabled', 'sending'], enabled: BOOL('true', 'false') }, props: ['placeholder', 'draft'],
+      name: 'TerminalComposerBar', source: 'app/lib/src/design_system/herdr_terminal_input.dart#TerminalComposerBar',
+      summary: 'Composer bar with hidden mic slot, growing draft field and SEND; 46dp (36dp landscape), disabled = dashed',
+      attrs: { ...DENS, keys: ['closed', 'open'], 'enter-mode': ['send', 'no-enter'], field: ['multi', 'scroll', 'scroll-2', 'readonly'], send: ['disabled', 'enabled', 'sending'], enabled: BOOL('true', 'false') }, props: ['placeholder', 'draft'],
       sample: '',
       html: '<div class="k"><span>KEYS</span><span class="kr"><x-herdr-icon name="chevron-right" ></x-herdr-icon></span><span class="kd"><x-herdr-icon name="chevron-down" ></x-herdr-icon></span></div><div class="box"><div class="in"><span class="dr">{{draft}}</span><span class="ph">{{placeholder}}</span></div><div class="m"><span class="no">NO</span><x-herdr-icon name="keyboard-return" ></x-herdr-icon></div></div><div class="s"></div>',
       css: `:host { display: flex; align-items: center; flex: none; gap: var(--space-5); min-height: var(--h-composer-portrait); padding: var(--space-5) var(--space-8);
@@ -1299,10 +1300,13 @@
         :host([density="landscape"]) { min-height: var(--h-composer-landscape); padding: var(--space-4) var(--space-8); }
         .k, .s { flex: none; display: flex; align-items: center; justify-content: center; height: var(--h-composer-control-portrait); padding: 0 var(--space-10);
           background: var(--color-surface-elevated); color: var(--color-fg); border: 1px solid var(--color-accent); ${F('button-compact')} }
-        .k { gap: var(--space-4); } .kd, .no { display: none; } .kr { display: flex; } .kr, .kd { position: relative; top: calc(var(--space-2) * -0.75); }
-        :host([keys="open"]) .kr { display: none; } :host([keys="open"]) .kd { display: flex; } :host([enter-mode="no-enter"]) .no { display: inline; }
-        .m { gap: var(--space-2); }
+        .k, .m { display: none; }
+        /* The NAV mockup's earlier composer opts into its controls with keys=. */
+        :host([keys]) .k { display: flex; gap: var(--space-4); }
+        .kd, .no { display: none; } .kr { display: flex; } .kr, .kd { position: relative; top: calc(var(--space-2) * -0.75); }
+        :host([keys="open"]) .kr { display: none; } :host([keys="open"]) .kd { display: flex; }
         :host([keys="open"]) .k { background: var(--color-accent); color: var(--color-accent-fg); }
+        :host([enter-mode="no-enter"]) .no { display: inline; }
         .s { min-width: var(--w-send-min); background: var(--color-surface-elevated); color: var(--color-muted); border-color: var(--color-border-strong); }
         .s::after { content: "SEND"; }
         :host([send="enabled"]) .s, :host([send="sending"]) .s { background: var(--color-accent); color: var(--color-accent-fg); border-color: var(--color-accent); }
@@ -1313,16 +1317,24 @@
         .ph { color: var(--color-muted); }
         .dr:empty { display: none; }
         .dr:not(:empty) + .ph { display: none; }
-        .m { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; min-width: var(--h-composer-control-portrait); padding: 0 var(--space-7);
+        :host([keys]) .m { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center;
+          gap: var(--space-2); min-width: var(--h-composer-control-portrait); padding: 0 var(--space-7);
           background: var(--color-acc-bg); color: var(--color-accent); border-left: 1px solid var(--color-border); ${F('terminal-chip')} }
-        :host([enter-mode="no-enter"]) .m { background: var(--color-neutral-bg); color: var(--color-muted); }
+        :host([keys][density="landscape"]) .m { min-width: var(--h-composer-control-landscape); }
+        :host([keys][enter-mode="no-enter"]) .m, :host([keys][enabled="false"]) .m { background: var(--color-neutral-bg); color: var(--color-muted); }
         :host([enabled="false"]) .k { color: var(--color-muted); border: 1px dashed var(--color-border-strong); }
         :host([enabled="false"]) .box { background: var(--color-surface-elevated); border: 1px dashed var(--color-border-strong); }
-        :host([enabled="false"]) .m { background: var(--color-neutral-bg); color: var(--color-muted); }
         :host([enabled="false"]) .s { border: 1px dashed var(--color-border-strong); background: var(--color-surface-elevated); color: var(--color-muted); }
         :host([density="landscape"]) .k, :host([density="landscape"]) .s { height: var(--h-composer-control-landscape); padding: 0 var(--space-8); }
         :host([density="landscape"]) .box { min-height: var(--h-composer-control-landscape); }
-        :host([density="landscape"]) .m { min-width: var(--h-composer-control-landscape); }`,
+          :host([field]) { align-items: flex-end; }
+          :host([field]) .box { align-items: flex-start; padding-top: var(--space-8); padding-bottom: var(--space-8); }
+          :host([field]) .in { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+          :host([field="scroll"]) .in, :host([field="scroll-2"]) .in { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+          :host([field="scroll"]) .in { height: var(--h-composer-lines-4); }
+          :host([field="scroll-2"]) .in { height: var(--h-composer-lines-2); }
+          :host([field="readonly"]) .box { background: var(--color-surface-elevated); border: 1px dashed var(--color-border-strong); }
+          :host([field="readonly"]) .in { color: var(--color-muted); }`,
     }),
 
     // ---- layout of the landscape / tablet stages (NAV.md 4.2 / 4.3) ------------------------------
@@ -1515,26 +1527,36 @@
   // ---- one key chip + one key row (Flutter HerdrKeyChip / HerdrKeyRow) ----
   const KF = `font: var(--text-button-compact); font-size: var(--font-size-m); font-variant-ligatures: none;`;
   C['x-herdr-key-chip'] = {
-    name: 'HerdrKeyChip', source: 'new',
+    name: 'HerdrKeyChip', source: 'app/lib/src/design_system/herdr_terminal_input.dart#HerdrKeyChip',
     summary: 'One key button of a key row: bordered, caps label at font-size-m (no brackets), or an arrow icon alone; tone primary (ENTER) or danger (^C, N). Quick replies and the KEYS drawer use it.',
-    attrs: { density: ['portrait', 'landscape'], tone: ['neutral', 'primary', 'danger'], icon: ['none', 'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right'] }, props: ['label'], sample: '',
+    attrs: { selected: ['true'], enabled: ['false'], width: ['clip'], density: ['portrait', 'landscape'], tone: ['neutral', 'primary', 'danger'], icon: ['none', 'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right'] }, props: ['label'], sample: '',
     html: '<span class="t">{{label}}</span><x-herdr-icon name="{{icon}}"></x-herdr-icon>',
     css: RESET + `:host { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-4); min-width: var(--w-inline-cli); min-height: var(--h-bar-control-portrait); padding: 0 var(--space-8);
         background: var(--color-surface-elevated); color: var(--color-fg); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control-compact); white-space: nowrap; ${KF} }
       :host([density="landscape"]) { min-height: var(--h-bar-control-landscape); }
       .t:empty { display: none; } x-herdr-icon { display: none; } :host(:not([icon="none"])) x-herdr-icon { display: inline-flex; }
       :host([tone="primary"]) { background: var(--color-accent); color: var(--color-accent-fg); border-color: var(--color-accent); }
-      :host([tone="danger"]) { color: var(--color-danger); border-color: var(--color-danger); }`,
+      :host([tone="danger"]) { color: var(--color-danger); border-color: var(--color-danger); }
+          :host([selected="true"]) { background: var(--color-acc-on-elevated); color: var(--color-accent); border-color: var(--color-accent); }
+          :host([enabled="false"]) { background: transparent; color: var(--color-muted); border: 1px dashed var(--color-border-strong); }
+          :host([width="clip"]) { min-width: 0; max-width: var(--w-chip-max); }
+          :host([width="clip"]) .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }`,
   };
   C['x-herdr-key-row'] = {
-    name: 'HerdrKeyRow', source: 'new',
-    summary: 'The one row of key chips: 36dp (30dp landscape), scrolls horizontally when the chips overflow, text never shrinks. dock = agent quick replies above the composer; drawer = the KEYS drawer (accent top rule).',
-    attrs: { density: ['portrait', 'landscape'], variant: ['dock', 'drawer'] }, sample: '',
+    name: 'HerdrKeyRow', source: 'app/lib/src/design_system/herdr_terminal_input.dart#HerdrKeyRow',
+    summary: 'Key strip with MORE pinned on overflow, wrapping drawer or scrolling quick replies.',
+    attrs: { fit: ['equal', 'wrap'], density: ['portrait', 'landscape'], variant: ['dock', 'drawer', 'replies'] }, sample: '',
     html: '<slot></slot>',
     css: RESET + `:host { display: flex; align-items: center; flex: none; gap: var(--space-4); height: var(--h-keys-drawer-portrait); padding: 0 var(--space-6); overflow-x: auto; scrollbar-width: none;
         background: var(--color-surface-elevated); border-top: 1px solid var(--color-border); }
       :host([density="landscape"]) { height: var(--h-keys-drawer-landscape); }
-      :host([variant="drawer"]) { border-top-color: var(--color-accent); }`,
+      :host([variant="drawer"]) { border-top-color: var(--color-accent); }
+          :host([variant="replies"]) { background: var(--color-acc-on-elevated); }
+          :host([fit="equal"]) { gap: var(--space-2); }
+          :host([fit="equal"]) ::slotted(x-herdr-key-chip), :host([fit="wrap"]) ::slotted(x-herdr-key-chip) { flex: 1 1 0; min-width: min-content; padding: 0 var(--space-4); }
+          :host([fit="wrap"]) { flex-wrap: wrap; height: auto; min-height: var(--h-keys-drawer-portrait); overflow: visible; gap: var(--space-2); padding: var(--space-4) var(--space-6); }
+          :host([fit="wrap"][density="landscape"]) { min-height: var(--h-keys-drawer-landscape); }
+          :host([variant="dock"]) ::slotted(x-herdr-key-chip[label="MORE"]) { position: sticky; right: 0; }`,
   };
   // arrows inside a label: carets
   C['x-herdr-action-cue'].attrs.icon = ['none', 'caret-right'];
@@ -1659,8 +1681,9 @@
     { rule: 'Every icon-only button is the borderless icon cell, one style everywhere.',
       enforced: 'app/test/design_system/kit_rules_test.dart',
       check: (el) => el.localName === 'x-herdr-icon-button' || (el.localName === 'x-herdr-inline-cli-button' && el.hasAttribute('icon') && el.getAttribute('icon') !== 'none' && !el.getAttribute('label')) },
-    { rule: 'Key chips (quick replies and the KEYS drawer) are one component: bordered, caps label at font-size-m, no brackets, arrows as icons.',
-      check: (el) => el.localName === 'x-herdr-key-chip' && /[\[\]]/.test(el.getAttribute('label') || '') },
+    { rule: 'Key chips are bordered buttons. Fixed legends use caps at font-size-m without brackets, with arrows shown as icons.',
+      enforced: 'app/test/design_system/terminal_key_legends_test.dart',
+      check: (el) => el.localName === 'x-herdr-key-chip' && !el.closest('x-herdr-key-row[variant="replies"]') && /[\[\]]/.test(el.getAttribute('label') || '') },
     { rule: 'Screen-wide actions sit in the screen\'s footer, never in a bar of their own mid-screen.' },
     { rule: 'In any screen of any spec, the primary action of a row of buttons (a pinned footer, a modal\'s actions, a sheet footer, buttons side by side) is its trailing button: the secondary actions keep their order before it, a danger action that is not the primary comes first, and a destructive confirm that is the primary trails after its Cancel.',
       enforced: 'app/test/design_system/kit_rules_test.dart',

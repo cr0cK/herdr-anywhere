@@ -279,7 +279,7 @@ class HerdrDisabledButton extends StatelessWidget {
       enabled: false,
       label: label,
       child: CustomPaint(
-        painter: _DashedBorderPainter(color: tokens.borderStrong),
+        painter: HerdrDashedBorderPainter(color: tokens.borderStrong),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: resolvedMinWidth,
@@ -311,8 +311,8 @@ class HerdrDisabledButton extends StatelessWidget {
   }
 }
 
-class _DashedBorderPainter extends CustomPainter {
-  const _DashedBorderPainter({required this.color});
+class HerdrDashedBorderPainter extends CustomPainter {
+  const HerdrDashedBorderPainter({required this.color});
 
   final Color color;
 
@@ -350,7 +350,7 @@ class _DashedBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+  bool shouldRepaint(HerdrDashedBorderPainter oldDelegate) =>
       oldDelegate.color != color;
 }
 

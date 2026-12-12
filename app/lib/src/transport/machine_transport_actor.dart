@@ -806,6 +806,8 @@ final class MachineTransportActor {
           command.suppressCoupledRecoveryOnStalledOpen || isPassive,
       isPassiveNav: isPassive,
       kind: _RpcCallKind.raw,
+      expectedGeneration: command.expectedGeneration,
+      tryDispatch: command.tryDispatch,
     );
   }
 
@@ -852,6 +854,8 @@ final class MachineTransportActor {
     required bool suppressCoupledRecoveryOnStalledOpen,
     required bool isPassiveNav,
     required _RpcCallKind kind,
+    int? expectedGeneration,
+    bool tryDispatch = false,
   }) {
     if (_disposed) return;
     if (_state.phase != ConnectionPhase.connected ||
@@ -865,6 +869,20 @@ final class MachineTransportActor {
           message: 'Cannot send RPC while machine transport is not connected.',
           isRetryable: false,
           isOutcomeUnknown: false,
+        ),
+      );
+      return;
+    }
+
+    if (expectedGeneration != null &&
+        expectedGeneration != _connectionGeneration) {
+      _emitCallTransportError(
+        callId: callId,
+        kind: kind,
+        error: const HerdrTransportError(
+          kind: HerdrTransportErrorKind.notConnected,
+          message: 'Connection generation changed before RPC admission.',
+          isRetryable: false,
         ),
       );
       return;
@@ -896,12 +914,24 @@ final class MachineTransportActor {
       kind: kind,
     );
 
+    final canDispatch = _canDispatchRpc(call);
+    if (tryDispatch && !canDispatch) {
+      emit(
+        RpcResponse(
+          callId: callId,
+          machineId: _profile.id,
+          capacityRefused: true,
+        ),
+      );
+      return;
+    }
+
     call.timeoutTimer = Timer(timeout, () {
       _handleRpcTimeout(call);
     });
 
-    if (_canDispatchRpc(call)) {
-      _dispatchRpc(call);
+    if (canDispatch) {
+      _dispatchRpc(call, acknowledgeDispatch: tryDispatch);
     } else {
       _rpcQueue.addLast(call);
       _publishRpcCounts();
@@ -2181,7 +2211,7 @@ final class MachineTransportActor {
     _pumpRpcQueue();
   }
 
-  void _dispatchRpc(_PendingRpcCall call) {
+  void _dispatchRpc(_PendingRpcCall call, {bool acknowledgeDispatch = false}) {
     if (call.settled) return;
     call.dispatched = true;
     _inFlightRpcs.add(call);
@@ -2189,6 +2219,7 @@ final class MachineTransportActor {
     if (call.isPassiveNav) {
       _reservedPassiveRpcSlots++;
     }
+    if (acknowledgeDispatch) emit(RpcDispatched(callId: call.callId));
     _publishRpcCounts();
 
     final client = _sshClient;

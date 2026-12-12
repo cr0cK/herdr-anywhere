@@ -45,6 +45,7 @@ class TerminalViewport extends StatefulWidget {
     required this.onSelectionChanged,
     required this.onHistoryTop,
     this.inline = false,
+    this.tailRequest = 0,
     this.onSwipePrevious,
     this.onSwipeNext,
   });
@@ -56,6 +57,7 @@ class TerminalViewport extends StatefulWidget {
   final ValueChanged<bool> onSelectionChanged;
   final VoidCallback onHistoryTop;
   final bool inline;
+  final int tailRequest;
   final VoidCallback? onSwipePrevious;
   final VoidCallback? onSwipeNext;
 
@@ -90,6 +92,14 @@ class _TerminalViewportState extends State<TerminalViewport> {
     super.didUpdateWidget(oldWidget);
     if (widget.mode != oldWidget.mode) {
       _selectionKey.currentState?.selectableRegion.clearSelection();
+    }
+    if (widget.tailRequest != oldWidget.tailRequest) {
+      _nextAnchor = null;
+      _scrolledUp = false;
+      _newOutput = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _vertical.hasClients) _vertical.jumpTo(0);
+      });
     }
     if (widget.inline != oldWidget.inline ||
         widget.document?.mode != oldWidget.document?.mode) {

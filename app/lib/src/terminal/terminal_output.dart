@@ -8,6 +8,7 @@ import '../protocol/event_models.dart';
 import '../session/session.dart';
 import '../transport/transport.dart';
 import 'ansi_parser.dart';
+import 'terminal_prompt.dart';
 
 enum TerminalMode {
   readable(ReadSource.recentUnwrapped),
@@ -117,6 +118,7 @@ final class TerminalDocument {
     required this.depth,
     required this.truncated,
     required this.revision,
+    this.prompt,
   });
 
   final TerminalMode mode;
@@ -125,6 +127,7 @@ final class TerminalDocument {
   final int? depth;
   final bool truncated;
   final int revision;
+  final TerminalPrompt? prompt;
 
   bool get showsHistoryLimit => depth == terminalHistoryCap && truncated;
 }
@@ -158,6 +161,25 @@ final class TerminalOutput extends ChangeNotifier {
   Object? error;
   bool selecting = false;
   TerminalDocument? _held;
+  TerminalPrompt? _latestPrompt;
+  bool _replyCurrent = false;
+  bool _blocked = false;
+
+  TerminalPrompt? get latestPrompt => _replyCurrent ? _latestPrompt : null;
+
+  TerminalPrompt? get displayedPrompt {
+    final shown = document;
+    if (!_blocked || shown == null || shown.mode != mode) return null;
+    if (mode == TerminalMode.readable) return shown.prompt;
+    final prompt = _latestPrompt;
+    return prompt != null && prompt.isVisibleIn(shown.lines) ? prompt : null;
+  }
+
+  bool canReply(TerminalPrompt prompt) =>
+      isLive() &&
+      latestPrompt?.text == prompt.text &&
+      (mode == TerminalMode.readable ||
+          prompt.isVisibleIn((_held ?? document)?.lines ?? const []));
   (String, PreviewParseError)? _lastParseFailure;
   int _depth = terminalInitialDepth;
   int _epoch = 0;
@@ -174,7 +196,12 @@ final class TerminalOutput extends ChangeNotifier {
   void sync() {
     if (_disposed) return;
     final state = session.stateFor(key.machineId);
-    final revision = state?.snapshot?.paneById(key.paneId)?.revision;
+    final pane = state?.snapshot?.paneById(key.paneId);
+    final revision = pane?.revision;
+    final blocked = pane?.agentStatus == AgentStatus.blocked;
+    final statusChanged = _blocked != blocked;
+    _blocked = blocked;
+    if (statusChanged) _replyCurrent = false;
     final generation = isLive() && revision != null
         ? state?.connectionGeneration
         : null;
@@ -195,6 +222,9 @@ final class TerminalOutput extends ChangeNotifier {
     }
     if (generation == null) return;
     if (needsInitial) {
+      _startRead();
+    } else if (statusChanged) {
+      _invalidate();
       _startRead();
     } else if (changed || recovered) {
       _trigger();
@@ -263,6 +293,7 @@ final class TerminalOutput extends ChangeNotifier {
 
   void _invalidate() {
     _epoch++;
+    _replyCurrent = false;
     _timer?.cancel();
     _timer = null;
     _coalescing?.cancel();
@@ -310,54 +341,22 @@ final class TerminalOutput extends ChangeNotifier {
     int revision,
   ) async {
     final depth = mode == TerminalMode.readable ? _depth : null;
-    const format = ReadFormat.ansi;
     final source = mode.source;
+    final rawTail = mode == TerminalMode.raw && _blocked
+        ? _readRawTail(epoch, generation)
+        : null;
     try {
-      // A new viewport, generation or depth may take over while the previous
-      // request is on the wire. Wait for that flight without using its result.
-      Future<PaneReadResult>? pending() =>
-          coordinator?.pendingReadFor(key, source: source, format: format) ??
-          _localReads[source];
-      var previous = pending();
-      while (previous != null) {
-        try {
-          await previous;
-        } catch (_) {
-          // Its error belongs to the previous request's owner.
-        }
-        if (!_owns(epoch, generation)) return;
-        previous = pending();
-      }
-      if (!_owns(epoch, generation)) return;
-
-      Future<PaneReadResult> invoke() => transport.readPaneOutput(
-        key.machineId,
-        paneId: key.paneId,
-        source: source,
-        format: format,
-        lines: depth,
-        stripAnsi: false,
-      );
-      final result =
-          await (coordinator?.runSingleFlightRead(
-                key,
-                invoke,
-                source: source,
-                format: format,
-              ) ??
-              _runLocalRead(source, invoke));
-      if (!_owns(epoch, generation) ||
-          result.paneId != key.paneId ||
-          result.source != source ||
-          result.format != format) {
-        return;
-      }
+      final result = await _request(source, depth, epoch, generation);
+      if (result == null) return;
 
       final last = _held ?? document;
+      final hadCurrentPrompt = _replyCurrent;
+      final previousPrompt = _latestPrompt;
       final List<AnsiLine> lines;
       if (last != null && result.text == last.text) {
         lines = last.lines;
       } else {
+        _replyCurrent = false;
         if (_lastParseFailure case (final text, final failure)
             when text == result.text) {
           throw failure;
@@ -373,6 +372,15 @@ final class TerminalOutput extends ChangeNotifier {
         }
       }
       if (!_owns(epoch, generation)) return;
+      final prompt = mode == TerminalMode.readable
+          ? (identical(last?.lines, lines) && last?.mode == mode
+                ? last?.prompt
+                : detectTerminalPrompt(lines))
+          : null;
+      final livePrompt = rawTail == null ? prompt : await rawTail;
+      if (!_owns(epoch, generation)) return;
+      _latestPrompt = livePrompt;
+      _replyCurrent = _blocked;
       final next = TerminalDocument(
         mode: mode,
         text: result.text,
@@ -380,9 +388,12 @@ final class TerminalOutput extends ChangeNotifier {
         depth: depth,
         truncated: result.truncated,
         revision: revision,
+        prompt: prompt,
       );
       final changed =
           error != null ||
+          hadCurrentPrompt != _replyCurrent ||
+          previousPrompt?.text != livePrompt?.text ||
           last?.mode != next.mode ||
           !identical(last?.lines, lines) ||
           last?.showsHistoryLimit != next.showsHistoryLimit;
@@ -395,6 +406,7 @@ final class TerminalOutput extends ChangeNotifier {
       if (changed) notifyListeners();
     } catch (failure) {
       if (!_owns(epoch, generation)) return;
+      _replyCurrent = false;
       if (failure is HerdrRpcError &&
           (failure.code == 'pane_not_found' || failure.code == 'not_found')) {
         _generation = null;
@@ -407,6 +419,7 @@ final class TerminalOutput extends ChangeNotifier {
         notifyListeners();
       }
     } finally {
+      await rawTail;
       if (_epoch == epoch) {
         _inFlight = false;
         if (_owns(epoch, generation)) {
@@ -418,6 +431,72 @@ final class TerminalOutput extends ChangeNotifier {
         }
       }
     }
+  }
+
+  Future<TerminalPrompt?> _readRawTail(int epoch, int generation) async {
+    try {
+      final result = await _request(
+        ReadSource.recentUnwrapped,
+        40,
+        epoch,
+        generation,
+      );
+      if (result == null) return null;
+      final prompt = detectTerminalPrompt(parseAnsi(result.text));
+      if (_latestPrompt?.text != prompt?.text) _replyCurrent = false;
+      return prompt;
+    } catch (_) {
+      if (_owns(epoch, generation)) _replyCurrent = false;
+      return null;
+    }
+  }
+
+  Future<PaneReadResult?> _request(
+    ReadSource source,
+    int? depth,
+    int epoch,
+    int generation,
+  ) async {
+    const format = ReadFormat.ansi;
+    // A prior viewport, generation or depth owns any request still on the wire.
+    Future<PaneReadResult>? pending() =>
+        coordinator?.pendingReadFor(key, source: source, format: format) ??
+        _localReads[source];
+    var previous = pending();
+    while (previous != null) {
+      try {
+        await previous;
+      } catch (_) {
+        // Its error belongs to the previous request's owner.
+      }
+      if (!_owns(epoch, generation)) return null;
+      previous = pending();
+    }
+    if (!_owns(epoch, generation)) return null;
+
+    Future<PaneReadResult> invoke() => transport.readPaneOutput(
+      key.machineId,
+      paneId: key.paneId,
+      source: source,
+      format: format,
+      lines: depth,
+      stripAnsi: false,
+    );
+    final result =
+        await (coordinator?.runSingleFlightRead(
+              key,
+              invoke,
+              source: source,
+              format: format,
+            ) ??
+            _runLocalRead(source, invoke));
+    if (!_owns(epoch, generation) ||
+        result.paneId != key.paneId ||
+        result.source != source ||
+        result.format != format) {
+      return null;
+    }
+    return result;
   }
 
   Future<PaneReadResult> _runLocalRead(

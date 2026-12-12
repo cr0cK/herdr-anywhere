@@ -514,6 +514,8 @@ final class SendRpc extends TransportCommand {
     this.timeout = const Duration(seconds: 10),
     this.suppressCoupledRecoveryOnStalledOpen = false,
     this.isPassiveNav = false,
+    this.expectedGeneration,
+    this.tryDispatch = false,
   });
 
   final String callId;
@@ -522,6 +524,8 @@ final class SendRpc extends TransportCommand {
   final Duration timeout;
   final bool suppressCoupledRecoveryOnStalledOpen;
   final bool isPassiveNav;
+  final int? expectedGeneration;
+  final bool tryDispatch;
 }
 
 final class FetchSessionSnapshot extends TransportCommand {
@@ -840,6 +844,13 @@ final class PaneSubscriptionEventNotification extends TransportEvent {
   final PaneSubscriptionEvent event;
 }
 
+/// A try-dispatch acquired an RPC slot. Its result arrives separately.
+final class RpcDispatched extends TransportEvent {
+  const RpcDispatched({required this.callId});
+
+  final String callId;
+}
+
 final class RpcResponse extends TransportEvent {
   const RpcResponse({
     required this.callId,
@@ -847,6 +858,7 @@ final class RpcResponse extends TransportEvent {
     this.success,
     this.rpcError,
     this.transportError,
+    this.capacityRefused = false,
   });
 
   final String callId;
@@ -854,6 +866,7 @@ final class RpcResponse extends TransportEvent {
   final HerdrSuccessResponse? success;
   final HerdrRpcError? rpcError;
   final HerdrTransportError? transportError;
+  final bool capacityRefused;
 }
 
 final class SessionSnapshotResponse extends TransportEvent {

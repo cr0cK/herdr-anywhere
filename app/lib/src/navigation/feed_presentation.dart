@@ -84,11 +84,13 @@ final class PaneTerminalSlotArgs {
     required this.streamState,
     required this.isMultiOpen,
     required this.isLandscape,
+    this.keyboardOpen = false,
     required this.transportPool,
     required this.sessionStore,
     required this.onFold,
     this.coordinator,
     this.visibilityChanges,
+    this.isVisibleTarget,
     this.isLiveTarget,
     this.readStatus,
     this.onSwipePrevious,
@@ -103,11 +105,13 @@ final class PaneTerminalSlotArgs {
   final PaneStreamSlotState streamState;
   final bool isMultiOpen;
   final bool isLandscape;
+  final bool keyboardOpen;
   final TransportPoolController transportPool;
   final SessionStoreController sessionStore;
   final VoidCallback onFold;
   final PaneStreamCoordinator? coordinator;
   final Listenable? visibilityChanges;
+  final bool Function()? isVisibleTarget;
   final bool Function()? isLiveTarget;
   final PaneTerminalReadStatus? readStatus;
   final VoidCallback? onSwipePrevious;
